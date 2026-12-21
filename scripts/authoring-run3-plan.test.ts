@@ -107,7 +107,7 @@ function 팜만들기(빈것: string[]) {
 const 줄 = (id: string) => ({ id, reads: [], writes: [], seed: false });
 
 describe('폰실행 — 나누기 계획대로', () => {
-  it('고른 디바이스만 번호로 잡고 AI 가 만든 계정으로 둘째 묶음을 돌리며, 같이 돌면 빨갛고 혼자 초록이면 계획 틀림으로 계획을 고친다', async () => {
+  it('고른 디바이스만 번호로 잡고 AI 가 만든 계정으로 둘째 묶음을 돌리며, 같이 돌면 Fail 하고 혼자 Pass 면 계획 틀림으로 계획을 고친다', async () => {
     const { 트리, 결과폴더, 자료, env } = 트리만들기({ 'G-FN-001.spec.ts': 케이스('G-FN-001'), 'G-FN-003.spec.ts': 케이스('G-FN-003') });
     writeFileSync(join(트리, 'tests', 'g', 'device-plan.json'), JSON.stringify({ data: [], units: [줄('G-FN-001'), 줄('G-FN-003')] }));
     writeFileSync(join(자료, 'out', 'accounts-made.json'), JSON.stringify([{ loginId: 'ai_made1', password: 'pw-made-111' }]));
@@ -134,7 +134,7 @@ describe('폰실행 — 나누기 계획대로', () => {
     });
     expect(말.mock.calls.map((c) => String(c[0])).join('\n')).toMatch(/계획 틀림 1건\(묶음을 합침\)/);
     expect(폰끝검사(결과폴더, 트리, 'g', ['tests/g/G-FN-001.spec.ts', 'tests/g/G-FN-003.spec.ts'], '앱')).toEqual([
-      '⚠️ 계획 틀림 1건(묶음을 합침) — 같이 돌면 빨갛고 혼자는 초록이라 device-plan.json 에 "같이 돌면 실패" 데이터를 더했다 · g/G-FN-003.spec.ts',
+      '⚠️ 계획 틀림 1건(묶음을 합침) — 같이 돌면 Fail 하고 혼자는 Pass 라 device-plan.json 에 "같이 돌면 실패" 데이터를 더했다 · g/G-FN-003.spec.ts',
     ]);
     // 같이 실행하다 난 Fail 줄에는 그때 다른 디바이스에서 실행하던 파일이 붙고, 혼자 다시 실행한 줄에는 없다 (AHI-F1-07)
     expect(빨강줄읽기(결과폴더, 'gate3-app').filter((x) => x.파일 === 'g/G-FN-003.spec.ts').map((x) => [x.오류 === null, x.같이])).toEqual([[false, ['g/G-FN-001.spec.ts']], [true, undefined]]);

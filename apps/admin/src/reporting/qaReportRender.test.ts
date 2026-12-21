@@ -184,7 +184,7 @@ describe('QA 리포트 HTML', () => {
     expect(renderQaReportHtml(재료({ by: 'a', byName: 'A', at: '2026-11-13T00:00:00.000Z', late: false, sha256: 'x' }), 'HTML')).not.toContain('class="draft-mark"');
   });
 
-  it('호환성은 디바이스 × 화면 격자로, 의심 칸은 노랑 · 판정한 결함은 빨간 글자, 미점검은 까닭을 디바이스마다 한 줄로', () => {
+  it('호환성은 디바이스 × 화면 격자로, 의심 칸은 노랑 · 판정한 결함은 빨간 글자, 미점검은 이유를 디바이스마다 한 줄로', () => {
     expect(html).toContain('<table class="qa-table grid">');
     expect(html).toContain('<table class="qa-table wide">');
     expect(html).toContain('<th>2. SM-F946N · Android 14 · 펼침</th>');

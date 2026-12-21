@@ -40,7 +40,7 @@ describe.skipIf(연결 === undefined)('성능 결과 보기 칸', { timeout: 60_
     expect(r.transactions[1]?.p95Ms).toBeGreaterThan(250);
   });
 
-  it('이전 실행이 있으면 견줌 지점 칸끼리 견주고 20% 넘게 느린 트랜잭션만 성능 저하다', async () => {
+  it('이전 실행이 있으면 비교 지점 칸끼리 비교하고 20% 넘게 느린 트랜잭션만 성능 저하다', async () => {
     const 이전줄 = [
       { sec: 0, vus: 150, requests: 100, errors: 0, ms: 200 },
       { sec: 1, vus: 250, requests: 100, errors: 0, ms: 300 },

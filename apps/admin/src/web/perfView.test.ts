@@ -64,7 +64,7 @@ it('95% 응답시간은 화면이 초로, 저장은 ms 로 한다', () => {
   expect(저장값('ERROR_RATE', 1)).toBe(1);
 });
 
-describe('다음 단계로 못 넘기는 까닭', () => {
+describe('다음 단계로 못 넘기는 이유', () => {
   const 값 = { name: '주문하기', txCount: 1, dummy: false, stages: [{ durationSec: 60, target: 10 }], env: 'qa', agentCount: 1 };
 
   it('이름이 비거나 트랜잭션이 없으면 1단계에서 막는다', () => {

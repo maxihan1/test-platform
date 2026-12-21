@@ -107,7 +107,7 @@ describe.skipIf(연결 === undefined)('서비스 가이드 API', () => {
     expect((await 올리기('section=intro&baseVersion=0&name=a.md', '')).json()).toEqual({ error: 'EMPTY_BODY' });
   });
 
-  it('파일 더하기 · 빼기는 판마다 하나이고 변경 기록이 이전 버전과 견줘 보인다. 뺀 파일도 디스크와 내려받기에 남는다', async () => {
+  it('파일 더하기 · 빼기는 판마다 하나이고 변경 기록이 이전 버전과 비교해 보인다. 뺀 파일도 디스크와 내려받기에 남는다', async () => {
     await 글저장(0, { intro: '소개' });
     const 더함 = await 올리기(`section=policy&baseVersion=1&name=${encodeURIComponent('정책 문서.md')}`, '# 정책');
     expect(더함.statusCode).toBe(201);

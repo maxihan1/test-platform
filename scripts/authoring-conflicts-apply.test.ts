@@ -33,12 +33,12 @@ describe('다음 번호', () => {
     expect(다음번호(new Set(['PAY-998']), 'PAY', 2)).toBeNull();
   });
 
-  it('UI 는 따로 001 부터 센다 — 옛 꼴 · FN 번호는 안 본다', () => {
+  it('UI 는 따로 001 부터 센다 — 옛 형태 · FN 번호는 안 본다', () => {
     expect(다음번호(new Set(['MKT-041', 'MKT-FN-043']), 'MKT', 1, 'UI')).toEqual(['MKT-UI-001']);
     expect(다음번호(new Set(['MKT-UI-003', 'MKT-090']), 'MKT', 1, 'UI')).toEqual(['MKT-UI-004']);
   });
 
-  it('GS 도 따로 001 부터 센다 — FN · UI · 옛 꼴 번호는 안 보고, GS 번호는 다른 열이 안 본다', () => {
+  it('GS 도 따로 001 부터 센다 — FN · UI · 옛 형태 번호는 안 보고, GS 번호는 다른 열이 안 본다', () => {
     const 쓴 = new Set(['ARG-041', 'ARG-FN-043', 'ARG-UI-007', 'ARG-GS-003']);
     expect(다음번호(new Set(['ARG-041', 'ARG-FN-043', 'ARG-UI-007']), 'ARG', 1, 'GS')).toEqual(['ARG-GS-001']);
     expect(다음번호(쓴, 'ARG', 2, 'GS')).toEqual(['ARG-GS-004', 'ARG-GS-005']);
@@ -46,13 +46,13 @@ describe('다음 번호', () => {
     expect(다음번호(쓴, 'ARG', 1, 'UI')).toEqual(['ARG-UI-008']);
   });
 
-  it('번호열머리 — GS 꼴을 읽는다', () => {
+  it('번호열머리 — GS 형태를 읽는다', () => {
     expect(번호열머리('ARG-GS-012')).toEqual({ 머리: 'ARG', 꼴: 'GS', 번호: 12 });
     expect(번호열머리('ARG-FN-012')?.꼴).toBe('FN');
     expect(번호열머리('ARG-012')?.꼴).toBe('옛');
   });
 
-  it('번호열머리 · 다음번호 — 영역 형식은 (꼴, 영역)마다 따로 센다', () => {
+  it('번호열머리 · 다음번호 — 영역 형식은 (형태, 영역)마다 따로 센다', () => {
     expect(번호열머리('CGP-FN-PLANT-012')).toEqual({ 머리: 'CGP', 꼴: 'FN', 번호: 12, 영역: 'PLANT' });
     expect(번호열머리('CGP-FN-TP-012')).toBeNull();
     const 쓴 = new Set(['CGP-FN-PLANT-003', 'CGP-FN-SHOP-009', 'CGP-UI-PLANT-005', 'CGP-FN-044', 'CGP-GS-001']);
@@ -62,7 +62,7 @@ describe('다음 번호', () => {
     expect(다음번호(쓴, 'CGP', 1, 'FN')).toEqual(['CGP-FN-045']);
   });
 
-  it('FN 과 옛 꼴은 한 번호열 — 둘을 통틀어 가장 큰 것 다음, 꼴은 원래대로', () => {
+  it('FN 과 옛 형태는 한 번호열 — 둘을 통틀어 가장 큰 것 다음, 형태는 원래대로', () => {
     const 쓴 = new Set(['MKT-041', 'MKT-FN-043', 'MKT-UI-200']);
     expect(다음번호(쓴, 'MKT', 1, 'FN')).toEqual(['MKT-FN-044']);
     expect(다음번호(쓴, 'MKT', 1)).toEqual(['MKT-044']);
@@ -209,7 +209,7 @@ describe('결정 계산', () => {
     expect(결과).toEqual({ 사유: expect.stringContaining('999') });
   });
 
-  it('옛 꼴과 UI 가 한 번에 겹치면 각자 자기 번호열의 다음 번호 — 개수가 섞이지 않는다', () => {
+  it('옛 형태와 UI 가 한 번에 겹치면 각자 자기 번호열의 다음 번호 — 개수가 섞이지 않는다', () => {
     const 결과 = 결정계산({
       겹침: [겹침줄('MKT-041', ['TCID']), 겹침줄('MKT-UI-001', ['TCID'])],
       결정: [
@@ -229,7 +229,7 @@ describe('결정 계산', () => {
     expect(결과.표).toContain(줄(2, 'MKT-UI-003'));
   });
 
-  it('같은 판이면 다시 계산해도 같은 번호가 나온다 — CI 가 빨개져 다시 반영해도 번호가 안 바뀐다', () => {
+  it('같은 판이면 다시 계산해도 같은 번호가 나온다 — CI 가 Fail 해 다시 반영해도 번호가 안 바뀐다', () => {
     const 판 = { 겹침: [겹침줄('PAY-002', ['TCID'])], 결정: [{ tcId: 'PAY-002', action: 'KEEP' as const }], 읽기, 요청표, 쓴번호 };
     expect(결정계산(판)).toEqual(결정계산(판));
   });

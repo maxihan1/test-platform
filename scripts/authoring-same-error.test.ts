@@ -10,7 +10,7 @@ import { 폰실행 } from './authoring-run3-game.js';
 import { 같은연결이유, 같은오류말, 같은첫오류, 연결이유말, 오류모양 } from './authoring-same-error.js';
 
 describe('오류모양', () => {
-  it('숫자 · 시각 · uuid · 긴 id 를 걷어 낸다', () => {
+  it('숫자 · 시각 · uuid · 긴 id 를 제거한다', () => {
     expect(오류모양('요소를 못 찾았다: 글 12 (10:11:12) 요청 3f2a9b8c-1d2e-4f3a-8b4c-5d6e7f8a9b0c')).toBe('요소를 못 찾았다: 글 # (#:#:#) 요청 #');
     expect(오류모양('응답 id 5f8a2c91e7b3 가 없다')).toBe('응답 id # 가 없다');
     expect(오류모양('연결   끊김')).toBe('연결 끊김');
@@ -133,15 +133,15 @@ describe('폰실행 — 서로 다른 케이스 셋이 같은 첫 오류로 빨�
   it('같은 화면 객체 주소 오류 셋은 서버 고장으로 안 읽는다', async () => {
     const t = 판짜기({ 'A-FN-001.spec.ts': 'element ("~로그인") still not displayed after 10000ms', 'A-FN-002.spec.ts': 'element ("~로그인") still not displayed after 10000ms', 'A-FN-003.spec.ts': 'element ("~로그인") still not displayed after 10000ms' });
     expect(await t.부르기()).toBe(1);
-    expect(t.찍힌()).toMatch(/빨강 3건/);
+    expect(t.찍힌()).toMatch(/Fail 3건/);
     expect(t.찍힌()).not.toMatch(/같은 첫 오류로 Fail/);
   });
 
-  it('서버 오류 셋이면 Fail 기록 · 빨강 출력을 다 찍은 뒤 안내하고 1 로 끝난다', async () => {
+  it('서버 오류 셋이면 Fail 기록 · Fail 목록을 다 찍은 뒤 안내하고 1 로 끝난다', async () => {
     const t = 판짜기({ 'A-FN-001.spec.ts': 'connect ECONNREFUSED 10.0.0.5:8080', 'A-FN-002.spec.ts': 'connect ECONNREFUSED 10.0.0.5:8081', 'A-FN-003.spec.ts': 'connect ECONNREFUSED 10.0.0.5:8082' });
     expect(await t.부르기()).toBe(1);
     const 글 = t.찍힌();
-    expect(글).toMatch(/빨강 3건/);
+    expect(글).toMatch(/Fail 3건/);
     expect(글).toMatch(/Fail 기록 3곳/);
     expect(글.indexOf('Fail 기록')).toBeLessThan(글.indexOf('같은 첫 오류로 Fail'));
   });

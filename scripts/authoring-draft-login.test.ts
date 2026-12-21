@@ -56,7 +56,7 @@ describe('미리로그인', () => {
     expect(existsSync(상태파일)).toBe(false);
   }, 30_000);
 
-  it('로그인 칸이 없는 화면이면 까닭을 내고 그 안에 비밀번호는 없다', async () => {
+  it('로그인 칸이 없는 화면이면 이유를 내고 그 안에 비밀번호는 없다', async () => {
     const 상태파일 = join(폴더, 'none.json');
     const 까닭 = await 미리로그인({ 기준주소: 기준, 로그인주소: '/home', 아이디: 'qa1', 비밀번호: 'p"w-비밀', 상태파일 });
     expect(까닭).toContain('로그인하지 못했다');

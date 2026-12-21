@@ -249,7 +249,7 @@ describe('PRD 관리 — 고치기', () => {
     expect(document.activeElement).toBe(within(칸).getByLabelText('기능 묶음'));
   });
 
-  it('저장이 실패하면 고치던 칸 옆에 까닭을 띄우고 쓴 글은 그대로 둔다 (점검 8.3)', async () => {
+  it('저장이 실패하면 고치던 칸 옆에 이유를 띄우고 쓴 글은 그대로 둔다 (점검 8.3)', async () => {
     저장.mockRejectedValueOnce(new ApiError(409, 'PRD_STALE', ''));
     await 펴서고치기(/MKT-REQ-032/);
     fireEvent.change(screen.getByLabelText('요구사항 문장'), { target: { value: '고치던 글' } });

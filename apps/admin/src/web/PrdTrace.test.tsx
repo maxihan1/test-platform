@@ -189,7 +189,7 @@ describe('PRD 관리 — 요구사항 추적표 칸', () => {
     expect(부름).not.toHaveBeenCalled();
   });
 
-  it('마지막 결과를 못 읽으면 결과 칸을 비우고 그 까닭을 알린다', async () => {
+  it('마지막 결과를 못 읽으면 결과 칸을 비우고 그 이유를 알린다', async () => {
     vi.spyOn(api, 'lastByCase').mockRejectedValue(new ApiError(500, 'INTERNAL', 'DB 연결이 끊겼습니다'));
     render(<Prd service="MKT" 할수={보는사람} 결과보나 케이스보나 />);
     expect(await screen.findByText(/^마지막 결과를 못 읽었습니다 — /)).toBeTruthy();

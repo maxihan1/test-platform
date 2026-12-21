@@ -67,7 +67,7 @@ describe('route', () => {
     expect(route('#/settings/PAY/x')).toMatchObject({ name: 'unknown' });
   });
 
-  it('깨진 % 꼴 주소는 던지지 않고 없는 주소다 — 그리는 도중에 던지면 앱 전체가 빈 화면이 됐다', () => {
+  it('깨진 % 형태 주소는 던지지 않고 없는 주소다 — 그리는 도중에 던지면 앱 전체가 빈 화면이 됐다', () => {
     expect(route('#/settings/%')).toMatchObject({ name: 'unknown' });
     expect(route('#/settings/%E0')).toMatchObject({ name: 'unknown' });
     expect(route('#/cases/%/run')).toMatchObject({ name: 'unknown' });
@@ -160,7 +160,7 @@ describe('route', () => {
     expect(route('#/authoring')).toEqual({ name: 'authoring' });
   });
 
-  it('PRD 관리 — 요구 번호 꼴이면 그 항목을 펴서 연다', () => {
+  it('PRD 관리 — 요구 번호 형태면 그 항목을 펴서 연다', () => {
     expect(route('#/prd')).toEqual({ name: 'prd' });
     expect(route('#/prd/MKT-REQ-003')).toEqual({ name: 'prd', reqId: 'MKT-REQ-003' });
     expect(route('#/prd/1')).toEqual({ name: 'unknown', hash: '#/prd/1' });

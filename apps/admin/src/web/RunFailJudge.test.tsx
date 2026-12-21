@@ -137,7 +137,7 @@ describe('판정 줄 — 화면이 맞음으로 바꾸기', () => {
     await waitFor(() => expect(남김).toHaveBeenCalledTimes(1));
   });
 
-  it('서버가 거절하면 까닭을 사람 말로 보이고 버튼은 남는다', async () => {
+  it('서버가 거절하면 이유를 사람 말로 보이고 버튼은 남는다', async () => {
     진행을흉내().mockRejectedValue(new ApiError(409, 'DECISIONS_STALE', ''));
     열기(버그판정);
 

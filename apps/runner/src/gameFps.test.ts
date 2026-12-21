@@ -97,7 +97,7 @@ describe('게임 항목 FPS 측정', () => {
     expect(가짜fetch).not.toHaveBeenCalled();
   });
 
-  it('Appium 이 거절하면 그 초는 빈칸으로 남기고 까닭은 한 번만 알린다', async () => {
+  it('Appium 이 거절하면 그 초는 빈칸으로 남기고 이유는 한 번만 알린다', async () => {
     const 경고 = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const 거절 = vi.fn(async () => new Response('adb_shell 을 허용하지 않았다', { status: 500 }));
     const 측정 = FPS를잰다(7, 70, undefined, () => 2, 거절 as unknown as typeof fetch);

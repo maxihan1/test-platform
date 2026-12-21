@@ -155,7 +155,7 @@ describe('실행', () => {
     expect(명령).toContain('input-reset');
   });
 
-  it('함수가 바로 끝나도 앞뒤를 견주고, 안 보인 이름은 못 읽은 것으로 적는다', async () => {
+  it('함수가 바로 끝나도 앞뒤를 비교하고, 안 보인 이름은 못 읽은 것으로 적는다', async () => {
     const 찍힘 = vi.spyOn(console, 'log').mockImplementation(() => {});
     const t = 트리();
     writeFileSync(join(t, 'tests', 'g', 'helpers', 'play.helper.ts'), 'export const 바로 = () => 1;\n');

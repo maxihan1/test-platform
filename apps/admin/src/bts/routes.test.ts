@@ -155,7 +155,7 @@ describe.skipIf(연결 === undefined)('설정 API — BTS 연결', () => {
     expect([모르는단계.statusCode, 모르는단계.json().error]).toEqual([400, 'INVALID_REQUEST']);
   });
 
-  it('고를 목록 — 적은 「QA Hub AI」 계정으로 BTS 상태 키 · 이름과 해결 사유 이름을 읽는다 · 꼴이 틀린 줄은 뺀다', async () => {
+  it('고를 목록 — 적은 「QA Hub AI」 계정으로 BTS 상태 키 · 이름과 해결 사유 이름을 읽는다 · 형태가 틀린 줄은 뺀다', async () => {
     const 목록 = (payload: Record<string, unknown>) => app.inject({ method: 'POST', url: `${주소()}/choices`, payload });
     const res = await 목록({ baseUrl: 'https://bts.example.com/', botUsername: 'qahub-ai' });
     expect(res.statusCode).toBe(200);

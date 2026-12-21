@@ -7,7 +7,7 @@ import { 케이스확인문장, 프로시저확인문장 } from './verifyLines.j
 
 const 옛꼴 = (본문: string): string => `import { test, verify } from '@platform/kit';\nconst spec = {};\ntest(spec, async ({ page }) => {\n${본문}\n});\n`;
 
-describe('케이스확인문장 — 옛 꼴 파일', () => {
+describe('케이스확인문장 — 옛 형태 파일', () => {
   it('판정 호출 첫 인자를 코드 차례대로 모으고 같은 문장은 한 번만 낸다', () => {
     const 글 = 옛꼴(`
   await test.step('열기', async () => {

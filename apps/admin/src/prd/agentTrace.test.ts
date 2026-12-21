@@ -240,7 +240,7 @@ describe.skipIf(연결 === undefined)('화면이 맞음 건의 실패 trace 통�
     expect([r.statusCode, r.json()]).toEqual([404, { error: 'NO_TRACE', detail: '러너가 다른 기계' }]);
   });
 
-  it('번호 · 케이스 꼴이 틀리면 400', async () => {
+  it('번호 · 케이스 형태가 틀리면 400', async () => {
     const id = await 요청넣기([]);
     expect((await 받기(id, 'abc', 'XTF-FN-001')).statusCode).toBe(400);
     expect((await 받기(id, 실행.XTF, 'nope')).statusCode).toBe(400);

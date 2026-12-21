@@ -121,7 +121,7 @@ describe.skipIf(연결 === undefined)('정기 실행 1분 점검', { timeout: 60
     expect((await 회차줄(늦은)).state).toBe('QUEUED');
   });
 
-  it('빠지는 줄은 까닭을 남기고 다음 줄로 간다 — 다 빠지면 회차를 닫고 다음 회차를 이어 시작한다', async () => {
+  it('빠지는 줄은 이유를 남기고 다음 줄로 간다 — 다 빠지면 회차를 닫고 다음 회차를 이어 시작한다', async () => {
     const 앞 = await 회차(await 세트('XKR 앞', { 줄: ['FN', 'UI'] }), 'QUEUED', { plannedAt: '2001-05-10T17:00Z' });
     const 뒤 = await 회차(await 세트('XKR 뒤'), 'QUEUED', { plannedAt: '2001-05-10T18:00Z' });
     await 점검.정기실행점검(조용히, 옛날);
@@ -209,7 +209,7 @@ describe.skipIf(연결 === undefined)('정기 실행 1분 점검', { timeout: 60
     expect(await 리포트()).toHaveLength(1);
   });
 
-  it('리포트를 못 만들면 시작하고 10분까지는 회차를 열어 두고, 그 뒤에는 오류 원문 없이 까닭을 남기고 닫는다', async () => {
+  it('리포트를 못 만들면 시작하고 10분까지는 회차를 열어 두고, 그 뒤에는 오류 원문 없이 이유를 남기고 닫는다', async () => {
     // 모르는 시간대라 숫자 모으기가 거절된다. 꺼 두어야 회차 세우기(켜진 세트만 시간대를 푼다)가 안 깨진다 — 도는 회차는 꺼도 민다
     const setId = Number(
       (

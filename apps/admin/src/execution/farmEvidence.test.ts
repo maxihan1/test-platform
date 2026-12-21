@@ -53,7 +53,7 @@ describe('팜증적목록', () => {
     expect(await 팜증적목록(3, 10)).toEqual([]);
   });
 
-  it('통과 항목이면 logcat 을 뺀다 — 정기 실행 통과 항목의 logcat 은 안정화 지표 몫이다', async () => {
+  it('통과 항목이면 logcat 을 뺀다 — 정기 실행 통과 항목의 logcat 은 안정화 지표가 맡는다', async () => {
     expect((await 팜증적목록(3, 9, true)).map((f) => f.name)).toEqual(['video-2.mp4', 'video-10.mp4']);
   });
 });
@@ -169,7 +169,7 @@ describe('팜기록글', () => {
     expect(await 팜기록글(3, 12)).toBe('logcat.txt — 실행 화면의 이 항목에서 받는다');
   });
 
-  it('통과 항목의 게임 오류 파일도 증적에 적지 않는다 — 정기 실행 통과 게임 항목의 것은 안정화 지표 몫이다', async () => {
+  it('통과 항목의 게임 오류 파일도 증적에 적지 않는다 — 정기 실행 통과 게임 항목의 것은 안정화 지표가 맡는다', async () => {
     const 곳 = join(runDir('3', '13'), FARM_EVIDENCE_DIR);
     mkdirSync(곳, { recursive: true });
     writeFileSync(join(곳, 'logcat.txt'), '줄');
@@ -247,7 +247,7 @@ describe('GET /api/runs/:runId/items/:historyId/farm-video', () => {
     expect(받음.map((r) => r.인증)).toEqual(['Bearer pat_kim', 'Bearer pat_kim']);
   });
 
-  it('누른 사람 토큰으로 404 면 서버 몫으로 한 번 더 묻는다 — 토큰을 넣기 전에 돈 실행이다', async () => {
+  it('누른 사람 토큰으로 404 면 서버 계정으로 한 번 더 묻는다 — 토큰을 넣기 전에 돈 실행이다', async () => {
     process.env.DEVICE_FARM_TOKEN = 'pat_server';
     vi.mocked(실행팜토큰).mockResolvedValue('pat_kim');
     주인만주는팜('pat_server');
@@ -258,7 +258,7 @@ describe('GET /api/runs/:runId/items/:historyId/farm-video', () => {
     expect(받음.map((r) => r.인증)).toEqual(['Bearer pat_kim', 'Bearer pat_server', 'Bearer pat_server']);
   });
 
-  it('누른 사람 토큰이 401(폐기 · 기간 끝)이어도 서버 몫으로 한 번 더 묻는다', async () => {
+  it('누른 사람 토큰이 401(폐기 · 기간 끝)이어도 서버 계정으로 한 번 더 묻는다', async () => {
     process.env.DEVICE_FARM_TOKEN = 'pat_server';
     vi.mocked(실행팜토큰).mockResolvedValue('pat_old');
     vi.stubGlobal('fetch', async (주소: string | URL, 설정?: RequestInit) => {
@@ -273,7 +273,7 @@ describe('GET /api/runs/:runId/items/:historyId/farm-video', () => {
     expect(받음.map((r) => r.인증)).toEqual(['Bearer pat_old', 'Bearer pat_server', 'Bearer pat_server']);
   });
 
-  it('서버 몫이 대신 PAT(DEVICE_FARM_RUN_AS)면 누른 사람 것으로 못 받을 때 그것으로 한 번 더 묻는다', async () => {
+  it('서버 계정이 대신 PAT(DEVICE_FARM_RUN_AS)면 누른 사람 것으로 못 받을 때 그것으로 한 번 더 묻는다', async () => {
     vi.mocked(서버팜토큰).mockResolvedValue('pat_runas');
     vi.mocked(실행팜토큰).mockResolvedValue('pat_kim');
     주인만주는팜('pat_runas');
@@ -282,7 +282,7 @@ describe('GET /api/runs/:runId/items/:historyId/farm-video', () => {
     expect(받음.map((r) => r.인증)).toEqual(['Bearer pat_kim', 'Bearer pat_runas', 'Bearer pat_runas']);
   });
 
-  it('정기 실행처럼 누른 사람이 곧 서버 몫이면 다시 묻지 않는다', async () => {
+  it('정기 실행처럼 누른 사람이 곧 서버 계정이면 다시 묻지 않는다', async () => {
     vi.mocked(서버팜토큰).mockResolvedValue('pat_runas');
     vi.mocked(실행팜토큰).mockResolvedValue('pat_runas');
     주인만주는팜('pat_other');

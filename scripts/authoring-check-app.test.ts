@@ -27,7 +27,7 @@ describe('앱코드오류', () => {
     expect(앱코드오류([파일("await 웹뷰에서(driver, async () => { await driver.$('//div[@id=a]').click(); });")])).toEqual([]);
   });
 
-  it('부모 없는 text= 와 부모 없는 UiSelector 글자는 막고, 부모 id · 클래스가 있는 꼴은 허용한다', () => {
+  it('부모 없는 text= 와 부모 없는 UiSelector 글자는 막고, 부모 id · 클래스가 있는 형태는 허용한다', () => {
     const 막음 = 앱코드오류([파일("driver.$('text=로그인');\ndriver.$('android=new UiSelector().text(\"로그인\")');")]);
     expect(막음).toHaveLength(2);
     expect(막음[0]).toMatch(/:1 — 부모 없는 글자 주소/);

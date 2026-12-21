@@ -61,7 +61,7 @@ describe('프로시저단계제목 — kit 이 절차를 케이스에 붙이는 
     expect(프로시저단계제목(프로시저글(정상본문), [false, false])).toEqual([null, null, null]);
   });
 
-  it('구간을 못 가르는 파일과 옛 꼴 파일은 null 이다', () => {
+  it('구간을 못 가르는 파일과 옛 형태 파일은 null 이다', () => {
     expect(프로시저단계제목(프로시저글(구간('본문없음', '하나') + 구간('게시확인', '셋')), 안보류)).toBeNull();
     expect(프로시저단계제목(`export const spec = defineCase({ tcId: 'XQ-001' });\ntest(spec, async () => {});\n`, [])).toBeNull();
   });
@@ -91,7 +91,7 @@ import { 타임라인화면 } from './pages/timeline.page.js';
     ]);
   });
 
-  it('화면에서 만든 변수와 함수도 그 화면을 가리킨다 — new 가 아닌 꼴로 만든 객체를 쓴 뒤 케이스에서 화면이 빠지지 않는다', () => {
+  it('화면에서 만든 변수와 함수도 그 화면을 가리킨다 — new 가 아닌 형태로 만든 객체를 쓴 뒤 케이스에서 화면이 빠지지 않는다', () => {
     const 위 = `import { 글쓰기화면 } from './pages/compose.page.js';
 import { 타임라인화면 } from './pages/timeline.page.js';
 async function 첫글읽기(driver: unknown) {
@@ -117,7 +117,7 @@ class 묶음 {
     expect(구간별화면파일(프로시저글(흐름, { 가져오기: 위 }))).toBeNull();
   });
 
-  it('구간을 못 가르는 파일과 옛 꼴 파일은 null 이다 — 부르는 쪽이 파일이 가져온 것 전부로 잇는다', () => {
+  it('구간을 못 가르는 파일과 옛 형태 파일은 null 이다 — 부르는 쪽이 파일이 가져온 것 전부로 잇는다', () => {
     expect(구간별화면파일(프로시저글(본문, { 가져오기, cases: '묶음' }))).toBeNull();
     expect(구간별화면파일(`import { 글쓰기화면 } from './pages/compose.page.js';\nexport const spec = defineCase({ tcId: 'XQ-001' });\n`)).toBeNull();
   });
@@ -155,7 +155,7 @@ describe('구간지문 — 자기 구간과 앞 흐름', () => {
     expect(구간지문(글)!.slice(0, 3)).toEqual(처음);
   });
 
-  it('구간을 못 가르는 파일과 옛 꼴 파일은 null 이다', () => {
+  it('구간을 못 가르는 파일과 옛 형태 파일은 null 이다', () => {
     expect(구간지문(프로시저글(정상본문 + 절차('뒤에 둔 절차')))).toBeNull();
     expect(구간지문(`export const spec = defineCase({ tcId: 'XQ-001' });\n`)).toBeNull();
   });

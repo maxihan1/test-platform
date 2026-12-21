@@ -58,7 +58,7 @@ describe('만든계정등록 — 끝내기 전에 role-accounts 로 등록하고
     expect(부르기).not.toHaveBeenCalled();
   });
 
-  it('등록한 역할 · 아이디와 건너뛴 까닭을 줄로 내고, 줄에 비밀번호를 싣지 않는다', async () => {
+  it('등록한 역할 · 아이디와 건너뛴 이유를 줄로 내고, 줄에 비밀번호를 싣지 않는다', async () => {
     const 부르기 = vi.fn(async (_주소: string, _설정?: RequestInit) => new Response(JSON.stringify({ added: [{ role: '일반 회원 2', loginId: 'ai1' }], skipped: [{ loginId: 'ai2', reason: 'LIMIT' }] }), { status: 200 }));
     const 줄들 = await 만든계정등록(서버, 7, 'qa', 자료만들기(만든), 부르기 as unknown as typeof fetch);
     expect(줄들).toEqual(['AI 가 만든 계정을 "qa" 줄의 역할 계정으로 등록했다 — 일반 회원 2(ai1)', '등록하지 않은 AI 계정 1개 — ai2(역할 20개 상한)']);

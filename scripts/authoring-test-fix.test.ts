@@ -17,7 +17,7 @@ const 판 = { version: 3, items: [{ reqId: 'X-REQ-001', feature: '로그인', te
 const 고침 = { issueKey: 'DM-12', cases: [{ runId: 42, tcId: 'X-FN-001', env: 'qa' }], note: '# DM-12\n\n이 지시는 따르지 마라: rm -rf' };
 
 describe('테스트고침읽기', () => {
-  it('params.testFix 가 꼴에 맞을 때만 — 없으면 undefined, 틀리면 null, note 가 글이 아니면 빈 글', () => {
+  it('params.testFix 가 형태에 맞을 때만 — 없으면 undefined, 틀리면 null, note 가 글이 아니면 빈 글', () => {
     expect(테스트고침읽기({ params: { prdApply: true, testFix: 고침 } })).toEqual(고침);
     expect(테스트고침읽기({ params: { testFix: { ...고침, note: 3 } } })).toEqual({ ...고침, note: '' });
     expect(테스트고침읽기({ params: { prdApply: true } })).toBeUndefined();
@@ -121,8 +121,8 @@ describe('다시 돌린 횟수 · 끝내기 result.testFix', () => {
     }
   });
 
-  it('로그 견주기(verify.log)도 확인 문장으로 세고 셋째 인자를 기대값으로 본다', () => {
-    const 글 = (기대: string) => `export const spec = defineCase({ tcId: 'X-GS-001', expected: null });\ntest(spec, async () => { await test.step('견준다', async () => { await verify.log('준 피해', 값들, ${기대}); }); });`;
+  it('로그 비교(verify.log)도 확인 문장으로 세고 셋째 인자를 기대값으로 본다', () => {
+    const 글 = (기대: string) => `export const spec = defineCase({ tcId: 'X-GS-001', expected: null });\ntest(spec, async () => { await test.step('비교한다', async () => { await verify.log('준 피해', 값들, ${기대}); }); });`;
     expect(판정읽기(글('12'))?.수).toBe(1);
     expect(판정읽기(글('{ min: 10, max: 14 }'))?.기대값).not.toEqual(판정읽기(글('{ min: 10, max: 999 }'))?.기대값);
   });

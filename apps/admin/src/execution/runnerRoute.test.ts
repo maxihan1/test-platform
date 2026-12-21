@@ -121,7 +121,7 @@ describe('callRunner — 어느 러너로 가는가', () => {
     expect(받은요청[0]?.farmToken).toBe('pat_kim');
   });
 
-  it('누른 사람 토큰이 없으면 서버 몫으로 잡고 러너 요청에 farmToken 을 싣지 않는다', async () => {
+  it('누른 사람 토큰이 없으면 서버 계정으로 잡고 러너 요청에 farmToken 을 싣지 않는다', async () => {
     vi.stubEnv('DEVICE_FARM_TOKEN', 'pat_server');
     const 불렸다: string[] = [];
     const 받은요청: ExecuteRequest[] = [];

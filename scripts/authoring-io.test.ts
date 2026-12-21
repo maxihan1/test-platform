@@ -139,8 +139,8 @@ describe('다시하며 — 다시 해도 같은 실패는 다시 하지 않는�
   });
 });
 
-describe('친다 — 시간 초과는 그 사실을 까닭에 싣는다', () => {
-  it('제한을 넘기면 실패이고 까닭에 시간 초과가 있다', () => {
+describe('친다 — 시간 초과는 그 사실을 이유에 싣는다', () => {
+  it('제한을 넘기면 실패이고 이유에 시간 초과가 있다', () => {
     const r = 친다('sleep', ['5'], process.cwd(), undefined, 200);
     expect(r.ok).toBe(false);
     expect(r.시간초과).toBe(true);
@@ -280,7 +280,7 @@ describe('한번더건다 — 자료 받기도 같은 손을 쓴다', () => {
 });
 
 describe('거절된보고대신 — 끝났다는 보고가 400 이면 실패로 한 번 더 보내 RUNNING 에 남지 않게 한다 (2026-09-29 5877)', () => {
-  it('400 이면 거절 까닭과 PR 주소를 실어 FAILED 로 바꿔 보낸다', () => {
+  it('400 이면 거절 이유와 PR 주소를 실어 FAILED 로 바꿔 보낸다', () => {
     const 대신 = 거절된보고대신(400, { error: 'BAD_PR_URL' }, { status: 'DONE', prUrl: 'https://github.com/a/b/pull/105' });
     expect(대신).toMatchObject({ status: 'FAILED' });
     expect(String(대신?.error)).toContain('BAD_PR_URL');
@@ -349,11 +349,11 @@ describe('거절된보고대신 — 끝났다는 보고가 400 이면 실패로 
   });
 });
 
-describe('커밋받기 — SHA 꼴만 받는다', () => {
-  it('빈 값 · 옵션 꼴은 git 을 부르지 않고 거절한다', () => {
+describe('커밋받기 — SHA 형태만 받는다', () => {
+  it('빈 값 · 옵션 형태는 git 을 부르지 않고 거절한다', () => {
     const 없는곳 = join(tmpdir(), 'no-such-repo-커밋받기');
-    expect(커밋받기(없는곳, '', 'PR 머리')).toEqual({ 까닭: 'PR 머리 이 커밋 SHA 꼴이 아니다 ()' });
-    expect(커밋받기(없는곳, '--upload-pack=x', 'PR 머리')).toEqual({ 까닭: 'PR 머리 이 커밋 SHA 꼴이 아니다 (--upload-pack=x)' });
+    expect(커밋받기(없는곳, '', 'PR 머리')).toEqual({ 까닭: 'PR 머리 이 커밋 SHA 형태가 아니다 ()' });
+    expect(커밋받기(없는곳, '--upload-pack=x', 'PR 머리')).toEqual({ 까닭: 'PR 머리 이 커밋 SHA 형태가 아니다 (--upload-pack=x)' });
   });
 });
 
@@ -385,7 +385,7 @@ describe('거절처리 — 거절이 애플리케이션 하나만의 일인지 m
     expect(자식.kill).toHaveBeenCalledWith('SIGKILL');
   });
 
-  it('me 도 401 이면 전체 — 까닭을 남기고 자식을 모두 거둔다', async () => {
+  it('me 도 401 이면 전체 — 이유를 남기고 자식을 모두 거둔다', async () => {
     expect(await me가(401)).toBe('전체');
     expect(멈춤.까닭).toContain('서버가 거절했다');
     expect(자식.kill).toHaveBeenCalledWith('SIGKILL');

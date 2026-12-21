@@ -124,7 +124,7 @@ describe('Form', () => {
     expect(태그.options[0]?.value).toBe('');
   });
 
-  it('boolean 은 예·아니오 두 낱말짜리 드롭다운이고 코드 낱말은 안 보인다', () => {
+  it('boolean 은 예·아니오 두 낱말짜리 드롭다운이고 코드 단어는 안 보인다', () => {
     const { container } = 그리기();
 
     const 동의 = 칸찾기(container, '동의') as HTMLSelectElement;

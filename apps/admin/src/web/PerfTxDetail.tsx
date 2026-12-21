@@ -140,7 +140,7 @@ export function PerfTxDetail({ tx, 설명, 쓰나, 고침 }: { tx: Transaction; 
                 disabled={!쓰나}
                 onChange={(e) => 고침({ grpc: { proto: tx.grpc?.proto ?? '', method: e.target.value } })}
               />
-              <span className="perf-faint">{t('패키지.서비스/메서드 꼴로 적습니다')}</span>
+              <span className="perf-faint">{t('패키지.서비스/메서드 형태로 적습니다')}</span>
             </label>
           </div>
           {proto오류 === null ? null : <p className="perf-err" role="alert">{proto오류}</p>}

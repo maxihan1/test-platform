@@ -91,7 +91,7 @@ describe('시나리오 서버 호출 모음', () => {
     expect(scenarioApi.trialShot('abc', 5)).toBe('/api/scenario-trials/abc/screenshots/5');
   });
 
-  it('E2E 실행 목록은 kind=scenario 를 싣고 거르개는 있을 때만 붙인다', async () => {
+  it('E2E 실행 목록은 kind=scenario 를 싣고 필터는 있을 때만 붙인다', async () => {
     const m = 막는다(200, { items: [] });
     await scenarioApi.runs('PAY', 1);
     expect(보낸것(m).주소).toBe('/api/runs?service=PAY&page=1&kind=scenario');

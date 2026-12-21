@@ -125,7 +125,7 @@ describe('폰상태에서', () => {
     expect(existsSync(phoneStateFile())).toBe(false);
   });
 
-  it('팜이 막은 바꾸기는 까닭을 붙여 던지고 이미 바꾼 것은 되돌린다 — 할일은 돌지 않는다', async () => {
+  it('팜이 막은 바꾸기는 이유를 붙여 던지고 이미 바꾼 것은 되돌린다 — 할일은 돌지 않는다', async () => {
     const { driver, 폰 } = 가짜폰({}, (명령) => 명령 === 'mobile: setUiMode');
     const 할일 = vi.fn(async () => undefined);
     await expect(폰상태에서(driver, { 네트워크: '끊김', 어두운화면: true }, 할일)).rejects.toThrow('어두운 화면을 변경하지 못했다 — 팜이 막았다');
@@ -144,13 +144,13 @@ describe('폰상태에서', () => {
     }
   });
 
-  it('앞 값을 못 읽으면 아무것도 안 바꾸고 던진다 — 글자 크기는 폰 셸이 닫힌 까닭을 붙인다', async () => {
+  it('앞 값을 못 읽으면 아무것도 안 바꾸고 던진다 — 글자 크기는 폰 셸이 닫힌 이유를 붙인다', async () => {
     const { driver, 보낸 } = 가짜폰({}, (명령, 인자) => 명령 === 'mobile: shell' && (인자.args as string[])[0] === 'get');
     await expect(폰상태에서(driver, { 네트워크: '끊김', 글자크기: 1.3 }, async () => undefined)).rejects.toThrow('글자 크기를 못 읽었다(디바이스 셸 — Device VISION 이 adb_shell 을 열어야 한다) — 팜이 막았다');
     expect(보낸.filter(([명령]) => 명령 === 'mobile: setConnectivity')).toEqual([]);
   });
 
-  it('되돌리기에 실패하면 던진다 — 할일이 던졌으면 그 오류에 까닭을 덧붙이고, 파일은 지운다(kit 이 연결을 닫아 러너가 보낼 곳이 없고 다음 구간이 덮는다)', async () => {
+  it('되돌리기에 실패하면 던진다 — 할일이 던졌으면 그 오류에 이유를 덧붙이고, 파일은 지운다(kit 이 연결을 닫아 러너가 보낼 곳이 없고 다음 구간이 덮는다)', async () => {
     let 끄고나서 = false;
     const 막을 = (명령: string, 인자: Record<string, unknown>): boolean => {
       if (명령 === 'mobile: setConnectivity' && 인자.wifi === false) 끄고나서 = true;
@@ -280,7 +280,7 @@ describe('closeApp — 구간 도중에 버려진 연결', () => {
 });
 
 describe('폰시각', () => {
-  it('getDeviceTime 에 꼴을 실어 읽고 끝 줄바꿈을 뗀다 — 못 읽으면 까닭을 붙여 던진다', async () => {
+  it('getDeviceTime 에 형태를 실어 읽고 끝 줄바꿈을 뗀다 — 못 읽으면 이유를 붙여 던진다', async () => {
     const { driver } = 가짜폰();
     expect(await 폰시각(driver)).toBe('2026-11-16T09:30:00+09:00');
     expect(await 폰시각(driver, 'YYYY-MM-DD')).toBe('2026-11-16');

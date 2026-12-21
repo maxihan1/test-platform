@@ -117,7 +117,7 @@ describe('새 작성 — 작성에 쓸 디바이스', () => {
     expect(screen.getByText('같은 모델이면 화면 차이를 확인할 수 없습니다')).toBeTruthy();
   });
 
-  it('20대를 넘게 고르면 다음을 막고 까닭을 적는다 — 서버 상한과 같다', async () => {
+  it('20대를 넘게 고르면 다음을 막고 이유를 적는다 — 서버 상한과 같다', async () => {
     팜목록 = Array.from({ length: 21 }, (_, i) => 폰(`S${String(i)}`, `M-${String(i)}`, `기종 ${String(i)}`));
     render(<AuthoringNew service="MTA" 앱종류="APP" on넣었다={() => {}} />);
     await 자료다음까지();

@@ -66,7 +66,7 @@ describe('케이스응답 — 받은 판정 줄', () => {
     경고.mockRestore();
   });
 
-  it('Playwright 가 오류 글에 섞은 색 코드를 걷는다', () => {
+  it('Playwright 가 오류 글에 섞은 색 코드를 제거한다', () => {
     const r = 답(케이스들('A-1'), { code: 1, stdout: 줄(판정('A-1', 'FAIL', { error: { message: '\u001b[31m요소를 찾지 못했다\u001b[39m' } })) });
 
     expect(r.results[0]?.error?.message).toBe('요소를 찾지 못했다');
@@ -149,7 +149,7 @@ describe('케이스응답 — 못 간 케이스 채우기', () => {
     expect(r.results[1]?.error?.message).toBe('Segmentation fault');
   });
 
-  it('스스로 끝났고 줄이 하나도 없으면(파일을 못 읽었다) 모두 지금 꼴 그대로 FAIL + 오류 글이다', () => {
+  it('스스로 끝났고 줄이 하나도 없으면(파일을 못 읽었다) 모두 지금 형태 그대로 FAIL + 오류 글이다', () => {
     const r = 답(케이스들('A-1', 'A-2'), { code: 1, stderr: 'SyntaxError: Unexpected token\n' });
 
     expect(요약(r.results)).toEqual([['A-1', 'FAIL', 'SyntaxError: Unexpected token'], ['A-2', 'FAIL', 'SyntaxError: Unexpected token']]);
@@ -176,7 +176,7 @@ describe('케이스응답 — 못 간 케이스 채우기', () => {
   });
 });
 
-describe('케이스응답 — 옛 꼴 파일(케이스 1건짜리 목록)', () => {
+describe('케이스응답 — 옛 형태 파일(케이스 1건짜리 목록)', () => {
   it('리포터 결과 줄을 케이스 한 건으로 옮겨 담는다 — 판정 · 걸린 시간 · 절차 · 사유 · 게임 기록이 그대로다', () => {
     const 결과 = { status: 'FAIL' as const, durationMs: 4321, steps: [절차(1), 절차(2)], error: { message: '요소를 찾지 못했다' }, elementChecks: [{ key: 'item:sword', serverValue: 3, same: true }], apiCalls: [{ method: 'POST', path: '/gm/gold', status: 200 }] };
     const 자식: 끝난자식 = { killedBy: null, code: 1, startedAt: 시작, stdout: 결과줄(결과), stderr: '' };

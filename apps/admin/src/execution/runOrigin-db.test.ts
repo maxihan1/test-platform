@@ -228,7 +228,7 @@ describe.skipIf(연결 === undefined)('실행 시작 방식', () => {
     expect([(await findRun(실행))?.mobileDevices, (await findRun(빈))?.mobileDevices]).toEqual([['Pixel 7', 'SM-S911N'], []]);
   });
 
-  it('직전 대비는 같은 대상 서버의 앞 실행과 견준 케이스 수다 — 디바이스를 접고, 앞이 없거나 도는 중이면 null', async () => {
+  it('직전 대비는 같은 대상 서버의 앞 실행과 비교한 케이스 수다 — 디바이스를 접고, 앞이 없거나 도는 중이면 null', async () => {
     const 첫 = await 건다(['XBO-001', 'XBO-002', 'XBO-003'], { env: 'cmp' });
     await 판정(첫, 'XBO-002', 'desktop', 'FAIL');
     await 닫는다(첫);

@@ -174,7 +174,7 @@ describe.skipIf(연결 === undefined)('모바일 시나리오를 실제 폰 Chro
     expect((await 시나리오결과(runId))?.device).toEqual(기기);
   });
 
-  it('폰을 못 잡으면 러너에 안 보내고 첫 단계를 그 까닭, 뒤 단계를 NOT_RUN 으로 닫는다', async () => {
+  it('폰을 못 잡으면 러너에 안 보내고 첫 단계를 그 이유, 뒤 단계를 NOT_RUN 으로 닫는다', async () => {
     가짜.못잡음 = 'Device VISION 에 빈 디바이스가 없습니다';
     const { runId, 요청, 폰 } = await 실행만들기(await 모바일시나리오(), 'stg', 사람, 'vision');
 

@@ -181,7 +181,7 @@ describe.skipIf(연결 === undefined)('안정화 AI 실행 요약 일', { timeou
         ],
         features: [{ name: '홈', tcIds: ['XSZ-UI-001', 'XSZ-UI-999'] }],
         verified: '1종 해결 확인',
-        trend: '견줄 점이 없습니다',
+        trend: '비교할 점이 없습니다',
         errors: [
           { errorId: 오류.신규, headline: '홈 첫 화면 오류', impact: '통과 판정 케이스 1건', previous: '이전 실행에 없음', cause: '빈 값으로 보입니다' },
           { errorId: 999_999_999, headline: '없는 것', impact: '-', previous: '-', cause: '-' },

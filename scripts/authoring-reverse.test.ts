@@ -169,7 +169,7 @@ describe('비밀가리기 — 받은 자료·남은 파일에서 비밀번호를
   it('목록의 비밀번호를 전부 가린다 — 일반 회원 · 역할 계정', () => {
     expect(비밀가리기('회원 Pw9!x · 관리자 Adm-pw-77', ['Adm-pw-77', 'Pw9!x'])).toBe(`회원 ${가림표} · 관리자 ${가림표}`);
   });
-  it('JSON 에 이스케이프돼 적힌 꼴도 가린다', () => {
+  it('JSON 에 이스케이프돼 적힌 형태도 가린다', () => {
     expect(비밀가리기('{"doc":"Ab\\"c9x"}', ['Ab"c9x'])).toBe(`{"doc":"${가림표}"}`);
   });
   it('비밀이 없거나 비었으면 그대로다', () => {
@@ -182,20 +182,20 @@ describe('비밀가리기 — 받은 자료·남은 파일에서 비밀번호를
 });
 
 describe('가림표케이스 — 케이스에 가림표가 남으면 비밀값 자리로 고치게 거절한다', () => {
-  it('spec 파일에 가림표가 있으면 까닭을 낸다', () => {
+  it('spec 파일에 가림표가 있으면 이유를 낸다', () => {
     expect(가림표케이스([{ 경로: 'tests/mkt/MKT-001.spec.ts', 글: "fill('••••••')" }])).toContain('TARGET_LOGIN_PASSWORD');
   });
-  it('Page Object(.page.ts)에 가림표가 있으면 까닭과 그 경로를 낸다', () => {
+  it('Page Object(.page.ts)에 가림표가 있으면 이유와 그 경로를 낸다', () => {
     const 까닭 = 가림표케이스([{ 경로: 'tests/mkt/pages/login.page.ts', 글: "fill('••••••')" }]);
     expect(까닭).toContain('TARGET_LOGIN_PASSWORD');
     expect(까닭).toContain('tests/mkt/pages/login.page.ts');
   });
-  it('Component(.component.ts)에 가림표가 있으면 까닭과 그 경로를 낸다', () => {
+  it('Component(.component.ts)에 가림표가 있으면 이유와 그 경로를 낸다', () => {
     const 까닭 = 가림표케이스([{ 경로: 'tests/mkt/components/login-form.component.ts', 글: "fill('••••••')" }]);
     expect(까닭).toContain('TARGET_LOGIN_PASSWORD');
     expect(까닭).toContain('tests/mkt/components/login-form.component.ts');
   });
-  it('Helper(.helper.ts)에 가림표가 있으면 까닭과 그 경로를 낸다', () => {
+  it('Helper(.helper.ts)에 가림표가 있으면 이유와 그 경로를 낸다', () => {
     const 까닭 = 가림표케이스([{ 경로: 'tests/mkt/helpers/login.helper.ts', 글: "fill('••••••')" }]);
     expect(까닭).toContain('TARGET_LOGIN_PASSWORD');
     expect(까닭).toContain('tests/mkt/helpers/login.helper.ts');
@@ -358,7 +358,7 @@ describe('줄프롬프트 역방향 절 — 계정 값 없이 자리만 준다',
 });
 
 describe('줄프롬프트 이어하기 절 — 멈춘 자리부터 이어간다', () => {
-  it('이어받았으면 멈춘 요청 번호 · 까닭 · 따를 참고 파일을 싣는다', () => {
+  it('이어받았으면 멈춘 요청 번호 · 이유 · 따를 참고 파일을 싣는다', () => {
     const 글 = 줄프롬프트({ id: 12, kind: 'RERUN', specText: '본문' }, 'PAY', [], undefined, undefined, {
       번호: 9,
       이유: 'REJECTED',
@@ -371,7 +371,7 @@ describe('줄프롬프트 이어하기 절 — 멈춘 자리부터 이어간다'
     expect(글).toContain('references/resume.md');
   });
 
-  it('까닭이 없는 중단은 이유만 싣는다', () => {
+  it('이유가 없는 중단은 이유만 싣는다', () => {
     const 글 = 줄프롬프트({ id: 12, kind: 'RERUN', specText: '본문' }, 'PAY', [], undefined, undefined, {
       번호: 9,
       이유: 'TIMEOUT',

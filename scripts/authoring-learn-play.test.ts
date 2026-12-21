@@ -201,7 +201,7 @@ describe('게임플레이 — 곳마다 깰 때까지', () => {
     expect(existsSync(join(자료, 'game-learn.done'))).toBe(false);
   });
 
-  it('나아감은 곳 안에서만 견준다 — 둘째 맵 3웨이브가 첫 맵 6웨이브보다 작아도 「안 늚」이 아니다(#16053)', () => {
+  it('나아감은 곳 안에서만 비교한다 — 둘째 맵 3웨이브가 첫 맵 6웨이브보다 작아도 「안 늚」이 아니다(#16053)', () => {
     const 회고 = (n: number, 곳: string, 나아감: number, 까닭 = '손') => 줄('PLAY', `play:2026112600000000${n}-판`, { 까닭, 나아감, 곳, 계획: 'trial:셋째' });
     const 찾기 = (k: string) => [계획('trial:셋째', 'stage:둘째 맵')].find((x) => x.key === k) as never;
     expect(회고채우기('play:20261126000000009-판', { text: 'ㄱ', belief: 'SEEN', data: { 까닭: '됨' } }, 찾기, [판끝('20261126000000009-판', 'trial:셋째')])).toMatchObject({ data: { 곳: 'stage:둘째 맵' } });

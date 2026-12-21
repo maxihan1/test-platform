@@ -33,7 +33,7 @@ const 항목 = (historyId: number): PendingItem => ({
 } as unknown as PendingItem);
 
 describe('실행 전 준비', () => {
-  it('준비가 실패하면 항목을 안 돌리고 그 까닭으로 준비 실패로 닫은 뒤 실행 끝 뒷일은 탄다', async () => {
+  it('준비가 실패하면 항목을 안 돌리고 그 이유로 준비 실패로 닫은 뒤 실행 끝 뒷일은 탄다', async () => {
     vi.mocked(준비하고돌린다).mockResolvedValueOnce({ 결과: '실패', note: 'HTTP 500 · seed failed' });
 
     await dispatch(9301, [항목(1), 항목(2)]);

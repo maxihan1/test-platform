@@ -24,7 +24,7 @@ import {
 const 자료: 수정자료 = { issueKey: 'DM-12', title: '쿠폰이  두 번 적용돼요', note: '설명\n댓글', repo: { name: 'demo-market', url: 'https://github.com/acme/demo-market' } };
 
 describe('수정일인가', () => {
-  it('bugfix 칸이 꼴에 맞을 때만 수정 일이다 — repo 는 null 도 된다', () => {
+  it('bugfix 칸이 형태에 맞을 때만 수정 일이다 — repo 는 null 도 된다', () => {
     expect(수정일인가({ bugfix: 자료 })).toBe(true);
     expect(수정일인가({ bugfix: { ...자료, repo: null } })).toBe(true);
     expect(수정일인가({})).toBe(false);
@@ -37,7 +37,7 @@ describe('수정일인가', () => {
 });
 
 describe('저장소이름', () => {
-  it('github.com 의 owner/repo 꼴만 받는다', () => {
+  it('github.com 의 owner/repo 형태만 받는다', () => {
     expect(저장소이름('https://github.com/acme/demo-market')).toBe('acme/demo-market');
     expect(저장소이름('https://github.com/acme/demo-market.git')).toBe('acme/demo-market');
     expect(저장소이름('https://github.com/acme/demo-market/')).toBe('acme/demo-market');
@@ -59,7 +59,7 @@ describe('수정지시문', () => {
     expect(글).toContain('git 명령과 셸을 못 쓴다');
   });
 
-  it('주소가 github https 꼴이 아니면 스크립트가 clone 을 건너뛰므로 저장소 없음과 같은 지시문이다', () => {
+  it('주소가 github https 형태가 아니면 스크립트가 clone 을 건너뛰므로 저장소 없음과 같은 지시문이다', () => {
     const 글 = 수정지시문({ 자료: { ...자료, repo: { name: 'x', url: 'git@github.com:acme/x.git' } }, 폴더: '/w/assets', 서비스: 'MKW' });
     expect(글).toContain('코드 저장소가 없다');
     expect(글).not.toContain('코드 저장소 사본이다');
@@ -120,7 +120,7 @@ describe('출력읽기', () => {
     expect(출력읽기('{"fixed":false,"summary":"","analysis":"원인은 coupon.ts:12"}')).toEqual({ fixed: false, summary: '', analysis: '원인은 coupon.ts:12' });
   });
 
-  it('JSON 이 아니거나 칸 꼴이 틀리면 까닭을 낸다', () => {
+  it('JSON 이 아니거나 칸 형태가 틀리면 이유를 낸다', () => {
     expect(출력읽기('fixed')).toEqual({ 까닭: '출력 파일이 JSON 이 아니다' });
     expect(출력읽기('null')).toEqual({ 까닭: '출력 파일이 객체가 아니다' });
     expect(출력읽기('{"fixed":"yes","summary":"","analysis":""}')).toEqual({ 까닭: '출력 파일의 fixed 는 true 나 false 여야 한다' });
@@ -149,14 +149,14 @@ describe('상태파일들', () => {
 });
 
 describe('덮어쓰기 판정', () => {
-  it('원격 머리를 읽는다 — 없으면 null, 꼴이 틀리면 까닭', () => {
+  it('원격 머리를 읽는다 — 없으면 null, 형태가 틀리면 이유', () => {
     const 해시 = 'a'.repeat(40);
     expect(원격머리풀기('')).toEqual({ 머리: null });
     expect(원격머리풀기(`${해시}\trefs/heads/qahub-bugfix-1\n`)).toEqual({ 머리: 해시 });
     expect(원격머리풀기('--upload-pack=x\trefs/heads/b')).toEqual({ 까닭: '원격 헤드가 커밋 번호 형태가 아니다' });
   });
 
-  it('이 스크립트의 커밋 제목 꼴일 때만 덮어써도 된다', () => {
+  it('이 스크립트의 커밋 제목 형태일 때만 덮어써도 된다', () => {
     expect(수정커밋제목인가('[Test Commander] DM-12 수정 — 쿠폰', 'DM-12')).toBe(true);
     expect(수정커밋제목인가('[QA Hub] DM-12 수정 — 쿠폰', 'DM-12')).toBe(true);
     expect(수정커밋제목인가('[Test Commander] DM-13 수정 — 쿠폰', 'DM-12')).toBe(false);
@@ -198,7 +198,7 @@ describe('PR본문', () => {
     expect(bunker키뽑기(글)).toEqual(['MQA-113']);
   });
 
-  it('이슈 제목 · 요약의 닫기 낱말은 끊어 맡은 이슈 말고는 Issue Bunker 가 옮기지 않는다', () => {
+  it('이슈 제목 · 요약의 닫기 단어는 끊어 맡은 이슈 말고는 Issue Bunker 가 옮기지 않는다', () => {
     const 글 = PR본문({ issueKey: 'MQA-113', title: 'Hotfix MQA-90 뒤 쿠폰이 두 번 적용돼요', summary: 'fixed MQA-77 회귀를 되돌리고 Resolves  MQA-5 도 봤어요', files: ['a.ts'] });
     expect(bunker키뽑기(글)).toEqual(['MQA-113']);
     expect(글).toContain('Hotfix: MQA-90');

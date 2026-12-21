@@ -259,7 +259,7 @@ describe('PRD 관리 — 워드로 내려받기', () => {
     누름.mockRestore();
   });
 
-  it('거절당하면 알림 줄에 까닭을 띄우고 저장하지 않는다', async () => {
+  it('거절당하면 알림 줄에 이유를 띄우고 저장하지 않는다', async () => {
     워드.mockRejectedValue(new ApiError(403, 'FORBIDDEN', 'authoring:read', []));
     const 누름 = vi.spyOn(HTMLAnchorElement.prototype, 'click');
     render(<Prd service="MKT" 할수={보는사람} />);

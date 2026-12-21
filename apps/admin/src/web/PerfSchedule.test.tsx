@@ -107,7 +107,7 @@ describe('정기 실행', () => {
     await waitFor(() => expect(screen.queryByText('매일 03:00 · qa')).toBeNull());
   });
 
-  it('서버가 거절하면 까닭을 창 안에 글로 보이고 창은 닫지 않는다', async () => {
+  it('서버가 거절하면 이유를 창 안에 글로 보이고 창은 닫지 않는다', async () => {
     vi.spyOn(perfApi, 'setSchedule').mockRejectedValue(new ApiError(400, 'INVALID_REQUEST', '마법사 4단계를 저장해 주세요', []));
     await 그리기(사람('admin'), { at: '03:00', tz: 'Asia/Seoul', env: 'qa' });
     fireEvent.click(screen.getByRole('button', { name: '정기 실행' }));

@@ -172,7 +172,7 @@ describe.skipIf(연결 === undefined)('E2E 프로시저 단계', () => {
     expect([옛!.proc_id, 옛!.proc_name, 옛!.cases, 옛!.timeout_ms]).toEqual([null, null, null, 300000]);
   });
 
-  it('러너가 프로시저를 못 돌리면 실행 행을 세우기 전에 RUNNER_NO_PROCEDURE 로 거절한다 — 옛 꼴 케이스만 있으면 그대로 간다', async () => {
+  it('러너가 프로시저를 못 돌리면 실행 행을 세우기 전에 RUNNER_NO_PROCEDURE 로 거절한다 — 옛 형태 케이스만 있으면 그대로 간다', async () => {
     가짜.러너못돎 = true;
     const 프로시저단계 = await 시나리오([케이스('XSQ-FN-101')]);
 

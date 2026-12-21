@@ -162,7 +162,7 @@ describe.skipIf(연결 === undefined)('PC 게임 작성 통로', () => {
     expect(await 집기()).not.toHaveProperty('codeRepos');
   });
 
-  it('game-screen 은 PC 게임이면 폰을 안 잡고, 빌드가 없으면 그 까닭 · 있으면 팜 주소와 zip 링크를 주며, 모바일 게임은 지금처럼 앱 파일을 본다', async () => {
+  it('game-screen 은 PC 게임이면 폰을 안 잡고, 빌드가 없으면 그 이유 · 있으면 팜 주소와 zip 링크를 주며, 모바일 게임은 지금처럼 앱 파일을 본다', async () => {
     vi.stubEnv('PLATFORM_PUBLIC_URL', 'https://qahub.xgf.test');
     vi.stubEnv('SESSION_SECRET', 'xgf-session-secret');
     try {

@@ -308,7 +308,7 @@ describe.skipIf(연결 === undefined)('안정화 지표 통로', { timeout: 60_0
     expect((await 부르기('xsy-writer', 'POST', '/api/stability/errors/999999999/issue')).statusCode).toBe(404);
   });
 
-  it('Issue Bunker 등록이 포기되면 까닭을 보이고 다시 누를 수 있다 · 견본의 ``` 는 울타리를 닫지 않는다', async () => {
+  it('Issue Bunker 등록이 포기되면 이유를 보이고 다시 누를 수 있다 · 견본의 ``` 는 울타리를 닫지 않는다', async () => {
     await pool.query("UPDATE stab_sample SET text = 'a ``` b ```` c' WHERE error_id = $1", [오류.신규]);
     const url = `/api/stability/errors/${String(오류.기존)}/issue`;
     expect((await 부르기('xsy-writer', 'POST', url)).statusCode).toBe(202);

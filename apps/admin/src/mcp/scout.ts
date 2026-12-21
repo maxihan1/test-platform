@@ -253,7 +253,7 @@ export function Scout도구등록(서버: McpServer, 사람: 사용자, authSub:
   서버.registerTool(
     'e2e_result',
     {
-      description: 'E2E 실행 하나의 결과 — 실행 머리와 부품마다 seq · 종류 · 케이스 번호 · 이름 · 판정 · 걸린 시간 · 실패 유형과 한 줄 까닭(30줄 — 넘으면 truncated). 절차 · 사진은 싣지 않는다. E2E 가 아닌 실행 번호는 NOT_FOUND',
+      description: 'E2E 실행 하나의 결과 — 실행 머리와 부품마다 seq · 종류 · 케이스 번호 · 이름 · 판정 · 걸린 시간 · 실패 유형과 한 줄 이유(30줄 — 넘으면 truncated). 절차 · 사진은 싣지 않는다. E2E 가 아닌 실행 번호는 NOT_FOUND',
       inputSchema: { runId: 번호.describe('run_list 의 kind 가 SCENARIO 인 runId') },
       annotations: 읽기만,
     },
@@ -263,7 +263,7 @@ export function Scout도구등록(서버: McpServer, 사람: 사용자, authSub:
   서버.registerTool(
     'compat_result',
     {
-      description: '호환성 실행 하나의 결과 — 머리 숫자(counts) · 디바이스 상태마다 이름 · 접힘 · 상태 · 건너뛴 까닭 · 이상 있는 화면 칸(rows) · 의심 카드(cards — 의심 종류 · 설명 500자 · 사람 판정). rows · cards 는 30줄(넘으면 truncated). 사진은 싣지 않는다. 호환성이 아닌 실행 번호는 NOT_FOUND',
+      description: '호환성 실행 하나의 결과 — 머리 숫자(counts) · 디바이스 상태마다 이름 · 접힘 · 상태 · 건너뛴 이유 · 이상 있는 화면 칸(rows) · 의심 카드(cards — 의심 종류 · 설명 500자 · 사람 판정). rows · cards 는 30줄(넘으면 truncated). 사진은 싣지 않는다. 호환성이 아닌 실행 번호는 NOT_FOUND',
       inputSchema: { runId: 번호.describe('run_list 의 kind 가 COMPAT 인 runId') },
       annotations: 읽기만,
     },
@@ -273,7 +273,7 @@ export function Scout도구등록(서버: McpServer, 사람: 사용자, authSub:
   서버.registerTool(
     'perf_result',
     {
-      description: '성능 실행 하나의 결과 — 종류 · 상태 · 판정 · 멈춘 까닭 · 숫자 요약(p95 · 오류율 · 처리량) · 기준을 넘은 목표 · AI 분석 글(2,000자). 페이지 측정은 페이지마다 지표(pages), 기기 측정은 디바이스마다 요약(devices)을 더한다(30줄). 1초 숫자 · 사진 · 영상은 결과 화면 링크(link)로 본다',
+      description: '성능 실행 하나의 결과 — 종류 · 상태 · 판정 · 멈춘 이유 · 숫자 요약(p95 · 오류율 · 처리량) · 기준을 넘은 목표 · AI 분석 글(2,000자). 페이지 측정은 페이지마다 지표(pages), 기기 측정은 디바이스마다 요약(devices)을 더한다(30줄). 1초 숫자 · 사진 · 영상은 결과 화면 링크(link)로 본다',
       inputSchema: { runId: 번호.describe('run_list 의 kind 가 PERF_ 로 시작하는 runId — 성능 실행 번호는 따로 센다') },
       annotations: 읽기만,
     },

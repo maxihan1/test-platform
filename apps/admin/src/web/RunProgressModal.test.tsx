@@ -349,7 +349,7 @@ describe('RunProgressModal (SPEC §8.9)', () => {
     expect(본문()).toContain('그중 미확정 2건');
   });
 
-  it('한 건 실행의 제목은 옛 꼴 케이스면 케이스 번호, 프로시저면 프로시저 번호 · 이름이다', () => {
+  it('한 건 실행의 제목은 옛 형태 케이스면 케이스 번호, 프로시저면 프로시저 번호 · 이름이다', () => {
     const 한건 = { ...끝난실행, origin: 'SINGLE' as const };
     const { unmount } = render(<RunProgressModal data={{ ...한건, items: [항목(1, 분(1), 'PASS')] }} 진행목록={[]} onClose={() => {}} />);
     expect(document.querySelector('.modal-title, .modal h2, h2')?.textContent).toContain('ZZR-0001 실행이 완료되었습니다');

@@ -41,7 +41,7 @@ test('조회 명령은 통과시킨다 (2026-09-18 오탐)', () => {
   }
 });
 
-test('따옴표를 걷어내도 실행 구간은 여전히 잡는다', () => {
+test('따옴표를 제거해도 실행 구간은 여전히 잡는다', () => {
   // 따옴표 제거가 과해서 진짜 명령까지 놓치면 안 된다
   assert.ok(isBanned('git branch -D "my branch"'), '따옴표 인자가 붙은 강제 삭제를 놓쳤다');
   assert.ok(isBanned("git push --force 'origin' main"), '따옴표 인자가 붙은 강제 push 를 놓쳤다');
@@ -80,7 +80,7 @@ test('무늬로 프로세스를 찾아 끄는 명령은 자기 셸까지 끈다 
   }
 });
 
-test('같은 뜻의 다른 꼴도 막는다 — 덮어쓰기 깃발 · 묶은 깃발 · + 참조 · 홈 폴더 · dbmate · 셸로 감싼 명령 (리뷰 L2)', () => {
+test('같은 뜻의 다른 형태도 막는다 — 덮어쓰기 깃발 · 묶은 깃발 · + 참조 · 홈 폴더 · dbmate · 셸로 감싼 명령 (리뷰 L2)', () => {
   for (const [cmd, 이유] of [
     ['git push --force-with-lease origin x', '강제 push'],
     ['git push --force-if-includes origin x', '강제 push'],

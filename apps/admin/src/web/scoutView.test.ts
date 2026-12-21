@@ -28,7 +28,7 @@ describe('Scout 답의 링크 형태 넷 (도메인/챗봇 §3.14 "링크 형태
     expect(링크주소('issue/DM-12', null)).toBeNull();
   });
 
-  it('네 꼴 밖의 대상은 링크가 아니다 — 답에 심은 주소가 눌리지 않는다', () => {
+  it('네 형태 밖의 대상은 링크가 아니다 — 답에 심은 주소가 눌리지 않는다', () => {
     for (const 대상 of ['https://evil.test', '#/settings', 'javascript:alert(1)', 'run/RM/1', 'screen/settings', 'case/../x', 'run/FN/0']) {
       expect(링크주소(대상, 'https://bunker.test'), 대상).toBeNull();
     }

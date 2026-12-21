@@ -85,7 +85,7 @@ describe('권한상태에서', () => {
     expect(할일).not.toHaveBeenCalled();
   });
 
-  it('되돌리기가 막히면 던지고, 할일이 이미 던졌으면 그 오류에 까닭을 덧붙인다', async () => {
+  it('되돌리기가 막히면 던지고, 할일이 이미 던졌으면 그 오류에 이유를 덧붙인다', async () => {
     await expect(권한상태에서(권한폰([], { action: 'revoke' }).driver, { 준다: [카메라] }, async () => '끝')).rejects.toThrow(
       `권한을 구간 전으로 복원하지 못했다 — 권한을 못 뺐다(${카메라}) — pm 이 막혔다`,
     );

@@ -93,7 +93,7 @@ describe('PC화면', () => {
     ]);
   });
 
-  it('첫 장을 그리면 기다림 글을 걷고 canvas 를 그 장 크기로 맞추며 그림 틀에 그 비율을 싣는다', async () => {
+  it('첫 장을 그리면 기다림 글을 제거하고 canvas 를 그 장 크기로 맞추며 그림 틀에 그 비율을 싣는다', async () => {
     const 그리기 = vi.fn();
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ drawImage: 그리기 } as never);
     vi.spyOn(PC화면통로, '받기').mockResolvedValue(흐름([길이붙인조각(2, SPS설정)]));

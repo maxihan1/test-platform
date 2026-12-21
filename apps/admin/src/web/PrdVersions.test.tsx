@@ -84,7 +84,7 @@ describe('PRD 관리 — 버전 기록', () => {
     expect([...줄들[0]!.closest('table')!.querySelectorAll('th')].map((th) => th.textContent)).toEqual(['버전', '어디서', '변경 사항', '저장한 사람', '저장 일시', '']);
   });
 
-  it('changes 가 있으면 앞 버전을 읽지 않고 그 줄을 그대로 적는다 — 종류 · 번호 · 새 문장 · 까닭', async () => {
+  it('changes 가 있으면 앞 버전을 읽지 않고 그 줄을 그대로 적는다 — 종류 · 번호 · 새 문장 · 이유', async () => {
     판들.mockResolvedValue([
       {
         version: 12,
@@ -151,7 +151,7 @@ describe('PRD 관리 — 버전 기록', () => {
     ]);
   });
 
-  it('버전마다 앞 버전과 견준 바뀐 것을 한 줄로 보이고, 누르면 바뀐 요구가 펼쳐진다 (점검 8.8)', async () => {
+  it('버전마다 앞 버전과 비교한 바뀐 것을 한 줄로 보이고, 누르면 바뀐 요구가 펼쳐진다 (점검 8.8)', async () => {
     한판.mockImplementation((_s, version) =>
       Promise.resolve({ version, items: version === 11 ? [아이디, 아이디칸] : [아이디, { ...아이디칸, text: '아이디 칸에는 12자까지만 들어간다(고침)' }, 잠금] }),
     );

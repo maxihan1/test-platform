@@ -73,7 +73,7 @@ describe('크롤맵줄 — index.json → 이동 · API 줄', () => {
     expect(맵줄검사({ rows: 줄들 })).not.toHaveProperty('error');
   });
 
-  it('서버가 거절할 글(「 · 」 · 200자 넘음 · 버튼 꼴이 아님 · http 가 아닌 주소)은 그 줄만 빼고 센다', () => {
+  it('서버가 거절할 글(「 · 」 · 200자 넘음 · 버튼 형태가 아님 · http 가 아닌 주소)은 그 줄만 빼고 센다', () => {
     const { 줄들, 뺀수 } = 크롤맵줄({
       links: [
         { 상태: 회원, from: 홈, to: 알림, via: '버튼 「알림 · 3」' },
@@ -124,7 +124,7 @@ describe('크롤맵올리기 · 앱크롤올리기', () => {
     expect(await 크롤맵올리기(통로, 자료, [], '1.4.0 · hotfix')).toEqual(['앱 조작 맵: crawl 이동 6000줄 · API 0줄 올림 · 빌드 없음']);
   });
 
-  it('서버가 거절하면 그 까닭을 줄로 남기고, 비밀번호가 든 줄이면 부르지도 않는다', async () => {
+  it('서버가 거절하면 그 이유를 줄로 남기고, 비밀번호가 든 줄이면 부르지도 않는다', async () => {
     crawl결과({ links: [{ 상태: 회원, from: 홈, to: 알림, via: '버튼 「Pa55word!」' }] });
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ error: 'BAD_ROUTE' }), { status: 400 })));
 
@@ -144,7 +144,7 @@ describe('크롤맵올리기 · 앱크롤올리기', () => {
     expect(await 앱크롤올리기(통로, 자료, [], '58', true)).toEqual(['앱 조작 맵: crawl 이동 1줄 · API 0줄 올림 · 빌드 58']);
   });
 
-  it('대조 요청이 아니면 crawl 화면 파일을 화면 기록 자리로 옮겨 올리고, 대조 요청은 맵만 올린다(화면 기록은 올리기 단계 몫)', async () => {
+  it('대조 요청이 아니면 crawl 화면 파일을 화면 기록 자리로 옮겨 올리고, 대조 요청은 맵만 올린다(화면 기록은 올리기 단계가 맡는다)', async () => {
     crawl결과({ links: [{ 상태: 회원, from: 홈, to: 알림, via: '버튼 「알림」' }] });
     mkdirSync(join(자료, 'crawl', '로그인'));
     writeFileSync(join(자료, 'crawl', '로그인', '002.yml'), `# ${알림}\n알림 화면\n`);

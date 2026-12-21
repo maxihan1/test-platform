@@ -155,7 +155,7 @@ export function 찾기(지도: ReturnType<typeof 지도읽기>, 찾을: readonly
     const 들 = 지도.줄들.filter((x) => (종류 ? x.kind === 말 : [x.key, x.name, x.learned?.text ?? ''].some((t) => t.includes(말))));
     if (들.length === 0) return [`없음: ${말}`];
     const 보임 = 종류 ? 들 : 들.slice(0, 찾은상한);
-    return [`# ${말} — ${들.length}줄`, ...보임.map(요약줄), ...(들.length > 보임.length ? [`(나머지 ${들.length - 보임.length}줄 — 낱말을 좁힌다)`] : [])];
+    return [`# ${말} — ${들.length}줄`, ...보임.map(요약줄), ...(들.length > 보임.length ? [`(나머지 ${들.length - 보임.length}줄 — 단어를 좁힌다)`] : [])];
   });
 }
 
@@ -242,7 +242,7 @@ function main(): void {
   const [자료, ...나머지] = process.argv.slice(2);
   const 지도 = 자료 === undefined ? null : 지금지도(자료);
   if (지도 === null) {
-    console.error('쓰는 법: npx tsx scripts/authoring-game-find.ts <자료 폴더> [<종류> | <열쇠나 낱말>… | --check [<지금 빌드>]] — 자료 폴더에 game-map.txt 가 있어야 한다');
+    console.error('쓰는 법: npx tsx scripts/authoring-game-find.ts <자료 폴더> [<종류> | <열쇠나 단어>… | --check [<지금 빌드>]] — 자료 폴더에 game-map.txt 가 있어야 한다');
     process.exit(2);
   }
   const 줄들 = 나머지.length === 0 ? 목차(지도) : 나머지[0] === '--check' ? 점검(지도, 나머지[1], 대볼기록들(자료!)) : 찾기(지도, 나머지);

@@ -108,7 +108,7 @@ describe('증적 문서 HTML', () => {
   it('판정에 안 드는 표시 문장은 「참고」, 실패한 정리 절차는 「정리 실패」로 적는다', () => {
     const 정리: EvidenceStep = { seq: 3, title: '끝 정리 — 부른 임프 치우기', status: 'NA', durationMs: 5, screenshotPath: null, assertions: [] };
     const 표시: EvidenceStep = {
-      seq: 2, title: '로그를 견준다', status: 'PASS', durationMs: 9, screenshotPath: null,
+      seq: 2, title: '로그를 비교한다', status: 'PASS', durationMs: 9, screenshotPath: null,
       assertions: [{ statement: '설명 안 되는 줄 — 인원 보정', expected: 'null', actual: '{"줄":7}', status: 'NA', blocker: false }],
     };
     const html = renderHtml(문서([항목({ steps: [표시, 정리] })]), 옵션);
@@ -135,7 +135,7 @@ describe('증적 문서 HTML', () => {
     }
   });
 
-  it('판정은 통과 · 실패 · 미실행 세 낱말로 적는다', () => {
+  it('판정은 통과 · 실패 · 미실행 세 단어로 적는다', () => {
     const html = renderHtml(
       문서([
         항목({ status: 'PASS' }),

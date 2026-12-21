@@ -78,7 +78,7 @@ describe('가르기', () => {
     ['사람이 바로잡음 — 서비스 가이드를 따른다', { ...확인, marks: ['HUMAN'] }],
     ['빌드 58 에서 봄 — 재확인 전', { ...확인, build: '58' }],
     ['확인인데 잰 값이나 빌드가 없음', { ...확인, data: undefined }],
-    ['값의 꼴을 모름', { ...확인, shape: 'UNKNOWN' }],
+    ['값의 형태를 모름', { ...확인, shape: 'UNKNOWN' }],
     ['1번 봄 — 2번부터', { ...확인, seen: 1 }],
     ['9번 봄 — 랜덤은 10번부터', { ...랜덤, seen: 9 }],
     ['씨앗을 고정하고 봄', { ...랜덤, marks: ['SEED'] }],
@@ -122,7 +122,7 @@ describe('가르기', () => {
     expect(가른줄들(지도읽기(지도글([['RULE', 'rule:시작 고기', { ...대봄, seen: 5 }]])), '59', undefined, [결과(10, '20', '가'), 결과(11, '20', '가'), 결과(12, '20', '가')])[0]!.가름).toMatchObject({ 까닭: expect.stringContaining('다른 계획(TRIAL)') as string });
   });
 
-  it('실행 중 CLI 로 펼친 값 파일만 대 본 줄도 확인 필요 항목이 된다 — 덜 봄은 지도에만(정리할 줄로 다시) · 빌드 데이터 근거는 지금처럼 지도에만', () => {
+  it('실행 중 CLI 로 펼친 값 파일만 대조한 줄도 확인 필요 항목이 된다 — 덜 봄은 지도에만(정리할 줄로 다시) · 빌드 데이터 근거는 지금처럼 지도에만', () => {
     const 값파일 = [{ 이름: '값파일 Walker_Level1.json', 값파일: { 종류: 'Walker_Level1', 칸: { 'Stats.Speed': 30 } } }];
     const 대봄 = { 대봄: { 값: { 값파일: 'Walker_Level1', 칸: 'Stats.Speed' }, 기대: [{ 값: 30 }] } };
     const 한칸줄 = 지도읽기(지도글([['DATA', 'data:Walker_Level1', { ...확인, seen: 1, data: 대봄 }]]));
@@ -203,7 +203,7 @@ describe('옮김검사', () => {
     expect(옮김검사(줄들, 표({ 'data:Walker_Level1': ['CGP-NEW-001'], 'data:Runner_Level1': ['CGP-NEW-002'], 'data:Walker_Level1 사거리': ['CGP-NEW-001'] }), 둘, [])).toEqual([]);
   });
 
-  it('값 파일 통째를 대 본 확인 줄은 data 에 옮긴 칸 값이 요구 문장이나 근거 인용에 있어야 한다 — 대상 표는 값이 길면 근거 quote 에 싣는다', () => {
+  it('값 파일 통째를 대조한 확인 줄은 data 에 옮긴 칸 값이 요구 문장이나 근거 인용에 있어야 한다 — 대상 표는 값이 길면 근거 quote 에 싣는다', () => {
     const 줄들 = 들([['DATA', 'data:Walker_Level1', { ...확인, data: { 'Stats.Speed': 30, 'Stats.Range': 7, 대봄: { 값파일: 'Walker_Level1' } } }]]);
     const 본 = (x: Partial<옮긴항목>) => 옮김검사(줄들, 표({ 'data:Walker_Level1': ['CGP-NEW-001'] }), [항목(x)], []);
     expect(본({ text: 'Walker 표의 값대로 움직인다' })[0]).toContain('30 · 7');
@@ -228,16 +228,16 @@ describe('옮김검사', () => {
     expect(본('calc:치명', '0% 가 아니고 2% 다')[0]).toContain('0% · 2%');
   });
 
-  it('표 파일이 깨졌거나 꼴이 틀리면 그 까닭 하나다', () => {
+  it('표 파일이 깨졌거나 형태가 틀리면 그 이유 하나다', () => {
     expect(옮김읽기('{').틀림).toContain('JSON 으로 못 읽었다');
     expect(옮김읽기('{"옮김":{"rule:심기":"CGP-NEW-001"}}').틀림).toContain('rule:심기');
-    expect(옮김읽기('{"안옮김":{"rule:심기":""}}').틀림).toContain('까닭');
+    expect(옮김읽기('{"안옮김":{"rule:심기":""}}').틀림).toContain('이유');
     expect(옮김읽기(null)).toMatchObject({ 틀림: null });
   });
 });
 
 describe('빠진 줄', () => {
-  it('이미 요구 번호가 달렸거나 기획서 값이 있는 줄 · 안 옮긴 까닭을 적은 줄은 빼고 남은 열쇠다', () => {
+  it('이미 요구 번호가 달렸거나 기획서 값이 있는 줄 · 안 옮긴 이유를 적은 줄은 빼고 남은 열쇠다', () => {
     쓰기('game-map.txt', 지도글([
       ['RULE', 'rule:심기', 확인], ['RULE', 'rule:이음', 확인, ' · 근거 CGP-REQ-001'], ['DATA', 'item:검', 확인, ' · 기획서 {"공격력":3}'],
       ['RULE', 'rule:까닭', 확인], ['RULE', 'rule:덜', { ...확인, belief: 'SEEN' }], ['WEATHER', 'weather:비', { ...확인, data: { 요구: ['CGP-REQ-002'] } }],
@@ -281,7 +281,7 @@ describe('빠진 줄', () => {
     expect(안옮긴열쇠(자료)).toEqual([]);
   });
 
-  it('명령은 갈래와 시스템 묶음을 찍고 화면만이면 빠진 줄을 1 로 알린다', () => {
+  it('명령은 종류와 시스템 묶음을 찍고 화면만이면 빠진 줄을 1 로 알린다', () => {
     expect(실행([자료, 'CGP'])).toBe(2);
     쓰기('game-map.txt', 지도글([['SYSTEM', 'system:농사', { ...확인, related: ['rule:심기'] }], ['RULE', 'rule:심기', 다름], ['CALC', 'calc:피해', 랜덤], ['RULE', 'rule:덜', { ...확인, belief: 'SEEN' }]]));
     expect(실행([자료, 'CGP'])).toBe(0);
@@ -316,7 +316,7 @@ describe('화면만이 「PRD 에 없는 화면 0」으로 닫는 길', () => {
 });
 
 describe('탐색 체크포인트', () => {
-  it('더 볼 것이 남았으면 케이스 작성 세션을 띄우지 않고 그 까닭으로 멈춘다', async () => {
+  it('더 볼 것이 남았으면 케이스 작성 세션을 띄우지 않고 그 이유로 멈춘다', async () => {
     vi.stubGlobal('fetch', async () => new Response('{}', { status: 404 }));
     쓰기('game-explore.json', { 목표: [{ 기능: '심기', 열쇠: ['game:Main'], 결과: '진행 불가', 까닭: '창을 못 엶' }] });
     const 한번 = vi.fn(async () => ({ 돌린것: { 코드: 0, 낸것: '', 오류: '', 시간초과: false, 멈춤으로죽음: false }, 크레딧으로: false, 앞낸것: [] }));
@@ -351,7 +351,7 @@ describe('번호달기', () => {
   const 판쓰기 = (...번호들: string[]) => 쓰기('prd-current.json', { version: 1, items: 번호들.map((reqId) => ({ reqId, feature: 'a', text: reqId, basis: [{ from: '화면', quote: 'q' }], status: 'NEEDS_CHECK' })) });
   const 단것 = { ...확인, data: { ...확인.data, 요구: ['CGP-REQ-009'] } };
 
-  it('배운 것을 그대로 싣고 번호를 더한다 — 「기획서가 바뀜」 줄 · 임시 번호 · 기획서에 없는 번호 · 지도에만 둘 줄은 안 건드리고 안 옮긴 까닭을 남긴다', async () => {
+  it('배운 것을 그대로 싣고 번호를 더한다 — 「기획서가 바뀜」 줄 · 임시 번호 · 기획서에 없는 번호 · 지도에만 둘 줄은 안 건드리고 안 옮긴 이유를 남긴다', async () => {
     판쓰기('CGP-REQ-001', 'CGP-REQ-003', 'CGP-REQ-009');
     const 보냄 = 서버(지도글([
       ['RULE', 'rule:심기', 확인, ' · 근거 CGP-REQ-001'], ['STATE', 'state:밤', 확인], ['RULE', 'rule:바뀜', 확인, ' · 근거 CGP-REQ-002 · 기획서가 바뀜(CGP-REQ-002) — 지금 판으로 다시 올린다'],
@@ -387,7 +387,7 @@ describe('번호달기', () => {
     expect(보냄[0]!.elements.map((e) => e.key)).toEqual(['rule:둘째']);
   });
 
-  it('안 옮긴 까닭은 화면만 작성에서만 남긴다 — 대조가 적은 「기획서 밖 기능」이 화면만을 막지 않게', async () => {
+  it('안 옮긴 이유는 화면만 작성에서만 남긴다 — 대조가 적은 「기획서 밖 기능」이 화면만을 막지 않게', async () => {
     판쓰기();
     const 보냄 = 서버(지도글([['RULE', 'rule:심기', 확인]]));
     쓰기('game-prd.json', { 안옮김: { 'rule:심기': '기획서 밖 기능' } });

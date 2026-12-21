@@ -165,7 +165,7 @@ export async function 머지처리(
         if (다시 === null) {
           await 손.끝내기({
             status: 'FAILED',
-            error: `CI 가 빨갛다 (${결과.이유}): ${CI실행주소(prUrl, 결과.번호)}`,
+            error: `CI 가 Fail 했다 (${결과.이유}): ${CI실행주소(prUrl, 결과.번호)}`,
           });
           return;
         }
@@ -182,7 +182,7 @@ export async function 머지처리(
 
   if (결과.판정 !== '초록') {
     const 어디 = '번호' in 결과 ? ` ${CI실행주소(prUrl, 결과.번호)}` : '';
-    await 손.끝내기({ status: 'FAILED', error: `CI 가 17분 안에 초록이 안 됐다 (${결과.판정}).${어디}` });
+    await 손.끝내기({ status: 'FAILED', error: `CI 가 17분 안에 Pass 하지 못했다 (${결과.판정}).${어디}` });
     return;
   }
 

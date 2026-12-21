@@ -101,7 +101,7 @@ describe('K20 — test.case 는 cases 차례대로 본문 맨 바깥에서 한 �
     expect(규칙(프로시저글(정상본문.replace('test.case(게시확인,', 'test.case(procedure.cases[2],')))).toContain('K20');
   });
 
-  it('옛 꼴 파일에 test.case 를 쓰면 잡는다', () => {
+  it('옛 형태 파일에 test.case 를 쓰면 잡는다', () => {
     const 옛꼴 = `import { defineCase, test, verify } from '@platform/kit';
 export const spec = defineCase({ tcId: 'XQ-001', name: 'x', precondition: [], params: null, expected: null });
 test(spec, async () => {
@@ -172,7 +172,7 @@ describe('K2 — 프로시저 번호', () => {
     expect(본('xq/XQ-TP-001.spec.ts', 'XQ-TP-001')).toEqual([]);
   });
 
-  it('꼴이 어긋나면 procId 줄로 잡는다 — 케이스 번호 꼴 · 두 자리 · 소문자', () => {
+  it('형태가 어긋나면 procId 줄로 잡는다 — 케이스 번호 형태 · 두 자리 · 소문자', () => {
     for (const 번호 of ['XQ-FN-001', 'XQ-TP-01', 'xq-TP-001', 'XQ-TP-0001']) {
       expect(본(`xq/${번호}.spec.ts`, 번호)[0]).toContain(`K2:7 procId가 ${번호}이다`);
     }

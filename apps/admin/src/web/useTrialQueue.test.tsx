@@ -339,7 +339,7 @@ describe('테스트 프로시저 시험 실행 — 같은 프로시저는 한 �
     expect(첫칸(result.current.줄들, 'X-2')).toMatchObject({ 종류: 'done', 결과: { status: 'NA', steps: [] } });
   });
 
-  it('옛 꼴 케이스와 다른 프로시저는 따로 건다', async () => {
+  it('옛 형태 케이스와 다른 프로시저는 따로 건다', async () => {
     const 시작 = vi.spyOn(api, 'startTrial').mockResolvedValue({ trialId: 't1' });
     vi.spyOn(api, 'getTrial').mockResolvedValue({ status: 'DONE', result: 통과 });
     const { result } = renderHook(() => useTrialQueue(1));

@@ -68,7 +68,7 @@ describe('시험 실행 돌리기', () => {
     expect(screen.queryByRole('tab', { name: '시험 결과' })).toBeNull();
   });
 
-  it('시험 실행 창의 실시간 칸이 열리고, 폰을 잡으면 폰 이름과 VISION 링크를 달았다가 끝나면 걷는다', async () => {
+  it('시험 실행 창의 실시간 칸이 열리고, 폰을 잡으면 폰 이름과 VISION 링크를 달았다가 끝나면 제거한다', async () => {
     const { container } = await 기존그리기();
     vi.spyOn(scenarioApi, 'startTrial').mockResolvedValue({ trialId: 't-1' });
     vi.spyOn(scenarioApi, 'trial')

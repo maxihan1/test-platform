@@ -226,7 +226,7 @@ describe.skipIf(연결 === undefined)('E2E 시나리오 표', () => {
     ]);
   });
 
-  it('kind 없이 넣은 실행은 FN 이다 — 옛 꼴 번호를 기능으로 보는 규칙과 같다 (PR #131)', async () => {
+  it('kind 없이 넣은 실행은 FN 이다 — 옛 형태 번호를 기능으로 보는 규칙과 같다 (PR #131)', async () => {
     expect((await 실행()).kind).toBe('FN');
   });
 

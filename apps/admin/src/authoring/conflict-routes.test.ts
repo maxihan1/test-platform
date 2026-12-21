@@ -161,7 +161,7 @@ describe.skipIf(연결 === undefined)('반영 때 겹침 통로', () => {
       ]);
     });
 
-    it('그 뒤 반영이 서거나 다른 까닭으로 실패했거나 반영이 없으면 빈 목록이다', async () => {
+    it('그 뒤 반영이 서거나 다른 이유로 실패했거나 반영이 없으면 빈 목록이다', async () => {
       const 없음 = await 넣기({ status: 'DONE' });
       expect(await 상세(없음)).toMatchObject({ conflicts: [], conflictsOpen: 0 });
       const 원본 = await 겹친판();

@@ -143,7 +143,7 @@ describe.skipIf(연결 === undefined)('호환성 실행 — 테스트 프로시�
     await rm(폴더, { recursive: true, force: true });
   }, 60_000);
 
-  it('자동 선택은 프로시저를 통째로 고르고 프로시저가 덮는 화면을 옛 꼴 케이스가 또 고르지 않는다', async () => {
+  it('자동 선택은 프로시저를 통째로 고르고 프로시저가 덮는 화면을 옛 형태 케이스가 또 고르지 않는다', async () => {
     const r = await app.inject({ method: 'POST', url: '/api/compat-sets/preview', payload: { serviceId: 앱, addedCases: [] } });
     expect(r.json<{ auto: unknown[] }>().auto).toEqual([
       { tcId: 'XCV-FN-101', name: '홈 장바구니', adds: 3, procId: 'XCV-TP-001', procName: '글쓰기 흐름', tcIds: ['XCV-FN-101', 'XCV-FN-102', 'XCV-FN-103'] },

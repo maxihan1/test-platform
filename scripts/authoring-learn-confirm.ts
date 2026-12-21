@@ -50,7 +50,7 @@ const 기대값인가 = (v: unknown): v is 기대값 => typeof v === 'string' ||
 const 맞나 = (본: unknown, 적은: 기대값): boolean => (typeof 적은 === 'object' ? !같나(본, 적은.아님) : 같나(본, 적은));
 const 값글 = (v: 기대값): string => (typeof v === 'object' ? `${JSON.stringify(v.아님)} 아님` : JSON.stringify(v));
 
-const 대봄꼴 = 'data.대봄 은 { 값: <자리>, 조건?: <자리>, 기대: [{ 조건값?, 값 }] } 이나 { 셈: { 항: [<자리>…], 합: <자리> } } 이나 { 값파일: "<종류>" }(줄 data 의 칸을 값 파일 칸과 통째로) 이다(자리는 { 주소, 칸? } · { 돌려준: "<점 경로 · 배열은 식물들.0.이름>" } · { 값파일: "<종류>", 칸: "<컴포넌트.칸>" }, 값에 { 아님: x } 도 된다 · 곳: "<STAGE 열쇠>" 를 더하면 그 곳에서 한 판만 대 본다)';
+const 대봄꼴 = 'data.대봄 은 { 값: <자리>, 조건?: <자리>, 기대: [{ 조건값?, 값 }] } 이나 { 셈: { 항: [<자리>…], 합: <자리> } } 이나 { 값파일: "<종류>" }(줄 data 의 칸을 값 파일 칸과 통째로) 이다(자리는 { 주소, 칸? } · { 돌려준: "<점 경로 · 배열은 식물들.0.이름>" } · { 값파일: "<종류>", 칸: "<컴포넌트.칸>" }, 값에 { 아님: x } 도 된다 · 곳: "<STAGE 열쇠>" 를 더하면 그 곳에서 한 판만 대조한다)';
 
 /** 대봄 { 값파일: <종류> } — 대상 표 줄은 칸이 열댓 개라 칸마다 대봄을 달 수 없다. 줄 data 에 값 파일과 같은 이름으로 적은 칸을 다 대조한다 */
 const 통째인가 = (대: Record<string, unknown>): boolean => 글인가(대.값파일) && 대.칸 === undefined && 대.값 === undefined && 대.셈 === undefined;
@@ -116,7 +116,7 @@ export function 대봄검사(data: unknown, 모든기록: readonly 판기록[], 
     const 걸림 = 든.filter((r) => !맞나(값찾기(r, 값), 기대들[0]!.값 as 기대값)).map((r) => `${r.이름} 에서 ${자리글(값)} 이 ${JSON.stringify(값찾기(r, 값))} 이다(적은 것 ${값글(기대들[0]!.값 as 기대값)})`);
     return 걸림.length === 0 && 조건따짐(법) && 계획수(든) < 2 ? [조건모자람(계획수(든))] : 걸림;
   }
-  if (기대들.length < 2) return ['조건을 적으면 조건값을 둘 이상 적는다 — 다른 조건에서 값이 달라야 그 조건이 까닭이다'];
+  if (기대들.length < 2) return ['조건을 적으면 조건값을 둘 이상 적는다 — 다른 조건에서 값이 달라야 그 조건이 이유다'];
   const 걸림: string[] = [];
   for (const g of 기대들) {
     const 든 = 기록들.filter((r) => 값찾기(r, 값) !== undefined && 값찾기(r, 조건) !== undefined && 같나(값찾기(r, 조건), g.조건값 as string | number));
@@ -124,7 +124,7 @@ export function 대봄검사(data: unknown, 모든기록: readonly 판기록[], 
     for (const r of 든) if (!맞나(값찾기(r, 값), g.값 as 기대값)) 걸림.push(`${r.이름} 에서 ${자리글(조건)} ${JSON.stringify(g.조건값)} 인데 ${자리글(값)} 이 ${JSON.stringify(값찾기(r, 값))} 이다(적은 것 ${값글(g.값 as 기대값)})`);
   }
   const 값들 = 기대들.map((g) => JSON.stringify(g.값));
-  if (기대들.every((g) => typeof g.값 !== 'object') && new Set(값들).size === 1) 걸림.push('조건이 달라도 적은 값이 같다 — 그 조건은 까닭이 아니다');
+  if (기대들.every((g) => typeof g.값 !== 'object') && new Set(값들).size === 1) 걸림.push('조건이 달라도 적은 값이 같다 — 그 조건은 이유가 아니다');
   return 걸림;
 }
 

@@ -148,14 +148,14 @@ describe.skipIf(연결 === undefined)('정식 실행 멀티 디바이스 — 실
     expect(표['XME-FN-005']).toEqual({ 대수: 2, 혼자: true });
   });
 
-  it('멀티 디바이스 케이스의 둘째 역할이 대상 서버에 없으면 그 케이스만 닫을 까닭을 단다', async () => {
+  it('멀티 디바이스 케이스의 둘째 역할이 대상 서버에 없으면 그 케이스만 닫을 이유를 단다', async () => {
     const { items } = await createRun(요청(['XME-FN-003', 'XME-FN-004']));
     const 표 = Object.fromEntries(items.map((i) => [i.tcId, i.나눔]));
     expect(표['XME-FN-003']?.닫을까닭).toBeUndefined();
     expect(표['XME-FN-004']?.닫을까닭).toBe('멀티 디바이스 케이스의 일반 회원 9 계정이 대상 서버에 등록되어 있지 않습니다');
   });
 
-  it('멀티 디바이스 케이스의 두 계정 아이디가 같으면 그 까닭을 단다', async () => {
+  it('멀티 디바이스 케이스의 두 계정 아이디가 같으면 그 이유를 단다', async () => {
     await q(`UPDATE service_env SET role_accounts = $1 WHERE service_id IN ${서비스}`, [JSON.stringify([{ role: '일반 회원 2', loginId: 'kim', loginPassword: 'pw-x' }])]);
     try {
       const { items } = await createRun(요청(['XME-FN-003']));

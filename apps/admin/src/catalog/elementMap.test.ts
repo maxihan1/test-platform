@@ -112,7 +112,7 @@ describe.skipIf(연결 === undefined)('요소지도채우기', () => {
     expect(await 읽기()).toEqual([]);
   });
 
-  it('그 애플리케이션 몫을 지우고 케이스 선언에서 다시 채운다 — 남의 애플리케이션 줄은 그대로다', async () => {
+  it('그 애플리케이션 것을 지우고 케이스 선언에서 다시 채운다 — 남의 애플리케이션 줄은 그대로다', async () => {
     await q(`INSERT INTO game_element_case (service_id, key, tc_id) VALUES ($1, 'item:old', 'XGC-FN-009')`, [서비스]);
     const 수 = await 요소지도채우기(서비스, [케이스('XGC-FN-001', ['item:sword_long', 'zone:Town']), 케이스('XGC-FN-002')], true);
     expect(수).toBe(2);
@@ -123,7 +123,7 @@ describe.skipIf(연결 === undefined)('요소지도채우기', () => {
     expect(await 줄들(남)).toEqual([{ key: 'zone:Town', tc_id: 'XGCB-FN-001' }]);
   });
 
-  it('케이스 파일을 다 못 읽었으면 읽은 케이스 몫만 바꾼다', async () => {
+  it('케이스 파일을 다 못 읽었으면 읽은 케이스 것만 바꾼다', async () => {
     await 요소지도채우기(서비스, [케이스('XGC-FN-002', ['flow:골드-강화'])], false);
     expect(await 줄들(서비스)).toEqual([
       { key: 'flow:골드-강화', tc_id: 'XGC-FN-002' },

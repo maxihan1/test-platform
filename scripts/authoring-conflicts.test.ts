@@ -43,7 +43,7 @@ describe('케이스 이름 · 표의 tc_id', () => {
     expect(케이스이름('export const x = 1;')).toBeNull();
   });
 
-  it('이름은 앞뒤 공백 · 겹친 빈칸 · 영문 대소문자를 무시하고 견준다', () => {
+  it('이름은 앞뒤 공백 · 겹친 빈칸 · 영문 대소문자를 무시하고 비교한다', () => {
     expect(이름틀('  Login  화면이   열린다 ')).toBe(이름틀('login 화면이 열린다'));
   });
 
@@ -52,7 +52,7 @@ describe('케이스 이름 · 표의 tc_id', () => {
     expect([...표tcId들(글)].sort()).toEqual(['PAY-001', 'PAY-002']);
   });
 
-  it('표의 tc_id 는 종류 글자가 든 꼴(-UI- · -FN-)도 센다', () => {
+  it('표의 tc_id 는 종류 글자가 든 형태(-UI- · -FN-)도 센다', () => {
     const 글 = 표([['1', '9 REQ-PAY-001', 'PAY-UI-001'], ['2', '9 REQ-PAY-002', '제거함(PAY-FN-002)']]);
     expect([...표tcId들(글)].sort()).toEqual(['PAY-FN-002', 'PAY-UI-001']);
   });
@@ -98,7 +98,7 @@ describe('겹침 찾기', () => {
     expect(결과.map((c) => [c.tcId, c.kinds])).toEqual([['MKT-UI-001', ['TCID']]]);
   });
 
-  it('⒜ 옛 꼴과 FN 꼴은 같은 번호라 겹침이다 — 어느 쪽이 main 이어도', () => {
+  it('⒜ 옛 형태와 FN 형태는 같은 번호라 겹침이다 — 어느 쪽이 main 이어도', () => {
     const 견주기 = (요청: string, 메인: string) =>
       겹침찾기({
         ...바탕,
@@ -113,7 +113,7 @@ describe('겹침 찾기', () => {
     expect(견주기('MKT-UI-044', 'MKT-044')).toEqual([]);
   });
 
-  it('⒜ main 표에만 남은 옛 꼴 번호도 FN 꼴과 겹친다', () => {
+  it('⒜ main 표에만 남은 옛 형태 번호도 FN 형태와 겹친다', () => {
     const 결과 = 겹침찾기({
       ...바탕,
       더한: [{ file: 경로('MKT-FN-044'), 글: 케이스('MKT-FN-044', '배너 누르기') }],
@@ -218,7 +218,7 @@ describe('겹침 찾기', () => {
     expect(결과.map((c) => c.kinds)).toEqual([['TCID']]);
   });
 
-  it('⒜ 옛 꼴 「제거함(PAY-003)」 줄이 따로 있어도 FN 꼴 빈자리는 빈자리다', () => {
+  it('⒜ 옛 형태 「제거함(PAY-003)」 줄이 따로 있어도 FN 형태 빈자리는 빈자리다', () => {
     const 줄들: [string, string, string][] = [['2', '9 REQ-PAY-002', '제거함(PAY-003)'], ['3', '9 REQ-PAY-003', 'PAY-FN-003']];
     const 결과 = 겹침찾기({
       ...바탕,

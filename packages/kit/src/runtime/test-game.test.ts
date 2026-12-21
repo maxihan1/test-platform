@@ -133,7 +133,7 @@ describe('게임 항목', () => {
     expect(차례).toEqual(['증적', '손가락', '닫기']);
   });
 
-  it('정기 실행이면 통과 항목도 게임 증적을 남긴다 — 안정화 지표 몫', async () => {
+  it('정기 실행이면 통과 항목도 게임 증적을 남긴다 — 안정화 지표가 맡는다', async () => {
     process.env.PLATFORM_STABILITY = '1';
     try {
       test(spec, async () => {});

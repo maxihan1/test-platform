@@ -24,7 +24,7 @@ describe('지도 검증 — CLI 로 펼쳐 남긴 값 파일', () => {
   };
   const 불꽃 = (값: number) => ({ 대봄: { 값: { 값파일: 'RedFlower_Level1', 칸: 'TypeData.Damage' }, 기대: [{ 값 }] } });
 
-  it('값 파일을 판 기록 꼴로 읽는다 — 칸이 없는 파일 · 치트로 본 파일 · 깨진 파일은 빼고, 판 기록과 같이 대 본다', () => {
+  it('값 파일을 판 기록 형태로 읽는다 — 칸이 없는 파일 · 치트로 본 파일 · 깨진 파일은 빼고, 판 기록과 같이 대조한다', () => {
     값파일쓰기('RedFlower_Level1', { 종류: 'RedFlower_Level1', 칸: { 'TypeData.Damage': 30, 'TypeData.AttackRange': 7 } });
     값파일쓰기('ConstructableVisual', { 종류: 'ConstructableVisual', 칸: {}, 칸없음: true });
     값파일쓰기('Boss', { 종류: 'Boss', 칸: { 'TypeData.MaxHP': 900 }, 치트: true, call: ['/Wave|Wave.Next'] });
@@ -61,7 +61,7 @@ describe('지도 검증 — CLI 로 펼쳐 남긴 값 파일', () => {
     expect(대봄검사({ 대봄: { 값: { 값파일: 'RedFlower_Level1', 칸: 'constructor' }, 기대: [{ 값: 'x' }] } }, 들, { 종류: 'DATA' })[0]).toContain('0개다');
   });
 
-  it('적는 명령은 값 파일로 대 본 확인 줄을 받는다 — 값 파일이 없으면 안 받는다', () => {
+  it('적는 명령은 값 파일로 대조한 확인 줄을 받는다 — 값 파일이 없으면 안 받는다', () => {
     const 불꽃줄 = { kind: 'DATA', key: 'plant:RedFlower_Level1', name: '불꽃 L1', learned: { text: '공격력 30', belief: 'CONFIRMED', seen: 1, build: '2.1.3', data: 불꽃(30) } };
     const 값파일: 판기록[] = [{ 이름: '값파일 RedFlower_Level1.json', 값파일: { 종류: 'RedFlower_Level1', 칸: { 'TypeData.Damage': 30 } } }];
     expect(합치기(지도읽기(''), [], [불꽃줄], [])).toContain('확인으로 못 받는다');

@@ -82,7 +82,7 @@ describe('Blocked 사유', () => {
 });
 
 describe('판정을 못 낸 항목의 사유', () => {
-  it('Blocked 는 문서가 막은 케이스로 채우니 비우고, 두 꼴의 시간 초과는 「제한 시간 초과」다 — 실행 쪽 한 곳이 가른다', () => {
+  it('Blocked 는 문서가 막은 케이스로 채우니 비우고, 두 형태의 시간 초과는 「제한 시간 초과」다 — 실행 쪽 한 곳이 가른다', () => {
     expect([
       돈항목사유({ status: 'NA', error: { message: 'BLOCKED' } }, [], []),
       돈항목사유({ status: 'NA', error: { message: 'TIMEOUT' } }, [], []),
@@ -116,7 +116,7 @@ describe('증적 HTML', () => {
     expect(html).toMatch(/<span class="verdict v-na">Blocked<\/span><span class="tc-id">MTA-FN-279<\/span>.*Android 앱 Blocked.*선행 케이스 MTA-FN-278 실패/);
   });
 
-  it('옛 꼴 케이스만 든 문서에는 프로시저 줄 · 후속 줄이 없다', () => {
+  it('옛 형태 케이스만 든 문서에는 프로시저 줄 · 후속 줄이 없다', () => {
     const 옛 = renderHtml(문서([항목('D-1', { status: 'FAIL' }), 항목('D-2')]), { generatedAt: '2026-11-24', format: 'PDF' });
     expect(옛.slice(옛.indexOf('<body>'))).not.toMatch(/proc-line|class="proc"|blocked-next|Blocked/);
   });

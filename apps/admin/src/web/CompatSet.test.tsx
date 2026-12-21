@@ -325,7 +325,7 @@ describe('저장한 호환성 세트', () => {
     expect((screen.getByRole('textbox', { name: '세트 이름' }) as HTMLInputElement).disabled).toBe(true);
   });
 
-  it('웹에 폰에서 도는 케이스가 없으면 그 까닭을 보인다', async () => {
+  it('웹에 폰에서 도는 케이스가 없으면 그 이유를 보인다', async () => {
     차림();
     vi.spyOn(compatApi, 'preview').mockResolvedValue({ auto: [], coverage: { covered: 0, total: 0, fallback: true }, uncovered: [] });
     render(<CompatSet envs={[]} id="new" serviceId={7} service="MKW" kind="SCREEN" 쓰나 />);

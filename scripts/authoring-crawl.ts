@@ -159,7 +159,7 @@ function 남기기(a: 인자, 판: 판, 시작: number, 돈: { 상태들: string
           (a.케이스지도 === null ? '' : ` · 바뀐 화면 중 케이스가 쓰는 것 ${목록.filter((x) => x.케이스 !== undefined).length}장(케이스 ${new Set(목록.flatMap((x) => x.케이스 ?? [])).size}건)`)) +
       ` · ${판정줄(차이들, 견준.length - 차이들.length)}` +
       ` · 로그인 풀림 ${풀림말(판)}` +
-      ` · 멈춘 까닭 ${판.멈춘까닭 ?? '다 봄'} · ${Math.round((Date.now() - 시작) / 1000)}초 · ${relative(process.cwd(), join(a.출력, 'list.json'))}`,
+      ` · 멈춘 이유 ${판.멈춘까닭 ?? '다 봄'} · ${Math.round((Date.now() - 시작) / 1000)}초 · ${relative(process.cwd(), join(a.출력, 'list.json'))}`,
   );
 }
 

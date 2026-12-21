@@ -104,7 +104,7 @@ describe.skipIf(연결 === undefined)('셈 — 끝내기와 상세', () => {
     expect((await 상세(id)).coverage).toEqual(셈);
   });
 
-  it('갈래 두 수는 칸 둘에 옮기고 안 보낸 셈이면 그 칸만 빈다', async () => {
+  it('종류 두 수는 칸 둘에 옮기고 안 보낸 셈이면 그 칸만 빈다', async () => {
     const { pool } = await import('../db/index.js');
     const 갈래칸 = async (id: number) =>
       (await pool.query('SELECT coverage_cased_fn, coverage_cased_ui FROM authoring_request WHERE id = $1', [id])).rows[0];
@@ -126,7 +126,7 @@ describe.skipIf(연결 === undefined)('셈 — 끝내기와 상세', () => {
     expect([칸.status, 칸.coverage_total, 칸.coverage_held]).toEqual(['STOPPED', 6, null]);
   });
 
-  it('원장이 없으면 칸은 비고 상세는 까닭을 싣는다', async () => {
+  it('원장이 없으면 칸은 비고 상세는 이유를 싣는다', async () => {
     const id = await 넣기();
     const 없음 = { none: '글자본이 없는 자료(PDF · 피그마)' };
     expect((await 끝내기(id, { status: 'DONE', result: { coverage: 없음 } })).statusCode).toBe(200);

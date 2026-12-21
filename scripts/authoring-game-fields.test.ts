@@ -68,7 +68,7 @@ describe('안펼친데이터', () => {
     expect(안펼친데이터(빌드인스턴스(join(자료, '없음')), [], [펼친])).toEqual([]);
   });
 
-  it('펼치기가 목록 원소까지 읽은 값 파일이면 웨이브 · 스폰 데이터 인스턴스가 펼친 것으로 덮인다 — 16122 출현기 꼴', async () => {
+  it('펼치기가 목록 원소까지 읽은 값 파일이면 웨이브 · 스폰 데이터 인스턴스가 펼친 것으로 덮인다 — 16122 출현기 형태', async () => {
     쓰기('game-types.txt', 'WaveData Delay:float MonsterSpawnData:vector IsVoteWave:UInt8\nMonsterSpawnData SpawnCount:int SpawnInverval:float\n');
     쓰기('game-build-data.json', JSON.stringify({ WaveData: { B3_WaveData1: { Delay: 5 }, B3_WaveData2: { Delay: 6 } }, MonsterSpawnData: { B3_W1_S1: { SpawnCount: 15 }, B3_W2_S1: { SpawnCount: 20 } } }));
     const 값: Record<string, unknown> = { 'MonsterSpawner.WaveDatas.Length': 2 };
@@ -135,7 +135,7 @@ describe('속성빠짐', () => {
     expect(속성빠짐(자료, 지도({ 안옮김칸: { Rock: '장식이라 규칙이 아니다' }, 속성: ['PathBlock_L', 'IsPositionFree', 'HasEnoughGold', 'IsOnGround', 'BuildGold'] }), [미리보기])).toEqual([]);
   });
 
-  it('재화 단어는 낱말 머리에 와야 비용 칸이다 — 짧은 재화가 다른 칸에 걸리지 않는다', () => {
+  it('재화 단어는 단어 머리에 와야 비용 칸이다 — 짧은 재화가 다른 칸에 걸리지 않는다', () => {
     const 행동: 판기록 = { 이름: '값파일 Hero.json', 값파일: { 종류: 'Hero', 칸: { 'Hero.HasEnoughAP': true, 'Hero.MapWidth': 3, 'Hero.MaxAP': 5, 'Hero.apCost': 2 } } };
     expect(속성빠짐(자료, [], [행동])).toEqual(['HasEnoughAP', 'MaxAP', 'apCost']);
   });
@@ -152,7 +152,7 @@ describe('속성빠짐', () => {
 });
 
 describe('대봄 { 값파일 } — 줄 data 칸을 값 파일과 통째로', () => {
-  it('같은 이름 칸을 다 대 보고 맞으면 본 횟수 둘이다 — 다르거나 겹친 칸이 없거나 값 파일이 없으면 걸린다', () => {
+  it('같은 이름 칸을 다 대조하고 맞으면 본 횟수 둘이다 — 다르거나 겹친 칸이 없거나 값 파일이 없으면 걸린다', () => {
     const 대봄 = { 값파일: 'Hero' };
     expect(대봄검사({ 'Stats.Speed': 5, 'Stats.Range': 2.5, 메모: 'x', 대봄 }, [영웅], { 종류: 'DATA' })).toEqual([]);
     expect(대봄판수({ 'Stats.Speed': 5, 대봄 }, [영웅], { 종류: 'DATA' })).toBe(2);

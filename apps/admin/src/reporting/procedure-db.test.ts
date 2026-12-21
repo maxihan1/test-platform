@@ -93,7 +93,7 @@ describe.skipIf(연결 === undefined)('증적의 프로시저 줄', () => {
     ]);
   });
 
-  it('견주기의 실패 덩어리 대표 문장은 같은 실행 단위의 다른 케이스 비밀값까지 가린다', async () => {
+  it('비교의 실패 덩어리 대표 문장은 같은 실행 단위의 다른 케이스 비밀값까지 가린다', async () => {
     const 비교 = await compareWithPrevious(실행);
     expect(비교.실패덩어리들.map((d) => d.대표문장)).toEqual(['******** 로 로그인하지 못했다']);
   });

@@ -181,7 +181,7 @@ describe('열고 닫기', () => {
     expect(window.history.state?.scout).toBeUndefined();
   });
 
-  it('휴대폰 창 안 링크는 연 칸을 걷고 창을 내린 뒤 그 화면으로 옮긴다 — 뒤로 가기가 헛돌지 않게', async () => {
+  it('휴대폰 창 안 링크는 연 칸을 닫고 창을 내린 뒤 그 화면으로 옮긴다 — 뒤로 가기가 헛돌지 않게', async () => {
     대화.questions = [질문줄({ answer: '[실행 #12](run/UI/12) 결과예요' })];
     const 앞길이 = window.history.length;
     띄우기(true);

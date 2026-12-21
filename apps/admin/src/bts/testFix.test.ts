@@ -9,8 +9,8 @@ import { 걸린까닭읽기, 테스트수정PR열림, 테스트수정결과맞�
 import { 시도기억비우기, 정각묶기 } from './testFixBatch.js';
 import { 대기열글 } from './testFixQueue.js';
 
-describe('테스트 수정 끝내기 결과 꼴', () => {
-  it('testFix 줄이고 고친 곳 · 다시 돌린 횟수가 꼴에 맞을 때만', () => {
+describe('테스트 수정 끝내기 결과 형태', () => {
+  it('testFix 줄이고 고친 곳 · 다시 돌린 횟수가 형태에 맞을 때만', () => {
     const 고침줄 = { prdApply: true, testFix: { issueKey: 'DM-1', cases: [], note: '' } };
     expect(테스트수정결과맞나(고침줄, { summary: '기다리기를 고쳤어요', reruns: 3 })).toBe(true);
     expect(테스트수정결과맞나({ prdApply: true }, { summary: '기다리기를 고쳤어요', reruns: 3 })).toBe(false);
@@ -19,7 +19,7 @@ describe('테스트 수정 끝내기 결과 꼴', () => {
     expect(테스트수정결과맞나(고침줄, { reruns: 3 })).toBe(false);
   });
 
-  it('게임 실패 자동 수정 요청은 cases 칸이 없으면 받고, 있으면 케이스 끝 꼴일 때만 받는다 — 틀린 줄이 하나라도 있으면 끝내기를 거절한다', () => {
+  it('게임 실패 자동 수정 요청은 cases 칸이 없으면 받고, 있으면 케이스 끝 형태일 때만 받는다 — 틀린 줄이 하나라도 있으면 끝내기를 거절한다', () => {
     const 게임줄 = { prdApply: true, testFix: { auto: true, cases: [{ runId: 1, tcId: 'XQ-FN-001', env: 'qa', failure: 'notFound' }], note: '' } };
     expect(테스트수정결과맞나(게임줄, { summary: '', reruns: 1 })).toBe(true);
     expect(테스트수정결과맞나(게임줄, { cases: [{ tcId: 'XQ-FN-001', outcome: 'FIXED' }, { tcId: 'XQ-FN-002', outcome: 'NOT_FOUND', note: '없어요' }] })).toBe(true);
@@ -27,7 +27,7 @@ describe('테스트 수정 끝내기 결과 꼴', () => {
     expect(테스트수정결과맞나(게임줄, { cases: 'FIXED' })).toBe(false);
   });
 
-  it('자동 병합 판정은 둘이 같이 오고 autoMerge 는 걸린 까닭이 빌 때만 true — 판정 칸이 없거나 틀리면 「재지 못함」', () => {
+  it('자동 병합 판정은 둘이 같이 오고 autoMerge 는 걸린 이유가 빌 때만 true — 판정 칸이 없거나 틀리면 「재지 못함」', () => {
     const 고침줄 = { testFix: { issueKey: 'DM-1', cases: [], note: '' } };
     const 몸 = { summary: '기다리기를 고쳤어요', reruns: 3 };
     expect(테스트수정결과맞나(고침줄, { ...몸, autoMerge: true, held: [] })).toBe(true);
@@ -240,7 +240,7 @@ describe.skipIf(연결 === undefined)('Issue Bunker 테스트 수정 맡기', ()
     expect(await 보낼것('DM-9')).toEqual([{ kind: 'COMMENT', payload: { body: '테스트 수정 PR 을 열었어요\nhttps://github.com/o/r/pull/78' } }]);
   });
 
-  it('맡았는데 고침을 하나도 못 세웠으면(첫 실행이 지워짐) 옮긴 사람에게 까닭과 함께 되돌린다', async () => {
+  it('맡았는데 고침을 하나도 못 세웠으면(첫 실행이 지워짐) 옮긴 사람에게 이유와 함께 되돌린다', async () => {
     await pool.query(`INSERT INTO bts_issue_case (project_id, issue_key, service_id, tc_id, env, first_run) VALUES ($1, 'DM-8', $2, 'XQF-FN-006', 'qa', NULL)`, [프로젝트, 서비스]);
     const { 요청들, 기록만 } = await 테스트수정처리(이은(), 이슈('DM-8'), 옮김, 답());
     expect(요청들).toEqual([]);

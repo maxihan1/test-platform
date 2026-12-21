@@ -60,7 +60,7 @@ function 그린다(바꿀것: Partial<RunItemPage> = {}, 판정: 판정하기 = 
 }
 
 describe('항목 상세 (SPEC §8.4)', () => {
-  it('시험 절차 아래에 네트워크 · 조작 · 콘솔 구획을 둔다 — trace 가 없으면 까닭을 보인다', async () => {
+  it('시험 절차 아래에 네트워크 · 조작 · 콘솔 구획을 둔다 — trace 가 없으면 이유를 보인다', async () => {
     그린다({ trace: { status: 'NONE', reason: null, network: [], actions: [], console: [] } });
     expect(await screen.findByText('네트워크 · 조작 · 콘솔')).toBeTruthy();
     expect(screen.getByText('기록 없음')).toBeTruthy();

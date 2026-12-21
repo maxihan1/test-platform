@@ -27,7 +27,7 @@ describe('쿠키이름', () => {
     expect(쿠키이름('')).toBe('platform_session');
   });
 
-  it('https 설치가 굽는 쿠키는 브라우저가 __Host- 이름으로 받는 꼴이다 — Secure · Path=/ · Domain 없음', async () => {
+  it('https 설치가 굽는 쿠키는 브라우저가 __Host- 이름으로 받는 형태다 — Secure · Path=/ · Domain 없음', async () => {
     vi.stubEnv('PLATFORM_PUBLIC_URL', 'https://commander.maxihan.com');
     const app = Fastify();
     세션등록(app, '세션-검사용-열쇠-32글자를-넉넉히-넘긴다');

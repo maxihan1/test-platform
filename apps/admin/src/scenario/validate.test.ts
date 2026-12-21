@@ -124,7 +124,7 @@ describe('조립 검사', () => {
   });
 });
 
-describe('제한 시간 바닥 · API 몫 · 크기 상한', () => {
+describe('제한 시간 바닥 · API 할당 · 크기 상한', () => {
   const api: ScenarioPart = { kind: 'api', method: 'GET', path: '/api/x', expectStatus: 200 };
 
   it('합이 60000 보다 작으면 60000 으로 올리고 API 부품은 30000 씩 센다', () => {

@@ -23,7 +23,7 @@ test(procedure, async () => {
 });
 `;
 const 옛꼴 = `import { defineCase, test, verify } from '@platform/kit';
-export const spec = defineCase({ tcId: 'XMV-001', name: '옛 꼴', platforms: ['android'], precondition: [], params: null, expected: null });
+export const spec = defineCase({ tcId: 'XMV-001', name: '옛 형태', platforms: ['android'], precondition: [], params: null, expected: null });
 test(spec, async () => {
   await test.step('연다', async () => { await verify('맞다', true, true); });
 });

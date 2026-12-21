@@ -45,7 +45,7 @@ describe('게임 지도 찾기', () => {
     expect(줄).toContain('- WEATHER 날씨 — 1줄 (추측 1)');
   });
 
-  it('종류는 요약, 열쇠는 줄 전부, 낱말은 열쇠 · 이름 · 배운 글에서 찾는다', () => {
+  it('종류는 요약, 열쇠는 줄 전부, 단어는 열쇠 · 이름 · 배운 글에서 찾는다', () => {
     expect(찾기(지도, ['RULE'])).toEqual(['# RULE — 2줄', '- rule:심기 · 심기 · [확인 · 1번 봄 · 빌드 58] 고기 5 를 쓴다', '- rule:웨이브 · 웨이브 · [덜 봄] 여섯 번 온다']);
     expect(찾기(지도, ['rule:웨이브'])).toEqual(['- rule:웨이브 · 웨이브 · 배움 {"text":"여섯 번 온다","belief":"SEEN"}']);
     expect(찾기(지도, ['느려'])).toEqual(['# 느려 — 1줄', '- weather:눈 · 눈 · [추측] 느려지나']);
@@ -101,7 +101,7 @@ describe('게임 지도 찾기', () => {
 
 describe('아직 안 올린 배운 줄 얹기', () => {
   const 줄 = (x: object) => JSON.stringify({ elements: [x] });
-  it('새 줄은 더하고 있던 줄은 배움만 바꾼다 — 기획서 몫은 남는다', () => {
+  it('새 줄은 더하고 있던 줄은 배움만 바꾼다 — 기획서 것은 남는다', () => {
     const r = 얹기(지도, 적은줄들(JSON.stringify({ elements: [
       { kind: 'TIME', key: 'time:쿨', name: '쿨타임', learned: { text: '3초', belief: 'SEEN' }, reqIds: ['CGP-REQ-009'] },
       { kind: 'RULE', key: 'item:고기', name: '다른 이름', learned: { text: '공격에도 쓴다', belief: 'GUESS' } },

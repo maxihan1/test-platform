@@ -53,7 +53,7 @@ describe('세번판정 — 프로시저 파일은 채운 케이스만 본다', (
   });
 });
 
-describe('세번판정 — 옛 꼴 파일은 아무 실패나 막는다', () => {
+describe('세번판정 — 옛 형태 파일은 아무 실패나 막는다', () => {
   const 옛 = { 파일: 'tests/xq/XQ-FN-201.spec.ts', tcIds: null };
   const 옛보고 = (status: string) => `${JSON.stringify({ suites: [{ file: 'xq/XQ-FN-201.spec.ts', specs: [{ file: 'xq/XQ-FN-201.spec.ts', tests: [{ results: [{ status, error: { message: '검증 실패: 최종 금액' } }] }] }] }] })}`;
 
@@ -64,7 +64,7 @@ describe('세번판정 — 옛 꼴 파일은 아무 실패나 막는다', () => 
 });
 
 describe('실행대상들 — 채운 파일마다', () => {
-  it('프로시저 파일은 이번에 채운 케이스만, 옛 꼴은 null, spec 이 아닌 파일은 뺀다', () => {
+  it('프로시저 파일은 이번에 채운 케이스만, 옛 형태는 null, spec 이 아닌 파일은 뺀다', () => {
     const 프로 = 프로시저글(구간('본문없음', 'a') + 구간('글자수초과', 'b'), { 선언들: 선언('본문없음', 'XQ-FN-101') + 선언('글자수초과', 'XQ-FN-102'), cases: '[본문없음, 글자수초과]' });
     const 옛 = `import { defineCase } from '@platform/kit';\nexport const spec = defineCase({ tcId: 'XQ-FN-201' });\n`;
     const 글들 = new Map([

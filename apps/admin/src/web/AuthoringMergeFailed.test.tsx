@@ -53,6 +53,13 @@ describe('반영 실패 글의 종류', () => {
     expect(반영실패까닭of('author-16842 의 마지막 커밋이 에이전트 것이 아니다(사람이 푸시한 커밋) — 대체하지 않는다')).toBe('OTHER');
     expect(반영실패까닭of('처음 보는 실패')).toBe('OTHER');
   });
+
+  it('CI 검사 실패 글은 지금 문구와 저장된 옛 문구를 같은 종류로 읽는다', () => {
+    expect(반영실패까닭of('CI 가 Fail 했다 (failure): https://github.com/o/r/actions/runs/12')).toBe('CHECK');
+    expect(반영실패까닭of('CI 가 빨갛다 (failure): https://github.com/o/r/actions/runs/12')).toBe('CHECK');
+    expect(반영실패까닭of('CI 가 17분 안에 Pass 하지 못했다 (pending).')).toBe('BLIP');
+    expect(반영실패까닭of('CI 가 17분 안에 초록이 안 됐다 (pending).')).toBe('BLIP');
+  });
 });
 
 describe('그 밖의 반영 실패 안내', () => {

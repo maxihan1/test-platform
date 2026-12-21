@@ -164,7 +164,7 @@ describe('움직이는화면에서', () => {
     expect(폰.설정).toEqual([{ waitForIdleTimeout: 2000 }, { waitForIdleTimeout: 0 }, { waitForIdleTimeout: 2000 }, { waitForIdleTimeout: 10_000 }]);
   });
 
-  it('되돌리기가 실패해도 본문의 실패 까닭을 덮지 않는다', async () => {
+  it('되돌리기가 실패해도 본문의 실패 이유를 덮지 않는다', async () => {
     const 폰 = 가짜폰(() => ({}));
     let 번 = 0;
     (폰.driver as unknown as { updateSettings: () => Promise<void> }).updateSettings = async () => {

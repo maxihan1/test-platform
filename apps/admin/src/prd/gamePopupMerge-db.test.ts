@@ -111,7 +111,7 @@ describe.skipIf(연결 === undefined)('돌발 팝업 행 — 병합 뒤 조작 �
     expect(await 맵팝업()).toEqual([]);
   });
 
-  it('꼴이 틀리거나 테스트 고침 요청이면 400 BAD_RESULT popupRows 로 끝내기를 받지 않는다', async () => {
+  it('형태가 틀리거나 테스트 고침 요청이면 400 BAD_RESULT popupRows 로 끝내기를 받지 않는다', async () => {
     const 작성 = await 도는작성();
     const r = await 끝내기(작성, { status: 'DONE', result: { popupRows: [{ ...초대, kind: 'MOVE' }] } });
     expect([r.statusCode, r.json()]).toEqual([400, { error: 'BAD_RESULT', detail: 'popupRows' }]);

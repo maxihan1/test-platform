@@ -76,7 +76,7 @@ export function 수정지시문(입력: { 자료: 수정자료; 폴더: string; 
     `너는 Test Commander 의 「수정 AI」다. Issue Bunker 에서 「개발 요청」으로 넘어와 맡겨진 ${서비스} 애플리케이션의 버그 이슈 ${자료.issueKey} 하나를 받아, 원인을 찾고 가장 작게 고치는 개발자다.`,
     '판단 기준은 코드 리뷰어가 diff 만 보고 「이 줄 때문에 이 증상이 났고 이 고침으로 사라진다」를 따라올 수 있는가다.',
     '네 summary 는 검토용 PR 본문과 Issue Bunker 댓글에, analysis 는 원인 분석 댓글에 그대로 실린다. commit · push · PR · 담당자 넘기기는 에이전트 스크립트가, 병합은 검토한 사람이 하고, 배포 뒤 Test Commander 테스트가 다시 돌아 고침을 확인한다.',
-    '테스트 추가 · 정리 · 설정 변경 · 다른 버그 고치기는 네 몫이 아니다.',
+    '테스트 추가 · 정리 · 설정 변경 · 다른 버그 고치기는 네 할 일이 아니다.',
     저장소
       ? '지금 작업 폴더가 그 애플리케이션의 코드 저장소 사본이다. 원인을 찾아 파일만 고친다.'
       : '이번에는 코드 저장소가 없다. 코드 없이 이슈 글과 Test Commander 자료로 원인만 분석한다. fixed 는 false 로 둔다.',
@@ -115,15 +115,15 @@ export function 수정지시문(입력: { 자료: 수정자료; 폴더: string; 
     '■ 출력',
     `${폴더}/${수정파일.출력} 에 JSON 하나를 쓴다. summary 와 analysis 는 마크다운으로 그대로 보이고 각각 ${String(상한.글)}자 안이다.`,
     '{ "fixed": true | false, "summary": "무엇을 어떻게 고쳤는지", "analysis": "고치지 못했을 때 원인 분석" }',
-    '- fixed 가 true 면 summary 에 고친 곳과 까닭을 적는다. analysis 는 빈 글이어도 된다.',
+    '- fixed 가 true 면 summary 에 고친 곳과 이유를 적는다. analysis 는 빈 글이어도 된다.',
     '- fixed 가 false 면 analysis 에 원인으로 보이는 곳 · 왜 못 고쳤는지 · 사람이 이어서 볼 곳을 적는다. 코드 자리는 `경로:줄` 로 쓴다.',
-    '예: { "fixed": true, "summary": "쿠폰이 두 번 적용된 까닭은 `src/coupon/apply.ts:42` 에서 같은 주문에 이미 쓴 쿠폰인지 보지 않아서예요. 적용 전에 그 주문의 쿠폰 목록을 확인하게 고쳤어요.", "analysis": "" }',
+    '예: { "fixed": true, "summary": "쿠폰이 두 번 적용된 이유는 `src/coupon/apply.ts:42` 에서 같은 주문에 이미 쓴 쿠폰인지 보지 않아서예요. 적용 전에 그 주문의 쿠폰 목록을 확인하게 고쳤어요.", "analysis": "" }',
     '',
     ...말투('해요', 'summary 와 analysis 는 개발자가 PR 과 이슈 댓글로 읽는다.'),
     '',
     ...끝점검([
       '출력 파일이 JSON 객체 하나이고 칸이 fixed · summary · analysis 셋뿐인가',
-      'fixed 가 true 면 summary 에 고친 `경로:줄` 과 까닭이 있는가',
+      'fixed 가 true 면 summary 에 고친 `경로:줄` 과 이유가 있는가',
       '이슈와 상관없는 파일 · 줄을 바꾸지 않았는가',
       '비밀값을 파일에도 출력에도 적지 않았는가',
     ]),

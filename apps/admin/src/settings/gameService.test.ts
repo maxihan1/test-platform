@@ -104,7 +104,7 @@ describe.skipIf(연결 === undefined)('설정 API 의 게임 애플리케이션 
     }
   });
 
-  it('값 가운데 띄어쓰기 한 칸은 받는다 — Authorization: Bearer <토큰> 꼴의 서버', async () => {
+  it('값 가운데 띄어쓰기 한 칸은 받는다 — Authorization: Bearer <토큰> 형태의 서버', async () => {
     const 베어러 = `Bearer ${키값}`;
     const res = await 고친다({ envs: [줄({ header: 'Authorization', value: 베어러 })] });
     expect(res.statusCode).toBe(200);

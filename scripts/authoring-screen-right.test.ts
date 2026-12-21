@@ -156,7 +156,7 @@ describe('안옮김뒤', () => {
     expect(r.줄).toEqual([머리, '화면이 맞음: RUN 42 · X-FN-001, RUN 43 · X-FN-002 · 수정한 요구사항 X-REQ-001 · X-REQ-002']);
   });
 
-  it('자식이 본 판(가린 글)과 견준다 — 비밀번호가 든 요구를 안 고쳤으면 올리지 않는다', async () => {
+  it('자식이 본 판(가린 글)과 비교한다 — 비밀번호가 든 요구를 안 고쳤으면 올리지 않는다', async () => {
     const 원문 = 판.map((i) => (i.reqId === 'X-REQ-001' ? { ...i, text: '비밀번호 pw1234 로 로그인한다' } : i));
     const 가린 = 판.map((i) => (i.reqId === 'X-REQ-001' ? { ...i, text: '비밀번호 •••••• 로 로그인한다' } : i));
     const 건것 = vi.fn(async () => 답(200, { version: 3, items: 원문 }));

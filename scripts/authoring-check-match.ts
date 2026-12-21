@@ -118,7 +118,7 @@ export function 옛문구빼기(문장들: readonly 케이스문장[], 기준글
 /** 확인 하나에 값 하나(`tpx-cases` `references/5-writing.md` 「확인 하나에 값 하나」) — `볼` 이 있으면 그 tcId 만 본다 */
 export function 묶은확인들(케이스들: readonly 케이스문장[], 볼?: ReadonlySet<string>): string[] {
   const 볼것 = 케이스들.filter((c) => 볼 === undefined || 볼.has(c.tcId));
-  return 볼것.flatMap((c) => c.묶은판정.map((문장) => `${c.tcId} 「${문장}」 — 값을 배열 · 객체로 묶어 견준다. 값마다 verify 를 따로 쓴다`));
+  return 볼것.flatMap((c) => c.묶은판정.map((문장) => `${c.tcId} 「${문장}」 — 값을 배열 · 객체로 묶어 비교한다. 값마다 verify 를 따로 쓴다`));
 }
 
 /** 문구 확인은 글자 비교(`tpx-cases` `references/5-writing.md` "문구 확인은 글자 비교") — 부르는 쪽이 이번에 문장을 바꾼 케이스만 넘기고 막을지 경고할지 정한다 */

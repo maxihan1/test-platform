@@ -7,7 +7,7 @@ import { 답풀기, 알릴말 } from './deviceProc.js';
 const 절차 = (seq: number, tcId?: string) => ({ seq, title: `절차 ${seq}`, status: 'PASS' as const, durationMs: 100, assertions: [], ...(tcId !== undefined && { tcId }) });
 
 describe('답풀기', () => {
-  it('절차는 번호 차례로 놓고 tcId 가 없는 절차는 그 결과의 케이스 몫이다', () => {
+  it('절차는 번호 차례로 놓고 tcId 가 없는 절차는 그 결과의 케이스 것이다', () => {
     const 답 = 답풀기({ historyId: 1, durationMs: 300, results: [
       { tcId: 'A', status: 'PASS', durationMs: 100, steps: [절차(1)] },
       { tcId: 'B', status: 'PASS', durationMs: 200, steps: [절차(3, 'B'), 절차(2, 'B')] },

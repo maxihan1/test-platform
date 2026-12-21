@@ -28,7 +28,7 @@ afterEach(() => {
 });
 
 describe('이슈 없는 testFix', () => {
-  it('auto 요청을 읽고 꼴이 틀리면 null 이다 — 실패 유형은 둘뿐이다', () => {
+  it('auto 요청을 읽고 형태가 틀리면 null 이다 — 실패 유형은 둘뿐이다', () => {
     expect(테스트고침읽기({ params: { prdApply: true, testFix: 고침 } })).toEqual(고침);
     expect(테스트고침읽기({ params: { testFix: { ...고침, cases: [{ ...고침.cases[0], failure: 'assert' }] } } })).toBeNull();
     expect(테스트고침읽기({ params: { testFix: { ...고침, cases: [] } } })).toBeNull();

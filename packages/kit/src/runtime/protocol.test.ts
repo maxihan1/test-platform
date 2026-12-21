@@ -11,7 +11,7 @@ describe('앱파일값인가', () => {
     }
   });
 
-  it('다른 꼴의 주소와 호스트 없는 주소는 거절한다', () => {
+  it('다른 형태의 주소와 호스트 없는 주소는 거절한다', () => {
     for (const 값 of ['file:///etc/a.apk', 'ftp://h/a.apk', 'http:///a.apk', 'x/https://a.apk']) {
       expect(앱파일값인가(값)).toBe(false);
     }

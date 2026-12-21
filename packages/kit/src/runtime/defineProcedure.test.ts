@@ -80,7 +80,7 @@ describe('defineProcedure', () => {
     ]);
   });
 
-  it('옛 꼴 케이스에는 프로시저 칸이 없다', () => {
+  it('옛 형태 케이스에는 프로시저 칸이 없다', () => {
     expect(케이스()).not.toHaveProperty('procId');
   });
 

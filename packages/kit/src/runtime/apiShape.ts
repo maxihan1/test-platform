@@ -131,7 +131,7 @@ function 문제글(issue: z.core.$ZodIssue): string {
     case 'unrecognized_keys':
       return `문서가 허용하지 않은 필드 — ${issue.keys.join(' · ')} (${칸})`;
     case 'invalid_format':
-      return `${칸} 은 ${issue.format} 꼴이어야 한다`;
+      return `${칸} 은 ${issue.format} 형태여야 한다`;
     case 'too_small':
     case 'too_big':
       // 값은 싣지 않는다 — 길이 규칙에 걸린 글자가 토큰일 수 있다

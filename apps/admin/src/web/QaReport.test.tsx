@@ -79,7 +79,7 @@ describe('QA 리포트 보기', () => {
     expect(screen.queryByRole('button', { name: '남은 리스크 문장 수정' })).toBeNull();
   });
 
-  it('수행자는 승인 단추를 누를 수 있고, 진행 중 · 마지막 버전이 아니면 단추를 막고 까닭을 한 줄로 적는다', async () => {
+  it('수행자는 승인 단추를 누를 수 있고, 진행 중 · 마지막 버전이 아니면 단추를 막고 이유를 한 줄로 적는다', async () => {
     vi.spyOn(qaReportApi, 'get').mockResolvedValue(리포트());
     render(<QaReport id={31} user={사람({ username: 'kim' })} />);
     expect(((await screen.findByRole('button', { name: '승인' })) as HTMLButtonElement).disabled).toBe(false);

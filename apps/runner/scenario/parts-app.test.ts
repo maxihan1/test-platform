@@ -121,7 +121,7 @@ describe('프로시저 단계', () => {
     }
   });
 
-  it('옛 꼴 케이스 단계에는 케이스 한도를 안 넘긴다', async () => {
+  it('옛 형태 케이스 단계에는 케이스 한도를 안 넘긴다', async () => {
     const parts = [케이스('XAP-001', true)];
     const { deps } = 창들(parts);
     const runCase = vi.fn<단계창['runCase']>(async (_part, seq) => ({ seq, steps: [], failed: false }));
@@ -151,7 +151,7 @@ describe('폰 자리', () => {
     expect(여는것.close).toHaveBeenCalledWith(폰);
   });
 
-  it('안 열었거나 못 열었으면 닫지 않는다 · 여는 함수가 안 올랐으면 그 까닭으로 실패한다', async () => {
+  it('안 열었거나 못 열었으면 닫지 않는다 · 여는 함수가 안 올랐으면 그 이유로 실패한다', async () => {
     const 여는것: ScenarioPhoneOpener = { open: vi.fn(async () => Promise.reject(new Error('팜 폰 없음'))), close: vi.fn(async () => {}) };
     const 안연자리 = 새폰자리(() => 여는것, {}, vi.fn());
     await 안연자리.닫기();

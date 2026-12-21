@@ -126,7 +126,7 @@ describe('서랍 「자동 수정 기록」', () => {
     expect(await screen.findByText('수정 대기 중')).toBeTruthy();
   });
 
-  it('게임 줄이 사람 확인을 기다리면 까닭을 상태 줄에 싣는다', async () => {
+  it('게임 줄이 사람 확인을 기다리면 이유를 상태 줄에 싣는다', async () => {
     vi.spyOn(api, 'caseFix').mockResolvedValue({
       autoFix: 상세({ issueKey: null, issueUrl: null, failedRun: 21154, failure: 'timeout', state: 'WAIT_MERGE', merge: null, needsPerson: true, personWhy: ['확인 문장이 줄었어요'], rerunId: null, devices: [] }),
     });
@@ -147,7 +147,7 @@ describe('서랍 「자동 수정 기록」', () => {
     expect(screen.queryByText(/수정하지 못했습니다/u)).toBeNull();
   });
 
-  it('그만둔 줄은 까닭을 붙인다', async () => {
+  it('그만둔 줄은 이유를 붙인다', async () => {
     vi.spyOn(api, 'caseFix').mockResolvedValue({ autoFix: 상세({ state: 'GAVE_UP', reason: '테스트 수정 작성이 실패했어요' }) });
     render(<상자 tcId="DMW-FN-378" />);
     expect(await screen.findByText('그만뒀습니다 · 테스트 수정 작성이 실패했어요')).toBeTruthy();

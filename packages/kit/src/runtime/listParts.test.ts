@@ -164,7 +164,7 @@ describe('스크롤해서찾기', () => {
     await expect(스크롤해서찾기(목록.driver, '글 01', { 목록: 'list' })).rejects.toThrow('굴릴 목록이 화면에 없다: list');
   });
 
-  it('목록을 주면 그 resource-id 목록 안에서만 찾고 — 짧은 꼴은 꾸러미가 붙어도 맞고, 안 주면 굴릴 수 있는 첫 목록이다', async () => {
+  it('목록을 주면 그 resource-id 목록 안에서만 찾고 — 짧은 형태는 꾸러미가 붙어도 맞고, 안 주면 굴릴 수 있는 첫 목록이다', async () => {
     const 목록 = 가짜목록(글목록(5));
     await 스크롤해서찾기(목록.driver, '글 01', { 목록: 'timeline.list' });
     await 스크롤해서찾기(목록.driver, '글 01', { 목록: 'com.shop:id/list' });

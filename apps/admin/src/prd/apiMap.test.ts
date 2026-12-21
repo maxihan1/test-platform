@@ -34,7 +34,7 @@ describe('API틀', () => {
 });
 
 describe('같은사이트인가', () => {
-  it('하위 도메인 · 포트는 안 보고 끝 두 칸(co.kr 꼴은 세 칸)을 본다', () => {
+  it('하위 도메인 · 포트는 안 보고 끝 두 칸(co.kr 형태는 세 칸)을 본다', () => {
     expect(같은사이트인가('api.example.com', 'https://www.example.com/')).toBe(true);
     expect(같은사이트인가('localhost:3001', 'http://localhost:3000')).toBe(true);
     expect(같은사이트인가('api.shop.co.kr', 'https://www.shop.co.kr')).toBe(true);

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { 빈이유 } from './catalogView.js';
 
-describe('목록이 비었을 때 갈래 (SPEC §8.1)', () => {
+describe('목록이 비었을 때 분기 (SPEC §8.1)', () => {
   it('아직 한 번도 안 불러왔으면 그렇게 말한다. 「찾는」이라고 하면 안 된다', () => {
     const 것 = 빈이유({ scannedAt: null, 스캔문제: false, 전체건수: 0, 건조건: false, 친글자: '' }, 'ko');
     expect(것.무엇).toBe('아직 케이스를 불러오지 않았습니다');

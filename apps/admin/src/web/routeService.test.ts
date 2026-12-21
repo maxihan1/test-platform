@@ -41,7 +41,7 @@ describe('주소의 애플리케이션', () => {
     expect(주소의서비스('#/runs/e2e?run=5&service=MEM', 나)).toBe('MEM');
   });
 
-  it('대시보드가 써 온 번호 꼴도 받는다 — 붙여 둔 고리가 썩지 않게. 「전체」는 아무것도 고르지 않는다', () => {
+  it('대시보드가 써 온 번호 형태도 받는다 — 붙여 둔 고리가 썩지 않게. 「전체」는 아무것도 고르지 않는다', () => {
     expect(주소의서비스('#/dashboard?service=12', 나)).toBe('MEM');
     expect(주소의서비스('#/cases/fn?service=12', 나)).toBe('MEM');
     expect(주소의서비스('#/dashboard?service=99', 나)).toBe(null);

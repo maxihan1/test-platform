@@ -44,7 +44,7 @@ describe('PRD 관리 — 목차의 정리 필요 묶음', () => {
     fireEvent.click(await 정리목차());
     const 서랍 = screen.getByRole('complementary');
     expect(within(서랍).getByText('이 묶음 이름은 목차 규칙에 맞지 않습니다')).toBeTruthy();
-    expect(within(서랍).getByText('이름이 문장 꼴입니다')).toBeTruthy();
+    expect(within(서랍).getByText('이름이 문장 형태입니다')).toBeTruthy();
     expect(within(서랍).getByText('들어 있는 요구사항 1건')).toBeTruthy();
     // 요구 문장에 「로그인」 이 들어 있어 그 묶음을 미리 고른다
     const 고르개 = within(서랍).getByLabelText('옮길 묶음') as HTMLSelectElement;
@@ -69,11 +69,11 @@ describe('PRD 관리 — 목차의 정리 필요 묶음', () => {
     await vi.waitFor(() => expect(screen.queryByRole('complementary')).toBeNull());
   });
 
-  it('쓰기 권한이 없으면 까닭만 보이고 고르개 · 옮기기는 없다', async () => {
+  it('쓰기 권한이 없으면 이유만 보이고 고르개 · 옮기기는 없다', async () => {
     render(<Prd service="MKT" 할수={보는사람} />);
     fireEvent.click(await 정리목차());
     const 서랍 = screen.getByRole('complementary');
-    expect(within(서랍).getByText('이름이 문장 꼴입니다')).toBeTruthy();
+    expect(within(서랍).getByText('이름이 문장 형태입니다')).toBeTruthy();
     expect(within(서랍).queryByLabelText('옮길 묶음')).toBeNull();
     expect(within(서랍).queryByRole('button', { name: '옮기기' })).toBeNull();
   });

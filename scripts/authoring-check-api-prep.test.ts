@@ -83,14 +83,14 @@ describe('admin경로들 · 원문밖경로', () => {
     expect(원문밖경로([{ 경로: 'tests/ntf/NTF-FN-001.spec.ts', 글: 둘글 }], 아는, null, 둘)).toEqual([expect.stringMatching(/:3 \/v1\/internal\/f\. admin 으로 부른 경로가/)]);
   });
 
-  it('기준 글에 이미 있던 주소는 앞 작성 몫이라 안 보고, 이번에 더한 주소만 본다', () => {
+  it('기준 글에 이미 있던 주소는 앞 작성 것이라 안 보고, 이번에 더한 주소만 본다', () => {
     const 옛 = "export async function 씨앗(req: APIRequestContext) {\n  await req.post('/v1/internal/seed');\n}";
     const 글 = `${옛}\nexport async function 정리(req: APIRequestContext) {\n  await req.post('/v1/internal/wipe');\n}`;
     const 경로 = 'tests/ntf/helpers/api.helper.ts';
     expect(원문밖경로([{ 경로, 글 }], 아는, new Map([[경로, 옛]]))).toEqual([expect.stringContaining('/v1/internal/wipe')]);
   });
 
-  it('감싼 함수의 앞 경로만 변경해도 기준 글은 기준 시점의 감싼 함수로 읽어 이번 작성 몫으로 본다 (LEFT-F1-51)', () => {
+  it('감싼 함수의 앞 경로만 변경해도 기준 글은 기준 시점의 감싼 함수로 읽어 이번 작성 것으로 본다 (LEFT-F1-51)', () => {
     const 글 = (앞: string) => `async function 보내기(req: APIRequestContext, 경로: string) {\n  await req.post(\`${앞}\${경로}\`);\n}\nexport async function 씨앗(req: APIRequestContext) {\n  await 보내기(req, '/internal/seed');\n}`;
     const 경로 = 'tests/ntf/helpers/api.helper.ts';
     expect(원문밖경로([{ 경로, 글: 글('/v9') }], 아는, new Map([[경로, 글('/v1')]]))).toEqual([expect.stringMatching(/:5 \/v9\/internal\/seed\. 도우미가/)]);

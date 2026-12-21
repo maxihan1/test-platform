@@ -24,7 +24,7 @@ describe('글가린다', () => {
     expect(글가린다('userPassword=abc&page=2', [])).toBe(`userPassword=${별}&page=2`);
   });
 
-  it('네트워크에만 나오는 이름(api_key · 인증 머리 · 세션)과 대괄호 이름 · Bearer 꼴도 가린다', () => {
+  it('네트워크에만 나오는 이름(api_key · 인증 머리 · 세션)과 대괄호 이름 · Bearer 형태도 가린다', () => {
     expect(글가린다('http://a/?api_key=XYZ&q=1', [])).toBe(`http://a/?api_key=${별}&q=1`);
     expect(글가린다('user[password]=x&page=2', [])).toBe(`user[password]=${별}&page=2`);
     expect(글가린다('{"authorization":"Bearer abc","sessionId":"s1"}', [])).toBe(`{"authorization":"${별}","sessionId":"${별}"}`);

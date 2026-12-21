@@ -126,7 +126,7 @@ describe.skipIf(연결 === undefined)('시나리오 결과 저장 — 실패 기
     }
   });
 
-  it('실패 부품 몫만 가려 넣고 zip 을 지운다 — 결과 조회가 그대로 싣는다', async () => {
+  it('실패 부품 것만 가려 넣고 zip 을 지운다 — 결과 조회가 그대로 싣는다', async () => {
     const 부품: ScenarioPart[] = [
       { kind: 'case', tcId: 'XSW-001', params: { password: 비번 }, expected: {}, skipSteps: [] },
       { kind: 'case', tcId: 'XSW-001', params: { password: 비번 }, expected: {}, skipSteps: [] },

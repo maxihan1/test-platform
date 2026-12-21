@@ -112,7 +112,7 @@ describe('api(이름)', () => {
     expect(받은.at(-1)).toEqual(['/v1/pushes', { headers: { 'Idempotency-Key': 'k-1', Authorization: 'Bearer tok-1' }, data: { title: '안녕' } }]);
   });
 
-  it('비밀값을 인코딩하지 않고 원문 그대로 Basic 으로 싼다 — base64 꼴 비밀값도 그대로 간다', async () => {
+  it('비밀값을 인코딩하지 않고 원문 그대로 Basic 으로 싼다 — base64 형태 비밀값도 그대로 간다', async () => {
     const { 도구, 받은 } = 가짜요청(() => 응답(200, { access_token: 'tok-1' }));
     const 인증 = { ...고객사A, clientSecret: 'abc+def/ghi=' };
     await api만들기([인증], 도구, 도구, new Set())('고객사 A').get('/a');
@@ -152,7 +152,7 @@ describe('api(이름)', () => {
     expect(() => api('고객사 B')).toThrow("이 대상 서버에 API 인증 '고객사 B' 가 없습니다");
   });
 
-  it('토큰을 못 받으면 응답 코드 · 까닭을 단 문구로 실패한다', async () => {
+  it('토큰을 못 받으면 응답 코드 · 이유를 단 문구로 실패한다', async () => {
     await expect(차리기(() => 응답(401, { error: 'invalid_client' })).api('고객사 A').get('/a')).rejects.toThrow(
       "API 인증 '고객사 A' 토큰을 받지 못했습니다 — 401",
     );

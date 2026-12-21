@@ -86,11 +86,11 @@ describe('tail', () => {
   const 첫줄 = 'Error: SyntaxError — 케이스 파일을 읽지 못했다';
   const 원문 = [첫줄, ...Array.from({ length: 100 }, (_, i) => `    at 줄 ${i} Received: "pa55word-${i}"`)].join('\n');
 
-  it('2000자 이하면 앞뒤 공백만 걷고 그대로 둔다', () => {
+  it('2000자 이하면 앞뒤 공백만 제거하고 그대로 둔다', () => {
     expect(tail('  짧은 오류\n둘째 줄  ')).toBe('짧은 오류\n둘째 줄');
   });
 
-  it('색 코드를 걷는다 — admin 요약은 첫 줄을 그대로 사유로 쓴다', () => {
+  it('색 코드를 제거한다 — admin 요약은 첫 줄을 그대로 사유로 쓴다', () => {
     expect(tail('\u001b[31mSyntaxError: x\u001b[39m\n다음')).toBe('SyntaxError: x\n다음');
   });
 

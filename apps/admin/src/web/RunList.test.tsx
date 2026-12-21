@@ -82,7 +82,7 @@ describe('RunList 목록만 그린다', () => {
   });
 });
 
-describe('RunList 거르개 — 거르는 일은 서버가 한다', () => {
+describe('RunList 필터 — 거르는 일은 서버가 한다', () => {
   it('검색어를 서버에 실어 보낸다 — 케이스 번호 · 이름에도 맞는다', async () => {
     const { 스파이 } = await 그리기();
     await screen.findByText('ZRL 실행 2113');
@@ -147,7 +147,7 @@ describe('RunList 거르개 — 거르는 일은 서버가 한다', () => {
 });
 
 describe('RunList 주소', () => {
-  it('거르개 · 쪽 · 애플리케이션이 담긴 주소로 연다 — 받은 링크 · 새로고침 · 뒤로 가기에 풀리지 않는다 (점검 2.9)', async () => {
+  it('필터 · 쪽 · 애플리케이션이 담긴 주소로 연다 — 받은 링크 · 새로고침 · 뒤로 가기에 풀리지 않는다 (점검 2.9)', async () => {
     window.location.hash = '#/runs/fn?state=failed&page=2&service=ZRL';
     const { 스파이 } = await 그리기();
 
@@ -194,7 +194,7 @@ describe('RunList 빈 목록', () => {
     expect(screen.getByRole('link', { name: '케이스 목록으로' }).getAttribute('href')).toBe('#/cases/fn');
   });
 
-  it('거르개에 안 걸린 사람에게는 다른 문장과 「조건 초기화」를 준다', async () => {
+  it('필터에 안 걸린 사람에게는 다른 문장과 「조건 초기화」를 준다', async () => {
     const { 스파이 } = await 그리기();
     await screen.findByText('ZRL 실행 2113');
 

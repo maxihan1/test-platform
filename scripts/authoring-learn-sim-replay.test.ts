@@ -101,7 +101,7 @@ describe('앞 판 재현이 매 순간 맞아야 다음 판이 돈다', () => {
     expect(시뮬(입력({ 세계: 'w.world.js' }), { 경로, 글 })).toMatchObject({ 틀림: '게임 세계 코드 흘리기 가 5초에 던졌다 — 5초 넘음' });
   });
 
-  it('판 값기록을 시뮬과 못 이으면(볼값 이름이 다르다) 어긋난 판만 재현 칸과 웨이브 수로 견준다', async () => {
+  it('판 값기록을 시뮬과 못 이으면(볼값 이름이 다르다) 어긋난 판만 재현 칸과 웨이브 수로 비교한다', async () => {
     const c = 계산줄('가', 입력());
     지도쓰기([곳줄(), 계획줄, c]);
     const 어긋남 = { 초: 12, 값이름: '나무', 값: 0, 기대: '나무 >= 4' };
@@ -139,7 +139,7 @@ describe('시뮬불가는 판과 맞는 모델로만 받는다', () => {
     writeFileSync(join(자료, 'game-calc', '가.json'), '{}');
     expect(시뮬불가재현(곳, 불가곳(짐).learned!.data, 들 as never, 자료, await 기록들())).toContain('입력 파일 game-calc/가.json 이 바뀌었다');
     rmSync(join(자료, 'game-calc', '가.json'));
-    expect(시뮬불가재현(곳, 불가곳(짐).learned!.data, 들 as never, 자료, await 기록들())).toContain('입력 파일 game-calc/가.json 을 못 읽어 그 곳 판과 견주지 못한다');
+    expect(시뮬불가재현(곳, 불가곳(짐).learned!.data, 들 as never, 자료, await 기록들())).toContain('입력 파일 game-calc/가.json 을 못 읽어 그 곳 판과 비교하지 못한다');
   });
 
   it('행동기록이 없는 옛 판이라도 시뮬 최선이 진 때보다 지킬것을 더 오래 지켰으면 시뮬불가를 받지 않는다 — 16104 넷째 맵 시뮬 59.3초 · 판 79초', async () => {

@@ -73,7 +73,7 @@ function 항목읽기(원: unknown, 요구번호: string, 오류: string[]): 커
   const 값 = typeof 원['값'] === 'string' ? 접기(원['값']) : '';
   if (!축순서.includes(축 as 항목축)) return 틀림(번호 || '?', '축은 정상 · 경계 · 예외 중 하나다');
   const 항축 = 축 as 항목축;
-  if (!new RegExp(`^${축글자[항축]}[1-9]\\d*$`).test(번호)) return 틀림(번호 || '?', `번호는 ${축글자[항축]}1 꼴이다(정상 N · 경계 B · 예외 E)`);
+  if (!new RegExp(`^${축글자[항축]}[1-9]\\d*$`).test(번호)) return 틀림(번호 || '?', `번호는 ${축글자[항축]}1 형태다(정상 N · 경계 B · 예외 E)`);
   if (값 === '') return 틀림(번호, '값이 비었다');
   const 기법원 = 원['기법'];
   const 기법 = (기법원 === undefined || 기법원 === null || 기법원 === '' ? undefined : 기법원) as Technique | undefined;
@@ -117,7 +117,7 @@ function 거절읽기(원: unknown, 요구번호: string, 오류: string[]): 설
   const [축, 값, 이유] = [원['축'], typeof 원['값'] === 'string' ? 접기(원['값']) : '', typeof 원['이유'] === 'string' ? 접기(원['이유']) : ''];
   if (축 !== '경계' && 축 !== '예외') return 틀림('축은 경계 · 예외 중 하나다');
   const 머리 = 거절머리.find((h) => new RegExp(`^${h} —\\s*\\S`).test(이유));
-  if (머리 === undefined) return 틀림(`이유 「${이유}」 는 「${거절머리.join(' · ')}」 가운데 하나로 시작하고 「<머리> — <이유>」 꼴이다`);
+  if (머리 === undefined) return 틀림(`이유 「${이유}」 는 「${거절머리.join(' · ')}」 가운데 하나로 시작하고 「<머리> — <이유>」 형태다`);
   if (값 === '' && !값없이되는머리.has(머리)) return 틀림(값없는거절);
   return { 축: 축 as 거절축, 값, 이유 };
 }
@@ -130,7 +130,7 @@ export function 읽기(원문: unknown): { 요구: 요구설계[]; 오류: strin
     return [];
   };
   const 목록 = 객체인가(원문) ? 원문['요구'] : undefined;
-  if (!Array.isArray(목록)) return { 요구: [], 오류: ['최상위는 {"요구": [...]} 꼴이다'] };
+  if (!Array.isArray(목록)) return { 요구: [], 오류: ['최상위는 {"요구": [...]} 형태다'] };
   const 요구들: 요구설계[] = [];
   const 본 = new Set<string>();
   for (const 원 of 목록) {
@@ -158,12 +158,12 @@ export function 읽기(원문: unknown): { 요구: 요구설계[]; 오류: strin
     const 규칙 = (Array.isArray(원['규칙']) ? 원['규칙'] : []).flatMap((r): 결정규칙[] => {
       const 값 = 객체인가(r) ? 글목록(r['값'], '규칙 값', 오류, 번호) : undefined;
       const 결과 = 객체인가(r) && typeof r['결과'] === 'string' ? 접기(r['결과']) : '';
-      if (값 === undefined || 결과 === '') return 빈목록(`${번호} — 규칙은 {값: 조건마다 하나, 결과} 꼴이다`);
+      if (값 === undefined || 결과 === '') return 빈목록(`${번호} — 규칙은 {값: 조건마다 하나, 결과} 형태다`);
       return [{ 값, 결과 }];
     });
     const 전이 = (Array.isArray(원['전이']) ? 원['전이'] : []).flatMap((t): 상태전이[] => {
       const [출발, 도착] = 글칸들(t, ['출발', '도착']);
-      if (출발 === '' || 도착 === '' || !객체인가(t) || typeof t['허용'] !== 'boolean') return 빈목록(`${번호} — 전이는 {출발, 도착, 허용(true · false)} 꼴이다`);
+      if (출발 === '' || 도착 === '' || !객체인가(t) || typeof t['허용'] !== 'boolean') return 빈목록(`${번호} — 전이는 {출발, 도착, 허용(true · false)} 형태다`);
       return [{ 출발, 도착, 허용: t['허용'] }];
     });
     // ⑤ 결정 테이블은 조건이 둘 이상일 때만 — 조건 하나짜리는 동등 분할이다.

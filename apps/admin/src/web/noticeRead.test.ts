@@ -32,7 +32,7 @@ describe('알림 읽음 (이 브라우저에만)', () => {
     expect([...읽음들()].sort()).toEqual(['authoring:3', 'run:2']);
   });
 
-  it('옛 꼴(열쇠 배열)이 저장돼 있으면 읽을 때 지금 시각으로 옮기고, 그때부터 8일 뒤에 정리된다', () => {
+  it('옛 형태(열쇠 배열)가 저장돼 있으면 읽을 때 지금 시각으로 옮기고, 그때부터 8일 뒤에 정리된다', () => {
     보관.set('notice-read', JSON.stringify(['run:1']));
     expect([...읽음들()]).toEqual(['run:1']);
     expect(JSON.parse(보관.get('notice-read') ?? '')).toEqual({ 'run:1': expect.any(Number) });

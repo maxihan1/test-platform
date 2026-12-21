@@ -411,7 +411,7 @@ describe.skipIf(연결 === undefined)('실행 API', () => {
     expect(body.summary.avgDurationMs).toBeGreaterThan(0);
   });
 
-  it('GET /api/runs — 거르개를 걸면 집계도 같이 좁아진다', async () => {
+  it('GET /api/runs — 필터를 걸면 집계도 같이 좁아진다', async () => {
     // 보이는 것과 세는 것이 갈리면 사람은 3줄을 보면서 「42회」를 읽는다
     const 전체 = (await app.inject({ method: 'GET', url: '/api/runs?service=XBX' })).json();
     const 실패만 = (await app.inject({ method: 'GET', url: '/api/runs?service=XBX&state=failed' })).json();

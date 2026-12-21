@@ -24,7 +24,7 @@ describe('시험배지', () => {
     expect(container.querySelector('.verdict')).toBeTruthy();
   });
 
-  it('단계 없이 끝난 미실행은 서버 안내 문장을 그 칸에 둔다 — 값 창으로 돌아와도 까닭이 남는다', () => {
+  it('단계 없이 끝난 미실행은 서버 안내 문장을 그 칸에 둔다 — 값 창으로 돌아와도 이유가 남는다', () => {
     const 결과: TrialResult = { status: 'NA', durationMs: 10, steps: [], error: { message: '러너에 닿지 못했습니다' } };
     render(<시험배지 칸들={[{ platform: 'desktop', 줄: { 종류: 'done', 결과 } }]} />);
 
@@ -148,7 +148,7 @@ describe('시작 확인의 실제 실행 횟수 — 합이 우연히 같을 때'
 });
 
 describe('디바이스를 바꾼 뒤 남는 시험 결과', () => {
-  it('끈 디바이스의 결과는 줄에서 걷는다 — PC 로 돈 결과가 모바일만 남긴 줄에 남지 않는다', async () => {
+  it('끈 디바이스의 결과는 줄에서 제거한다 — PC 로 돈 결과가 모바일만 남긴 줄에 남지 않는다', async () => {
     vi.spyOn(api, 'paramSets').mockResolvedValue({ items: [] });
     vi.spyOn(api, 'startTrial').mockImplementation((_tcId, body) => Promise.resolve({ trialId: `t-${body.platform}` }));
     vi.spyOn(api, 'getTrial').mockResolvedValue({ status: 'DONE', result: { status: 'PASS', durationMs: 2720, steps: [] } });
@@ -207,7 +207,7 @@ describe('실행 창 오른쪽 실시간 칸', () => {
     expect(screen.queryByText(/앱 단계/)).toBeNull();
   });
 
-  it('결과를 못 받고 멈추면 놓였을 폰의 VISION 링크를 걷는다', async () => {
+  it('결과를 못 받고 멈추면 놓였을 폰의 VISION 링크를 제거한다', async () => {
     vi.spyOn(api, 'startTrial').mockResolvedValue({ trialId: 't1' });
     vi.spyOn(api, 'getTrial')
       .mockResolvedValueOnce({ status: 'RUNNING', vision: { url: 'https://vision.example/#phone=R3C&view=k1' } })

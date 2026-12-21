@@ -33,7 +33,7 @@ const 게임 = (): { logs: (n: number) => Promise<unknown>; screenshot: () => Pr
 });
 
 describe('판 중간 멈춤', () => {
-  it('20초 앞과 견줘 수가 바뀐 종류만 싣는다', () => {
+  it('20초 앞과 비교해 수가 바뀐 종류만 싣는다', () => {
     const 나온 = 빈나온({ 처음: { Demon: 1, Tree: 2 }, 센때: [{ 초: 5, 수: {} }, { 초: 30, 수: { Demon: 4 } }, { 초: 40, 수: { Demon: 4, Meat: 2 } }] });
     expect(바뀐것(나온, 45)).toEqual({ Demon: [1, 4], Meat: [0, 2] });
     expect(바뀐것(null, 45)).toEqual({});

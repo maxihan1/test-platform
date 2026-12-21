@@ -34,7 +34,7 @@ describe('parseResult', () => {
     expect(parseResult(stdout)?.status).toBe('FAIL');
   });
 
-  it('Playwright 테스트 제한 시간 초과 글의 색 코드를 걷는다 — 러너가 끊은 TIMEOUT 과는 가른다 (점검표 B3)', () => {
+  it('Playwright 테스트 제한 시간 초과 글의 색 코드를 제거한다 — 러너가 끊은 TIMEOUT 과는 가른다 (점검표 B3)', () => {
     const parsed = parseResult(
       line({ historyId: 0, status: 'NA', durationMs: 30000, steps: [], error: { message: '\u001b[31mTest timeout of 30000ms exceeded.\u001b[39m' } }),
     );
@@ -42,7 +42,7 @@ describe('parseResult', () => {
     expect(parsed?.error).toEqual({ message: 'Test timeout of 30000ms exceeded.' });
   });
 
-  it('stack 의 색 코드도 걷는다', () => {
+  it('stack 의 색 코드도 제거한다', () => {
     const parsed = parseResult(
       line({ historyId: 0, status: 'FAIL', durationMs: 1, steps: [], error: { message: '\u001b[2mError: boom\u001b[22m', stack: '\u001b[31mat x\u001b[39m' } }),
     );
@@ -56,7 +56,7 @@ describe('parseResult', () => {
 });
 
 describe('kit경고', () => {
-  it('자식 출력에서 kit 경고 줄만 한 번씩 골라 낸다 — 장면을 못 건 까닭을 러너 기록에 남긴다', () => {
+  it('자식 출력에서 kit 경고 줄만 한 번씩 골라 낸다 — 장면을 못 건 이유를 러너 기록에 남긴다', () => {
     const 출력 = [
       '보통 출력',
       '[kit] 테스트 모드 장면이 2000ms 동안 한 장도 안 와 탭을 직접 찍는다',

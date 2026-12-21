@@ -176,7 +176,7 @@ describe('끝돌려보기경고 — 마지막 수정 뒤 마지막 기록을 합
 
   it('같은 확인 문장으로 두 번 Fail 해 2회로 마친 파일은 두 기록의 Fail 을 합쳐 센다', () => {
     const 경고 = 끝돌려보기경고([기록('gate3-final-1.json', ['unexpected'], 아침), 기록('gate3-final-2.json', ['unexpected'], 점심, false)], 앞수정);
-    expect(경고).toMatch(/실패 2회 · 같은 확인 문장으로 두 번 빨개 3번을 안 채운 파일 1개/);
+    expect(경고).toMatch(/실패 2회 · 같은 확인 문장으로 두 번 Fail 해 3번을 안 채운 파일 1개/);
   });
 });
 

@@ -57,7 +57,7 @@ describe('폰에파일넣기', () => {
     expect(driver.pushFile).not.toHaveBeenCalled();
   });
 
-  it('늘리기가 실패하면 넣은 작은 파일을 지우고 까닭을 붙여 던진다 — 사진첩에 남기지 않는다', async () => {
+  it('늘리기가 실패하면 넣은 작은 파일을 지우고 이유를 붙여 던진다 — 사진첩에 남기지 않는다', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const { driver, 부름 } = 가짜폰('ok', ['truncate']);
     await expect(폰에파일넣기(driver, '영상', { 크기: 99 * 1024 * 1024 })).rejects.toThrow('못 늘렸다');
@@ -150,7 +150,7 @@ describe('폰파일있나', () => {
     expect(execute).toHaveBeenCalledTimes(1);
   });
 
-  it('폰 셸이 막혔으면 없음으로 넘기지 않고 까닭을 붙여 던진다 · 상대 경로는 안 보낸다', async () => {
+  it('폰 셸이 막혔으면 없음으로 넘기지 않고 이유를 붙여 던진다 · 상대 경로는 안 보낸다', async () => {
     const { driver, execute } = 셸폰(async () => {
       throw new Error('Potentially insecure feature adb_shell has not been enabled');
     });

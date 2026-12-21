@@ -31,7 +31,7 @@ describe('입구 검사', () => {
     expect(scenarioRequest.safeParse(시나리오({ platform: 'android' })).success).toBe(false);
   });
 
-  it('ws(s) 주소만 받는다 — 자식 환경값으로 가서 공백 · 다른 꼴을 막는다', () => {
+  it('ws(s) 주소만 받는다 — 자식 환경값으로 가서 공백 · 다른 형태를 막는다', () => {
     expect(executeRequest.safeParse(케이스({ cdpUrl: 'https://farm.test/x' })).success).toBe(false);
     expect(executeRequest.safeParse(케이스({ cdpUrl: 'wss://farm.test/a b' })).success).toBe(false);
   });
@@ -71,7 +71,7 @@ describe('영상환경', () => {
 });
 
 describe('폰토큰', () => {
-  it('요청 토큰이 먼저고, 없으면 러너 몫 토큰은 러너가 아는 팜과 같은 곳에만 싣는다 — 엉뚱한 주소로 러너 토큰이 새지 않게', () => {
+  it('요청 토큰이 먼저고, 없으면 러너 토큰은 러너가 아는 팜과 같은 곳에만 싣는다 — 엉뚱한 주소로 러너 토큰이 새지 않게', () => {
     const 옛값 = { url: process.env.PLATFORM_APPIUM_URL, token: process.env.PLATFORM_APPIUM_TOKEN };
     process.env.PLATFORM_APPIUM_URL = 'https://farm.test/wd/hub';
     process.env.PLATFORM_APPIUM_TOKEN = 'pat_runner';

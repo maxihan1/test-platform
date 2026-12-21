@@ -25,7 +25,7 @@ describe('비밀번호들 — 가릴 비밀번호 전부', () => {
     expect(비밀번호들({ accounts: [회원], adminKey: 어드민키 })).toEqual(['game-admin-key-원문-123', 'member-pw']);
   });
 
-  it('어드민 키가 Bearer <토큰> 꼴이면 토큰만 적어도 걸리게 칸 뒤 마디도 든다', () => {
+  it('어드민 키가 Bearer <토큰> 형태면 토큰만 적어도 걸리게 칸 뒤 마디도 든다', () => {
     expect(비밀번호들({ adminKey: { value: 'Bearer mastodon-token-0001' } })).toEqual(['Bearer mastodon-token-0001', 'mastodon-token-0001']);
   });
 

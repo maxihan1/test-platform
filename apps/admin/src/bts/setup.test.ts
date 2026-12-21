@@ -238,7 +238,7 @@ describe.skipIf(연결 === undefined)('BTS 자동 설정', () => {
     expect((await p.query('SELECT test_fix_field FROM bts_link WHERE project_id = $1', [프로젝트])).rows[0]).toEqual({ test_fix_field: 'test_fix_pr' });
   });
 
-  it('같은 이름이어도 링크 꼴이 아니면 안 쓰고 우리 키로 만든다 · 다른 BTS 프로젝트로 바꾸면 앞 키를 지운다', async () => {
+  it('같은 이름이어도 링크 형태가 아니면 안 쓰고 우리 키로 만든다 · 다른 BTS 프로젝트로 바꾸면 앞 키를 지운다', async () => {
     const p = await pool();
     const 키 = async () => (await p.query('SELECT test_fix_field FROM bts_link WHERE project_id = $1', [프로젝트])).rows[0];
     필드들.splice(0, 필드들.length, { key: 'note', name: '테스트 수정 PR', fieldType: 'SHORT_TEXT' });

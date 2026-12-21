@@ -119,7 +119,7 @@ describe('고른 것으로 고치기 요청', () => {
     expect(await screen.findByRole('link', { name: '작성 요청 55번' })).toBeTruthy();
   });
 
-  it('서버 상한을 넘으면 상자가 막고 까닭을 적는다', () => {
+  it('서버 상한을 넘으면 상자가 막고 이유를 적는다', () => {
     const 보냄 = vi.spyOn(api, 'createAuthoringEdit').mockResolvedValue({ id: 1 });
     const 많이 = Array.from({ length: 고치기상한 + 1 }, (_, i) => 케이스(`XEW-${String(i + 1).padStart(3, '0')}`));
     render(<고른것고치기 service="XEW" 고른={고름(...많이)} 다되면={() => {}} />);

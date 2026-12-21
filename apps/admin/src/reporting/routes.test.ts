@@ -252,7 +252,7 @@ describe.skipIf(연결 === undefined)('증적 API', () => {
     }
   });
 
-  it('GET /api/runs/:runId/insights — 직전 실행과 견준 결과를 낸다', async () => {
+  it('GET /api/runs/:runId/insights — 직전 실행과 비교한 결과를 낸다', async () => {
     const res = await app.inject({ method: 'GET', url: `/api/runs/${String(runId)}/insights` });
 
     expect(res.statusCode).toBe(200);

@@ -47,15 +47,15 @@ afterEach(() => {
 });
 
 describe('목표들읽기', () => {
-  it('파일이 없거나 JSON 이 아니거나 목표 배열이 없으면 까닭 글이다', () => {
+  it('파일이 없거나 JSON 이 아니거나 목표 배열이 없으면 이유 글이다', () => {
     expect(목표들읽기(null)).toMatch(/game-explore\.json 이 없거나 1MB 를 넘는다/);
     expect(목표들읽기('{')).toMatch(/JSON 으로 못 읽었다/);
     expect(목표들읽기('{"goals":[]}')).toMatch(/「목표」 배열이 없다/);
   });
 
-  it('목표 하나라도 꼴이 틀리면 몇 번째인지 짚는다 — 빈 열쇠 · 모르는 결과 · 글이 아닌 까닭', () => {
-    expect(목표들읽기(JSON.stringify({ 목표: [목표({}), { 기능: '상점', 열쇠: [], 결과: null }] }))).toMatch(/목표 2 의 꼴이 틀렸다/);
-    expect(목표들읽기(JSON.stringify({ 목표: [{ ...목표({}), 결과: '통과' }] }))).toMatch(/목표 1 의 꼴이 틀렸다/);
+  it('목표 하나라도 형태가 틀리면 몇 번째인지 짚는다 — 빈 열쇠 · 모르는 결과 · 글이 아닌 이유', () => {
+    expect(목표들읽기(JSON.stringify({ 목표: [목표({}), { 기능: '상점', 열쇠: [], 결과: null }] }))).toMatch(/목표 2 의 형태가 틀렸다/);
+    expect(목표들읽기(JSON.stringify({ 목표: [{ ...목표({}), 결과: '통과' }] }))).toMatch(/목표 1 의 형태가 틀렸다/);
     expect(목표들읽기(JSON.stringify({ 목표: [{ ...목표({ 결과: '진행 불가' }), 까닭: 3 }] }))).toMatch(/목표 1/);
   });
 
@@ -70,7 +70,7 @@ describe('목표들읽기', () => {
 describe('체크포인트', () => {
   const 행들 = 맵읽기(맵);
 
-  it('「경로 확보」는 확인 행만으로 길이 나야 지난다 — 진행 불가는 까닭만 있으면 지난다', () => {
+  it('「경로 확보」는 확인 행만으로 길이 나야 지난다 — 진행 불가는 이유만 있으면 지난다', () => {
     expect(체크포인트([목표({}), 목표({ 기능: '레이드', 열쇠: ['zone:Raid'], 결과: '진행 불가', 까닭: '두 번째 계정 없음' })], 행들)).toEqual([]);
   });
 
@@ -91,7 +91,7 @@ describe('체크포인트', () => {
     ]);
   });
 
-  it('열쇠가 틀리거나 맵이 없거나 출발을 못 정하면 그 까닭을 짚는다', () => {
+  it('열쇠가 틀리거나 맵이 없거나 출발을 못 정하면 그 이유를 짚는다', () => {
     expect(체크포인트([목표({ 열쇠: ['game:A', 'game:B'] })], 행들)[0]).toMatch(/열쇠가 틀렸다/);
     expect(체크포인트([목표({})], null)[0]).toMatch(/조작 맵이 없어/);
     const 두장면 = 맵읽기(맵글짓기([행({ kind: 'MOVE', from_key: 'game:Main', action: '가기', to_key: 'game:Lobby' })]));
@@ -101,15 +101,15 @@ describe('체크포인트', () => {
 });
 
 describe('탐색줄', () => {
-  it('목표 수 · 경로 확보 · 진행 불가와 그 까닭을 한 줄로 — 5개 넘는 까닭은 수만', () => {
+  it('목표 수 · 경로 확보 · 진행 불가와 그 이유를 한 줄로 — 5개 넘는 이유는 수만', () => {
     const 불가 = (n: number) => 목표({ 기능: `기능${String(n)}`, 결과: '진행 불가', 까닭: '로그 안 찍힘' });
     expect(탐색줄([목표({}), 불가(1)], [])).toBe('탐색 플레이: 목표 2개 — 경로 확보 1 · 진행 불가 1 — 기능1(로그 안 찍힘)');
     expect(탐색줄([목표({})], [])).toBe('탐색 플레이: 목표 1개 — 경로 확보 1 · 진행 불가 0');
     expect(탐색줄([1, 2, 3, 4, 5, 6, 7].map(불가), [])).toMatch(/기능5\(로그 안 찍힘\) 외 2개$/);
   });
 
-  it('공개 PR 에 실리는 줄이라 까닭에 계정 비밀번호가 섞이면 까닭을 빼고 적는다 — 80자에서 잘리는 자리에 걸쳐도', () => {
-    const 안적음 = '탐색 플레이: 목표 1개 — 경로 확보 0 · 진행 불가 1 — 까닭에 테스트 계정 비밀번호가 들어 있어 안 적음';
+  it('공개 PR 에 실리는 줄이라 이유에 계정 비밀번호가 섞이면 이유를 빼고 적는다 — 80자에서 잘리는 자리에 걸쳐도', () => {
+    const 안적음 = '탐색 플레이: 목표 1개 — 경로 확보 0 · 진행 불가 1 — 이유에 테스트 계정 비밀번호가 들어 있어 안 적음';
     expect(탐색줄([목표({ 결과: '진행 불가', 까닭: '로그인 Secret#Pass1 실패' })], ['Secret#Pass1'])).toBe(안적음);
     expect(탐색줄([목표({ 결과: '진행 불가', 까닭: `${'가'.repeat(78)}Secret#Pass1` })], ['Secret#Pass1'])).toBe(안적음);
   });
@@ -128,10 +128,10 @@ describe('병합팝업', () => {
     expect(병합팝업(JSON.stringify({ rows: [상점행] }), [])).toEqual({ 줄: null, 행들: [] });
   });
 
-  it('서버가 목록째 거절하지 않게 같은 규칙으로 먼저 거른다 — 겹친 행 · 꼴이 틀린 행은 빼고 따로 세며, 창 주소 · 닫는 법만 싣는다', () => {
+  it('서버가 목록째 거절하지 않게 같은 규칙으로 먼저 거른다 — 겹친 행 · 형태가 틀린 행은 빼고 따로 세며, 창 주소 · 닫는 법만 싣는다', () => {
     const 글 = JSON.stringify({ rows: [{ ...초대, buildNo: '15309', fields: { 메모: '초대' } }, 초대, { ...공지, action: '닫기\n확인' }, { ...공지, fromKey: ' game:Main/Canvas/Event' }] });
-    expect(병합팝업(글, [])).toEqual({ 줄: '병합하면 올릴 돌발 팝업 행 1 — game:Main/Canvas/Invite · 꼴이 틀리거나 겹친 3개는 안 올림', 행들: [초대] });
-    expect(병합팝업(JSON.stringify({ rows: [{ ...초대, action: '' }] }), [])).toEqual({ 줄: '돌발 팝업 행 1 — 꼴이 틀리거나 겹쳐 병합해도 안 올림', 행들: [] });
+    expect(병합팝업(글, [])).toEqual({ 줄: '병합하면 올릴 돌발 팝업 행 1 — game:Main/Canvas/Invite · 형태가 틀리거나 겹친 3개는 안 올림', 행들: [초대] });
+    expect(병합팝업(JSON.stringify({ rows: [{ ...초대, action: '' }] }), [])).toEqual({ 줄: '돌발 팝업 행 1 — 형태가 틀리거나 겹쳐 병합해도 안 올림', 행들: [] });
     const 친구창 = { ...초대, fromKey: 'game:Main/Canvas/Window 친구 · 파티', action: '/Canvas/Window 친구 · 파티/Close' };
     expect(병합팝업(JSON.stringify({ rows: [친구창] }), []).행들).toEqual([친구창]);
   });
@@ -187,7 +187,7 @@ describe('맵올리기', () => {
     expect(JSON.parse((부름.mock.calls[0] as [string, RequestInit])[1].body as string)).toEqual({ rows: [상점행], remove: [] });
   });
 
-  it('서버가 꼴로 거절하면(400) 체크포인트를 멈출 틀림을, 그 밖의 실패는 줄만 남긴다', async () => {
+  it('서버가 형태로 거절하면(400) 체크포인트를 멈출 틀림을, 그 밖의 실패는 줄만 남긴다', async () => {
     쓰기('game-route.json', { rows: [상점행] });
     서버({ 'PUT /game-route': { status: 400, 몸: { error: 'BAD_ROUTE', detail: 'rows.0.action' } } });
     expect(await 맵올리기(통로, 자료, [])).toEqual({ 줄: '조작 맵: 못 올림 — 서버 400 (rows.0.action)', 틀림: 'game-route.json 을 서버가 거절했다 — 서버 400 (rows.0.action)' });
@@ -274,7 +274,7 @@ describe('세션띄우기', () => {
     expect(readFileSync(join(자료, 'game-route.txt'), 'utf8')).toBe(맵);
   });
 
-  it('체크포인트를 못 지나면 새 세션을 띄우지 않고 거절 까닭을 돌려준다', async () => {
+  it('체크포인트를 못 지나면 새 세션을 띄우지 않고 거절 이유를 돌려준다', async () => {
     쓰기('game-explore.json', { 목표: [목표({ 결과: null })] });
     서버({ 'GET /game-route': { status: 200, 몸: { text: 맵 } } });
     const 한번 = vi.fn(async () => ({ 돌린것: 결과('탐색'), 크레딧으로: false, 앞낸것: [] }));
@@ -321,7 +321,7 @@ describe('세션띄우기', () => {
     ]);
   });
 
-  it('앱 갈래면 그 체크포인트 · 지남 표시 · 이름을 쓴다', async () => {
+  it('앱 종류면 그 체크포인트 · 지남 표시 · 이름을 쓴다', async () => {
     const 체크 = vi.fn(async () => ({ 줄: '앱 탐색: 목표 1개' }));
     const 알린다 = vi.fn();
     const 한번 = vi.fn(async () => ({ 돌린것: 결과('하나'), 크레딧으로: false, 앞낸것: [] }));

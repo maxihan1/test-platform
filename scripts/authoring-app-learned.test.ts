@@ -93,7 +93,7 @@ describe('올리기', () => {
     expect(() => readFileSync(join(자료, 'app-learned.json'))).toThrow();
   });
 
-  it('서버가 거절하면 적은 파일을 남기고 까닭을 돌려준다 · 비밀번호가 섞이면 안 올린다', async () => {
+  it('서버가 거절하면 적은 파일을 남기고 이유를 돌려준다 · 비밀번호가 섞이면 안 올린다', async () => {
     쓰기('app-learned.json', { rows: [줄('RULE', 'rule:가', 'app:.A/x', { ...확인, text: 'pw123 넣음' })] });
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ error: 'BAD_LEARNED', detail: 'rows.0.screen' }), { status: 400 })));
     expect((await 배운것올리기(통로, 자료, ['pw123'])).못올림).toEqual(['배운 줄에 테스트 계정 비밀번호가 들어 있다']);
@@ -177,7 +177,7 @@ describe('찾기 명령', () => {
     expect(끝내도되나(자료).남은화면).toEqual(['app:.A/나']);
   });
 
-  it('화면 키 · 종류 · 낱말로 찾고, 정리 알림을 덧붙인다', () => {
+  it('화면 키 · 종류 · 단어로 찾고, 정리 알림을 덧붙인다', () => {
     쓰기('app-learn.wrap', '5분 남았다');
     expect(찾기(자료, ['--screen', 'app:.A/가']).글).toContain('rule:글 · rule:글 이름 · 화면 app:.A/가 · 배움 {');
     expect(찾기(자료, ['RULE']).글).toContain('rule:글 · rule:글 이름 · app:.A/가 · 확인 · 2번 봄');

@@ -20,7 +20,7 @@ const 선언들 =
   선언('본문없음', 'XQ-FN-101', `\n  techniques: ['경계값 분석'],`) + 선언('글자수초과', 'XQ-FN-102') + 선언('게시확인', 'XQ-FN-103');
 const 글 = 프로시저글(본문, { 선언들 });
 const 옛꼴 = `import { defineCase, test, verify } from '@platform/kit';
-export const spec = defineCase({ tcId: 'XQ-FN-201', name: '옛 꼴', platforms: ['android'], precondition: [], params: null, expected: null });
+export const spec = defineCase({ tcId: 'XQ-FN-201', name: '옛 형태', platforms: ['android'], precondition: [], params: null, expected: null });
 test(spec, async () => { await verify('옛 확인', true, true); });
 `;
 
@@ -34,7 +34,7 @@ describe('케이스조각들 — 프로시저 파일은 케이스마다 한 조�
     expect(조각[2]!.프로시저!.구간글).toContain('타임라인에 글이 보인다');
   });
 
-  it('옛 꼴 파일은 조각 하나 · 프로시저가 아니면 프로시저값읽기는 null', () => {
+  it('옛 형태 파일은 조각 하나 · 프로시저가 아니면 프로시저값읽기는 null', () => {
     expect(케이스조각들(옛꼴)).toEqual([{ tcId: 'XQ-FN-201', 글: 옛꼴 }]);
     expect(프로시저값읽기(옛꼴)).toBeNull();
   });

@@ -112,9 +112,9 @@ describe.skipIf(연결 === undefined)('실행 만들기 — 테스트 프로시�
     await 케이스('XPC-FN-102', '500자 넘게 넣기', ['android'], 'xpc/XPC-TP-001.spec.ts', 2);
     // 프로시저에서 빠져 내려간 줄 — 옛 프로시저 번호가 남아 있다
     await 케이스('XPC-FN-301', '빠진 케이스', ['android'], 'xpc/XPC-TP-001.spec.ts', 5, false);
-    await 케이스('XPC-FN-201', '옛 꼴 앱 케이스', ['android'], 'xpc/XPC-FN-201.spec.ts', null);
-    await 케이스('XPCW-FN-001', '옛 꼴 웹 케이스', ['desktop', 'mobile'], 'xpcw/XPCW-FN-001.spec.ts', null);
-    await 케이스('XPCW-UI-001', '옛 꼴 웹 UI 케이스', ['desktop'], 'xpcw/XPCW-UI-001.spec.ts', null);
+    await 케이스('XPC-FN-201', '옛 형태 앱 케이스', ['android'], 'xpc/XPC-FN-201.spec.ts', null);
+    await 케이스('XPCW-FN-001', '옛 형태 웹 케이스', ['desktop', 'mobile'], 'xpcw/XPCW-FN-001.spec.ts', null);
+    await 케이스('XPCW-UI-001', '옛 형태 웹 UI 케이스', ['desktop'], 'xpcw/XPCW-UI-001.spec.ts', null);
     await q("UPDATE test_case SET verify_statements = ARRAY['본문이 비었다', '경고가 보인다'] WHERE tc_id = 'XPC-FN-101'");
     await q("UPDATE test_case SET verify_statements = '{}' WHERE tc_id = 'XPC-FN-102'");
     await q("UPDATE test_case SET verify_statements = ARRAY['웹 화면이 열린다'] WHERE tc_id = 'XPCW-FN-001'");
@@ -132,7 +132,7 @@ describe.skipIf(연결 === undefined)('실행 만들기 — 테스트 프로시�
     await pool.end();
   });
 
-  it('옛 꼴 케이스만 든 실행은 케이스 줄마다 실행 단위 한 줄이 생기고 번호가 케이스 줄 번호와 같다', async () => {
+  it('옛 형태 케이스만 든 실행은 케이스 줄마다 실행 단위 한 줄이 생기고 번호가 케이스 줄 번호와 같다', async () => {
     const 능력 = vi.fn(돈다);
     const { runId, items, procSkipped } = await createRun(
       요청([{ tcId: 'XPCW-FN-001', platforms: ['desktop', 'mobile'], params: {}, expected: {}, timeoutMs: 5000 }], { repeat: 2 }),
@@ -190,7 +190,7 @@ describe.skipIf(연결 === undefined)('실행 만들기 — 테스트 프로시�
     expect(실행).toEqual({ kind: 'FN', title: 'XPC-TP-001 글쓰기 — 입력 제한부터 게시까지' });
   });
 
-  it('프로시저 안 케이스 줄은 파일 지문에 더해 자기 구간 · 앞 흐름 지문을 박제하고 옛 꼴 케이스 줄은 둘 다 비운다', async () => {
+  it('프로시저 안 케이스 줄은 파일 지문에 더해 자기 구간 · 앞 흐름 지문을 박제하고 옛 형태 케이스 줄은 둘 다 비운다', async () => {
     const { runId } = await createRun(요청([앱항목('XPC-FN-101'), 앱항목('XPC-FN-201')]), 돈다);
     const 줄 = (
       await q<{ tc_id: string; case_sha256: string | null; seg_sha256: string | null; flow_sha256: string | null }>(
@@ -211,7 +211,7 @@ describe.skipIf(연결 === undefined)('실행 만들기 — 테스트 프로시�
     expect(줄[0]!.case_sha256).not.toBeNull();
   });
 
-  it('프로시저와 옛 꼴 케이스가 한 실행에 섞이고 반복은 프로시저를 통째로 그 횟수만큼 돌린다', async () => {
+  it('프로시저와 옛 형태 케이스가 한 실행에 섞이고 반복은 프로시저를 통째로 그 횟수만큼 돌린다', async () => {
     const { runId } = await createRun(요청([앱항목('XPC-FN-201'), 앱항목('XPC-UI-103'), 앱항목('XPC-FN-101')], { repeat: 2 }), 돈다);
 
     const 단위 = await 단위줄(runId);
@@ -339,7 +339,7 @@ describe.skipIf(연결 === undefined)('실행 만들기 — 테스트 프로시�
       expect(만든.runIds).toHaveLength(1);
       expect(말.filter((글) => 글.includes('뺐다'))).toEqual([expect.stringContaining('프로시저 안 케이스 4건은 뺐다')]);
       expect(말.some((글) => 글.includes('UI 테스트'))).toBe(false);
-      expect((await q<{ kind: string; title: string }>('SELECT kind, title FROM test_run WHERE run_id = $1', [만든.runIds[0]])).rows[0]).toEqual({ kind: 'FN', title: '빌드 7 · XPC-FN-201 옛 꼴 앱 케이스' });
+      expect((await q<{ kind: string; title: string }>('SELECT kind, title FROM test_run WHERE run_id = $1', [만든.runIds[0]])).rows[0]).toEqual({ kind: 'FN', title: '빌드 7 · XPC-FN-201 옛 형태 앱 케이스' });
     } finally {
       await 실행을치운다();
       await q('DELETE FROM app_build WHERE id = $1', [빌드.id]);

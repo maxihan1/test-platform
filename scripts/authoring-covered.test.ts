@@ -82,7 +82,7 @@ describe('기준화면지도 — 덮은틀', () => {
     expect(덮은틀들(입력(가짜깃(파일들)))).toEqual(['/cart']);
   });
 
-  it.each(['ls-tree', 'board.spec.ts'])('git 실패(%s)는 까닭이다 — 모르고 돌면 테스트가 확인한 화면을 또 쓴다', (자리) => {
+  it.each(['ls-tree', 'board.spec.ts'])('git 실패(%s)는 이유다 — 모르고 돌면 테스트가 확인한 화면을 또 쓴다', (자리) => {
     expect(덮은틀들(입력(가짜깃(기본파일, 자리)))).toEqual({ 까닭: expect.stringContaining('망가짐') });
   });
 });

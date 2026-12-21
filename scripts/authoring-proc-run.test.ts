@@ -97,7 +97,7 @@ describe('케이스판읽기 — kit 이 남긴 판정 첨부', () => {
     ]);
   });
 
-  it('판정 첨부가 없으면(옛 꼴 · kit 이 판정 전에 죽음) undefined', () => {
+  it('판정 첨부가 없으면(옛 형태 · kit 이 판정 전에 죽음) undefined', () => {
     expect(케이스판읽기([{ attachments: [] }])).toBeUndefined();
     expect(케이스판읽기(undefined)).toBeUndefined();
   });
@@ -155,7 +155,7 @@ describe('케이스판읽기 — 확인 문장 Fail 의 두 값', () => {
   });
 });
 
-describe('프로시저판정 — 통째로 돈 판을 케이스마다 견준다', () => {
+describe('프로시저판정 — 통째로 돈 판을 케이스마다 비교한다', () => {
   const 빨강A = 판('P1', 100, [{ tcId: 'A', 상태: '빨강', 오류: '검증 실패: 사진' }, { tcId: 'B', 상태: '막힘', 막은: 'A', 오류: null }]);
 
   it('다른 폰이 있으면 빨간 케이스 때문에 프로시저를 그 폰에서 다시 돌린다 — 막힌 케이스는 막힘으로 남는다', () => {
@@ -213,7 +213,7 @@ describe('프로시저판정 — 통째로 돈 판을 케이스마다 견준다'
 });
 
 describe('끊긴프로시저들 — 한 번 부름의 끝에 끊긴 프로시저', () => {
-  it('끊긴 뒤 끝까지 돈 판이 없으면 다음에 먼저, 맨 먼저 다시 돈 판(_먼저)도 끊겼으면 못끝냄, 그 뒤 돈 판이 있거나 옛 꼴이면 빼고, 고치기 전 끊김은 안 본다', () => {
+  it('끊긴 뒤 끝까지 돈 판이 없으면 다음에 먼저, 맨 먼저 다시 돈 판(_먼저)도 끊겼으면 못끝냄, 그 뒤 돈 판이 있거나 옛 형태면 빼고, 고치기 전 끊김은 안 본다', () => {
     const 끊김 = new Map([
       ['p/A.spec.ts', [{ 기록: 'gate3-app-3~A1~1.json', 시작: 100 }]],
       ['p/B.spec.ts', [{ 기록: 'gate3-app-3.1~A1~1.json', 시작: 100 }, { 기록: 'gate3-app-4_먼저~A1~1.json', 시작: 200 }]],
@@ -283,7 +283,7 @@ writeFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_FILE, JSON.stringify({ config: 
 
     expect(await 폰실행('앱', 'g', 트리, env, 팜 as unknown as typeof fetch)).toBe(3);
     expect(찍힌()).toMatch(/앱 파일 2개\(프로시저 2개 · 케이스 6건\) 가운데 이번 2개/);
-    expect(찍힌()).toMatch(/빨강 1건\n- g\/XQ-TP-002\.spec\.ts XQ-FN-202: 검증 실패: 글자 수 초과 안내가 보인다/);
+    expect(찍힌()).toMatch(/Fail 1건\n- g\/XQ-TP-002\.spec\.ts XQ-FN-202: 검증 실패: 글자 수 초과 안내가 보인다/);
     expect(찍힌()).toContain('Fail 기록 1곳. 수정하기 전에 먼저 본다.');
     expect(찍힌()).toMatch(new RegExp(`^- ${join(트리, 'artifacts', 'playwright', 'gate3-app-')}[^ \\n]+$`, 'm'));
     expect(찍힌()).toMatch(/막힘 1건 — 앞 케이스에 막혀 못 돌았다[^\n]*\n- g\/XQ-TP-002\.spec\.ts XQ-FN-203 \(XQ-FN-202 에 막힘\)/);
@@ -295,7 +295,7 @@ writeFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_FILE, JSON.stringify({ config: 
     expect(readdirSync(결과폴더).filter((n) => n.startsWith('gate3-app-') && n.endsWith('.json')).sort()).toEqual(['gate3-app-1.1~R3CR10TCVCD~1.json', 'gate3-app-1~R3CR10TCVCD~1.json', 'gate3-app-2_먼저~R3CR10TCVCD~1.json']);
     expect(찍힌()).toMatch(/끊긴 프로시저 1개를 파일마다 혼자 돌린다/);
     expect(찍힌()).toMatch(/한 번에 못 끝낸 프로시저 1개 — [^\n]*: g\/XQ-TP-001\.spec\.ts/);
-    expect(찍힌()).toMatch(/최종 확인이 남은 프로시저 1개 — 빨간 것을 고쳤거나 빨간 채 두기로 했으면 같은 명령을 한 번 더 부른다/);
+    expect(찍힌()).toMatch(/최종 확인이 남은 프로시저 1개 — Fail 한 것을 고쳤거나 Fail 인 채 두기로 했으면 같은 명령을 한 번 더 부른다/);
 
     // 세 번째 부름은 최종 확인 — 못 끝낸 프로시저는 빼고, Fail 인 채 둔 프로시저도 처음부터 다시 돈다
     말.mockClear();
@@ -310,7 +310,7 @@ writeFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_FILE, JSON.stringify({ config: 
     expect(폰끝검사(결과폴더, 트리, 'g', ['tests/g/XQ-TP-001.spec.ts', 'tests/g/XQ-TP-002.spec.ts'], '앱')).toEqual([
       '**⚠️ 폰에서 돌려 보지 않은 앱 케이스 4개 / 이번에 닿은 6개(프로시저 2개)** — 정식 실행에서 처음 돈다 · g/XQ-TP-001.spec.ts XQ-FN-101 · g/XQ-TP-001.spec.ts XQ-FN-102 · g/XQ-TP-001.spec.ts XQ-FN-103 · g/XQ-TP-002.spec.ts XQ-FN-203(XQ-FN-202 에 막힘)',
       '⚠️ 앞 케이스에 막혀 폰에서 못 돌려 본 앱 케이스 1개 — g/XQ-TP-002.spec.ts XQ-FN-203(XQ-FN-202 에 막힘)',
-      '⚠️ 폰에서 빨간 앱 케이스 1개 — g/XQ-TP-002.spec.ts XQ-FN-202',
+      '⚠️ 폰에서 Fail 한 앱 케이스 1개 — g/XQ-TP-002.spec.ts XQ-FN-202',
       // 최종 확인은 1번이라 거기서 난 Fail 은 더 수정하지 않는다 (2026-12-09 사용자 E1)
       '⚠️ 최종 확인 Fail 로 제외해 더 수정하지 않은 앱 케이스 1개 — g/XQ-TP-002.spec.ts XQ-FN-202',
       '⚠️ 디바이스 한 대로만 실행한 부름이 있다 · 실행할 파일이 모두 한 묶음',

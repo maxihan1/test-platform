@@ -288,7 +288,7 @@ describe('값 파일', () => {
     expect(읽음().꺼진채).toBeUndefined();
   });
 
-  it('쓴 글에 가릴것을 적용하고, 못 쓰면 까닭을 돌려준다', () => {
+  it('쓴 글에 가릴것을 적용하고, 못 쓰면 이유를 돌려준다', () => {
     const d = 새폴더();
     expect(값파일쓰기(d, { 종류: 'X', 장면: null, 읽은때: 't', 출처: '실행 중', 칸: { pw: 'secret' }, 목록칸: [] }, (글) => 글.replace('secret', '***'))).toBeNull();
     expect(readFileSync(join(d, 'game-props', 'X.json'), 'utf8')).toContain('***');

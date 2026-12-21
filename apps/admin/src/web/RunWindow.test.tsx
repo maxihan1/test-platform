@@ -263,7 +263,7 @@ describe('RunWindow', () => {
     expect(고른것()).toBe(false);
   });
 
-  it('원래 실행을 못 읽어도 창은 열고, 서버 흉내로 골라 둔 까닭을 창에 적는다', async () => {
+  it('원래 실행을 못 읽어도 창은 열고, 서버 흉내로 골라 둔 이유를 창에 적는다', async () => {
     읽기모킹([케이스('ZRS-001', { platforms: ['mobile'] })]);
     vi.spyOn(api, 'run').mockRejectedValue(new ApiError(500, 'INTERNAL', ''));
     render(<RunWindow tcIds={['ZRS-001']} rerunOf={20914} onClose={vi.fn()} />);

@@ -165,7 +165,7 @@ describe('상자 안에서 정보 UI 가 목록 자리를 뺏지 않는다 (SPEC
 
   // SPEC 공통/7-데모와-완료 §7 — 「첫 실행에서는 그 칸이 **아예 없다**」.
   // 접기를 null 체크 바깥에 두면 내용 없는 `<summary>` 한 줄이 남아 이 규칙이 깨진다
-  it('첫 실행에서는 견줌이 아예 없다 — 빈 접기 줄도 없다', async () => {
+  it('첫 실행에서는 비교가 아예 없다 — 빈 접기 줄도 없다', async () => {
     vi.spyOn(api, 'insights').mockResolvedValue(첫실행);
     vi.spyOn(api, 'run').mockResolvedValue({ ...실행, status: 'FINISHED', items: [], evidence: [] });
     render(<RunResult runId={RUN_ID} 판정하기={() => 실행까지} />);

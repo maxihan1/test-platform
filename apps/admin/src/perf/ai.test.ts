@@ -28,7 +28,7 @@ describe('결과 다듬기', () => {
     expect(r).toEqual({ output: expect.objectContaining({ recorded: { total: 23, staticExcluded: 17, used: 1, excluded: 1 }, notes: {} }) });
   });
 
-  it('트랜잭션 이름이 겹치거나 메서드가 틀리면 까닭을 준다', () => {
+  it('트랜잭션 이름이 겹치거나 메서드가 틀리면 이유를 준다', () => {
     expect(결과다듬기('DRAFT_SWAGGER', {}, { transactions: [트랜잭션, 트랜잭션] })).toHaveProperty('error');
     expect(결과다듬기('DRAFT_FILE', {}, { transactions: [{ ...트랜잭션, method: 'TRACE' }] })).toHaveProperty('error');
   });
@@ -41,11 +41,11 @@ describe('결과 다듬기', () => {
     expect(결과다듬기('SUGGEST_TARGETS', {}, { targets: [{ ...목표, source: 'PRD', reqId: 'R-002' }] })).toHaveProperty('output');
   });
 
-  it('모르는 종류는 까닭을 준다', () => {
+  it('모르는 종류는 이유를 준다', () => {
     expect(결과다듬기('SUGGEST_NOTHING', {}, {})).toEqual({ error: '모르는 일 종류다: SUGGEST_NOTHING' });
   });
 
-  it('기기 추천은 팜 목록에 있는 기기만 남기고 하나도 없으면 까닭을 준다', () => {
+  it('기기 추천은 팜 목록에 있는 기기만 남기고 하나도 없으면 이유를 준다', () => {
     const 재료 = { devices: [{ serial: 'A1' }, { serial: 'B2' }] };
     expect(결과다듬기('SUGGEST_DEVICES', 재료, { devices: [{ serial: 'A1', why: '저사양' }, { serial: 'ZZ', why: '없는 기기' }], basis: [] })).toEqual({
       output: { devices: [{ serial: 'A1', why: '저사양' }], basis: [] },
@@ -72,7 +72,7 @@ describe('결과 다듬기', () => {
     expect(결과다듬기('ANALYZE_RUN', {}, { title: '제목', items: ['가'.repeat(501)] })).toHaveProperty('error');
     expect(결과다듬기('ANALYZE_RUN', {}, { title: '', items: ['항목'] })).toHaveProperty('error');
   });
-  it('안정화 요약은 재료에 없는 번호와 기존 종류를 버리고 모양이 틀리면 까닭을 준다', () => {
+  it('안정화 요약은 재료에 없는 번호와 기존 종류를 버리고 모양이 틀리면 이유를 준다', () => {
     const 재료 = { errors: [{ errorId: 1, state: 'NEW' }, { errorId: 2, state: 'ONGOING' }], cases: [{ tcId: 'A-001' }, { tcId: 'A-002' }] };
     const 요약 = {
       headline: '신규 오류 1종',

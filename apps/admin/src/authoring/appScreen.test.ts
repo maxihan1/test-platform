@@ -49,7 +49,7 @@ describe('앱탐색주소', () => {
     });
   });
 
-  it('팜 주소에 /wd/hub 가 이미 붙어 있으면 다시 붙이지 않는다 — SETUP 이 안내하는 꼴이다', () => {
+  it('팜 주소에 /wd/hub 가 이미 붙어 있으면 다시 붙이지 않는다 — SETUP 이 안내하는 형태다', () => {
     expect(앱탐색주소('/apk/qa.apk', 'http://host.docker.internal:4723/wd/hub')?.url).toBe('http://host.docker.internal:4723/wd/hub');
   });
 
@@ -80,14 +80,14 @@ describe('앱화면읽기', () => {
     return { 기록, 잡기 };
   };
 
-  it('앱 파일 경로가 없으면 러너를 부르지 않고 까닭도 없이 비운다 — 앱이 없는 서비스', async () => {
+  it('앱 파일 경로가 없으면 러너를 부르지 않고 이유도 없이 비운다 — 앱이 없는 서비스', async () => {
     const 부르기 = 답({});
 
     expect(await 앱화면읽기(null, 러너, 가짜잡기().잡기, 부르기)).toEqual({ screen: null, reason: null });
     expect(부르기).not.toHaveBeenCalled();
   });
 
-  it('디바이스 팜이 없으면 까닭을 적는다', async () => {
+  it('디바이스 팜이 없으면 이유를 적는다', async () => {
     expect(await 앱화면읽기('/apk/a.apk', 러너, undefined, 답({}))).toEqual({
       screen: null,
       reason: 'Device VISION(DEVICE_FARM_URL)이 연결되어 있지 않다',
@@ -146,7 +146,7 @@ describe('앱화면읽기', () => {
     expect(기록).toEqual({ 잡음: 1, 놓음: 1 });
   });
 
-  it('팜이 폰을 못 내주면 그 까닭을 적고 러너를 부르지 않는다', async () => {
+  it('팜이 폰을 못 내주면 그 이유를 적고 러너를 부르지 않는다', async () => {
     const 부르기 = 답({ screen: '화면' });
     const 못잡는팜: 폰잡기 = async (_일, 못잡음) => 못잡음('Device VISION 에 빈 디바이스가 없습니다');
 
@@ -168,7 +168,7 @@ describe('앱화면읽기', () => {
     expect(결과.reason).toBe(`러너가 화면을 못 읽었다: ${'x'.repeat(200)}…`);
   });
 
-  it('러너에 못 닿으면 던지지 않고 까닭만 돌려준다 — 주소는 싣지 않는다', async () => {
+  it('러너에 못 닿으면 던지지 않고 이유만 돌려준다 — 주소는 싣지 않는다', async () => {
     const 부르기 = vi.fn(async () => {
       throw new TypeError('fetch failed http://secret-host:4001');
     }) as unknown as typeof fetch;

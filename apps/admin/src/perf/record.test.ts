@@ -106,7 +106,7 @@ describe('녹화하기', () => {
     expect(existsSync(join(뿌리, 'perf-record', '12.har'))).toBe(false);
   });
 
-  it('E2E 를 러너가 NA 로 접으면 러너가 준 까닭을 남긴다', async () => {
+  it('E2E 를 러너가 NA 로 접으면 러너가 준 이유를 남긴다', async () => {
     가짜.시험재료.mockResolvedValue({ 앱들: new Map(), baseUrl: 'http://shop.test', parts: [], 비밀: [] });
     가짜.callScenarioRunner.mockResolvedValue({ status: 'NA', error: { message: '러너가 400 으로 거절했다' }, parts: [] });
     await 녹화하기(13, 줄, { 시나리오: { service: 'XRD', platform: 'desktop', parts: [] } }, 재료);

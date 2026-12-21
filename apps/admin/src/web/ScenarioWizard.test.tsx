@@ -75,7 +75,7 @@ const 다음 = () => fireEvent.click(screen.getByRole('button', { name: '다음'
 const 띠 = () => within(screen.getByRole('dialog')).getAllByRole('listitem').filter((li) => li.parentElement?.classList.contains('wz-steps')).map((li) => li.querySelector('.wz-stepbtn')?.textContent?.replace(/^\d/u, ''));
 
 describe('ScenarioWizard 시작 방법', () => {
-  it('고르기 전에 다음을 누르면 까닭이 뜨고, 직접 고르기면 AI 추천 단계가 띠에 없다', () => {
+  it('고르기 전에 다음을 누르면 이유가 뜨고, 직접 고르기면 AI 추천 단계가 띠에 없다', () => {
     그리기();
     다음();
     expect(screen.getByRole('alert').textContent).toBe('시작 방법을 선택합니다');

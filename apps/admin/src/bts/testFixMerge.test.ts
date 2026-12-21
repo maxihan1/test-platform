@@ -75,7 +75,7 @@ describe.skipIf(연결 === undefined)('Issue Bunker 테스트 수정 자동 병�
     expect(await 댓글들('DM-1')).toEqual([]);
   });
 
-  it('걸리면 반영을 세우지 않고 까닭을 적어 「사람 확인이 필요해요」(같은 글은 한 번) — 반영이 끝나면 세운 사람대로 PERSON · AUTO', async () => {
+  it('걸리면 반영을 세우지 않고 이유를 적어 「사람 확인이 필요해요」(같은 글은 한 번) — 반영이 끝나면 세운 사람대로 PERSON · AUTO', async () => {
     const { id, 주소 } = await 고침('DM-2', 'XQG-FN-002');
     expect(await 테스트수정병합판정(id, 서비스, id, 주소, 판정(false, ['EXPECTED_CHANGED', 'MUTATION_MISSED']))).toBe('PERSON');
     expect(await 테스트수정병합판정(id, 서비스, id, 주소, 판정(false, ['EXPECTED_CHANGED', 'MUTATION_MISSED']))).toBe('PERSON');
@@ -93,7 +93,7 @@ describe.skipIf(연결 === undefined)('Issue Bunker 테스트 수정 자동 병�
     }
   });
 
-  it('판정 칸이 없으면 「재지 못함」 · 조건이 맞아도 반영이 막히면 그 까닭으로 사람에게 · 기다리는 줄이 없으면 아무것도 안 한다', async () => {
+  it('판정 칸이 없으면 「재지 못함」 · 조건이 맞아도 반영이 막히면 그 이유로 사람에게 · 기다리는 줄이 없으면 아무것도 안 한다', async () => {
     const 앞판 = await 고침('DM-3', 'XQG-FN-003');
     expect(await 테스트수정병합판정(앞판.id, 서비스, 앞판.id, 앞판.주소, { testFix: { summary: '', reruns: 3 } })).toBe('PERSON');
     expect(await 댓글들('DM-3')).toEqual([`사람 확인이 필요해요 — 자동 반영 조건을 확인하지 못했어요\n${앞판.주소}`]);

@@ -104,7 +104,7 @@ describe.skipIf(연결 === undefined)('지도채우기', () => {
     await rm(폴더, { recursive: true, force: true });
   });
 
-  it('스캔마다 그 서비스 몫을 지우고 표에서 다시 채운다 — 표에서 뺀 줄은 지도에서도 빠진다', async () => {
+  it('스캔마다 그 서비스 것을 지우고 표에서 다시 채운다 — 표에서 뺀 줄은 지도에서도 빠진다', async () => {
     await writeFile(join(폴더, 'XMP.md'), 표(['| 1 | 정상 | XMP-REQ-001 · XMP-REQ-002 | XMP-FN-001 |']));
     expect(await 채우기()).toBe(2);
     expect(await 지도()).toEqual(['XMP-REQ-001 XMP-FN-001 정상', 'XMP-REQ-002 XMP-FN-001 정상']);

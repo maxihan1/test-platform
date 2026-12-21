@@ -335,7 +335,7 @@ export const 작성말: Record<string, string> = {
   '반영하지 못했습니다': 'The merge did not go through',
   '같은 자료로 다시 작성하면 지금까지 반영된 케이스를 기준으로 처음부터 다시 만듭니다. 지금까지의 실행은 실행 기록에 남습니다.':
     'Writing again from the same material rebuilds on the cases applied so far. Earlier runs stay in the run history.',
-  '반영 실패 까닭이 기록되지 않았습니다': 'No reason was recorded for the failed merge',
+  '반영 실패 이유가 기록되지 않았습니다': 'No reason was recorded for the failed merge',
 
   // 새 요청 — Android 앱 애플리케이션 (도메인/러너 §5.2 종류 표)
   '앱 화면 읽기': 'Reading app screens',

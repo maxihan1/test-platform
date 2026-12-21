@@ -99,7 +99,7 @@ export async function 앱문구받기(링크: string | undefined, 자료: string
     await pipeline(Readable.fromWeb(답.body as ReadableStream<Uint8Array>), createWriteStream(받을곳, { mode: 0o644, flags: 'wx' }));
     const 꺼냄 = 바꾸기({ 명령: process.execPath, 인자: [...꺼내기, 받을곳, 낼곳] }, 자료);
     // 자식 node 의 stderr 는 스택 전체다 — 오류 줄 하나만 남긴다
-    if (!꺼냄.ok) return 못함(꺼냄.까닭.split('\n').find((줄) => /^\w*Error\b/.test(줄)) ?? (꺼냄.까닭.trim().split('\n')[0] || '까닭 없음'));
+    if (!꺼냄.ok) return 못함(꺼냄.까닭.split('\n').find((줄) => /^\w*Error\b/.test(줄)) ?? (꺼냄.까닭.trim().split('\n')[0] || '이유 없음'));
     return 낼곳;
   } catch (err) {
     const 원인 = err instanceof Error && err.cause instanceof Error ? ` · ${(err.cause as NodeJS.ErrnoException).code ?? err.cause.message}` : '';

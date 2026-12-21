@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { 목록종류읽기, 실행종류, 종류별로나눈다, 종류조건, 케이스실행인가 } from './runKind.js';
 
 describe('실행종류', () => {
-  it('UI 번호만이면 UI, 옛 꼴 · FN 번호면 FN 이다', () => {
+  it('UI 번호만이면 UI, 옛 형태 · FN 번호면 FN 이다', () => {
     expect(실행종류(['PAY-UI-001', 'PAY-UI-002'])).toBe('UI');
     expect(실행종류(['PAY-041', 'PAY-FN-042'])).toBe('FN');
   });

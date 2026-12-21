@@ -146,7 +146,7 @@ describe('거른흐름', () => {
     expect(거른흐름(묶음, { 판정: 'ALL', columns: ['mobile'] }).map((b) => b.열쇠)).toEqual(['tc:B']);
   });
 
-  it('변화를 주면 견줌 응답의 그 변화 케이스만 남는다', () => {
+  it('변화를 주면 비교 응답의 그 변화 케이스만 남는다', () => {
     const 묶음 = 흐름으로묶는다([항목('A', 'FAIL'), 항목('B', 'FAIL'), 항목('C', 'FAIL')]);
     const insights: RunInsights = {
       previous: { runId: 1, startedAt: '2026-11-23T00:00:00Z' }, 주소바뀜: false, 빠진건수: 0, 실패덩어리들: [],

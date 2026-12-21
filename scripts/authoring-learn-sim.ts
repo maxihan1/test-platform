@@ -206,7 +206,7 @@ const 재현틀림글 = (판이름: string, a: Parameters<typeof 어긋남글>[0
  * 재현안맞음을 달았으면 거꾸로 그 판 재현이 정말 안 맞아야 받는다(빠져나갈 길로 아무 맵이나 닫지 못하게)
  */
 export function 시뮬불가재현(...a: Parameters<typeof 시뮬불가재현안>): ReturnType<typeof 시뮬불가재현안> {
-  return 세계오류면(() => 시뮬불가재현안(...a), (글) => `${a[0]} 의 시뮬불가를 판과 견주지 못했다 — ${글}`);
+  return 세계오류면(() => 시뮬불가재현안(...a), (글) => `${a[0]} 의 시뮬불가를 판과 비교하지 못했다 — ${글}`);
 }
 function 시뮬불가재현안(열쇠: string, data: unknown, 줄들: readonly 줄[], 자료: string, 기록들: readonly 판기록[]): string | null {
   const 불가 = 시뮬불가읽기(data);
@@ -226,7 +226,7 @@ function 시뮬불가재현안(열쇠: string, data: unknown, 줄들: readonly �
   try {
     글 = readFileSync(join(자료, s.입력.파일), 'utf8');
   } catch (e) {
-    return `${불가.계산} 의 입력 파일 ${s.입력.파일} 을 못 읽어 그 곳 판과 견주지 못한다(${e instanceof Error ? e.message : String(e)}) — 입력을 ${자료}/game-calc/ 에 두고 다시 계산해 줄을 고친다`;
+    return `${불가.계산} 의 입력 파일 ${s.입력.파일} 을 못 읽어 그 곳 판과 비교하지 못한다(${e instanceof Error ? e.message : String(e)}) — 입력을 ${자료}/game-calc/ 에 두고 다시 계산해 줄을 고친다`;
   }
   if (해시(글) !== s.입력.해시) return `${불가.계산} 를 낸 뒤 입력 파일 ${s.입력.파일} 이 바뀌었다 — 다시 계산해 찍힌 줄로 고친다`;
   let m: ReturnType<typeof 입력읽기>;
@@ -242,7 +242,7 @@ function 시뮬불가재현안(열쇠: string, data: unknown, 줄들: readonly �
   const 잰m = 손넣기(못심는곳빼기(자료, m).모델, 손재기(자료, 열쇠));
   const 재 = 판 === undefined ? null : 판재현(잰m, 격자걷기(자료, 잰m).걷기, 기록들, 판);
   const 어긋 = 재 !== null && 재.비교.본수 > 0 && !재.비교.맞음;
-  if (불가.재현안맞음 !== undefined) return 어긋 ? null : `판 ${판!.이름} 재현이 판과 맞는다(또는 견줄 값이 없다) — 재현안맞음이 아니다`;
+  if (불가.재현안맞음 !== undefined) return 어긋 ? null : `판 ${판!.이름} 재현이 판과 맞는다(또는 비교할 값이 없다) — 재현안맞음이 아니다`;
   if (어긋) return `시뮬불가는 판과 맞는 모델로만 받는다 — ${재현틀림글(판!.이름, 재!.비교.어긋남!)}`;
   // 새 방식 판의 재현이 맞으면 모델이 판으로 확인됐다 — 행동기록 없는 옛 판(다른 순서로 했다)이 더 오래 버틴 것으로는 막지 않는다. 행동기록이 있는 판은 그대로 본다
   const 맞은 = 재 !== null && 재.비교.본수 > 0;

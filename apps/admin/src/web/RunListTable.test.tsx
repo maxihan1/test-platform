@@ -147,7 +147,7 @@ describe('실행표줄 판정 칸', () => {
     expect(그리기(실행(3, 0, { status: 'ABORTED', counts: { total: 3, pass: 0, fail: 0, na: 3, running: 0 } })).줄.classList.contains('fail')).toBe(false);
   });
 
-  it('Blocked 가 있으면 Not tested 칸에 「3 (Blocked 2)」 꼴이고 0 이면 괄호가 없다', () => {
+  it('Blocked 가 있으면 Not tested 칸에 「3 (Blocked 2)」 형태고 0 이면 괄호가 없다', () => {
     const 막힘 = 그리기(실행(1, 0, { counts: { total: 5, pass: 2, fail: 0, na: 3, running: 0, blocked: 2 } }));
     expect(막힘.칸[10]).toBe('3 (Blocked 2)');
     cleanup();

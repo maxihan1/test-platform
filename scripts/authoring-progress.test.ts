@@ -231,7 +231,7 @@ describe('진척누적기 — 단계 표지', () => {
     );
   });
 
-  it('메인 AI 기억 — 메인 AI 턴의 입력 · 캐시 만들기 · 캐시 읽기 합을 단계마다 최댓값으로 · 표지를 말한 턴은 앞 단계 몫 · 보조 AI 턴과 출력은 안 센다', () => {
+  it('메인 AI 기억 — 메인 AI 턴의 입력 · 캐시 만들기 · 캐시 읽기 합을 단계마다 최댓값으로 · 표지를 말한 턴은 앞 단계 것 · 보조 AI 턴과 출력은 안 센다', () => {
     const 턴 = (id: string, text: string, 입력: number, 만들기: number, 읽기: number, parent: string | null = null) =>
       JSON.stringify({
         type: 'assistant',
@@ -381,7 +381,7 @@ describe('끝낼상태 — 자식이 끝난 모양으로 끝낼 몸을 고른다
 });
 
 describe('거절로 — 올리기에서 막힌 것은 중단(REJECTED)이다', () => {
-  it('거절 까닭을 error 에 싣는다', () => {
+  it('거절 이유를 error 에 싣는다', () => {
     expect(거절로('테스트 밖 파일을 고쳤다: package.json')).toEqual({
       status: 'STOPPED',
       stopReason: 'REJECTED',

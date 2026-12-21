@@ -53,7 +53,7 @@ describe('조작 맵 본문 검사', () => {
     expect(조작행검사({ rows: [{ ...몰살, fields: { fn: null, progress: '처치 줄 수' } }] })).not.toHaveProperty('error');
   });
 
-  it('AI 는 확인 · 진행 불가만 올리고 까닭은 진행 불가에만 꼭 있다', () => {
+  it('AI 는 확인 · 진행 불가만 올리고 이유는 진행 불가에만 꼭 있다', () => {
     expect(조작행검사({ rows: [{ ...몰살, status: 'RECHECK' }] })).toEqual({ error: 'BAD_ROUTE', detail: 'rows.0.status' });
     expect(조작행검사({ rows: [{ ...파티, reason: undefined }] })).toEqual({ error: 'BAD_ROUTE', detail: 'rows.0.reason' });
     expect(조작행검사({ rows: [{ ...몰살, reason: '이유' }] })).toEqual({ error: 'BAD_ROUTE', detail: 'rows.0.reason' });

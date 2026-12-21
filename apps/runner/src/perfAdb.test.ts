@@ -79,7 +79,7 @@ describe('surfaceView층을찾는다', () => {
   it('이름 앞부분만 같은 다른 앱의 층은 고르지 않는다', () => {
     expect(surfaceView층을찾는다(['SurfaceView[com.a.bc/x.M](BLAST)#9', 'SurfaceView[com.a.b/x.M]#3'].join('\n'), 'com.a.b')).toBe('SurfaceView[com.a.b/x.M]#3');
   });
-  it('옛 꼴(SurfaceView - 패키지/화면)도 고른다', () => {
+  it('옛 형태(SurfaceView - 패키지/화면)도 고른다', () => {
     expect(surfaceView층을찾는다('SurfaceView - com.g.a/com.g.M#0', 'com.g.a')).toBe('SurfaceView - com.g.a/com.g.M#0');
   });
 });
@@ -131,7 +131,7 @@ describe('컴포넌트를읽는다', () => {
   it('마지막 줄의 컴포넌트', () => {
     expect(컴포넌트를읽는다('priority=0 preferredOrder=0\ncom.app/.MainActivity\n')).toBe('com.app/.MainActivity');
   });
-  it('컴포넌트 꼴이 아니면 null (셸에 안 넣는다)', () => {
+  it('컴포넌트 형태가 아니면 null (셸에 안 넣는다)', () => {
     expect(컴포넌트를읽는다('com.app/.Main; reboot')).toBeNull();
     expect(컴포넌트를읽는다('No activity found')).toBeNull();
   });

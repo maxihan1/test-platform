@@ -76,7 +76,7 @@ describe('PC로', () => {
     expect(호출.filter((h) => h.path === '/api/devices/acquire')).toHaveLength(3);
   });
 
-  it('테스트 실행은 기다리지 않고 까닭으로 닫는다 · 409 밖의 거절은 다시 잡지 않는다', async () => {
+  it('테스트 실행은 기다리지 않고 이유로 닫는다 · 409 밖의 거절은 다시 잡지 않는다', async () => {
     const 바로 = 가짜팜([없음]);
     expect(await PC로(팜, zip, { 기다림ms: 0, 멈췄나: () => false, 토큰: async () => undefined, 부르기: 바로.부르기 }, async () => '돌았다', (까닭) => 까닭)).toBe('빈 Windows PC 가 없습니다 — 맞는 폰 1대 모두 잡힘(kim)');
 
@@ -93,7 +93,7 @@ describe('PC로', () => {
     expect(결과).toBe('중단된 실행이라 Windows PC 를 할당하지 않았습니다');
   });
 
-  it('깔기에 실패해도 PC 를 놓고 까닭을 넘긴다', async () => {
+  it('깔기에 실패해도 PC 를 놓고 이유를 넘긴다', async () => {
     const { 호출, 부르기 } = 가짜팜([잡음], { status: 422, body: { value: { error: 'unknown error', message: 'zip 안에 exe 가 없습니다' } } });
     const 결과 = await PC로(팜, zip, { 기다림ms: 0, 멈췄나: () => false, 토큰: async () => 'pat_x', 부르기 }, async () => '돌았다', (까닭) => 까닭);
     expect(결과).toBe('Device VISION 이 Windows 빌드를 설치하지 못했습니다: zip 안에 exe 가 없습니다');

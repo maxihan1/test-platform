@@ -35,7 +35,7 @@ describe('테스트 수정 자료의 이슈 글', () => {
     expect(글.indexOf('이슈 본문')).toBeLessThan(글.indexOf('대기열에 넣었어요'));
   });
 
-  it('사람 댓글만으로 상한을 넘으면 오래된 사람 댓글부터 뺀다 · 봇 번호를 모르면 모두 참고 자료다 · 봇 번호를 안 주면 이전 꼴이다', async () => {
+  it('사람 댓글만으로 상한을 넘으면 오래된 사람 댓글부터 뺀다 · 봇 번호를 모르면 모두 참고 자료다 · 봇 번호를 안 주면 이전 형태다', async () => {
     const 긴 = [
       { body: `옛 댓글 ${'가'.repeat(5000)}`, authorId: 'u-qa' },
       { body: `새 댓글 ${'나'.repeat(5000)}`, authorId: 'u-qa' },
@@ -190,7 +190,7 @@ describe.skipIf(연결 === undefined)('테스트 수정 묶음', () => {
     ]);
   });
 
-  it('케이스마다 앞 묶음 글(prior)을 싣는다 — 같은 케이스 · 대상 서버에서 가장 최근에 FAILED 로 종료된 줄의 까닭이다. 다시 넣은 줄은 testFixSplit.test.ts 가 본다', async () => {
+  it('케이스마다 앞 묶음 글(prior)을 싣는다 — 같은 케이스 · 대상 서버에서 가장 최근에 FAILED 로 종료된 줄의 이유다. 다시 넣은 줄은 testFixSplit.test.ts 가 본다', async () => {
     const 끝난 = (tcId: string, env: string, reason: string, 분전: number) =>
       pool.query(
         `INSERT INTO bts_test_fix (project_id, issue_key, service_id, tc_id, env, failed_run, state, reason, updated_at)

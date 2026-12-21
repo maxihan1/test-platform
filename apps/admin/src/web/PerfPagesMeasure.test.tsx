@@ -65,7 +65,7 @@ describe('측정', () => {
     expect(screen.getByRole('button', { name: '다시 측정' })).toBeTruthy();
   });
 
-  it('로그인 화면이 없다는 400 은 서버가 준 까닭을 붙여 보인다', async () => {
+  it('로그인 화면이 없다는 400 은 서버가 준 이유를 붙여 보인다', async () => {
     vi.spyOn(perfApi, 'pagesRuns').mockResolvedValue({ runs: [줄({})] });
     vi.spyOn(perfApi, 'runOf').mockResolvedValue(상세());
     vi.spyOn(perfApi, 'pages').mockResolvedValue(결과);
@@ -145,7 +145,7 @@ describe('측정', () => {
     expect(읽기).toHaveBeenCalledTimes(1);
   });
 
-  it('재는 중에 연 화면에서 중단하면 앞 측정의 결과를 연다. 사람이 중단한 것이 아니면 까닭을 오류로 적는다', async () => {
+  it('재는 중에 연 화면에서 중단하면 앞 측정의 결과를 연다. 사람이 중단한 것이 아니면 이유를 오류로 적는다', async () => {
     let 상태: 실행상세['status'] = 'RUNNING';
     vi.spyOn(perfApi, 'pagesRuns').mockImplementation(() => Promise.resolve({ runs: [줄({ id: 21 }), 줄({ id: 30, status: 상태 })] }));
     vi.spyOn(perfApi, 'runOf').mockImplementation((id) => Promise.resolve(id === 30 ? 상세({ id: 30, status: 상태, stopReason: 상태 === 'STOPPED' ? 'AGENT_LOST' : null }) : 상세()));
@@ -158,7 +158,7 @@ describe('측정', () => {
     expect(screen.getByRole('alert').textContent).toBe('측정이 중단되었습니다 — 부하 발생 에이전트 연결 끊김');
   });
 
-  it('이미 끝난 측정이라 멈추지 못하면 까닭을 상자 안에 보인다', async () => {
+  it('이미 끝난 측정이라 멈추지 못하면 이유를 상자 안에 보인다', async () => {
     vi.spyOn(perfApi, 'pagesRuns').mockResolvedValue({ runs: [줄({})] });
     vi.spyOn(perfApi, 'runOf').mockResolvedValue(상세({ status: 'RUNNING' }));
     vi.spyOn(perfApi, 'pages').mockResolvedValue(결과);

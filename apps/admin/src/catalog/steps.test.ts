@@ -271,7 +271,7 @@ describe('caseSteps — Page Object', () => {
     ['다른 파일의 도우미', `import { 로그인화면 } from './helpers.js';\n`],
     ['상위 폴더', `import { 로그인화면 } from '../pages/login.page.js';\n`],
     ['폴더를 거슬러 오름', `import { 로그인화면 } from './pages/../helpers.page.js';\n`],
-    ['이름 꼴이 아님', `import { 로그인화면 } from './pages/Login.page.js';\n`],
+    ['이름 형태가 아님', `import { 로그인화면 } from './pages/Login.page.js';\n`],
   ])('Page Object 자리가 아닌 곳에서 가져온 클래스는 여전히 애매하다 — %s', (_, head) => {
     expect(skippable(po(`await new 로그인화면(page).열기();`, '', head))[0]).toBe(false);
   });

@@ -63,7 +63,7 @@ describe('openGame', () => {
     return { game: await openGame({}, link, 안쉼), 보낸 };
   };
 
-  it('findAll · components · members 는 케이스가 읽기만 하는 명령으로 보내고, 메서드 부르기는 케이스 꼴에 없다', async () => {
+  it('findAll · components · members 는 케이스가 읽기만 하는 명령으로 보내고, 메서드 부르기는 케이스 형태에 없다', async () => {
     const { game, 보낸 } = await 손가락게임((cmd) => {
       if (cmd.cmd === 'find-all') return { ok: true, found: [{ path: '/Ghost(Clone)[0]' }, { path: '/Ghost(Clone)[1]' }] };
       if (cmd.cmd === 'components') return { ok: true, components: [{ name: 'MonsterAI', type: 'Crawler.MonsterAI' }] };
@@ -83,7 +83,7 @@ describe('openGame', () => {
     expect(케이스.callMethod).toBeTypeOf('function');
   });
 
-  it('texts · watch · watchStatic · changes 는 화면 글자 · 값 변경 기록을 읽는 명령으로 보내고, 값 검색은 케이스 꼴에 없다', async () => {
+  it('texts · watch · watchStatic · changes 는 화면 글자 · 값 변경 기록을 읽는 명령으로 보내고, 값 검색은 케이스 형태에 없다', async () => {
     const { game, 보낸 } = await 손가락게임((cmd) => {
       if (cmd.cmd === 'texts') return { ok: true, last: 3, texts: [{ seq: 3, occurredAt: '2026-12-04T05:00:00.000Z', text: '골드가 부족합니다', path: '/Hud/Toast' }] };
       if (cmd.cmd === 'watch') return { ok: true, value: cmd.target === undefined ? 507 : 100 };
@@ -311,7 +311,7 @@ describe('openGame', () => {
     }
   });
 
-  it('waitForValue 가 끝까지 못 찾으면 그 까닭을 마지막에 단다', async () => {
+  it('waitForValue 가 끝까지 못 찾으면 그 이유를 마지막에 단다', async () => {
     const link: Link = async (c) => (c.cmd === 'get' ? { ok: false, error: '켜진 오브젝트 중에 Popup 이 없습니다' } : { ok: true });
     const game = await openGame({}, link, 안쉼);
     await expect(game.waitForValue('Popup', 'Text.text', '100', { timeoutMs: 0 })).rejects.toThrow('(마지막: 켜진 오브젝트 중에 Popup 이 없습니다)');

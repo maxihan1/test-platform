@@ -35,7 +35,7 @@ describe('test.cleanup', () => {
     ]);
   });
 
-  it('정리가 실패하면 NA 와 까닭만 남기고 던지지 않으며 항목 판정을 안 바꾼다', async () => {
+  it('정리가 실패하면 NA 와 이유만 남기고 던지지 않으며 항목 판정을 안 바꾼다', async () => {
     const { run, 남은 } = 판();
     await runScope.run(run, () => cleanup('무적 끄기', async () => { throw new Error('GM 명령이 거절됐다'); }));
     await 끝정리(run);

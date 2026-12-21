@@ -235,13 +235,13 @@ describe('checkSpec', () => {
     }
   });
 
-  it('K2 — 종류 글자 UI·FN 이 붙은 꼴도 통과한다', () => {
+  it('K2 — 종류 글자 UI·FN 이 붙은 형태도 통과한다', () => {
     for (const tcId of ['PAY-UI-001', 'PAY-FN-042']) {
       expect(checkSpec('x.spec.ts', spec({ tcId }), lines)).toEqual([]);
     }
   });
 
-  it('K2 — 종류 글자 GS 가 붙은 꼴도 통과하고, 위반 문구에 GS 꼴이 든다', () => {
+  it('K2 — 종류 글자 GS 가 붙은 형태도 통과하고, 위반 문구에 GS 형태가 든다', () => {
     expect(checkSpec('x.spec.ts', spec({ tcId: 'ARG-GS-001' }), lines)).toEqual([]);
     expect(checkSpec('x.spec.ts', spec({ tcId: 'ARG-GS-1' }), lines)[0]?.what).toContain('<접두사>-GS-<3자리>');
   });
@@ -264,7 +264,7 @@ describe('checkSpec', () => {
     }
   });
 
-  it('tcId종류 — 종류 글자를 읽고, 옛 꼴은 기능 테스트로 본다', () => {
+  it('tcId종류 — 종류 글자를 읽고, 옛 형태는 기능 테스트로 본다', () => {
     expect(tcId종류('PAY-UI-001')).toBe('UI');
     expect(tcId종류('PAY-041')).toBe('FN');
     expect(tcId종류('PAY-FN-042')).toBe('FN');
@@ -282,7 +282,7 @@ describe('checkSpec', () => {
     expect(번호열쇠('CGP-FN-PLANT-012')).not.toBe(번호열쇠('CGP-012'));
   });
 
-  it('번호열쇠 — FN 과 옛 꼴은 한 번호열이고 UI 는 따로다', () => {
+  it('번호열쇠 — FN 과 옛 형태는 한 번호열이고 UI 는 따로다', () => {
     expect(번호열쇠('MKT-FN-044')).toBe(번호열쇠('MKT-044'));
     expect(번호열쇠('MKT-UI-044')).not.toBe(번호열쇠('MKT-044'));
   });

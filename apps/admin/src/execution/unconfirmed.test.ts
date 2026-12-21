@@ -165,7 +165,7 @@ describe.skipIf(연결 === undefined)('미확정 항목', () => {
     expect(목록.items.find((r) => r.runId === runId)?.counts).toEqual(기대);
   });
 
-  it('실패가 미확정뿐인 실행도 실패 거르개와 실패 집계에 들고, 미확정만 돌린 실행도 모두 통과로 센다', async () => {
+  it('실패가 미확정뿐인 실행도 실패 필터와 실패 집계에 들고, 미확정만 돌린 실행도 모두 통과로 센다', async () => {
     const 미확정실패 = await 실행([
       { tcId: 'XBU-001', platforms: ['desktop'] },
       { tcId: 'XBU-002', platforms: ['desktop'] },

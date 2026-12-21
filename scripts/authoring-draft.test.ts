@@ -21,7 +21,7 @@ const 자료: 초안자료 = {
 };
 
 describe('초안일인가', () => {
-  it('draft 칸이 꼴에 맞을 때만 초안 일이다', () => {
+  it('draft 칸이 형태에 맞을 때만 초안 일이다', () => {
     expect(초안일인가({ draft: 자료 })).toBe(true);
     expect(초안일인가({})).toBe(false);
     expect(초안일인가({ draft: { projectId: 7 } })).toBe(false);
@@ -94,13 +94,13 @@ describe('초안지시문', () => {
     expect(글).not.toMatch(/QA Hub 의|BTS 이슈/);
   });
 
-  it('서버가 거절하는 규칙 · ADD/EDIT/DEL 고르는 기준 · DEL 은 지우는 까닭을 적고, 꺼낼 수 없는 역할 계정 안내는 뺀다', () => {
+  it('서버가 거절하는 규칙 · ADD/EDIT/DEL 고르는 기준 · DEL 은 지우는 이유를 적고, 꺼낼 수 없는 역할 계정 안내는 뺀다', () => {
     const 글 = 초안지시문({ 자료, 서비스: 'MKW', 폴더: '/w', 화면: true, 로그인상태: null });
     expect(글).toContain('ADD 에는 reqId 칸을 아예 넣지 않는다');
     expect(글).toContain('한 줄만 틀려도 초안 전체가 버려진다');
     expect(글).toContain('rows 는 200줄까지다');
     expect(글).toContain('화면에서 안 보인다는 것만으로는 DEL 을 내지 않는다');
-    expect(글).toContain('DEL 은 요구 문장이 아니라 지우는 까닭이다');
+    expect(글).toContain('DEL 은 요구 문장이 아니라 지우는 이유다');
     expect(글).not.toContain('PLATFORM_ACCOUNTS');
   });
 
@@ -112,12 +112,12 @@ describe('초안지시문', () => {
 });
 
 describe('출력읽기', () => {
-  it('rows 목록과 있으면 e2e 목록을 읽는다 — 줄 꼴은 서버가 본다', () => {
+  it('rows 목록과 있으면 e2e 목록을 읽는다 — 줄 형태는 서버가 본다', () => {
     expect(출력읽기('{"rows":[{"op":"ADD"}]}')).toEqual({ rows: [{ op: 'ADD' }] });
     expect(출력읽기('{"rows":[],"e2e":[{"title":"x"}]}')).toEqual({ rows: [], e2e: [{ title: 'x' }] });
   });
 
-  it('JSON 이 아니거나 rows 가 없거나 e2e 가 목록이 아니면 까닭을 낸다', () => {
+  it('JSON 이 아니거나 rows 가 없거나 e2e 가 목록이 아니면 이유를 낸다', () => {
     expect(출력읽기('rows')).toEqual({ 까닭: '출력 파일이 JSON 이 아니다' });
     expect(출력읽기('{}')).toEqual({ 까닭: '출력 파일에 rows 목록이 없다' });
     expect(출력읽기('{"rows":[],"e2e":{}}')).toEqual({ 까닭: '출력 파일의 e2e 는 목록이어야 한다' });

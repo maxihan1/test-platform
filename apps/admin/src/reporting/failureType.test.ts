@@ -53,7 +53,7 @@ describe('원인을가른다', () => {
     expect(미실행('Device VISION 이 폰을 내주지 않았습니다: 다른 사용자(maxi)가 쓰는 중')).toBe('environment');
   });
 
-  it('낱말을 표준 낱말로 고친 뒤의 문장도 환경 오류다 — 글 머리가 그대로라 옛 문장과 같이 가른다 (2026-11-25 WEB-F10-07)', () => {
+  it('단어를 표준 단어로 고친 뒤의 문장도 환경 오류다 — 글 머리가 그대로라 옛 문장과 같이 가른다 (2026-11-25 WEB-F10-07)', () => {
     expect(미실행('Device VISION 에 빈 디바이스가 없습니다')).toBe('environment');
     expect(미실행('Device VISION 이 디바이스를 할당하지 않았습니다: 다른 사용자(maxi)가 쓰는 중')).toBe('environment');
     expect(미실행('Device VISION 이 디바이스 목록을 주지 않았습니다 (HTTP 502)')).toBe('environment');

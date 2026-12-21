@@ -252,7 +252,7 @@ describe.skipIf(연결 === undefined)('대시보드 질의', () => {
       expect(칸.compared).toBe(true);
     });
 
-    it('앞 실행이 없는 서비스는 견주지 않았다고 낸다', async () => {
+    it('앞 실행이 없는 서비스는 비교하지 않았다고 낸다', async () => {
       const 결과 = await 대시보드('UTC', [T], []);
       expect(결과.byService.map((s) => s.compared)).toEqual([false]);
     });
@@ -266,14 +266,14 @@ describe.skipIf(연결 === undefined)('대시보드 질의', () => {
   });
 
   describe('회귀 실패', () => {
-    it('앞 실행이 28일 창 밖이어도 견주고, 다시 통과한 것은 뺀다', async () => {
+    it('앞 실행이 28일 창 밖이어도 비교하고, 다시 통과한 것은 뺀다', async () => {
       const 결과 = await 대시보드('UTC', [A], [A]);
       const ids = 결과.newFailures.map((n) => n.tcId);
       expect(ids).toContain('XDQ-011');
       expect(ids).not.toContain('XDQ-001');
     });
 
-    it('다른 env 실행끼리는 안 견주고, 앞이 진행 중이면 그 앞을 쓴다', async () => {
+    it('다른 env 실행끼리는 안 비교하고, 앞이 진행 중이면 그 앞을 쓴다', async () => {
       const 결과 = await 대시보드('UTC', [A], [A]);
       expect(결과.newFailures.map((n) => [n.runId, n.tcId])).toEqual([
         [실행번호['XDQ R3'], 'XDQ-002'],
@@ -331,7 +331,7 @@ describe.skipIf(연결 === undefined)('대시보드 질의', () => {
       expect(결과.coverage.find((c) => c.serviceId === T)).toMatchObject({ total: 0, cased: 0, ratio: null });
     });
 
-    it('갈래를 못 센 실행(이 칸 전)이면 갈래 두 수를 비운다 — 0 이면 「덮은 요구 0개」로 읽힌다', async () => {
+    it('종류를 못 센 실행(이 칸 전)이면 종류 두 수를 비운다 — 0 이면 「덮은 요구 0개」로 읽힌다', async () => {
       const 결과 = await 대시보드('UTC', [A], [A, T]);
       expect(결과.coverage.find((c) => c.serviceId === T)).toMatchObject({ casedFn: null, casedUi: null });
     });

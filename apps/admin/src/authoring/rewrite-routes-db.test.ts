@@ -134,7 +134,7 @@ describe.skipIf(process.env.DATABASE_URL === undefined)('기획서대로 다시 
     expect((await 읽기(둘!)).params.specRewrite.after).toEqual([열린, 첫]);
   });
 
-  it('열린 다시 쓰기가 쥔 옛 꼴 케이스는 같은 tcId 의 기대값 고치기를 막는다', async () => {
+  it('열린 다시 쓰기가 쥔 옛 형태 케이스는 같은 tcId 의 기대값 고치기를 막는다', async () => {
     const id = (await 보내기(['XRW-FN-004'])).json().requests[0].id as number;
     const res = await app.inject({ method: 'POST', url: `/api/authoring/edits?service=${접두사}`, payload: { edits: [{ tcId: 'XRW-FN-004', expected: { title: '값' } }] } });
     expect([res.statusCode, res.json()]).toEqual([409, { error: 'EDIT_OPEN', detail: [id] }]);

@@ -63,7 +63,7 @@ describe('남은번호', () => {
 });
 
 describe('이어작성막힘', () => {
-  it('원장이 없으면 까닭과 폐기 안내', () => {
+  it('원장이 없으면 이유와 폐기 안내', () => {
     expect(이어작성막힘({ 없음: '글자본이 있는 자료가 없다' }, [])).toBe(
       '원장이 없어 남은 요구를 모른다 — 글자본이 있는 자료가 없다. 이 요청은 폐기해도 된다',
     );
@@ -107,7 +107,7 @@ describe('기준읽기 — 기준 SHA 의 표 · 케이스를 git 에서 (이어
     expect(부른것.slice(1).every((a) => a[0] === 'show' && a[1]?.startsWith('abc123:'))).toBe(true);
   });
 
-  it('기준 SHA 에 얼린 설계(design.json)가 있으면 읽어 싣고, 못 읽으면 까닭이다 — 깨진 기준을 없는 것으로 치면 지문이 같은 요구의 설계 바꿈을 못 잡는다', () => {
+  it('기준 SHA 에 얼린 설계(design.json)가 있으면 읽어 싣고, 못 읽으면 이유다 — 깨진 기준을 없는 것으로 치면 지문이 같은 요구의 설계 바꿈을 못 잡는다', () => {
     const 설계 = JSON.stringify({ 요구: [{ 번호: 'MKT-REQ-001', 지문: 'abc', 항목: [{ 번호: 'N1', 축: '정상', 값: '된다' }], 거절: [] }] });
     const 읽음 = 기준읽기(가짜깃({ 'docs/cases/MKT.md': '표', 'docs/cases/MKT.design.json': 설계 }).깃, 'abc123', 'MKT', 'mkt');
     expect('까닭' in 읽음 ? null : 읽음.기준설계?.요구.map((r) => [r.번호, r.지문, r.항목.length])).toEqual([['MKT-REQ-001', 'abc', 1]]);
@@ -120,7 +120,7 @@ describe('기준읽기 — 기준 SHA 의 표 · 케이스를 git 에서 (이어
     expect(기준읽기(깃, 'abc123', 'MKT', 'mkt')).toEqual({ 표글: '', 있는케이스: new Set(), 있는프로시저: new Set(), 프로시저파일: [] });
   });
 
-  it.each(['ls-tree', 'docs/cases/MKT.md', 'a.spec.ts'])('그 밖의 git 실패(%s)는 까닭이다 — 빈 표로 뭉개면 덮은 번호까지 다시 맡긴다', (자리) => {
+  it.each(['ls-tree', 'docs/cases/MKT.md', 'a.spec.ts'])('그 밖의 git 실패(%s)는 이유다 — 빈 표로 뭉개면 덮은 번호까지 다시 맡긴다', (자리) => {
     const { 깃 } = 가짜깃({ 'docs/cases/MKT.md': '표', 'tests/mkt/a.spec.ts': 케이스('MKT-001') }, 자리);
     expect(기준읽기(깃, 'abc123', 'MKT', 'mkt')).toEqual({ 까닭: expect.stringContaining('망가짐') });
   });

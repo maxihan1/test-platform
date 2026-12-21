@@ -375,7 +375,7 @@ describe('작성 진척 · 중단 · 삭제', () => {
       expect(screen.queryByRole('button', { name: '이어서 작성' })).toBeNull();
     });
 
-    it('보관 기간이 지났으면 까닭을 적고 처음부터 다시만 남긴다', async () => {
+    it('보관 기간이 지났으면 이유를 적고 처음부터 다시만 남긴다', async () => {
       답 = 멈춤({ canResume: false, resumedBy: null });
       render(<AuthoringDetail service="PAY" id={7} 할수={실행까지} />);
       expect(await screen.findByText('보관 기간이 지나 작성 결과를 삭제했습니다. 처음부터 다시 작성하세요.')).toBeTruthy();
@@ -383,7 +383,7 @@ describe('작성 진척 · 중단 · 삭제', () => {
       expect(screen.getByRole('button', { name: '같은 자료로 다시 작성' })).toBeTruthy();
     });
 
-    it('업로드 거절이면 거절 까닭을 상태 카드에 보인다', async () => {
+    it('업로드 거절이면 거절 이유를 상태 카드에 보인다', async () => {
       답 = 멈춤({ stopReason: 'REJECTED', error: '올릴 것에 테스트 계정 비밀번호가 들어 있다 — 올리지 않는다', canResume: true });
       render(<AuthoringDetail service="PAY" id={7} 할수={실행까지} />);
       expect(await screen.findByText('시스템 · 업로드 거절')).toBeTruthy();
@@ -474,12 +474,12 @@ describe('작성 진척 · 중단 · 삭제', () => {
     });
 
     it('머지가 실패했으면 끝난 작성 실행을 보여 반영 버튼이 다시 나온다 — 차이 · 산출물도 그 실행 것이다', async () => {
-      const 기록 = [실행({ id: 11, kind: 'MERGE', status: 'FAILED', error: 'CI 빨강' }), 실행({ id: 9, kind: 'RERUN', status: 'DONE' }), 실행({ id: 5 })];
+      const 기록 = [실행({ id: 11, kind: 'MERGE', status: 'FAILED', error: 'CI Fail' }), 실행({ id: 9, kind: 'RERUN', status: 'DONE' }), 실행({ id: 5 })];
       답들.set(5, 줄({ id: 5, status: 'FAILED', prUrl: null, rootId: 5, runs: 기록 }));
       답들.set(9, 줄({ id: 9, kind: 'RERUN', sourceId: 5, status: 'DONE', rootId: 5, runs: 기록 }));
       render(<AuthoringDetail service="PAY" id={5} 할수={운영} />);
       fireEvent.click(await screen.findByRole('button', { name: '테스트 반영하기' }));
-      expect(screen.getAllByText('실패 · CI 빨강').length).toBeGreaterThan(0);
+      expect(screen.getAllByText('실패 · CI Fail').length).toBeGreaterThan(0);
     });
 
     it('실행이 하나뿐이면 기록 표를 그리지 않는다', async () => {

@@ -186,7 +186,7 @@ describe('도는 중인 실행 (SPEC §8.3 · §8.9)', () => {
     evidence: [],
   };
 
-  it('아직 도는 중이면 견주기 조회를 아예 부르지 않는다', async () => {
+  it('아직 도는 중이면 비교 조회를 아예 부르지 않는다', async () => {
     const 부름 = vi.spyOn(api, 'insights').mockResolvedValue(비교());
     vi.spyOn(api, 'run').mockResolvedValue(도는중응답);
     render(<RunResult runId={RUN_ID} 판정하기={() => 실행까지} />);

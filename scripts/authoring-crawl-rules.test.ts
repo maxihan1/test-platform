@@ -134,7 +134,7 @@ describe('주소고르기 — 링크 이동만으로 상태가 바뀌는 곳은 
     }
   });
 
-  it('운영 데이터를 바꾸는 게시판 · 쇼핑몰 · 전자정부 꼴도 버린다 (검사 BLOCKER — 그누보드 추천 · 영카트 찜 · actionLogout.do)', () => {
+  it('운영 데이터를 바꾸는 게시판 · 쇼핑몰 · 전자정부 형태도 버린다 (검사 BLOCKER — 그누보드 추천 · 영카트 찜 · actionLogout.do)', () => {
     for (const 주소 of ['/bbs/good.php?bo_table=free&wr_id=3&good=good', '/shop/wishupdate.php?it_id=9', '/logoutProc.do', '/actionLogout.do', '/bbs/delete.php?w=d&wr_id=1', '/bbs/board.php?w=d&wr_id=1']) {
       expect(주소고르기(주소, '', 기준), 주소).toBeNull();
     }
@@ -160,7 +160,7 @@ describe('주소고르기 — 링크 이동만으로 상태가 바뀌는 곳은 
     expect(걸러진까닭('https://other.test/', '', 기준)).toBeNull();
   });
 
-  it('동작 낱말이 다른 낱말의 일부면 따라간다', () => {
+  it('동작 낱말이 다른 단어의 일부면 따라간다', () => {
     expect(주소고르기('/address', '주소록', 기준)).toBe('https://site.test/address');
     expect(주소고르기('/about/outline', '개요', 기준)).toBe('https://site.test/about/outline');
   });
@@ -192,7 +192,7 @@ describe('틀키 — 숫자와 쪽 번호만 같은 틀로 묶는다 (검토 BLO
   });
 });
 
-describe('둘째장볼까 — 숫자 값 인자로 화면을 가르는 틀만 둘째 장을 견준다', () => {
+describe('둘째장볼까 — 숫자 값 인자로 화면을 가르는 틀만 둘째 장을 비교한다', () => {
   it('인자 숫자 값이면 본다, 경로 숫자(글 상세)면 안 본다', () => {
     expect(둘째장볼까(틀키('https://site.test/bbs?board_no=1'))).toBe(true);
     expect(둘째장볼까(틀키('https://site.test/board/12'))).toBe(false);
@@ -326,7 +326,7 @@ describe('로그인풀렸나 — 로그인 판에서 로그인 화면으로 튕�
     expect(로그인풀렸나({ 요청: 'https://site.test/my', 최종: 'https://site.test/loginForm?next=/my', 비밀번호칸: false, 아이디칸: false })).toBe(true);
   });
 
-  it('auth 는 낱말로만 본다 — /authors 를 로그인 화면으로 보지 않는다', () => {
+  it('auth 는 단어로만 본다 — /authors 를 로그인 화면으로 보지 않는다', () => {
     expect(로그인풀렸나({ 요청: 'https://site.test/my', 최종: 'https://site.test/authors', 비밀번호칸: false, 아이디칸: false })).toBe(false);
     expect(로그인풀렸나({ 요청: 'https://site.test/my', 최종: 'https://site.test/auth/login', 비밀번호칸: false, 아이디칸: false })).toBe(true);
   });
@@ -352,7 +352,7 @@ describe('빼는주소인가 — 서비스 설정의 훑지 않을 경로 아래
     expect(빼는주소인가('https://s.test/pwd/PwdSch', 뺄)).toBe(false);
   });
 
-  it('인코딩은 풀어서 견준다', () => {
+  it('인코딩은 풀어서 비교한다', () => {
     expect(빼는주소인가('https://s.test/%EB%8C%80%EC%A0%84/a', ['/대전'])).toBe(true);
   });
 
@@ -367,7 +367,7 @@ describe('빼는주소인가 — 서비스 설정의 훑지 않을 경로 아래
 });
 
 describe('뺄경로읽기 — --exclude 를 여러 번 받아 설정과 같은 값 규칙으로 거른다 (#153)', () => {
-  it('여러 번 받고 끝의 / 를 걷고 같은 것은 하나로', () => {
+  it('여러 번 받고 끝의 / 를 제거하고 같은 것은 하나로', () => {
     expect(뺄경로읽기(['https://s.test', '--exclude', '/daejeon/', '--out', '/o', '--exclude', '/gyeongnam', '--exclude', '/daejeon'])).toEqual([
       '/daejeon',
       '/gyeongnam',
@@ -378,12 +378,12 @@ describe('뺄경로읽기 — --exclude 를 여러 번 받아 설정과 같은 �
     expect(뺄경로읽기(['https://s.test', '--out', '/o', '--follow'])).toEqual([]);
   });
 
-  it('틀린 값은 까닭 글 — / 로 시작하지 않거나 셸 글자가 섞였다', () => {
+  it('틀린 값은 이유 글 — / 로 시작하지 않거나 셸 글자가 섞였다', () => {
     expect(뺄경로읽기(['--exclude', 'daejeon'])).toMatch(/--exclude 값이 틀렸다.*daejeon/);
     expect(뺄경로읽기(['--exclude', "/a';rm"])).toMatch(/--exclude 값이 틀렸다/);
   });
 
-  it('값 없이 끝났거나 다음 깃발이 오면 까닭 글', () => {
+  it('값 없이 끝났거나 다음 깃발이 오면 이유 글', () => {
     expect(뺄경로읽기(['https://s.test', '--exclude'])).toMatch(/--exclude 뒤에 경로가 없다/);
     expect(뺄경로읽기(['--exclude', '--follow'])).toMatch(/--exclude 뒤에 경로가 없다/);
   });

@@ -19,7 +19,8 @@ export function 반영실패까닭of(error: string | null): 반영실패까닭 {
   const 첫줄 = (error ?? '').split('\n')[0] ?? '';
   // 고를 것이 남은 글만 — "중복 케이스의 번호나 이름 형태가 …" · "중복 케이스 파일이 …" 은 다시 작성할 일이다
   if (/^(?:겹치는|중복) 케이스 \d+건/u.test(첫줄)) return 'CONFLICT';
-  if (/^CI 가 빨갛다/u.test(첫줄)) return 'CHECK';
+  // "빨갛다" 는 2026-12-21 전에 저장된 기록의 문구다. 그 기록도 같은 종류로 읽어야 해서 남긴다
+  if (/^CI 가 (?:Fail 했다|빨갛다)/u.test(첫줄)) return 'CHECK';
   // 17분 넘게 안 끝난 CI 는 Fail 한 것이 아니라 느린 것이다 — 다시 반영하면 된다(코드 검토)
   if (/^(CI 가 17분|CI 실행 목록을 못 읽어|CI 를 다시 못 돌렸다|PR 을 못 읽었다|초안을 못 풀었다|작성 에이전트가 꺼져)/u.test(첫줄)) return 'BLIP';
   // 다시 반영해도 같은 자리에서 막히는 글만 다시 작성으로 안내한다. 반영 충돌 · 닫힌 PR · 에이전트 PR 이 아니거나 케이스 밖 파일을 변경한 PR ·
@@ -30,7 +31,7 @@ export function 반영실패까닭of(error: string | null): 반영실패까닭 {
   return 'OTHER';
 }
 
-/** 「CI 가 빨갛다 (failure): https://…」 의 주소. 없으면 null */
+/** "CI 가 Fail 했다 (failure): https://…" 의 주소. 없으면 null */
 const 검사주소 = (error: string | null): string | null => /https:\/\/\S+/u.exec(error ?? '')?.[0] ?? null;
 
 /** 링크(#…)는 해시 라우터 주소를 덮는다 — 주소는 두고 그 자리로 내려가기만 한다 */
@@ -96,7 +97,7 @@ export function AuthoringMergeFailed({ service, 실행, 원본, 권한, 반영�
   return (
     <section className="authoring-panel authoring-merge-failed" aria-label={t('반영하지 못했습니다')}>
       <h3>{t('반영하지 못했습니다')}</h3>
-      <p>{글?.글 ?? t('반영 실패 까닭이 기록되지 않았습니다')}</p>
+      <p>{글?.글 ?? t('반영 실패 이유가 기록되지 않았습니다')}</p>
       {글?.원문 == null ? null : (
         <details className="status-raw">
           <summary>{t('원문 보기')}</summary>

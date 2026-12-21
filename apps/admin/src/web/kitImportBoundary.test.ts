@@ -63,7 +63,7 @@ describe('화면 묶음의 kit import', () => {
     expect(어긴곳).toEqual([]);
   });
 
-  it('값을읽나 — type 만 읽는 꼴은 빼고 기본값 · 섞인 꼴은 값으로 본다', () => {
+  it('값을읽나 — type 만 읽는 형태는 빼고 기본값 · 섞인 형태는 값으로 본다', () => {
     expect(값을읽나('type ', '{ Platform }')).toBe(false);
     expect(값을읽나(undefined, '{ type A, type B }')).toBe(false);
     expect(값을읽나(undefined, '{ type A, B }')).toBe(true);

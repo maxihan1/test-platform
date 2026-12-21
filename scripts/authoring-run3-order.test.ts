@@ -121,7 +121,7 @@ export const 길이 = (f) => (f === 'g/G-003.spec.ts' ? 300 : 1000);`,
     expect(await t.부르기()).toBe(1);
     expect(t.판들().sort()).toEqual(['gate3-app-1.1~A1~1 A1 - g/G-002.spec.ts', 'gate3-app-1.2_순서~A1~1 A1 - g/G-002.spec.ts', 'gate3-app-1~A1~1 A1 - g/G-001.spec.ts', 'gate3-app-1~B1~1 B1 - g/G-003.spec.ts']);
     expect(t.출력()).toMatch(/같은 묶음 앞 케이스 탓 1건/);
-    expect(폰끝검사(t.결과폴더, t.트리, 'g', ['tests/g/G-001.spec.ts', 'tests/g/G-002.spec.ts', 'tests/g/G-003.spec.ts'], '앱')).toEqual(['⚠️ 폰에서 빨간 앱 케이스 1개 — g/G-002.spec.ts']);
+    expect(폰끝검사(t.결과폴더, t.트리, 'g', ['tests/g/G-001.spec.ts', 'tests/g/G-002.spec.ts', 'tests/g/G-003.spec.ts'], '앱')).toEqual(['⚠️ 폰에서 Fail 한 앱 케이스 1개 — g/G-002.spec.ts']);
     const 셈 = 돌려보기읽기(t.결과폴더);
     expect('rounds' in 셈 && 셈.rounds).toBe(1);
     expect('cases' in 셈 && 셈.cases['G-002']).toMatchObject({ fail: 1, mismatch: 1, last: 'mismatch' });
@@ -208,7 +208,7 @@ describe('폰실행 — 가운데부터 돈 판과 처음부터 돈 판은 디�
     expect(await t.부르기()).toBe(1);
     expect(t.판들().slice(1).map((l) => l.split(' ').slice(1, 3).join(' '))).toEqual(['A1 XQ-FN-102', 'B1 -', 'A1 -']);
     const 끝줄 = 폰끝검사(t.결과폴더, t.트리, 'g', ['tests/g/XQ-TP-001.spec.ts'], '앱');
-    expect(끝줄).toContain('⚠️ 폰에서 빨간 앱 케이스 1개 — g/XQ-TP-001.spec.ts XQ-FN-102');
+    expect(끝줄).toContain('⚠️ 폰에서 Fail 한 앱 케이스 1개 — g/XQ-TP-001.spec.ts XQ-FN-102');
     expect(끝줄.join('\n')).not.toMatch(/폰마다 결과가 다른/);
   });
 

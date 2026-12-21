@@ -58,7 +58,7 @@ describe('sendDelete', () => {
     expect(연결.dispose).toHaveBeenCalled();
   });
 
-  it('모은 삭제의 쿼리 · 본문을 그대로 실어 보낸다 — 글자 · URLSearchParams 꼴 params 는 물음표 뒤를 갈아 끼운다(Playwright 와 같다)', async () => {
+  it('모은 삭제의 쿼리 · 본문을 그대로 실어 보낸다 — 글자 · URLSearchParams 형태 params 는 물음표 뒤를 갈아 끼운다(Playwright 와 같다)', async () => {
     const 이음 = 새이음([], 설정.baseUrl);
     const 부품 = 새부품(1, []);
     부품.phase.started = true;

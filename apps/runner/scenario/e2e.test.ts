@@ -70,7 +70,7 @@ describe('시나리오 실측 (브라우저)', () => {
     }
   }, 90_000);
 
-  it('건너뛰지 않으면 준비가 다시 서서 틀린 조립이 빨강으로 멈추고, 실패 절차 사진은 시험 실행 폴더에 쌓인다', async () => {
+  it('건너뛰지 않으면 준비가 다시 서서 틀린 조립이 Fail 로 멈추고, 실패 절차 사진은 시험 실행 폴더에 쌓인다', async () => {
     const 결과 = await executeScenario(요청([
       { kind: 'mock', urlPattern: 'https://xsf.invalid/**', status: 200, contentType: 'text/html; charset=utf-8', body: '<h1>화면</h1>' },
       케이스('XSF-001'), 케이스('XSF-002'), { kind: 'wait', ms: 1 },

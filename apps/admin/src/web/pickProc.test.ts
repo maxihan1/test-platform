@@ -44,7 +44,7 @@ describe('프로시저채우기', () => {
     expect(받음).toHaveBeenCalledWith({ service: 'MTA', q: 'MTA-TP-1', page: 1 });
   });
 
-  it('프로시저 케이스를 전부 골랐으면 받지 않고 옛 꼴 케이스는 그대로 둔다', async () => {
+  it('프로시저 케이스를 전부 골랐으면 받지 않고 옛 형태 케이스는 그대로 둔다', async () => {
     const 받음 = vi.spyOn(api, 'cases');
     const 고른 = [줄('MTA-1', 'MTA-TP-1', 1, 2), 줄('MTA-7', null, null), 줄('MTA-2', 'MTA-TP-1', 2, 2)];
 
@@ -97,12 +97,12 @@ describe('한건케이스 — 서버의 한 건 규칙', () => {
     expect(한건케이스(케이스들, 2)).toBeNull();
   });
 
-  it('옛 꼴 케이스는 하나일 때만 한 건이다', () => {
+  it('옛 형태 케이스는 하나일 때만 한 건이다', () => {
     expect(한건케이스([줄('MTA-7', null, null)], 1)?.tcId).toBe('MTA-7');
     expect(한건케이스([줄('MTA-7', null, null), 줄('MTA-8', null, null)], 1)).toBeNull();
   });
 
-  it('옛 꼴과 프로시저 케이스가 섞였거나 프로시저가 둘이면 한 건이 아니다', () => {
+  it('옛 형태와 프로시저 케이스가 섞였거나 프로시저가 둘이면 한 건이 아니다', () => {
     expect(한건케이스([줄('MTA-7', null, null), 줄('MTA-1', 'MTA-TP-1', 1)], 1)).toBeNull();
     expect(한건케이스([줄('MTA-1', 'MTA-TP-1', 1), 줄('MTA-8', 'MTA-TP-2', 1)], 1)).toBeNull();
   });

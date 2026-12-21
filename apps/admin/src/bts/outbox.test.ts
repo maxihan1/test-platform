@@ -94,7 +94,7 @@ describe.skipIf(연결 === undefined)('Issue Bunker 보낼 줄', () => {
     expect(끝.last_error).toContain('5번 보내고 그만뒀습니다');
   });
 
-  it('권한 오류는 바로 멈추고 까닭을 남긴다 · 429 는 다시 보낸다', async () => {
+  it('권한 오류는 바로 멈추고 이유를 남긴다 · 429 는 다시 보낸다', async () => {
     답 = () => ({ status: 403, json: null });
     const 권한 = (await 보낼줄넣기({ projectId: 프로젝트, kind: 'TRANSITION', issueKey: 'XBY-1', payload: { toStatusKey: 'closed' } }))!;
     expect(await 보낼줄점검(부르기)).toEqual({ 보냄: 0, 다시: 0, 멈춤: 1 });

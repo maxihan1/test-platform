@@ -270,7 +270,7 @@ async function 한번(트리: string, 결과폴더: string, 이름: string, 파�
     }
     const trace = 추적 ? ` · trace ${돈.map((d) => join(산출물, 'playwright', d.이름)).join(' · ')}` : '';
     console.log(`[1번 돌려 보기] 케이스 ${파일들.length}건 · ${Math.round((Date.now() - 시작) / 1000)}초 · 로그 ${기록}${trace}`);
-    if (빨강.length > 0) console.log([`빨강 ${빨강.length}줄`, ...빨강].join('\n'));
+    if (빨강.length > 0) console.log([`Fail ${빨강.length}줄`, ...빨강].join('\n'));
     for (const 계정말 of 계정차이.말들) console.log(계정말);
     const 기록말 = Fail기록말(판들, [...판들.keys()], 시작, resolve(트리, 산출물));
     if (기록말 !== null) console.log(기록말);
@@ -512,7 +512,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
   const 볼파일들 = 남은수 === 0 ? Object.keys(뒤대상) : [...이번파일];
   const 볼대상 = Object.fromEntries(볼파일들.map((f) => [f, 대상[f]!]));
   const 빨강 = 빨강줄들(볼대상, 뒤.찾기, 기기들, 트리);
-  if (빨강.length > 0) console.log([`빨강 ${빨강.length}줄${남은수 === 0 ? ' (전체)' : ' (이번 차례)'}`, ...빨강].join('\n'));
+  if (빨강.length > 0) console.log([`Fail ${빨강.length}줄${남은수 === 0 ? ' (전체)' : ' (이번 차례)'}`, ...빨강].join('\n'));
   // 일반 회원 N 으로만 회차가 다 Fail 한 파일. 원래 계정으로 Pass 면 계정 차이, 아직이면 남은 것으로 다음 부름이 원래 계정으로 실행한다
   for (const 계정말 of 계정차이말(볼대상, 뒤.찾기, 기기들).말들) console.log(계정말);
   const 기록말 = Fail기록말(뒤.판들, 볼파일들.flatMap((f) => 기기들.map((기기) => `${f}\0${기기}`)), 시작, resolve(트리, env.PLATFORM_ARTIFACTS_DIR ?? 'artifacts'));

@@ -66,7 +66,7 @@ describe('게임 애플리케이션 설정 — 어드민 키 (도메인/인증 �
     expect((await 고친본문())?.envs?.[0]?.adminKey).toBeNull();
   });
 
-  it('머리 이름이나 대상 서버 이름 · 주소를 바꾸고 값을 안 넣으면 저장 전에 까닭을 말한다', () => {
+  it('머리 이름이나 대상 서버 이름 · 주소를 바꾸고 값을 안 넣으면 저장 전에 이유를 말한다', () => {
     render(<ServicePanel 탭="run" row={게임앱([키있는줄])} onDone={() => {}} />);
     const 까닭 = '새 어드민 키라면 값을 입력해 주세요. 헤더 이름이나 대상 서버 이름 · 주소를 변경하면 다시 넣어야 합니다';
 
@@ -82,7 +82,7 @@ describe('게임 애플리케이션 설정 — 어드민 키 (도메인/인증 �
     expect(screen.getByText(까닭)).toBeTruthy();
   });
 
-  it('서버와 같은 규칙으로 머리 이름 · 값 꼴을 먼저 짚는다', () => {
+  it('서버와 같은 규칙으로 머리 이름 · 값 형태를 먼저 짚는다', () => {
     render(<ServicePanel 탭="run" row={게임앱([키있는줄])} onDone={() => {}} />);
 
     fireEvent.change(머리칸(), { target: { value: 'X Admin' } });

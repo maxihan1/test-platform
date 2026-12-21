@@ -54,10 +54,10 @@ describe('자동선택 — 테스트 프로시저', () => {
     expect(자동선택(전체, [
       { tcId: 'X-FN-002', name: '둘째', 틀: ['/b', '/c'], proc: 안('X-TP-001', 2) },
       { tcId: 'X-FN-001', name: '첫째', 틀: ['/a'], proc: 안('X-TP-001', 1) },
-      { tcId: 'X-FN-009', name: '옛 꼴', 틀: ['/c', '/d'] },
+      { tcId: 'X-FN-009', name: '옛 형태', 틀: ['/c', '/d'] },
     ])).toEqual([
       { tcId: 'X-FN-001', name: '첫째', adds: 3, procId: 'X-TP-001', procName: 'X-TP-001 흐름', tcIds: ['X-FN-001', 'X-FN-002'] },
-      { tcId: 'X-FN-009', name: '옛 꼴', adds: 1 },
+      { tcId: 'X-FN-009', name: '옛 형태', adds: 1 },
     ]);
   });
 
@@ -108,7 +108,7 @@ describe('셈하기', () => {
     });
   });
 
-  it('커버한 화면 가운데 고른 케이스의 찍힌 몫이 닿는 것만 확인됨이다. * 화면 파일에서 찍힌 키는 장면별 크롤 키를 모두 확인됨으로 만든다', () => {
+  it('커버한 화면 가운데 고른 케이스의 찍힌 화면이 닿는 것만 확인됨이다. * 화면 파일에서 찍힌 키는 장면별 크롤 키를 모두 확인됨으로 만든다', () => {
     const 전체 = 화면들('game:Stage1/Hud', 'game:Stage2/Hud', 'game:Menu/Guide', 'game:Menu/Count');
     const 후보들 = [
       { tcId: 'X-001', name: '', 틀: ['game:*/Hud', 'game:Menu/Guide'], 찍힌: ['game:*/Hud'] },

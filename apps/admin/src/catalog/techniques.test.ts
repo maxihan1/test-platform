@@ -31,8 +31,8 @@ function k14(source: string): string[] {
     .map((v) => v.what);
 }
 
-describe('K14 — techniques 는 목록 안 낱말의 리터럴 배열', () => {
-  it('목록 안 낱말 리터럴 배열은 통과한다', () => {
+describe('K14 — techniques 는 목록 안 단어의 리터럴 배열', () => {
+  it('목록 안 단어 리터럴 배열은 통과한다', () => {
     expect(k14(케이스(`techniques: ['경계값 분석', '결정 테이블'],`))).toEqual([]);
   });
 
@@ -76,15 +76,15 @@ describe('K14 — techniques 는 목록 안 낱말의 리터럴 배열', () => {
     expect(k14(케이스('techniques: [...기법],', `const 기법 = ['경계값 분석'] as const;`))).toHaveLength(1);
   });
 
-  it('목록 밖 낱말은 위반이고 그 낱말을 알린다', () => {
+  it('목록 밖 단어는 위반이고 그 단어를 알린다', () => {
     expect(k14(케이스(`techniques: ['탐색적 테스트'],`))).toEqual(['techniques 원소 「탐색적 테스트」은 목록에 없다']);
   });
 
-  it('같은 낱말이 둘이면 위반이다', () => {
+  it('같은 단어가 둘이면 위반이다', () => {
     expect(k14(케이스(`techniques: ['경계값 분석', '경계값 분석'],`))).toHaveLength(1);
   });
 
-  it('UI 판정은 실행한 tcId 로 checkSpec 이 한다 — 글자 검사는 꼴만 본다', () => {
+  it('UI 판정은 실행한 tcId 로 checkSpec 이 한다 — 글자 검사는 형태만 본다', () => {
     expect(k14(케이스('techniques: [],', '', 'DEMO-UI-001'))).toEqual([]);
     expect(k14(케이스(`techniques: ['탐색적 테스트'],`, '', 'DEMO-UI-001'))).toEqual(['techniques 원소 「탐색적 테스트」은 목록에 없다']);
   });
@@ -106,7 +106,7 @@ describe('케이스기법 — 케이스 파일 글에서 기법을 읽는다', (
     expect(케이스기법(`${케이스(`techniques: ['상태 전이'],`)}\ndefineCase({ tcId: 'DEMO-FN-002', techniques: ['동등 분할'] });\n`)).toEqual(['상태 전이']);
   });
 
-  it('리터럴 배열이면 목록 차례로 · 중복 없이 낱말을 준다', () => {
+  it('리터럴 배열이면 목록 차례로 · 중복 없이 단어를 준다', () => {
     expect(케이스기법(케이스(`techniques: ['결정 테이블', '경계값 분석', '결정 테이블'],`))).toEqual(['경계값 분석', '결정 테이블']);
   });
 
@@ -114,7 +114,7 @@ describe('케이스기법 — 케이스 파일 글에서 기법을 읽는다', (
     expect(케이스기법(케이스(''))).toEqual([]);
   });
 
-  it('목록 밖 낱말이 있으면 K14 몫이라 null 이다 — 적힌 낱말을 「없음」으로 안내하지 않게', () => {
+  it('목록 밖 단어가 있으면 K14 가 맡아 null 이다 — 적힌 단어를 「없음」으로 안내하지 않게', () => {
     expect(케이스기법(케이스(`techniques: ['경계값분석', '상태 전이'],`))).toBeNull();
   });
 

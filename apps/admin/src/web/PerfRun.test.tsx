@@ -133,7 +133,7 @@ describe('실행 중에서 결과로', () => {
     expect(screen.queryByRole('button', { name: '실행 중단' })).toBeNull();
   });
 
-  it('이미 받은 초가 다음 응답에서 커진 값으로 오면 화면 숫자가 커진 값으로 바뀐다 — 늦게 온 에이전트 몫', async () => {
+  it('이미 받은 초가 다음 응답에서 커진 값으로 오면 화면 숫자가 커진 값으로 바뀐다 — 늦게 온 에이전트 할당', async () => {
     vi.spyOn(perfApi, 'runOf').mockResolvedValue(도는상세());
     숫자들만들기();
     vi.spyOn(perfApi, 'series').mockResolvedValueOnce({ series: [초(1, { vus: 100 }), 초(2, { vus: 100 })] }).mockResolvedValue({ series: [초(1, { vus: 100 }), 초(2, { vus: 250 })] });
@@ -269,7 +269,7 @@ describe('결과', () => {
     expect(within(결과표).getByRole('cell', { name: '새 요청' }).closest('tr')!.textContent).toContain('-');
   });
 
-  it('스트레스가 아니면 큰 숫자가 없고, 판정 없는 중단 · 오류는 판정 배지 꼴이 아니다', async () => {
+  it('스트레스가 아니면 큰 숫자가 없고, 판정 없는 중단 · 오류는 판정 배지 형태가 아니다', async () => {
     vi.spyOn(perfApi, 'runOf').mockResolvedValue(
       끝난상세({ status: 'STOPPED', verdict: null, stopReason: 'USER', testType: 'LOAD', config: { ...끝난상세().config, testType: 'LOAD' }, targets: null, transactions: [], comparePoint: null }),
     );

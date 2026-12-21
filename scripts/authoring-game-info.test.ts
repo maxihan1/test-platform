@@ -42,7 +42,7 @@ describe('깃발읽기', () => {
     expect(깃발읽기(['/자료', 'stage:둘째', ...웨, '--call', '//*[@id=1] | //*[@id=2]|A.B'])).toMatchObject({ 부름들: [{ 주소: '//*[@id=1] | //*[@id=2]', 메서드: 'A.B' }], 볼것: [], 단계: 10, 대기초: 3 });
   });
 
-  it('--call 은 쉼표로 나눈 인자도 받는다 — 주소에 |가 있어도, 인자가 1.5 꼴이어도 메서드로 안 읽는다', () => {
+  it('--call 은 쉼표로 나눈 인자도 받는다 — 주소에 |가 있어도, 인자가 1.5 형태여도 메서드로 안 읽는다', () => {
     expect(깃발읽기(['/자료', 'stage:둘째', ...웨, '--call', '/M|M.CheatSpawnFinalBoss|1'])).toMatchObject({ 부름들: [{ 주소: '/M', 메서드: 'M.CheatSpawnFinalBoss', 인자: ['1'] }] });
     expect(깃발읽기(['/자료', 'stage:둘째', ...웨, '--call', '//*[@id=1] | //*[@id=2]|A.B|1.5, "x" ,true'])).toMatchObject({ 부름들: [{ 주소: '//*[@id=1] | //*[@id=2]', 메서드: 'A.B', 인자: ['1.5', 'x', 'true'] }] });
     expect(깃발읽기(['/자료', 'stage:둘째', ...웨, '--call', '/M|M.Skip|'])).toMatchObject({ 부름들: [{ 주소: '/M', 메서드: 'M.Skip' }] });
@@ -53,7 +53,7 @@ describe('깃발읽기', () => {
     expect(깃발읽기(['/자료', 'stage:둘째', ...웨, '--call', '/M|Skip|1'])).toContain('--call');
   });
 
-  it('틀린 인자는 까닭 글을 돌려준다', () => {
+  it('틀린 인자는 이유 글을 돌려준다', () => {
     const 틀림 = (인자: string[]): string => {
       const r = 깃발읽기(인자);
       expect(typeof r).toBe('string');

@@ -6,7 +6,7 @@ import { 품질숫자, 품질줄 } from './authoring-quality.js';
 
 const 케이스 = (몸: string) => `import { defineCase } from '@platform/kit';\n${몸}\n`;
 
-describe('품질 숫자 (작성 §3.6 · 2026-10-03 — 나눠 쓴 뒤 품질을 숫자로 견준다)', () => {
+describe('품질 숫자 (작성 §3.6 · 2026-10-03 — 나눠 쓴 뒤 품질을 숫자로 비교한다)', () => {
   it('케이스 수 · 판정 평균 · 전제 확인 비율을 센다', () => {
     const 숫자 = 품질숫자([
       { 경로: 'tests/mkt/MKT-FN-001.spec.ts', 글: 케이스("precondition: ['로그인해 있다'],\nawait verify('a', 1, 1, { blocker: true });\nawait verify('b', 1, 1);") },

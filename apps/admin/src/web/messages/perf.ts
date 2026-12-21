@@ -204,7 +204,7 @@ export const 성능말: Record<string, string> = {
   'proto 파일': 'Proto file',
   'proto 파일을 읽었습니다 ({글자}자)': 'Proto file loaded ({글자} characters)',
   'proto 파일은 20만 자까지입니다': 'Proto files can be up to 200,000 characters',
-  '패키지.서비스/메서드 꼴로 적습니다': 'Write it as package.Service/Method',
+  '패키지.서비스/메서드 형태로 적습니다': 'Write it as package.Service/Method',
   '메시지(JSON)': 'Message (JSON)',
   '보낼 메시지': 'Messages to send',
   '한 줄에 메시지 하나입니다. 연결한 뒤 차례로 보냅니다': 'One message per line. Sent in order after connecting',

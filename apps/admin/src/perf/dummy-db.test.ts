@@ -146,7 +146,7 @@ describe.skipIf(연결 === undefined)('더미 클라이언트', { timeout: 60_00
     await 틀.사람(틀.관리자, 'DELETE', `/api/perf/dummy-clients/${id}`);
   });
 
-  it('스모크는 첫 에이전트 1명 · 60초, 본 테스트는 최대 동시 사용자를 에이전트 비율로 나눠 합이 같고 몫 0 도 일을 받는다', async () => {
+  it('스모크는 첫 에이전트 1명 · 60초, 본 테스트는 최대 동시 사용자를 에이전트 비율로 나눠 합이 같고 할당 0 도 일을 받는다', async () => {
     const { id } = (await 올리기(틀.관리자, ZIP, 'name=봇&command=./bot%20--users%20$QAHUB_USERS')).json<{ id: number }>();
     await 틀.pool.query(`INSERT INTO service_env (service_id, env, base_url) VALUES ($1, 'ws', 'https://game.xqm.test:7443')`, [틀.서비스]);
     const 시나리오 = await 틀.시나리오만들기('봇 실행', { dummyClient: id });

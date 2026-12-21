@@ -110,7 +110,7 @@ test('테스트만 바뀐 커밋은 cases 차선 — 타입·check:tests 만 돌
 
 // git 은 훅을 돌릴 때 GIT_DIR 등을 넣는다. 그대로 검사에 물려주면 임시 저장소를 만드는 검사가 이 저장소를 친다 —
 // 2026-09-24 · 09-25 두 번 브랜치에 커밋하고 core.bare=true 를 박았다. 훅이 검사 전에 뺀다
-test('훅은 검사를 부르기 전에 GIT_* 환경 변수를 걷는다', () => {
+test('훅은 검사를 부르기 전에 GIT_* 환경 변수를 제거한다', () => {
   const 저장소 = 임시저장소(['tests/todo/TODO-002.spec.ts']);
   try {
     const r = 저장소에서돌린다(저장소, { GIT_DIR: join(저장소.뿌리, '.git'), GIT_INDEX_FILE: join(저장소.뿌리, '.git', 'index') });
@@ -223,7 +223,7 @@ test('임시 DB 에 db/init 의 .sh · .sql 을 그 DB 이름으로 걸고, 비�
   }
 });
 
-test('지금 꺼낸 커밋에 단 주석 태그를 같이 올리면 태그가 가리키는 커밋으로 견준다', () => {
+test('지금 꺼낸 커밋에 단 주석 태그를 같이 올리면 태그가 가리키는 커밋으로 비교한다', () => {
   const 저장소 = 임시저장소(['apps/admin/src/web/X.tsx']);
   try {
     execFileSync('git', ['-C', 저장소.뿌리, 'tag', '-a', 'v1', '-m', 'v1'], { env: 깨끗한환경 });
@@ -236,7 +236,7 @@ test('지금 꺼낸 커밋에 단 주석 태그를 같이 올리면 태그가 �
   }
 });
 
-test('db/init 스크립트가 실패하면 막는다 — 건너뛰면 grafana_ro 권한을 보는 검사가 거짓 초록이다', () => {
+test('db/init 스크립트가 실패하면 막는다 — 건너뛰면 grafana_ro 권한을 보는 검사가 거짓 Pass 다', () => {
   const 저장소 = 임시저장소(['apps/admin/src/execution/x.ts', ['db/init/02-x.sql', 'SELECT 1;']]);
   try {
     const r = 저장소에서돌린다(저장소, { DB_FAIL: '-f db/init/02-x.sql' });

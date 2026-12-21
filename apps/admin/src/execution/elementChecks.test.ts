@@ -12,7 +12,7 @@ describe('항목에 남기는 게임 요소 대조', () => {
     expect(대조칸([null, 'item:potion', { key: 'item:potion' }])).toBeNull();
   });
 
-  it('꼴이 틀린 줄은 버리고 다른 줄을 같은 줄보다 앞에 둔다', () => {
+  it('형태가 틀린 줄은 버리고 다른 줄을 같은 줄보다 앞에 둔다', () => {
     const 같음 = { key: 'zone:Town', serverValue: 1, same: true };
     const 다름 = { key: 'item:potion', serverValue: 10000, same: false };
     expect(JSON.parse(대조칸([같음, null, 다름])!)).toEqual([다름, 같음]);

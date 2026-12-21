@@ -105,7 +105,7 @@ describe.skipIf(연결 === undefined)('실행 단위 저장 — 테스트 프로
     await 케이스('XEU-FN-101', 1, ['글쓰기 화면을 연다', '본문 없이 게시한다'], '본문');
     await 케이스('XEU-FN-102', 2, ['비밀번호를 다시 넣는다'], 'password');
     await 케이스('XEU-FN-103', 3, ['게시하고 확인한다'], '본문');
-    await 케이스('XEU-FN-201', null, ['옛 꼴 단계'], '본문');
+    await 케이스('XEU-FN-201', null, ['옛 형태 단계'], '본문');
   });
 
   beforeEach(실행을치운다);
@@ -256,7 +256,7 @@ describe.skipIf(연결 === undefined)('실행 단위 저장 — 테스트 프로
     const { runId, execId, 줄, 옛 } = await 실행을만든다();
     const 도는것: RunningStep[] = [
       { historyId: execId, tcId: 'XEU-FN-102', seq: 3, title: '비밀번호를 다시 넣는다', elapsedMs: 1200 } as RunningStep,
-      { historyId: 옛.execId, seq: 1, title: '옛 꼴 단계', elapsedMs: 10 } as RunningStep,
+      { historyId: 옛.execId, seq: 1, title: '옛 형태 단계', elapsedMs: 10 } as RunningStep,
       // 남의 실행의 자식은 싣지 않는다
       { historyId: 999_999_999, seq: 1, title: '남의 단계', elapsedMs: 10 } as RunningStep,
     ];
@@ -277,7 +277,7 @@ describe.skipIf(연결 === undefined)('실행 단위 저장 — 테스트 프로
         timeoutMs: 120_000,
         stepTitles: ['글쓰기 화면을 연다', '본문 없이 게시한다', '비밀번호를 다시 넣는다', '게시하고 확인한다'],
       });
-      expect(items[1]).toMatchObject({ historyId: 옛.historyId, execId: 옛.execId, timeoutMs: 120_000, stepTitles: ['옛 꼴 단계'] });
+      expect(items[1]).toMatchObject({ historyId: 옛.historyId, execId: 옛.execId, timeoutMs: 120_000, stepTitles: ['옛 형태 단계'] });
     } finally {
       항목화면을닫는다(execId);
       await app.close();

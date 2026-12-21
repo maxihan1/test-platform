@@ -60,7 +60,7 @@ describe('본문', () => {
     expect(본문(멈춘것, [], '', 2111).split('\n')[0]).toContain('[중단]');
   });
 
-  it('준비 실패 실행은 [실패]가 아니라 [준비 실패]이고 까닭 한 줄을 단다', () => {
+  it('준비 실패 실행은 [실패]가 아니라 [준비 실패]이고 이유 한 줄을 단다', () => {
     const 준비실패 = { ...실행, status: 'PREP_FAILED', pass: 0, fail: 0, na: 4, prep_note: 'HTTP 500 · seed failed' };
     const 줄 = 본문(준비실패, [], '', 2111).split('\n');
     expect(줄[0]).toBe('[준비 실패] 결제 서비스 · RUN 2111 · 직접 실행 · 결제 회귀');

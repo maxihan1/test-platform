@@ -15,7 +15,7 @@ beforeEach(() => {
 });
 afterEach(() => rmSync(뿌리, { recursive: true, force: true }));
 
-describe('바뀐것 — 에이전트가 둔 기준 tests 목록과 견준다', () => {
+describe('바뀐것 — 에이전트가 둔 기준 tests 목록과 비교한다', () => {
   it('git 이 세는 것과 같은 파일을 고른다 — 고친 · 지운 · 새 파일 · 실행 권한만 바꾼 파일, 같은 글로 다시 쓴 파일과 tests 밖은 뺀다', () => {
     const git = join(뿌리, 'git');
     const 트리 = join(뿌리, 'tree');
@@ -44,7 +44,7 @@ describe('바뀐것 — 에이전트가 둔 기준 tests 목록과 견준다', (
     expect(바뀐것(트리, 목록)).toEqual(git이센것);
   });
 
-  it('기준 목록을 못 읽으면 까닭을 낸다 — 바뀐 것이 없다고 넘어가지 않게', () => {
+  it('기준 목록을 못 읽으면 이유를 낸다 — 바뀐 것이 없다고 넘어가지 않게', () => {
     expect(바뀐것(뿌리, join(뿌리, 기준목록이름))).toHaveProperty('까닭');
   });
 

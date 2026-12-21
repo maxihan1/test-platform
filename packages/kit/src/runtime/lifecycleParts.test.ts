@@ -46,10 +46,10 @@ describe('뒤로보냈다오기 · 딥링크열기 · 화면껐다켜기', () =>
     ]);
   });
 
-  it('1~600 이 아닌 초 · 주소 꼴이 아닌 딥 링크 · 꾸러미 없는 연결은 폰에 보내기 전에 던진다', async () => {
+  it('1~600 이 아닌 초 · 주소 형태가 아닌 딥 링크 · 꾸러미 없는 연결은 폰에 보내기 전에 던진다', async () => {
     const 폰 = 가짜폰();
     for (const 초 of [0, 1.5, 601]) await expect(뒤로보냈다오기(폰.driver, 초)).rejects.toThrow('초는 1~600 의 정수다');
-    await expect(딥링크열기(폰.driver, 'item/7')).rejects.toThrow('주소는 myapp://… · https://… 꼴이다');
+    await expect(딥링크열기(폰.driver, 'item/7')).rejects.toThrow('주소는 myapp://… · https://… 형태다');
     await expect(딥링크열기(가짜폰({}).driver, 'shop://a')).rejects.toThrow('연결 설정에 시험 대상 앱 꾸러미(appPackage)가 없다');
     expect(폰.보낸).toEqual([]);
   });
@@ -93,7 +93,7 @@ describe('꺼진뒤다시열기', () => {
 });
 
 describe('인자로켜기 · 앱비우기', () => {
-  it('인자로켜기 는 끈 뒤 첫 화면에 글 인자를 실어 켠다 — appium-cli app restart 의 startActivity 와 같은 꼴', async () => {
+  it('인자로켜기 는 끈 뒤 첫 화면에 글 인자를 실어 켠다 — appium-cli app restart 의 startActivity 와 같은 형태', async () => {
     const 폰 = 가짜폰({ 'appium:appPackage': 'com.shop', 'appium:appActivity': '.Main' });
     await 인자로켜기(폰.driver, { server: 'http://host:3002', 'user-id': '7' });
     expect(폰.보낸).toEqual([
@@ -123,7 +123,7 @@ describe('인자로켜기 · 앱비우기', () => {
 });
 
 describe('앱다시깔기 · 옛판에서올리기', () => {
-  it('앱다시깔기 는 시험 대상 앱을 지우고 PLATFORM_APP 을 깐 뒤 데이터를 지우고 켠다 — 설치 때 백업 자동 복원을 걷는다', async () => {
+  it('앱다시깔기 는 시험 대상 앱을 지우고 PLATFORM_APP 을 깐 뒤 데이터를 지우고 켠다 — 설치 때 백업 자동 복원을 끈다', async () => {
     vi.stubEnv('PLATFORM_APP', 'https://admin/api/builds/7/apk?exp=1&sig=s');
     const 폰 = 가짜폰();
     await 앱다시깔기(폰.driver);
@@ -164,7 +164,7 @@ describe('앱다시깔기 · 옛판에서올리기', () => {
     ]);
   });
 
-  it('앞 빌드가 없으면 앱을 지우기 전에 까닭을 실어 던진다 — 조용히 넘기면 안 올려 본 채 초록이 된다', async () => {
+  it('앞 빌드가 없으면 앱을 지우기 전에 이유를 실어 던진다 — 조용히 넘기면 안 올려 본 채 Pass 가 된다', async () => {
     vi.stubEnv('PLATFORM_APP', '/apk/new.apk');
     vi.stubEnv('PLATFORM_APP_PREVIOUS', '');
     const 폰 = 가짜폰();
@@ -174,7 +174,7 @@ describe('앱다시깔기 · 옛판에서올리기', () => {
     expect(폰.보낸).toEqual([]);
   });
 
-  it('할일이 던지면 현재 버전을 덮어 깔아 두고 그 오류를 그대로 던진다 — 그것도 못 깔면 까닭을 덧붙이고, 서명 주소는 싣지 않는다', async () => {
+  it('할일이 던지면 현재 버전을 덮어 깔아 두고 그 오류를 그대로 던진다 — 그것도 못 깔면 이유를 덧붙이고, 서명 주소는 싣지 않는다', async () => {
     vi.stubEnv('PLATFORM_APP', 'https://admin/apk?sig=secret');
     vi.stubEnv('PLATFORM_APP_PREVIOUS', '/apk/old.apk');
     const 폰 = 가짜폰();

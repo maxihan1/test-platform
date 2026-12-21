@@ -109,7 +109,7 @@ describe('결과 화면 #/runs/번호', () => {
   });
 });
 
-describe('풀 길이 없는 거르개', () => {
+describe('풀 길이 없는 필터', () => {
   it('이전 실행이 없는 실행에 주소로 「회귀 실패」가 걸려 와도 줄을 거르지 않는다', async () => {
     window.location.hash = `#/runs/${String(RUN_ID)}?change=new`;
     render(<RunResult runId={RUN_ID} 판정하기={() => 실행까지} />);
@@ -155,7 +155,7 @@ describe('실행 기록에서 넘어온 조건(list=)', () => {
     expect(window.location.hash).toBe('#/runs/2112?rowpage=2&open=K55&list=state%3Dfailed');
   });
 
-  it('옆 실행으로 넘어가면 앞 실행에 건 거르개는 풀리고 list= 만 따라온다', async () => {
+  it('옆 실행으로 넘어가면 앞 실행에 건 필터는 풀리고 list= 만 따라온다', async () => {
     window.location.hash = '#/runs/2112?status=FAIL&list=state%3Dfailed';
     const { rerender } = render(<RunResult runId={2112} 판정하기={() => 실행까지} />);
     await screen.findByText('이름-ZRR-001');

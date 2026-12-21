@@ -82,7 +82,7 @@ describe.skipIf(연결 === undefined)('페이지 성능', { timeout: 60_000 }, (
     expect((await 판.사람(판.읽기만, 'POST', '/api/perf/pages/measure', { serviceId: 판.서비스, env: 'qa', pages: [{ url: '/', name: '메인', login: false }], device: 'desktop', network: 'NONE' })).statusCode).toBe(403);
   });
 
-  it('로그인 화면은 주소가 로그인 꼴인 화면이 먼저다 — 로그아웃 상태에서 이름만 「로그인」인 짧은 주소를 고르지 않는다', async () => {
+  it('로그인 화면은 주소가 로그인 형태인 화면이 먼저다 — 로그아웃 상태에서 이름만 「로그인」인 짧은 주소를 고르지 않는다', async () => {
     await 판.pool.query(
       `INSERT INTO screen_record (service_id, env, state, url, name, text_fp, struct_fp, record, crawled_at) VALUES ($1, 'qa', '로그아웃', '/cart', '로그인', 'a', 'b', 'http://shop.xpp.test/cart', now())`,
       [판.서비스],
@@ -139,7 +139,7 @@ describe.skipIf(연결 === undefined)('페이지 성능', { timeout: 60_000 }, (
     expect((await 끝날때까지(runId)).status).toBe('ERROR');
   });
 
-  it('부하 중 측정 — 최근 단독 측정의 페이지를 브라우저 시나리오로 재고 그 초의 가상 사용자와 남는다. 두 실행이 서로를 견준다', async () => {
+  it('부하 중 측정 — 최근 단독 측정의 페이지를 브라우저 시나리오로 재고 그 초의 가상 사용자와 남는다. 두 실행이 서로를 비교한다', async () => {
     const 시나리오 = await 판.시나리오만들기('주문', { transactions: [{ name: '목록', method: 'GET', url: '/api/items' }] });
     const res = await 판.사람(판.관리자, 'POST', '/api/perf/runs', {
       scenarioId: 시나리오, env: 'qa', testType: 'LOAD', stages: [{ durationSec: 30, target: 10 }], targets: [], agentIds: [Number((await 판.pool.query<{ id: string }>('SELECT id FROM perf_agent WHERE name = $1', [에이전트이름])).rows[0]?.id)], pageCheck: true,

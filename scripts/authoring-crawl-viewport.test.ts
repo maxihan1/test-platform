@@ -23,14 +23,14 @@ describe('화면견주기', () => {
     expect(화면견주기(본({ 최종: 'https://s.test/#/goods/1?t=1' }), 본({ 최종: 'https://s.test/#/m/goods/1' }), 틀키).모바일주소).toBe('https://s.test/#/m/goods/1');
   });
 
-  it('다른 틀이면 모바일 주소를 물음표 뒤를 빼고 남기고, 다른 출처면 이름은 안 견준다', () => {
+  it('다른 틀이면 모바일 주소를 물음표 뒤를 빼고 남기고, 다른 출처면 이름은 안 비교한다', () => {
     expect(화면견주기(본(), 본({ 최종: 'https://s.test/m/goods/1?token=t0k' }), 틀키).모바일주소).toBe('https://s.test/m/goods/1');
     expect(화면견주기(본(), 본({ 최종: 'https://m.s.test/goods/1', 지문: 'aaa', 조작: [] }), 틀키)).toEqual({ ...같음, 모바일주소: 'https://m.s.test/goods/1', 구조같음: false });
   });
 });
 
 describe('서비스가르기', () => {
-  it('다른 주소가 하나라도 있으면 적응형, 모든 화면이 넘치거나 선언이 없으면 PC 전용, 그 밖은 반응형, 견준 화면이 없으면 null', () => {
+  it('다른 주소가 하나라도 있으면 적응형, 모든 화면이 넘치거나 선언이 없으면 PC 전용, 그 밖은 반응형, 비교한 화면이 없으면 null', () => {
     expect(서비스가르기([같음, { ...같음, 넘침: true, 모바일주소: 'https://s.test/m' }])).toBe('adaptive');
     expect(서비스가르기([{ ...같음, 넘침: true }, { ...같음, 선언: false }])).toBe('desktop-only');
     expect(서비스가르기([{ ...같음, 넘침: true }, { ...같음, PC만: ['고객센터'] }])).toBe('responsive');

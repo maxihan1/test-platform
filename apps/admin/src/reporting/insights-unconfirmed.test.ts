@@ -7,7 +7,7 @@ import { compareWithPrevious } from './insights.js';
 
 const 연결 = process.env.DATABASE_URL;
 
-describe.skipIf(연결 === undefined)('직전 실행과 견주기 — 미확정', () => {
+describe.skipIf(연결 === undefined)('직전 실행과 비교 — 미확정', () => {
   let pool: Pool;
   let 이번 = 0;
 
@@ -68,12 +68,12 @@ describe.skipIf(연결 === undefined)('직전 실행과 견주기 — 미확정'
     expect(결과.빠진건수).toBe(1);
   });
 
-  it('직전만 미확정이었던 케이스도 그대로 견준다', async () => {
+  it('직전만 미확정이었던 케이스도 그대로 비교한다', async () => {
     const 결과 = await compareWithPrevious(이번);
     expect(결과.케이스들.find((c) => c.tcId === 'XDV-002')?.판정).toBe('새로깨짐');
   });
 
-  it('확정끼리도 그대로 견준다', async () => {
+  it('확정끼리도 그대로 비교한다', async () => {
     const 결과 = await compareWithPrevious(이번);
     expect(결과.케이스들.find((c) => c.tcId === 'XDV-003')).toEqual({ tcId: 'XDV-003', tcName: 'XDV-003 케이스', platform: 'desktop', 판정: '새로깨짐' });
   });

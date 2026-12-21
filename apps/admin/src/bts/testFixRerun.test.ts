@@ -226,7 +226,7 @@ describe.skipIf(연결 === undefined)('Issue Bunker 테스트 수정 다시 실�
     expect(await 보낼것('DM-3')).toEqual([]);
   });
 
-  it('다시 실행이 준비 실패로 끝나면 「테스트 데이터 준비에 실패해」 까닭과 준비 실패 까닭 한 줄로 되돌린다', async () => {
+  it('다시 실행이 준비 실패로 끝나면 「테스트 데이터 준비에 실패해」 이유와 준비 실패 이유 한 줄로 되돌린다', async () => {
     const 실패 = await 실행넣기([{ tcId: 'XQR-FN-012', platform: 'desktop', status: 'FAIL' }]);
     const id = await 바퀴('DM-12', 'XQR-FN-012', 실패, { 반영: true });
     await 다시실행걸기(id, 답());

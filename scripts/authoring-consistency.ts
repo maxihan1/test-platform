@@ -22,7 +22,7 @@ export interface 실행 {
 /** 번호표 JSON(원장 번호 → 정답지 번호들, eval-prd.ts 가 쓴다). 모양이 틀리거나 비면 던진다 — 빈 표로 비교하면 칸 겹침이 조용히 「없음」이 된다 */
 export function 번호표읽기(글: string): Map<string, string[]> {
   const 값: unknown = JSON.parse(글);
-  if (typeof 값 !== 'object' || 값 === null || Array.isArray(값)) throw new Error('번호표는 { "MKT-REQ-001": ["REQ-COM-001"] } 꼴이어야 한다');
+  if (typeof 값 !== 'object' || 값 === null || Array.isArray(값)) throw new Error('번호표는 { "MKT-REQ-001": ["REQ-COM-001"] } 형태여야 한다');
   const 표 = new Map<string, string[]>();
   for (const [번호, 원본] of Object.entries(값)) {
     if (!Array.isArray(원본) || !원본.every((x): x is string => typeof x === 'string')) throw new Error(`번호표 ${번호} 의 값이 글자 배열이 아니다`);

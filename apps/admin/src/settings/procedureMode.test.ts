@@ -127,7 +127,7 @@ describe.skipIf(연결 === undefined)('설정 API 의 프로시저 작성 스위
     expect(await 저장값(앱번호)).toBe(true);
   });
 
-  it('비활성이거나 옛 꼴 케이스뿐이면 끌 수 있다', async () => {
+  it('비활성이거나 옛 형태 케이스뿐이면 끌 수 있다', async () => {
     expect((await 고친다(앱번호, { procedureMode: true })).statusCode).toBe(200);
     await 케이스넣기('XPM-FN-001', true, false);
     await 케이스넣기('XPM-FN-002', false, true);
