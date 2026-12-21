@@ -3,9 +3,9 @@ import { describe, expect, it } from 'vitest';
 
 import { 낱말, 말투 } from './authoring-prompt-common.js';
 
-const 표 = `# 표준 단어
+const 표 = `# 표준 낱말
 
-## 1. 화면 단어
+## 1. 화면 낱말
 
 | 뜻 | 쓰는 말 | 쓰지 않는 말 | 걸러 내는 무늬 |
 |----|---------|--------------|----------------|
