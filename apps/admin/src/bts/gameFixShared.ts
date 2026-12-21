@@ -21,7 +21,6 @@ export const 게임고침틀 = z.object({
   cases: z.array(z.object({ runId: z.number().int(), tcId: z.string(), env: z.string(), failure: z.enum(조작실패들) })).min(1),
   note: z.string(),
 });
-export type 게임고침 = z.infer<typeof 게임고침틀>;
 
 /** params 가 게임 실패 자동 수정 요청인가 — 재실행 · 이어서 작성은 원본 params 를 물려받는다 */
 export function 게임고침인가(params: unknown): boolean {

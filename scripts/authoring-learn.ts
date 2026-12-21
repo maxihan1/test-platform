@@ -306,4 +306,4 @@ async function 배우고(o: 학습손): Promise<학습결과> {
   }
 }
 
-export { 못뜬것은끊김, 이음글, 학습번호들, type 학습대상 } from './authoring-learn-tail.js';
+export { 못뜬것은끊김, 학습번호들 } from './authoring-learn-tail.js';

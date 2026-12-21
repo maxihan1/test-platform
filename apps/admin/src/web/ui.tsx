@@ -52,12 +52,6 @@ export const STATUS_COLOR: Record<ItemStatus, string> = {
   FAIL: 'var(--fail)',
   NA: 'var(--na)',
 };
-/** 글자로 쓸 때는 밝은 판이다 — 어두운 바탕에서 도형 색을 글자에 쓰면 줄 hover 위에서 4.5 를 못 넘는다 (DESIGN.md 「두 벌 토큰」) */
-export const STATUS_TEXT_COLOR: Record<ItemStatus, string> = {
-  PASS: 'var(--pass-text)',
-  FAIL: 'var(--fail-text)',
-  NA: 'var(--na-text)',
-};
 
 /** @param blocked 앞 케이스에 막혀 못 간 미실행 — 판정값이 아니라 Not tested 의 사유라 색은 그대로이고 글자만 「Blocked」다 (DESIGN.md 「판정」) */
 export function Verdict({ status, big, blocked = false }: { status: ItemStatus; big?: boolean; blocked?: boolean }) {

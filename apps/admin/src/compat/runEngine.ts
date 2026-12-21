@@ -42,7 +42,6 @@ export interface 도는실행 {
 }
 
 const 도는들 = new Map<number, 도는실행>();
-export const 도는호환성인가 = (runId: number): boolean => 도는들.has(runId);
 
 // 잡은 폰의 Device VISION 화면 링크 — 실행 중 창이 연다 (§8.17 ③). 메모리에만 두고 놓으면 뗀다 — 놓은 폰의 링크는 닫혀 있다
 const 폰화면들 = new Map<string, string>();

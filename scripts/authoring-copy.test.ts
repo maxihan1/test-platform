@@ -16,7 +16,6 @@ import {
   사본제외,
   사본준비,
   사본환경,
-  저장소이름,
   챗봇상한,
   펀QA몫읽기,
   파일거부사유,
@@ -226,14 +225,6 @@ describe('사본환경 — 자식이 끝난 뒤 에이전트가 트리 안에서
       GIT_CONFIG_KEY_1: 'core.fsmonitor',
       GIT_CONFIG_VALUE_1: 'false',
     });
-  });
-});
-
-describe('저장소이름 — gh --repo 에 넘긴다', () => {
-  it('https·ssh 원격에서 주인/이름을 뽑는다', () => {
-    expect(저장소이름('https://github.com/maxihan1/test-platform.git')).toBe('maxihan1/test-platform');
-    expect(저장소이름('git@github.com:maxihan1/test-platform.git')).toBe('maxihan1/test-platform');
-    expect(저장소이름('https://gitlab.com/a/b')).toBeNull();
   });
 });
 

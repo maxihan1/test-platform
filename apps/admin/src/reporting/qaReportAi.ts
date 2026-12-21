@@ -155,7 +155,8 @@ async function 프로젝트리스크재료(jobId: number, id: number): Promise<{
   return { input: 재료 };
 }
 
-async function 한트랜잭션<T>(일: (c: PoolClient) => Promise<T>): Promise<T> {
+/** 프로젝트 리포트(qaProjectReport.ts)도 같이 쓴다 */
+export async function 한트랜잭션<T>(일: (c: PoolClient) => Promise<T>): Promise<T> {
   const c = await (await db()).connect();
   try {
     await c.query('BEGIN');

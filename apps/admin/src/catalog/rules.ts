@@ -199,7 +199,7 @@ export const TCID = /^[A-Z][A-Z0-9]{0,11}-(?:(?:UI|FN|GS)-(?:(?!(?:UI|FN|GS|TP)-
 export { 남은Fail보류인가 };
 // 종류 글자가 없는 옛 꼴은 기능 테스트로 본다 (SPEC 도메인/작성 §3.6 「★ 테스트 두 갈래」)
 export const tcId종류 = (tcId: string): 'UI' | 'FN' => (UI케이스인가(tcId) ? 'UI' : 'FN');
-export { 게임시나리오인가, UI케이스인가 } from '@platform/kit/protocol';
+export { 게임시나리오인가 } from '@platform/kit/protocol';
 // FN 과 옛 꼴은 한 번호열이다(MKT-044 = MKT-FN-044) — 글자로 견주면 같은 번호가 두 번 쓰여 실행 이력이 섞인다. UI · GS 는 따로 센다.
 // 영역 형식은 (종류, 영역)마다 따로라 `-FN-` 바로 뒤가 세 자리일 때만 옛 꼴로 접힌다 — `CGP-FN-PLANT-012` 은 그대로 열쇠다
 export const 번호열쇠 = (tcId: string): string => tcId.replace(/-FN-(\d{3})$/, '-$1');

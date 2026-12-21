@@ -81,9 +81,6 @@ export function 프로젝트읽기막힘(사람: 사용자, projectId: number): 
 
 export type BTS찾을것 = { issueKey?: string; query?: string; page?: number };
 
-/** BTS AQL 문자열 — 따옴표 · 역슬래시만 푼다 (BTS AqlLexer scanQuotedString). 정본은 bts/aql.ts */
-export { aql글 };
-
 /**
  * BTS 이슈 · task 찾기 — 사람 요청은 그 사람(Auth id `authSub`)의 대신 PAT 로 BTS 를 부른다(결정 16 · S28). BTS 가 자기 권한을 한 번 더 본다.
  * /mcp 가 받은 access token 은 BTS 로 넘기지 않는다 — 그 토큰의 aud 는 /mcp 다 (MCP 인가 「Token Passthrough」)

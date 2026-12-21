@@ -32,13 +32,6 @@ export function 묶음이름문제(feature: string, 묶음항목: PrdItem[], 판
   return null;
 }
 
-/** 고른 것 · 편 것 모음에서 값 하나를 넣고 뺀다 */
-export function 뒤집은(모음: ReadonlySet<string>, 값: string) {
-  const 새것 = new Set(모음);
-  if (!새것.delete(값)) 새것.add(값);
-  return 새것;
-}
-
 export type 반영종류 = 'changed' | 'added' | 'removed';
 
 /**

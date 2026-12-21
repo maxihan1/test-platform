@@ -4,19 +4,13 @@ import { 정리절차인가 } from '@platform/kit/protocol';
 import { useState } from 'react';
 
 import { api, type StepResult } from './api.js';
-import { t, use말, use언어, type 언어 } from './i18n.js';
+import { use말, use언어 } from './i18n.js';
 import { 원문보기 } from './FailureWhy.js';
+import { 보일값 } from './mask.js';
 import { ShapeChecks } from './ShapeChecks.js';
 import { seconds, useAsync, Verdict } from './ui.js';
 
 export const MARK = { PASS: '✓', FAIL: '✗', NA: '–' } as const;
-
-export function show(value: unknown, 언어: 언어): string {
-  if (value === null || value === undefined) return '—';
-  if (typeof value === 'boolean') return value ? t('예', 언어) : t('아니오', 언어);
-  if (typeof value === 'object') return JSON.stringify(value);
-  return String(value);
-}
 
 interface StepProps {
   step: StepResult;
@@ -71,9 +65,9 @@ export function Step({ step, tcId, runId, historyId, 코드 = true, 화면 = tru
                 <span className="blocker">{t말('뒤 절차 중단')}</span>
               ) : null}
             </span>
-            <span className="exp">{t말('기대 {값}', { 값: show(assertion.expected, 언어) })}</span>
+            <span className="exp">{t말('기대 {값}', { 값: 보일값(assertion.expected, 언어) })}</span>
             <span className="act">
-              {t말('실제')} <b>{show(assertion.actual, 언어)}</b>
+              {t말('실제')} <b>{보일값(assertion.actual, 언어)}</b>
             </span>
           </div>
           {/* 글자는 다르지만 낱말이 맞아 통과로 본 문장 — 요약 띠 「통과 · 알림」과 같은 글 (도메인/실행 §8.3) */}

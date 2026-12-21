@@ -78,6 +78,3 @@ export function 웹항목오류(콘솔: readonly 콘솔줄[], 네트워크: read
   }
   return [...모음.values()];
 }
-
-/** 축이 여럿이면 하나라도 예외면 예외 케이스다 */
-export const 예외축인가 = (axes: readonly string[]): boolean => axes.includes('예외');

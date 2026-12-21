@@ -4,8 +4,6 @@
 import { 날짜더하기 } from './day.js';
 import type { 리스크글저장 } from './qaReportAi.js';
 
-export { 날짜더하기 };
-
 /** 기간 상한 — 양 끝을 넣어 92일(DB CHECK 와 같다) */
 export const 기간상한 = 92;
 

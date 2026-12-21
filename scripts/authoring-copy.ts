@@ -108,10 +108,6 @@ export function 사본환경(자리: 사본): Record<string, string> {
   };
 }
 
-export function 저장소이름(원격주소: string): string | null {
-  return /github\.com[:/]([\w.-]+\/[\w.-]+?)(?:\.git)?$/.exec(원격주소)?.[1] ?? null;
-}
-
 /** 동시에 도는 작업 수. 한 건이 claude + Chromium 3회라 메모리(compose mem_limit)와 구독 한도가 이 수에 곱해진다 */
 export function 동시상한(env: Record<string, string | undefined>): number | { 까닭: string } {
   const 값 = env.AUTHORING_MAX_PARALLEL || '2';

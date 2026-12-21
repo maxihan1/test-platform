@@ -71,7 +71,7 @@ export function 저장값나누기(schema: unknown, 값: Record<string, unknown>
   return { 보일것, 비밀 };
 }
 
-function 보일값(value: unknown, 언어: 언어): string {
+export function 보일값(value: unknown, 언어: 언어): string {
   if (value === null || value === undefined) return '—';
   // 스키마는 참·거짓만 알려 준다. 화면에는 코드 낱말 대신 사람이 읽는 두 낱말을 쓴다 (DESIGN.md).
   // **표에 키가 있다고 옮겨지는 것이 아니다** — 여기서 `t()` 를 안 태우면 영어 화면에도

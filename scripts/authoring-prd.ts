@@ -12,7 +12,7 @@ import { 경고줄 } from './authoring-design-check.js';
 import { type 원장, type 원장항목, 가족, 번호찾기 } from './authoring-ledger.js';
 import { 가림표 } from './authoring-reverse.js';
 
-export { type 옮기기대조결과, 대조줄들, 옮기기대조 } from './authoring-prd-check.js';
+export { 대조줄들, 옮기기대조 } from './authoring-prd-check.js';
 
 /**
  * 결과 파일의 항목. `임시` 는 번호가 아직 없는 새 항목에 자식이 단 자리 번호(`<접두사>-NEW-001`)다 —

@@ -1,34 +1,9 @@
-// 대시보드 · 실행 요약이 쓰는 셈 — 도넛 조각 · 시각 글자 · 숫자 올라가기. 화면 글자는 여기서 안 만든다(Dashboard 가 t() 로 만든다)
+// 대시보드 · 실행 요약이 쓰는 셈 — 시각 글자 · 숫자 올라가기. 화면 글자는 여기서 안 만든다(Dashboard 가 t() 로 만든다)
 
 import { useEffect, useRef, useState } from 'react';
 
-import type { 건수 } from '../reporting/dashboardResults.js';
-
 import type { 언어 } from './i18n.js';
 import { 서울 } from './seoul.js';
-
-const 합 = (c: 건수): number => c.pass + c.fail + c.notRun;
-
-export interface 조각 {
-  종류: 'p' | 'f' | 'n';
-  /** 고리 한 바퀴를 100 으로 본 길이 — 원에 `pathLength="100"` 을 걸어 두어 둘레 계산이 필요 없다 */
-  길이: number;
-  시작: number;
-}
-
-export function 도넛조각(c: 건수): 조각[] {
-  const 전체 = 합(c);
-  if (전체 === 0) return [];
-  let 시작 = 0;
-  const 결과: 조각[] = [];
-  for (const [종류, 수] of [['p', c.pass], ['f', c.fail], ['n', c.notRun]] as const) {
-    if (수 === 0) continue;
-    const 길이 = (수 / 전체) * 100;
-    결과.push({ 종류, 길이, 시작 });
-    시작 += 길이;
-  }
-  return 결과;
-}
 
 /** `2026-10-07` → `10/7`. 서버가 이미 사용자 시간대로 자른 날 글자라 Date 를 거치지 않는다 */
 export function 날짜글자(day: string): string {

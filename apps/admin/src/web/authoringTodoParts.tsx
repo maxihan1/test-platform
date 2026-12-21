@@ -5,9 +5,8 @@ import { useState } from 'react';
 
 import { api, type AuthoringCoverage, type AuthoringRow } from './api.js';
 import { 확인창 } from './ConfirmBox.js';
-import { use말, use언어, type 언어 } from './i18n.js';
-import { 서울 } from './seoul.js';
-import { 기다림글자 } from './ui.js';
+import { use말, use언어 } from './i18n.js';
+import { 기다림글자, 월일 } from './ui.js';
 
 /** 번호 붙은 한 가지 일. 번호는 순서가 뜻을 가질 때만(완료), 고르는 일은 A · B 로 적는다 */
 export function 일({ 표, 제목, 설명, children }: { 표: string; 제목: string; 설명: string; children?: React.ReactNode }) {
@@ -46,11 +45,6 @@ export function 확인글(
   // 끊겼다고 단정하지 않는다 — 고치기 에이전트는 신호를 드물게 올려 살아 있어도 비어 보인다 (DESIGN.md 「작성 상태」)
   if (고치기) return t('한동안 응답이 없는 수정을 중단합니다. 중단한 뒤 다시 적용할 수 있습니다.');
   return t('{분}분 동안 만든 것은 남겨 두어 나중에 이어서 작성할 수 있습니다.', { 분 });
-}
-
-/** 「10월 5일」 — 이어갈 수 있는 마지막 날. 시각까지는 안 쓴다 */
-function 날짜(iso: string, 언어: 언어): string {
-  return new Intl.DateTimeFormat(언어 === 'en' ? 'en-US' : 'ko-KR', { month: 'long', day: 'numeric', timeZone: 서울 }).format(new Date(iso));
 }
 
 /**
@@ -93,7 +87,7 @@ export function 이어서작성({
       ? t('중단 전까지 만든 테스트 {수}개를 이어받아 남은 작업을 계속합니다.', { 수 })
       : t('중단된 자리부터 남은 작업을 계속합니다.');
   const 기한 =
-    typeof 요청.resumeUntil === 'string' ? t('{날}까지 이어갈 수 있습니다.', { 날: 날짜(요청.resumeUntil, 언어) }) : '';
+    typeof 요청.resumeUntil === 'string' ? t('{날}까지 이어갈 수 있습니다.', { 날: 월일(요청.resumeUntil, 언어) }) : '';
   return (
     <일 표="A" 제목={t('이어서 작성')} 설명={[앞, 기한].filter((글) => 글 !== '').join(' ')}>
       {권한 ? (

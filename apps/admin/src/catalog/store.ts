@@ -300,4 +300,4 @@ export async function findCase(tcId: string): Promise<CaseRow | null> {
 
 // 서비스 읽기는 services.ts 로 떼었다(300줄) — 부르는 쪽 · 검사의 흉내가 이 입구를 그대로 쓴다
 export { activeServices, findService, type ServiceRow } from './services.js';
-export { save, type SaveResult } from './saveCases.js';
+export { save } from './saveCases.js';

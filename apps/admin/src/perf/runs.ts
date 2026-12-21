@@ -2,11 +2,12 @@
 
 import type { FastifyInstance, FastifyReply } from 'fastify';
 
+import { PDF로 } from '../reporting/generate.js';
 import { 정수 } from '../routeParams.js';
 import { 분석일세우기, 숫자있나 } from './analysis.js';
 import { 중단하기, 한번돌기 } from './engine.js';
 import { percentile } from './hist.js';
-import { 결과HTML, PDF찍기, 실행번호글 } from './pdf.js';
+import { 결과HTML, 실행번호글 } from './pdf.js';
 import { 실행세우기, 실행만들기본문 } from './runCreate.js';
 import { 실행보기 } from './runView.js';
 import * as 표 from './store.js';
@@ -156,7 +157,7 @@ export default async function perfRunRoutes(app: FastifyInstance): Promise<void>
       id, title: x.title ?? '', env: x.env, testType: x.test_type, status: x.status, verdict: x.verdict, stopReason: x.stop_reason,
       startedAt: x.started_at, peakVus: x.peak_vus, ai: x.ai, targets: x.targets, rows: await 표.초읽기(id, 0, 2 ** 31 - 1, ['']), txs: await 표.트랜잭션합계(id),
     });
-    const pdf = await PDF찍기(html);
+    const pdf = await PDF로(html);
     return reply.header('content-type', 'application/pdf').header('content-disposition', `attachment; filename="${실행번호글(id)}.pdf"`).send(pdf);
   });
 }

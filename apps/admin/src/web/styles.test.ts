@@ -972,7 +972,6 @@ describe('휴대폰 (SPEC 공통/5 §8 「휴대폰 화면」)', () => {
     ['detailModal.css', '.dm-side'],
     ['styles.css', '.modal-body'],
     ['phone.css', '.sheet'],
-    ['trialRunning.css', '.trial-queue'],
     ['trialRunning.css', '.trial-now-steps'],
     ['noticeDrawer.css', '.nt-list'],
     ['caseList.css', '.filter-pop-body'],

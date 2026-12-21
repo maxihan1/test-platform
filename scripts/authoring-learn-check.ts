@@ -159,13 +159,6 @@ export function 앞조각들(기록들: readonly 판기록[]): Map<string, 판�
 /** 다음 부르기가 이어 한 앞 조각의 이름 — 플레이로 따로 세지 않는다 */
 export const 이어진조각 = (기록들: readonly 판기록[]): Set<string> => new Set([...앞조각들(기록들).values()].map((r) => r.이름));
 
-/** 그 기록으로 끝난 플레이의 조각 — 앞 조각부터 시간순 */
-export function 플레이조각(앞: ReadonlyMap<string, 판기록>, r: 판기록): 판기록[] {
-  const 들 = [r];
-  for (let x = 앞.get(r.이름); x !== undefined; x = 앞.get(x.이름)) 들.unshift(x);
-  return 들;
-}
-
 /** 엔진이 데이터 참조를 글로 보여 주는 형태 — 「Knight_Level1 (Game.Config.UnitData)」. 1 은 인스턴스, 2 는 타입 짧은 이름 */
 export const 참조글 = /^(.+?) \((?:[\w`]+\.)*(\w+)\)$/;
 

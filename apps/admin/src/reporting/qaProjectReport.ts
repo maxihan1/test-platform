@@ -1,11 +1,11 @@
 // 프로젝트 QA 리포트 만들기 · 읽기 · 목록 · 남은 리스크 문장 고치기 (도메인/리포팅 §3.17 「프로젝트 QA 리포트 — 기간 상태」 · §7 「QA 리포트 통로」)
 // 만든 때 숫자로 굳힌다 — 같은 기간을 다시 만들면 새 줄이다. 승인 · 지문은 없다(결정 14)
 
-import type { Pool, PoolClient } from 'pg';
+import type { Pool } from 'pg';
 
 import { 프로젝트숫자 } from './qaProjectReportCollect.js';
 import type { 프로젝트리포트응답, 프로젝트몸 } from './qaProjectReportShape.js';
-import type { 리스크글저장 } from './qaReportAi.js';
+import { 한트랜잭션, type 리스크글저장 } from './qaReportAi.js';
 
 async function db(): Promise<Pool> {
   const { pool } = await import('../db/index.js');
@@ -13,21 +13,6 @@ async function db(): Promise<Pool> {
 }
 
 export const 목록쪽크기 = 50;
-
-async function 한트랜잭션<T>(일: (c: PoolClient) => Promise<T>): Promise<T> {
-  const c = await (await db()).connect();
-  try {
-    await c.query('BEGIN');
-    const 값 = await 일(c);
-    await c.query('COMMIT');
-    return 값;
-  } catch (err) {
-    await c.query('ROLLBACK');
-    throw err;
-  } finally {
-    c.release();
-  }
-}
 
 /**
  * 숫자를 모아 굳히고 AI 일을 세운다. 정기 실행 리포트 일정이 만들면 그 회차 번호를 단다 — 회차 하나에 하나는 유일 인덱스가 막는다 (정기실행 §3.16 「리포트 일정」). AI 일 표는 애플리케이션 칸이 꼭 차야 해서 대표 애플리케이션(꺼졌거나 비면 활성 애플리케이션 중 번호가 가장 작은 것)으로 세운다.

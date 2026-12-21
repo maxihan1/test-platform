@@ -215,11 +215,6 @@ export interface 집은것 {
 // 줄 프롬프트는 authoring-prompt.ts 로 뗐다 (2026-09-30 — 300줄). 부르는 쪽을 안 바꾸려고 다시 내보낸다
 export { 줄프롬프트 } from './authoring-prompt.js';
 
-/** 머지 요청을 실제로 칠 수 있나. 올릴 PR 주소가 없으면 할 일이 없다 */
-export function 머지할수있나(것: { kind: 집은것['kind']; prUrl?: string | null }): boolean {
-  return 것.kind === 'MERGE' && typeof 것.prUrl === 'string' && 것.prUrl !== '';
-}
-
 /** 에이전트가 admin 을 부를 주소. 서버 author 컨테이너는 compose 가 http://admin:3000 을 준다. 안 주면(맥) compose 의 기본 포트를 본다 */
 export function admin주소(env: Record<string, string | undefined>): string {
   return env.PLATFORM_ADMIN_URL ?? 'http://localhost:3000';

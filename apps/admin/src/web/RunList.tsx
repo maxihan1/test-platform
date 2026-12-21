@@ -9,7 +9,7 @@ import { api, type EnvRow, type RunListRow, type RunQuery } from './api.js';
 import { Head } from './Head.js';
 import { use말 } from './i18n.js';
 import { use주소조건, 주소덮기, 주소조건 } from './leaveGuard.js';
-import { 다음이있나 } from './paging.js';
+import { 다음이있나, 페이지번호 } from './paging.js';
 import { 옛실행주소 } from './route.js';
 import { 고른조건칩들, 필터판, type 필터조건 } from './CaseListFilterBar.js';
 import { 실행표머리, 실행표줄 } from './RunListTable.js';
@@ -22,10 +22,6 @@ const 기간들 = [7, 14, 30] as const;
 
 function 고른값<T extends string>(글: string | null, 값들: readonly T[]): T | undefined {
   return 값들.find((값) => 값 === 글);
-}
-
-function 번호(글: string | null): number | null {
-  return 글 !== null && /^\d{1,10}$/.test(글) ? Number(글) : null;
 }
 
 interface Props {
@@ -54,7 +50,7 @@ export function RunList(props: Props) {
 function 실행목록({ service, envs, kind }: Props) {
   const t = use말();
   const [처음] = useState(주소조건);
-  const [page, setPage] = useState(() => 번호(처음.get('page')) ?? 1);
+  const [page, setPage] = useState(() => 페이지번호(처음.get('page')) ?? 1);
   const [typed, setTyped] = useState(처음.get('q') ?? '');
   const [q, setQ] = useState(처음.get('q') ?? '');
   const [state, setState] = useState<RunQuery['state']>(() => 고른값(처음.get('state'), 상태들));

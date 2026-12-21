@@ -8,15 +8,11 @@ import { 끝났나, 점검중글 } from './compatRunView.js';
 import { Head } from './Head.js';
 import { use말, use언어 } from './i18n.js';
 import { use주소조건, 주소조건 } from './leaveGuard.js';
-import { 다음이있나 } from './paging.js';
+import { 다음이있나, 페이지번호 } from './paging.js';
 import { 실행자이름 } from './runState.js';
 import { Failed, Loading, 빈화면, useAsync, when } from './ui.js';
 
 const 묻는간격 = 5000;
-
-function 번호(글: string | null): number | null {
-  return 글 !== null && /^\d{1,10}$/.test(글) ? Number(글) : null;
-}
 
 /** 도는 줄의 진행 — 목록 줄에는 진행 수가 없어 그 실행 결과를 따로 읽는다. 도는 실행은 많아야 몇 건이다 */
 function 도는진행({ runId }: { runId: number }) {
@@ -101,7 +97,7 @@ function 줄({ run, service }: { run: CompatRunRow; service: string }) {
 export function CompatRunList({ service }: { service: string }) {
   const t = use말();
   const [처음] = useState(주소조건);
-  const [page, setPage] = useState(() => 번호(처음.get('page')) ?? 1);
+  const [page, setPage] = useState(() => 페이지번호(처음.get('page')) ?? 1);
   const [typed, setTyped] = useState(처음.get('q') ?? '');
   const [q, setQ] = useState(처음.get('q') ?? '');
 
