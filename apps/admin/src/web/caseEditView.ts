@@ -1,5 +1,5 @@
 // 케이스 고치기 화면이 쓰는 판단 — 어느 칸을 보이나 · 무엇을 바꿨나 · 무엇이 지워지나 (도메인/카탈로그 §8.1 · 도메인/작성 §3.6 「★ 케이스 고치기」)
-// 그림은 CaseEdit.tsx(상세) · CaseBulkEdit.tsx(목록). 막는 것은 서버 authoring/edit.ts 다 — 여기는 누르기 전에 까닭을 보이려는 편의다
+// 그림은 CaseEdit.tsx(상세) · CaseBulkEdit.tsx(목록). 막는 것은 서버 authoring/edit.ts 다 — 여기는 누르기 전에 이유를 보이려는 편의다
 
 import type { 기대값 } from '../authoring/edit.js';
 
@@ -16,7 +16,7 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
 /**
  * 코드에 `.default(값)` 한 줄로 적을 수 있는 칸인가 — 서버 `authoring/edit.ts` 의 `적을수있는칸인가` 와 같은 규칙이다.
  * 거기가 정본이고 이 자리는 보일 칸을 고를 뿐이다. 둘이 갈라져도 서버가 BAD_EDIT 로 다시 막고,
- * 갈라졌는지는 caseEditView.test.ts 가 서버 검사(`고칠것검사`)와 견줘 본다
+ * 갈라졌는지는 caseEditView.test.ts 가 서버 검사(`고칠것검사`)와 비교해 본다
  */
 function 적을수있나(prop: unknown): boolean {
   if (!isPlainObject(prop)) return false;

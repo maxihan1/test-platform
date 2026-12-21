@@ -138,7 +138,7 @@ export async function 지난결과들(setIds: readonly number[]): Promise<Map<nu
 /** 마법사가 담을 후보 — 애플리케이션별 활성 케이스 수 · 프로젝트 전체 E2E 시나리오 · 호환성 세트 (§7 「candidates」) */
 export async function 후보들(projectId: number) {
   const [앱, 시, 호] = await Promise.all([
-    // UI 번호 꼴은 catalog/rules.ts tcId종류 와 같은 뜻이다
+    // UI 번호 형태는 catalog/rules.ts tcId종류 와 같은 뜻이다
     pool.query<{ id: string; prefix: string; name: string; kind: 앱['kind']; procedure_mode: boolean; game_platform: 앱['gamePlatform']; fn: number; ui: number }>(
       `SELECT s.id, s.prefix, s.name, s.kind, s.procedure_mode, s.game_platform,
               count(c.tc_id) FILTER (WHERE c.tc_id !~ '^[^-]+-UI-([A-Z][A-Z0-9]{1,7}-)?[0-9]{3}$')::int AS fn,

@@ -44,7 +44,7 @@ export function PrdItemForm({
   처음: PrdItemDraft;
   /** 현재 버전의 기능 묶음 — 고르면 같은 묶음으로 접힌다. 글자가 한 자만 달라도 다른 묶음이 된다 */
   기능들: string[];
-  /** 실패하면 까닭 글을 두 번째 인자로 알려 준다 — 이 칸 옆에 보이려고 (점검 8.3) */
+  /** 실패하면 이유 글을 두 번째 인자로 알려 준다 — 이 칸 옆에 보이려고 (점검 8.3) */
   on저장: (x: PrdItemDraft, 실패: (글: string) => void) => Promise<boolean>;
   on취소: () => void;
   /** 없으면 새 요구라 지우기가 없다 */
@@ -67,7 +67,7 @@ export function PrdItemForm({
   const 바뀜 = JSON.stringify(x) !== JSON.stringify(처음);
 
   const 보낼것 = 새것 ? { ...x, basis: 직접근거(x.text) } : x;
-  // 고친 칸의 사유는 바로 걷는다. 다음 칸의 사유는 다시 누를 때 뜬다
+  // 고친 칸의 사유는 바로 뺀다. 다음 칸의 사유는 다시 누를 때 뜬다
   const 지금틀림 = 틀림 !== null && 고치기검사(보낼것) === 틀림 ? 틀림 : null;
   const 길다 = 지금틀림 === 'long';
   const 자리 = 지금틀림 === null ? null : 길다 ? (x.feature.length > 상한.기능묶음 ? 'feature' : x.text.length > 상한.요구문장 ? 'text' : 'basis') : 지금틀림 === 'feature' || 지금틀림 === 'text' ? 지금틀림 : 'basis';

@@ -1,4 +1,4 @@
-// 칸 번호 검사 — 요구사항 표 줄마다 칸(요구 · 갈래 · 축 · 상태)과 tcId 를 코드가 같은 규칙으로 정하는지
+// 칸 번호 검사 — 요구사항 표 줄마다 칸(요구 · 종류 · 축 · 상태)과 tcId 를 코드가 같은 규칙으로 정하는지
 import { describe, expect, it } from 'vitest';
 
 import { type 칸재료, type 표줄, 기준줄열쇠, 오류추정줄인가, 줄상태, 칸번호, 칸재료만들기, 화면잡이줄인가 } from './authoring-slots.js';

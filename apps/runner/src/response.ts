@@ -22,7 +22,7 @@ export interface 끝난자식 {
 
 // 앞을 그냥 잘라 내면 남은 글의 첫 줄이 원문 중간 줄(Received: …)이 되는데, admin 요약 자리는 그 첫 줄을 사유로 쓴다
 // (insights.ts 한줄로자른다). 줄 중간을 자르면 가리기가 못 알아보는 비밀값 조각도 남는다 — 그래서 첫 줄을 지키고 뒤는 줄 경계에서 자른다
-// Playwright 는 오류 글에 색 코드를 섞는데(「\u001b[31m…」) admin 요약은 첫 줄을 그대로 쓰니 여기서 걷는다
+// Playwright 는 오류 글에 색 코드를 섞는데(「\u001b[31m…」) admin 요약은 첫 줄을 그대로 쓰니 여기서 뺀다
 export function tail(text: string): string {
   const trimmed = stripVTControlCharacters(text).trim();
   if (trimmed.length <= 2000) return trimmed;
@@ -78,9 +78,9 @@ export function 케이스응답(historyId: number, cases: readonly ExecuteCase[]
   const 줄하나도없다 = 받은.every((r) => r === undefined);
   // 판정을 하나도 못 받았는데 결과 줄이 깨져 있으면 러너 고장이라 던진다 — 깨진 줄을 없는 것으로 치고 종료 코드로 가르지 않는다
   const 결과줄 = 줄하나도없다 && 자식.killedBy === null ? parseResult(자식.stdout) : 잘려도읽는다(자식.stdout);
-  // 케이스 판정 줄이 하나도 없는 파일(옛 꼴 파일)의 결과와 기기 정보가 여기서 온다
+  // 케이스 판정 줄이 하나도 없는 파일(옛 형태 파일)의 결과와 기기 정보가 여기서 온다
   const 파일 = 파일결과(자식, 결과줄, 지금);
-  // 리포터 결과 줄의 절차 가운데 그 케이스 것 — 옛 꼴 파일의 절차에는 케이스 번호가 없다
+  // 리포터 결과 줄의 절차 가운데 그 케이스 것 — 옛 형태 파일의 절차에는 케이스 번호가 없다
   const 절차 = (c: ExecuteCase) => 파일.steps.filter((s) => s.tcId === undefined || s.tcId === c.tcId);
   // 스스로 끝난 프로세스의 오류 글 — 리포터가 남긴 사유가 있으면 그것, 없으면 stderr, 비었으면 stdout 꼬리다. kit 이 흘린 줄(@@…)과 kit 경고 줄은 사람이 읽을 사유가 아니라 뺀다
   const 오류글 = (): string => {
@@ -100,7 +100,7 @@ export function 케이스응답(historyId: number, cases: readonly ExecuteCase[]
   };
   const 끊김 = 자식.killedBy === null ? {} : { error: { message: 자식.killedBy } };
 
-  // 줄이 하나도 없다 — 옛 꼴 파일이거나, 프로시저 파일을 못 읽었거나, 첫 줄이 나기 전에 끊겼다.
+  // 줄이 하나도 없다 — 옛 형태 파일이거나, 프로시저 파일을 못 읽었거나, 첫 줄이 나기 전에 끊겼다.
   // 케이스마다 파일의 결과 그대로다 — 리포터 결과 줄이 있으면 그 판정 · 사유, 없으면 종료 코드로 가른 것(끊겼으면 NA + 그 사유)
   if (줄하나도없다) {
     // 케이스가 여럿인데 줄이 하나도 없으면 통과로 치지 않는다 — 결과 줄 하나의 통과가 케이스 전부의 통과가 되어 버린다
@@ -135,7 +135,7 @@ export function 케이스응답(historyId: number, cases: readonly ExecuteCase[]
     return { ...빈, durationMs: Math.max(0, 지금 - 돌던시작), startedAt: new Date(돌던시작).toISOString(), error: { message: 자식.killedBy ?? 오류글() } };
   });
 
-  // 판정이 다 났고 그 판정으로는 테스트가 실패로 끝날 까닭이 없는데 프로세스가 실패로 끝났다 — 마지막 케이스 뒤에 둔 코드가 깨졌거나 정리 단계가 깨졌다.
+  // 판정이 다 났고 그 판정으로는 테스트가 실패로 끝날 이유가 없는데 프로세스가 실패로 끝났다 — 마지막 케이스 뒤에 둔 코드가 깨졌거나 정리 단계가 깨졌다.
   // 케이스가 틀린 것이 아니라 판정은 그대로 두고 사유만 맨 위에 싣는다 (2026-11-24 사용자)
   const 판정밖 = 자식.killedBy === null && 자식.code !== 0 && 돌던 === -1 && !results.some(실패로끝낼판정인가);
   return { ...머리, results, ...끊김, ...(판정밖 ? { error: { message: 오류글() } } : {}) };

@@ -53,7 +53,7 @@ function 읽기되는서비스번호(req: FastifyRequest, 어느기능: 기능, 
 }
 
 // 결정 목록 통로와 같은 함수 · 같은 사람으로 센다 — 고를 수 있는 항목이 사람마다 달라서다 (§8.12 「검토할 것」).
-// 상세(확인 문장 · 실패 까닭)는 수에 안 쓰여 읽지 않는다
+// 상세(확인 문장 · 실패 이유)는 수에 안 쓰여 읽지 않는다
 // 한 애플리케이션을 세다 실패하면 그 애플리케이션만 빼고 서버 기록에 남긴다 — 대시보드 전체가 500 으로 멈추지 않게.
 // ponytail: 애플리케이션마다 결정 목록을 통째로 짓는다 — 애플리케이션이 많아 대시보드가 느려지면 수만 세는 질의를 따로 둔다
 /** 결정 필요 앞 줄 — 대시보드 「결정 필요」 목록에 앞에서부터 이만큼만 싣는다 */
@@ -61,7 +61,7 @@ export const 결정줄수 = 5;
 
 type 결정줄 = { serviceId: number; kind: string; text: string | null };
 
-// 결정 목록 항목 하나를 한 줄로 — 글이 있는 갈래(확인 필요 · 실패)만 글을 싣고 나머지는 화면이 갈래 이름으로 적는다
+// 결정 목록 항목 하나를 한 줄로 — 글이 있는 종류(확인 필요 · 실패)만 글을 싣고 나머지는 화면이 종류 이름으로 적는다
 function 한줄(serviceId: number, x: 결정항목): 결정줄 {
   if (x.kind === 'CHECK') return { serviceId, kind: x.kind, text: x.text };
   if (x.kind === 'FAIL' || x.kind === 'DIFF') return { serviceId, kind: x.kind, text: x.reqs[0]?.text ?? x.tcId };
@@ -146,7 +146,7 @@ export default async function reportingRoutes(app: FastifyInstance): Promise<voi
     }
   });
 
-  // 직전 실행과 견줘 무엇이 달라졌는지 (SPEC §7). **GET /api/runs/:runId 와 별개의 조회다** —
+  // 직전 실행과 비교해 무엇이 달라졌는지 (SPEC §7). **GET /api/runs/:runId 와 별개의 조회다** —
   // 상세 응답에 칸을 더하면 그 응답을 읽는 화면·증적이 전부 같이 흔들린다
   app.get<{ Params: { runId: string } }>('/runs/:runId/insights', async (req, reply) => {
     const runId = 정수(req.params.runId);

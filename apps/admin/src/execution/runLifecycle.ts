@@ -63,7 +63,7 @@ export const 대조상한 = 200;
 
 /**
  * 지도에는 열쇠마다 마지막 것만 남는다 — 항목에는 받은 줄을 남긴다. 다른 줄을 앞에 두고 상한에서 자른다(찾는 것은 다른 줄이다).
- * 꼴이 틀린 줄은 버린다 — 화면이 key · same 을 바로 읽는다. 비면 NULL 이다
+ * 형태가 틀린 줄은 버린다 — 화면이 key · same 을 바로 읽는다. 비면 NULL 이다
  */
 export function 대조칸(checks: unknown): string | null {
   if (!Array.isArray(checks)) return null;
@@ -77,7 +77,7 @@ export function 대조칸(checks: unknown): string | null {
 /** 항목에 남기는 FPS 줄 상한 — 1초에 한 줄이라 30분이다. 제한 시간이 긴 항목도 실패 카드 하나가 무거워지지 않게 앞에서 자른다 */
 export const FPS상한 = 1_800;
 
-/** 꼴이 틀린 줄은 버린다 — 화면이 seq · fps 를 바로 읽는다. 읽은 초가 하나도 없으면 NULL 이다 */
+/** 형태가 틀린 줄은 버린다 — 화면이 seq · fps 를 바로 읽는다. 읽은 초가 하나도 없으면 NULL 이다 */
 export function FPS칸(fps: unknown): string | null {
   if (!Array.isArray(fps)) return null;
   const 줄들 = fps
@@ -106,7 +106,7 @@ const 시각 = (v: string | undefined): string | null => (v !== undefined && !Nu
 
 /**
  * 케이스 줄 하나를 닫고 절차 · 받은 API · 게임 기록을 넣는다. 이미 닫힌 줄이면 아무것도 안 넣고 false 다 — 먼저 닫힌 쪽이 이긴다.
- * 트랜잭션은 부르는 쪽이 연다 — 옛 꼴은 줄 하나, 프로시저는 실행 단위의 줄 전부가 한 묶음이다 (공통/4 「테스트 프로시저 표」)
+ * 트랜잭션은 부르는 쪽이 연다 — 옛 형태는 줄 하나, 프로시저는 실행 단위의 줄 전부가 한 묶음이다 (공통/4 「테스트 프로시저 표」)
  */
 export async function 케이스줄을닫는다(client: PoolClient, historyId: number, result: 줄결과): Promise<boolean> {
   // 아래 CLOSE_UNFINISHED와 같은 규칙이다 — 닫는 UPDATE에는 언제나 AND finished_at IS NULL 을 붙인다.
@@ -158,7 +158,7 @@ export async function finishItem(historyId: number, 받은결과: 줄결과): Pr
       await client.query('ROLLBACK');
       return;
     }
-    // 옛 꼴 케이스는 케이스 하나짜리 실행 단위다 — 그 줄이 닫히면 실행 단위도 끝났다. 사유는 케이스 줄에 있어 실행 단위에 또 적지 않는다
+    // 옛 형태 케이스는 케이스 하나짜리 실행 단위다 — 그 줄이 닫히면 실행 단위도 끝났다. 사유는 케이스 줄에 있어 실행 단위에 또 적지 않는다
     await client.query(
       'UPDATE run_exec e SET finished_at = now() FROM run_item i WHERE i.history_id = $1 AND e.exec_id = i.exec_id AND e.finished_at IS NULL',
       [historyId],
@@ -236,7 +236,7 @@ export async function abortRun(runId: number): Promise<AbortResult | null | 'SCE
 }
 
 // 아직 끝나지 않은 항목이 든 실행 단위의 번호. 러너에 끊어 달라고 할 대상이다 — 러너는 실행 단위 번호로 자식을 안다 (SPEC §5.2 「프로시저 실행」 「중단」).
-// 옛 꼴 케이스는 케이스 줄 번호와 같은 값이고, 프로시저는 케이스 줄 여럿이 번호 하나다. 실행 단위 칸 전의 줄은 케이스 줄 번호다.
+// 옛 형태 케이스는 케이스 줄 번호와 같은 값이고, 프로시저는 케이스 줄 여럿이 번호 하나다. 실행 단위 칸 전의 줄은 케이스 줄 번호다.
 // 대기 중인지 도는 중인지 DB로는 갈리지 않으므로 전부에 보낸다 — 러너가 모르는 것은 false를 돌려준다.
 // platform 은 맡은 러너를 고르는 데 쓴다 (SPEC 실행 §7)
 export async function unfinishedItems(runId: number): Promise<{ historyId: number; platform: Platform }[]> {

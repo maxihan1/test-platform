@@ -1,6 +1,6 @@
-// 앱 배운 것 찾기 — 작성 AI 가 배운 것 글(자료 폴더 app-learned.txt)을 통째로 읽지 않고 목차 · 종류 · 화면 키 · 열쇠 · 낱말로 찾는다 (도메인/작성 §3.6 「★ 앱 배우기」 「배운 것 — 종류와 칸」 읽기)
+// 앱 배운 것 찾기 — 작성 AI 가 배운 것 글(자료 폴더 app-learned.txt)을 통째로 읽지 않고 목차 · 종류 · 화면 키 · 열쇠 · 단어로 찾는다 (도메인/작성 §3.6 「★ 앱 배우기」 「배운 것 — 종류와 칸」 읽기)
 // 이번 세션이 적었지만 아직 안 올린 줄(app-learned.json)도 얹어 찾는다. `--check` 는 일찍 끝내기 검사다 — 에이전트가 세션을 더 띄울지 같은 셈으로 본다
-// 쓰는 법: npx tsx scripts/authoring-app-find.ts <자료 폴더> [<종류> | --screen <화면 키> | --check | <열쇠나 낱말>…] — 폰 없이 파일만 읽는다. 아무것도 안 주면 목차다. --check 는 0 끝내도 됨 · 1 아직
+// 쓰는 법: npx tsx scripts/authoring-app-find.ts <자료 폴더> [<종류> | --screen <화면 키> | --check | <열쇠나 단어>…] — 폰 없이 파일만 읽는다. 아무것도 안 주면 목차다. --check 는 0 끝내도 됨 · 1 아직
 import { pathToFileURL } from 'node:url';
 
 import { 배운종류 } from '../apps/admin/src/prd/appLearned.js';

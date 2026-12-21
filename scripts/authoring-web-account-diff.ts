@@ -15,8 +15,8 @@ export const 계정Fail있음 = (판들: readonly 돌린판[] | undefined): bool
 
 /**
  * 파일 · 기기마다 마지막 수정 뒤 가장 늦은 계정 Fail 결과와 그 뒤 가장 늦은 원래 계정 결과를 비교한다.
- * 원래 계정으로 Pass 면 계정 차이, 원래 계정 결과가 아직 없으면 확인 전이다. 원래 계정으로도 Fail 이면 보통 Fail 이라 빨강 줄에 나온다.
- * 가장 늦은 것을 보는 이유는 앞에서 Pass 했어도 지금 원래 계정으로 Fail 하면 빨강 줄과 계정 차이를 같이 찍어 수정할지 헷갈리기 때문이다(code-review)
+ * 원래 계정으로 Pass 면 계정 차이, 원래 계정 결과가 아직 없으면 확인 전이다. 원래 계정으로도 Fail 이면 보통 Fail 이라 Fail 줄에 나온다.
+ * 가장 늦은 것을 보는 이유는 앞에서 Pass 했어도 지금 원래 계정으로 Fail 하면 Fail 줄과 계정 차이를 같이 찍어 수정할지 헷갈리기 때문이다(code-review)
  */
 export function 계정차이말(대상: Record<string, number>, 찾기: (파일: string, 기기: string) => readonly 돌린판[] | undefined, 기기들: readonly string[]): { 말들: string[]; 확인전: number } {
   const 차이: string[] = [];

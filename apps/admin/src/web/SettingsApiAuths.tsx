@@ -1,10 +1,10 @@
 // 대상 서버 한 줄의 「API 인증」 칸 — 이름 · 토큰 주소 · 클라이언트 ID · 비밀값 (도메인/API §3.8 · 도메인/인증 §7 apiAuths)
-// SettingsEnvs.tsx 가 300줄에 닿지 않게 뗐다. 역할 계정(SettingsEnvAccounts.tsx)과 같은 꼴이다
+// SettingsEnvs.tsx 가 300줄에 닿지 않게 뗐다. 역할 계정(SettingsEnvAccounts.tsx)과 같은 형태다
 
 import type { EnvInput, EnvRow } from './api.js';
 import { t as 말, use말, type 언어 } from './i18n.js';
 
-/** 편집 중인 API 인증 한 줄. `key` 는 화면에만 있다 — 서버로 보낼 때 뺀다(SettingsEnvs 의 줄과 같은 까닭) */
+/** 편집 중인 API 인증 한 줄. `key` 는 화면에만 있다 — 서버로 보낼 때 뺀다(SettingsEnvs 의 줄과 같은 이유) */
 export interface API인증줄 {
   key: string;
   name: string;
@@ -47,7 +47,7 @@ export const API인증보낼모양 = (r: API인증줄): NonNullable<EnvInput['ap
   ...(r.새비밀값 === '' ? {} : { clientSecret: r.새비밀값 }),
 });
 
-/** 저장을 막을 까닭. 서버가 400 으로 막을 것을 사람 말로 먼저 짚는다 — 어느 칸인지 응답에 안 담겨 온다 */
+/** 저장을 막을 이유. 서버가 400 으로 막을 것을 사람 말로 먼저 짚는다 — 어느 칸인지 응답에 안 담겨 온다 */
 export function API인증못보내는이유(
   envs: readonly { env: string; 원래키: string | null; baseUrl: string; 원래서버주소?: string; API인증들: API인증줄[] }[],
   언어: 언어,

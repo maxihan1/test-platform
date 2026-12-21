@@ -121,11 +121,11 @@ export function 보임라벨(보: 보임, 언어: 언어): string {
   if (보 === 'draft') return t('자료 업로드 중', 언어);
   if (보 === 'queued') return t('대기 중', 언어);
   if (보 === 'running') return t('작성 중', 언어);
-  // **서버가 주는 상태가 아니다.** 신호가 오래 끊긴 것을 화면이 판정했다 — 까닭은 모르니 끊긴 사실만 말한다
+  // **서버가 주는 상태가 아니다.** 신호가 오래 끊긴 것을 화면이 판정했다 — 이유는 모르니 끊긴 사실만 말한다
   // (2026-09-28 「멈춘 듯」에서 바꿨다. 「듯」이 무엇을 하라는 건지 안 읽혔다)
   if (보 === 'stalled') return t('응답 없음', 언어);
   if (보 === 'done') return t('완료', 언어);
-  // 실행 중단과 같은 말을 쓴다 — 같은 뜻을 두 낱말로 부르면 다른 것인 줄 안다
+  // 실행 중단과 같은 말을 쓴다 — 같은 뜻을 두 단어로 부르면 다른 것인 줄 안다
   if (보 === 'stopped') return t('중단', 언어);
   return t('실패', 언어);
 }
@@ -235,7 +235,7 @@ export function 고칠것목록(params: unknown): 고칠줄[] | null {
       return {
         tcId: e.tcId as string,
         삭제: e.delete === true,
-        // 서버가 다섯 꼴만 받지만 모양을 믿지 않는다 — 그 밖의 값은 글자로 펴서 보인다
+        // 서버가 다섯 형태만 받지만 모양을 믿지 않는다 — 그 밖의 값은 글자로 펴서 보인다
         기대값: Object.entries(기대).map(([칸, 값]): [string, 기대값] => [
           칸,
           typeof 값 === 'string' || typeof 값 === 'number' || typeof 값 === 'boolean' ? 값 : JSON.stringify(값),

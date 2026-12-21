@@ -111,7 +111,7 @@ export function AuthoringNew({
   const 너무많다 = 보낼파일.length + 주소들.length + (api모드 ? 1 : 0) > 자료상한;
   const 토큰없는주소 = !피그마토큰 && 주소들.length > 0; // 칸은 잠그지 않고 적었을 때만 알린다 — 늘 뜨던 빨간 글이 피그마 없는 게임에 오류로 읽혔다 (GAME-F2-17)
 
-  /** 그 단계에서 「다음」을 막는 까닭. 서버가 거절할 것을 그 칸이 있는 단계에서 먼저 짚는다 */
+  /** 그 단계에서 「다음」을 막는 이유. 서버가 거절할 것을 그 칸이 있는 단계에서 먼저 짚는다 */
   function 막는이유(s: 단계): string | null {
     switch (s) {
       case 'guide':
@@ -205,7 +205,7 @@ export function AuthoringNew({
   const 자료 = 자료없음 ? undefined : { 파일들: 보낼파일.map((f) => f.name), 피그마수: 주소들.length };
   const 요약서버 = (대조 || api모드) && 서버 !== null ? (대조 && 줄.대조 === 'web' && 주소 !== '' ? `${서버} · ${주소}` : 서버) : null;
   const { 요약, 할일 } = 확인요약({ 가이드버전: 가이드.now?.version ?? 0, 가이드이름: t(줄.가이드), 패드: pc === undefined ? undefined : 패드들, 대조칸, 방법값, API판: api모드 ? 판 : undefined, 자료, 서버: 요약서버, 디바이스: 디바이스고름 ? 디바이스들.map((d) => d.이름) : undefined, t });
-  // 확인 단계에서 시작이 꺼졌으면 앞 단계의 까닭을 보인다 — 말없이 꺼져 있으면 무엇을 고칠지 모른다
+  // 확인 단계에서 시작이 꺼졌으면 앞 단계의 이유를 보인다 — 말없이 꺼져 있으면 무엇을 고칠지 모른다
   const 첫막힘 = 단계들.map(막는이유).find((이유) => 이유 !== null) ?? null;
 
   const 버튼 =

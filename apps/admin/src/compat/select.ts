@@ -41,7 +41,7 @@ function 덮는것(전체: readonly 화면[], 틀: readonly string[]): Set<strin
   return new Set(전체.filter((u) => 틀덮나(u.key, 틀들)).map((u) => u.key));
 }
 
-/** 따로 도는 단위 — 프로시저 안 케이스는 그 프로시저의 케이스 전부(proc_seq 차례), 옛 꼴 케이스 · 미션은 그 케이스 하나다 (§3.13 「테스트 프로시저」) */
+/** 따로 도는 단위 — 프로시저 안 케이스는 그 프로시저의 케이스 전부(proc_seq 차례), 옛 형태 케이스 · 미션은 그 케이스 하나다 (§3.13 「테스트 프로시저」) */
 export function 단위들<T extends 후보>(후보들: readonly T[]): T[][] {
   const 묶음 = new Map<string, T[]>();
   for (const c of 후보들) {
@@ -100,7 +100,7 @@ export function 셈하기(전체: readonly 화면[], 후보들: readonly 후보[
   const 고른 = new Set([...고른케이스(auto), ...펼치기(후보들, 더한).flat().map((c) => c.tcId)]);
   const 고른후보 = 후보들.filter((c) => 고른.has(c.tcId));
   const 지남 = new Set(고른후보.flatMap((c) => [...덮는것(전체, c.틀)]));
-  // 확인됨 — 커버한 화면 가운데 찍힌 몫이 닿는 것. 나머지(추정)는 실행에서 안 찍히면 미점검으로 보인다
+  // 확인됨 — 커버한 화면 가운데 찍힌 부분이 닿는 것. 나머지(추정)는 실행에서 안 찍히면 미점검으로 보인다
   const 확인됨 = new Set(고른후보.flatMap((c) => [...덮는것(전체, c.찍힌 ?? [])]));
   return {
     auto,
@@ -116,7 +116,7 @@ const 세션당화면상한 = 400;
 
 /**
  * 예상 소요 시간 — 테스트는 점검 상태마다 케이스를 한 번씩 돌린 합(최근 통과 소요 평균, 없으면 1분),
- * AI 점검은 마지막 상태의 화면 수 × 7초(비전 측정 중앙값 6.7초). 화면 수는 단위마다 지나는 화면 수의 합이다 — 단위(옛 꼴 케이스 하나 · 프로시저 하나)마다 연결이 하나라
+ * AI 점검은 마지막 상태의 화면 수 × 7초(비전 측정 중앙값 6.7초). 화면 수는 단위마다 지나는 화면 수의 합이다 — 단위(옛 형태 케이스 하나 · 프로시저 하나)마다 연결이 하나라
  * 따로 찍고 한 연결에 400장까지다. 케이스 수 · 소요는 프로시저도 케이스로 센다 (§3.13 「테스트 프로시저」)
  */
 export function 예상하기(단위: readonly (readonly { 화면수: number; 평균ms: number | null }[])[], 상태수: number): { runs: number; testMinutes: number; checkMinutes: number } {

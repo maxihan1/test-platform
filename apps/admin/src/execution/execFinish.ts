@@ -1,5 +1,5 @@
 // 프로시저 실행 단위의 시작과 끝을 적는다 — 러너 답을 케이스 줄 여럿에 한 트랜잭션으로 저장한다 (SPEC 도메인/실행 §3.2 「테스트 프로시저 실행」 · 공통/4 「테스트 프로시저 표」)
-// runLifecycle.ts 가 300줄을 넘어 여기 둔다. 케이스 줄 하나를 닫는 규칙은 옛 꼴과 같은 함수다
+// runLifecycle.ts 가 300줄을 넘어 여기 둔다. 케이스 줄 하나를 닫는 규칙은 옛 형태와 같은 함수다
 
 import type { CaseResult, ExecuteResponse, FpsSample } from '@platform/kit';
 

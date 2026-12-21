@@ -146,7 +146,7 @@ async function 필드(자리: BTS자리, 부르기: 부르기함수, 줄: 연결
   const r = await 부르기(자리, 'GET', 경로);
   if (r.status !== 200) return r.status;
   const 목록 = (r.json as { data?: { key: string; name: string; fieldType: string }[] } | null)?.data ?? [];
-  // 우리 키가 먼저다. 사람이 만든 같은 이름 필드는 링크 꼴일 때만 쓴다 — 글 · 고르기 꼴엔 PR 주소를 못 적는다(리뷰)
+  // 우리 키가 먼저다. 사람이 만든 같은 이름 필드는 링크 형태일 때만 쓴다 — 글 · 고르기 형태엔 PR 주소를 못 적는다(리뷰)
   let 키 = (목록.find((f) => f.key === 필드키) ?? 목록.find((f) => f.name === 필드이름 && f.fieldType === 'URL'))?.key;
   if (키 === undefined) {
     const 만듦 = await 부르기(자리, 'POST', 경로, { key: 필드키, name: 필드이름, fieldType: 'URL', description: 'Test Commander 가 테스트를 수정한 PR 주소를 적습니다' });
@@ -160,7 +160,7 @@ async function 필드(자리: BTS자리, 부르기: 부르기함수, 줄: 연결
 
 /**
  * 누른 운영 계정의 대신 PAT — 그 계정 auth_sub 로 Auth 에서 받는다(2026-11-04 S25 · 도메인/BTS 「열쇠 표」).
- * Auth 에 안 묶인 계정 · 못 받음은 undefined(화면 NO_PERSONAL_TOKEN). 서버 몫 계정으로 물러서지 않는다 —
+ * Auth 에 안 묶인 계정 · 못 받음은 undefined(화면 NO_PERSONAL_TOKEN). 서버 계정으로 물러서지 않는다 —
  * 그 계정 권한을 빌리면 BTS 관리자가 아닌 운영 계정도 웹훅 · 규칙을 만든다
  */
 export async function 누른사람PAT(username: string): Promise<string | undefined> {

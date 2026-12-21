@@ -1,5 +1,5 @@
 // 표준 기획서 한 판을 워드(.docx)로 만든다 — 기능 묶음마다 표 하나, 확인 필요 줄은 바탕색 (도메인/작성 §3.6 「워드로 내려받기」 · 2026-10-10 시안 A)
-// pandoc 없이 워드 파트를 직접 쓴다 — pandoc 은 author 이미지에만 있다. 순수 함수다: 판 읽기 · 비밀번호 읽기 · 시각은 부르는 쪽 몫
+// pandoc 없이 워드 파트를 직접 쓴다 — pandoc 은 author 이미지에만 있다. 순수 함수다: 판 읽기 · 비밀번호 읽기 · 시각은 부르는 쪽이 할 일
 
 import type { PrdItem } from '@platform/kit';
 import JSZip from 'jszip';
@@ -11,7 +11,7 @@ import { 묶음들 } from '../web/prdView.js';
 export interface 워드자료 {
   service: string;
   version: number;
-  /** 표에 그대로 적는 글자 — 시간대 변환은 부르는 쪽 몫 */
+  /** 표에 그대로 적는 글자 — 시간대 변환은 부르는 쪽이 할 일 */
   generatedAt: string;
   items: PrdItem[];
 }

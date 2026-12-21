@@ -1,4 +1,4 @@
-// 화면 검사가 같이 쓰는 작성 목록 summary 차림 — 덮을 칸만 넘긴다 (도메인/작성 §7 「목록 줄 summary」)
+// 화면 검사가 같이 쓰는 작성 목록 summary fixture — 덮을 칸만 넘긴다 (도메인/작성 §7 「목록 줄 summary」)
 
 import type { 목록요약 } from '../authoring/listSummary.js';
 

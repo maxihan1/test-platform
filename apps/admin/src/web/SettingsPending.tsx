@@ -30,7 +30,7 @@ export function PendingSection({
   // 요청이 도는 동안 수락·거절을 다 잠근다. 두 번 누르면 두 번째가 「먼저 처리됨」으로 돌아와 헷갈린다
   const [보내는중, set보내는중] = useState(false);
 
-  // 마지막 줄이 사라지면 「승인 대기 0」 머리만 남는다. 알림이 있어도 묶음째 걷는다
+  // 마지막 줄이 사라지면 「승인 대기 0」 머리만 남는다. 알림이 있어도 묶음째 뺀다
   if (대기.length === 0) return null;
 
   async function 한다(일: () => Promise<unknown>) {

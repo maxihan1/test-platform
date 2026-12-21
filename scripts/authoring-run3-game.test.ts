@@ -1,4 +1,4 @@
-// 돌려 보기 폰 갈래 검사 — 잡은 폰 읽기 · 돌릴 게임 · 앱 케이스 고르기 · 끝 검사 줄 · 폰 없이 끝나는 길 (도메인/게임 §3.10 「작성 — 한 바퀴」 6 · 도메인/작성 §3.6 「앱 화면」)
+// 돌려 보기 폰 부분 검사 — 잡은 폰 읽기 · 돌릴 게임 · 앱 케이스 고르기 · 끝 검사 줄 · 폰 없이 끝나는 길 (도메인/게임 §3.10 「작성 — 한 바퀴」 6 · 도메인/작성 §3.6 「앱 화면」)
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -173,14 +173,14 @@ describe('폰끝검사 · 끝검사줄들 — 게임 · 앱 케이스는 웹 경
     const 바뀐 = ['tests/g/G-FN-001.spec.ts', 'tests/g/G-FN-003.spec.ts', 'tests/g/G-FN-004.spec.ts', 'tests/g/helpers/login.ts'];
     writeFileSync(join(결과폴더, 'gate3-game-1.json'), 결과({ 'g/G-FN-001.spec.ts': 'expected', 'g/G-FN-003.spec.ts': 'unexpected', 'g/G-FN-004.spec.ts': 'expected' }, '2030-01-02T00:00:00.000Z'));
     expect(폰끝검사(결과폴더, 트리, 'g', 바뀐)).toEqual(['⚠️ 폰에서 빨간 게임 케이스 1개 — g/G-FN-003.spec.ts']);
-    // 도우미를 고친다 — 초록이던 001 · 004 는 그대로, 빨갛던 003 만 다시 돌 것이 된다
+    // 도우미를 고친다 — Pass 였던 001 · 004 는 그대로, Fail 했던 003 만 다시 돌 것이 된다
     writeFileSync(자리('helpers/login.ts'), 'export const 로그인 = 2;');
     utimesSync(자리('helpers/login.ts'), 고친때, 고친때);
     expect(폰끝검사(결과폴더, 트리, 'g', 바뀐)).toEqual([
       '**⚠️ 폰에서 돌려 보지 않은 게임 케이스 1개 / 이번에 닿은 3개** — 정식 실행에서 처음 돈다 · g/G-FN-003.spec.ts',
       '⚠️ 도우미 · 화면 파일을 고친 뒤 폰에서 다시 안 돈 초록 게임 케이스 2개 — 한 번 초록이면 다시 돌리지 않는다. 정식 실행에서 다시 돈다',
     ]);
-    // 케이스 파일 자체를 고치면 초록이었어도 다시 돈다
+    // 케이스 파일 자체를 고치면 Pass 였어도 다시 돈다
     writeFileSync(자리('G-FN-004.spec.ts'), `${도우미케이스('G-FN-004')}\n`);
     utimesSync(자리('G-FN-004.spec.ts'), 고친때, 고친때);
     expect(폰끝검사(결과폴더, 트리, 'g', 바뀐)).toEqual([
@@ -321,13 +321,13 @@ describe('폰끝검사 · 끝검사줄들 — 게임 · 앱 케이스는 웹 경
     const 쓴때 = new Date('2030-01-01T00:00:00.000Z');
     const 고친때 = new Date('2030-01-03T00:00:00.000Z');
     for (const 이름 of ['G-FN-001.spec.ts', 'helpers/login.ts']) utimesSync(자리(이름), 쓴때, 쓴때);
-    // 기존 케이스(도우미만 바뀜)가 표본으로 초록이었다 — 도우미를 또 고치면 표본은 다시 돈다
+    // 기존 케이스(도우미만 바뀜)가 표본으로 Pass 였다 — 도우미를 또 고치면 표본은 다시 돈다
     writeFileSync(join(결과폴더, 'gate3-game-1~PHONEA~1.json'), 결과({ 'g/G-FN-001.spec.ts': 'expected' }, '2030-01-02T00:00:00.000Z'));
     expect(폰끝검사(결과폴더, 트리, 'g', ['tests/g/helpers/login.ts'])).toEqual([]);
     writeFileSync(자리('helpers/login.ts'), 'export const 로그인 = 2;');
     utimesSync(자리('helpers/login.ts'), 고친때, 고친때);
     expect(폰끝검사(결과폴더, 트리, 'g', ['tests/g/helpers/login.ts'])).toEqual(['**⚠️ 폰에서 돌려 보지 않은 게임 케이스 1개 / 이번에 닿은 1개** — 정식 실행에서 처음 돈다 · g/G-FN-001.spec.ts']);
-    // 이번 케이스여도 다른 폰에서 빨갰으면(폰 차이) 초록으로 지키지 않는다
+    // 이번 케이스여도 다른 폰에서 Fail 했으면(폰 차이) Pass 로 지키지 않는다
     writeFileSync(자리('helpers/login.ts'), 'export const 로그인 = 1;');
     utimesSync(자리('helpers/login.ts'), 쓴때, 쓴때);
     writeFileSync(join(결과폴더, 'gate3-game-2~PHONEB~1.json'), 결과({ 'g/G-FN-001.spec.ts': 'unexpected' }, '2030-01-02T01:00:00.000Z'));
@@ -407,7 +407,7 @@ describe('폰실행 — 폰에서 돌릴 수 없으면 Playwright 를 띄우기 
     writeFileSync(join(트리, 'tests', 'g', 'G-FN-003.spec.ts'), 게임케이스.replace('G-FN-001', 'G-FN-003'));
     writeFileSync(join(트리, 'tests', 'g', 'device-plan.json'), JSON.stringify({ data: [], units: [{ id: 'G-FN-001', reads: [], writes: [], seed: false }, { id: 'G-FN-003', reads: [], writes: [], seed: false }] }));
     const 말 = vi.spyOn(console, 'log').mockImplementation(() => {});
-    // 가짜 Playwright — 받은 케이스마다 결과를 쓰고, 폰 번호 · 일반 회원 아이디를 남긴다. red-<폰> 파일에 적힌 케이스는 그 폰에서 빨갛고, 다른 폰 케이스가 끝난 뒤에 돌아 겹치지 않는다
+    // 가짜 Playwright — 받은 케이스마다 결과를 쓰고, 폰 번호 · 일반 회원 아이디를 남긴다. red-<폰> 파일에 적힌 케이스는 그 폰에서 Fail 하고, 다른 폰 케이스가 끝난 뒤에 돌아 겹치지 않는다
     const 가짜 = join(트리, 'bin');
     mkdirSync(가짜);
     writeFileSync(
@@ -679,7 +679,7 @@ if (!빨강) writeFileSync(폴더 + '/G-FN-005-완료', '');
     writeFileSync(join(트리, 'tests', 'g', 'G-FN-003.spec.ts'), 게임케이스.replace('G-FN-001', 'G-FN-003').replace("['android']", "['windows-ps5', 'windows-xbox']"));
     const 말 = vi.spyOn(console, 'log').mockImplementation(() => {});
     const 오류 = vi.spyOn(console, 'error').mockImplementation(() => {});
-    // 가짜 Playwright — 프로젝트 · 패드 · 게임 이름 · PC 번호 · 케이스를 남기고, red-<패드> 파일에 적힌 케이스는 그 패드에서 빨갛다
+    // 가짜 Playwright — 프로젝트 · 패드 · 게임 이름 · PC 번호 · 케이스를 남기고, red-<패드> 파일에 적힌 케이스는 그 패드에서 Fail 한다
     const 가짜 = join(트리, 'bin');
     mkdirSync(가짜);
     writeFileSync(

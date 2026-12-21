@@ -1,4 +1,4 @@
-// 돌려 보기 · 빠른 검사 명령이 이번 작성이 바꾼 파일을 고른다 — 자식은 사본의 bare git 을 못 읽어 에이전트가 둔 기준 tests 목록과 견준다 (SPEC 도메인/작성 §3.6 「돌려 보기 명령」)
+// 돌려 보기 · 빠른 검사 명령이 이번 작성이 바꾼 파일을 고른다 — 자식은 사본의 bare git 을 못 읽어 에이전트가 둔 기준 tests 목록과 비교한다 (SPEC 도메인/작성 §3.6 「돌려 보기 명령」)
 import { createHash } from 'node:crypto';
 import { existsSync, lstatSync, readdirSync, readFileSync, readlinkSync } from 'node:fs';
 import { join } from 'node:path';
@@ -93,10 +93,10 @@ export function 받은기준글(목록글: string, 원목록글: string, 트리:
 }
 
 /**
- * 기준 목록과 지금 트리의 tests 를 견줘 고친 · 지운 · 새 파일(저장소 기준 경로). 모드도 견준다 — `git diff` 는 실행 권한만 바꾼 파일도 낸다.
- * 링크는 따라가지 않고 링크 글을 견준다 — git 이 그렇게 담는다. 무시 목록(.DS_Store 같은)은 안 거른다 — 케이스가 가져오지 않아 고르는 데 안 걸린다
+ * 기준 목록과 지금 트리의 tests 를 비교해 고친 · 지운 · 새 파일(저장소 기준 경로). 모드도 비교한다 — `git diff` 는 실행 권한만 바꾼 파일도 낸다.
+ * 링크는 따라가지 않고 링크 글을 비교한다 — git 이 그렇게 담는다. 무시 목록(.DS_Store 같은)은 안 거른다 — 케이스가 가져오지 않아 고르는 데 안 걸린다
  */
-// 뿌리 — 훑을 폴더. 테스트 수정 묶음은 packages/kit 도 견준다(authoring-check-test-fix)
+// 뿌리 — 훑을 폴더. 테스트 수정 묶음은 packages/kit 도 비교한다(authoring-check-test-fix)
 export function 기준과다른것(트리: string, 목록글: string, 뿌리 = 'tests'): string[] {
   const 기준 = new Map<string, string>();
   for (const 항목 of 목록글.split('\0')) {
@@ -121,7 +121,7 @@ export function 기준과다른것(트리: string, 목록글: string, 뿌리 = '
 }
 
 /**
- * 바뀐 파일(저장소 기준 경로) — 에이전트가 기준 목록(`AUTHORING_BASE_LIST`)을 주면 그것과 견준 tests 안의 차이, 없으면 작업 트리 상태.
+ * 바뀐 파일(저장소 기준 경로) — 에이전트가 기준 목록(`AUTHORING_BASE_LIST`)을 주면 그것과 비교한 tests 안의 차이, 없으면 작업 트리 상태.
  * 사본 트리에는 `.git` 이 없고 서버에서는 자식이 bare git 을 못 읽어 git 으로는 기준과의 차이를 못 센다(리뷰 M19)
  */
 export function 바뀐것(트리: string, 기준목록: string | undefined): string[] | { 까닭: string } {
@@ -136,7 +136,7 @@ export function 바뀐것(트리: string, 기준목록: string | undefined): str
   }
 }
 
-/** 기준 목록에 든 경로(저장소 기준) — 목록이 없거나 못 읽으면 null. 절 검사가 「기준에 옛 꼴로 있던 케이스」를 가른다 */
+/** 기준 목록에 든 경로(저장소 기준) — 목록이 없거나 못 읽으면 null. 절 검사가 "기준에 옛 형태로 있던 케이스"를 가른다 */
 export function 기준경로들(기준목록: string | undefined): Set<string> | null {
   if (기준목록 === undefined || 기준목록 === '') return null;
   try {

@@ -30,7 +30,7 @@ export default defineConfig({
   outputDir,
   // 케이스 1건 = Playwright 프로세스 1개. 동시 실행은 Execution의 동시성(2)으로만 제어한다 (SPEC §5.2)
   workers: 1,
-  // 자동 재시도를 쓰지 않는다. 실패를 가려서 초록불을 만드는 것과, 불안정한지 보려고 일부러
+  // 자동 재시도를 쓰지 않는다. 실패를 가려서 Pass 를 만드는 것과, 불안정한지 보려고 일부러
   // 여러 번 돌리는 것은 다른 일이다. 여러 번 돌리는 쪽은 실행 요청의 repeat 가 맡는다.
   // 켜려면 SPEC §5.2 의 그 문장을 먼저 고친다
   retries: 0,

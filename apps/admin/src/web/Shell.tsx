@@ -98,7 +98,7 @@ export function Shell({ user, service, onService, 언어, on언어, onLogout, cu
   return (
     <div className={접음 ? 'wrap folded' : 'wrap'}>
       {/* 위쪽 바는 없다 (화면공통 §8 「껍데기」 · 2026-10-30 11차 시안). 로고 · 알림 · 설정 · 내 메뉴는 왼쪽 줄로, 찾기는 사이드바 머리로,
-          프로젝트 고르개는 사이드바 바닥으로 왔다가 2026-11-02 로고 아래로 올라갔고, 2026-11-05 머리와 합쳐 위치 카드가 됐다. 2026-09-21 ② 에 옛 이름(`.band`·`.nav`·`.notice`·`.svc-dot`)을 걷어냈다 */}
+          프로젝트 고르개는 사이드바 바닥으로 왔다가 2026-11-02 로고 아래로 올라갔고, 2026-11-05 머리와 합쳐 위치 카드가 됐다. 2026-09-21 ② 에 옛 이름(`.band`·`.nav`·`.notice`·`.svc-dot`)을 뺐다 */}
       <aside className="side">
         <왼쪽줄
           user={user}

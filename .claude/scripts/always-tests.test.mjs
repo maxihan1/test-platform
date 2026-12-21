@@ -2,7 +2,7 @@
 //
 // --changed 는 import 관계만 따라간다. 저장소 파일을 readFileSync 로 직접 훑는 검사
 // (예: 모든 route 에 인증이 붙었나 — gate.test.ts)는 그 파일이 바뀌어도 안 골라진다.
-// 새 검사가 이 모양으로 생기면 여기서 빨간불이 나야 조용히 빠지지 않는다.
+// 새 검사가 이 모양으로 생기면 여기서 Fail 이 나야 조용히 빠지지 않는다.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';

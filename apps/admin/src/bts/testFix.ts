@@ -144,7 +144,7 @@ const 결과틀 = z
     cases: 케이스끝틀.optional(),
   })
   .refine((v) => (v.held === undefined ? v.autoMerge === undefined : v.autoMerge === (v.held.length === 0 && (v.prdChanged ?? []).length === 0)))
-  // 파일마다 판정이 오면 held 는 PR 에 든 파일의 까닭 모음이고, 자동 반영은 PR 에 든 파일이 있을 때만이다 — 어긋나면 기대 결과가 변경된 파일이 자동 반영된다 ("테스트 수정 묶음" 6)
+  // 파일마다 판정이 오면 held 는 PR 에 든 파일의 이유 모음이고, 자동 반영은 PR 에 든 파일이 있을 때만이다 — 어긋나면 기대 결과가 변경된 파일이 자동 반영된다 ("테스트 수정 묶음" 6)
   .refine((v) => {
     if (v.files === undefined || v.held === undefined) return true;
     const 든 = v.files.filter((f) => f.outcome === 'IN_PR');
@@ -152,15 +152,15 @@ const 결과틀 = z
     return 까닭.size === new Set(v.held).size && [...까닭].every((k) => (v.held as string[]).includes(k)) && (v.autoMerge !== true || 든.length > 0);
   });
 
-/** 자동 병합에 걸린 까닭 — 빈 배열이면 자동 병합한다. 판정 칸이 없거나 꼴이 틀리면 「재지 못함」 (도메인/BTS §3.12 「테스트 수정 바퀴」 3) */
+/** 자동 병합에 걸린 이유 — 빈 배열이면 자동 병합한다. 판정 칸이 없거나 형태가 틀리면 「재지 못함」 (도메인/BTS §3.12 「테스트 수정 바퀴」 3) */
 export function 걸린까닭읽기(결과: unknown): 걸린까닭[] {
   const r = 결과틀.safeParse((결과 as { testFix?: unknown } | null)?.testFix);
   return r.success && r.data.held !== undefined ? [...new Set(r.data.held)] : ['NOT_MEASURED'];
 }
 
 /**
- * 「테스트 수정」 고침 줄(params.testFix — 재실행 · 이어서 작성은 원본 것을 물려받는다)이고 꼴이 맞을 때만.
- * 게임 실패 자동 수정 줄은 cases 칸이 없으면 받고(이전 버전 에이전트), 있으면 케이스 끝 꼴일 때만 받는다 — 틀린 줄을 받으면 읽는 쪽이 칸 전체를 못 읽어 모든 줄이 고쳐진 것으로 나뉜다(gameFixShared.ts)
+ * 「테스트 수정」 고침 줄(params.testFix — 재실행 · 이어서 작성은 원본 것을 물려받는다)이고 형태가 맞을 때만.
+ * 게임 실패 자동 수정 줄은 cases 칸이 없으면 받고(이전 버전 에이전트), 있으면 케이스 끝 형태일 때만 받는다 — 틀린 줄을 받으면 읽는 쪽이 칸 전체를 못 읽어 모든 줄이 고쳐진 것으로 나뉜다(gameFixShared.ts)
  */
 export function 테스트수정결과맞나(params: unknown, 값: unknown): boolean {
   if (!먼저반영맞나(params, 값)) return false;

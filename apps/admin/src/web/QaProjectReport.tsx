@@ -1,5 +1,5 @@
 // 프로젝트 QA 리포트 하나 보기 — 서버가 짓는 HTML 리포트를 화면 안에 싣고, 그 위에 다운로드 · 리스크 문장 수정을 둔다 (도메인/리포팅 §8.21 · 시안 QJUwEvAPXvUrRpwBCRibpq ④)
-// 애플리케이션 리포트 보기(QaReport.tsx)와 같은 꼴이다 — 글은 서버 한 곳(reporting/qaProjectReportDoc.ts)이 짓는다. 승인 · 버전은 없다(§3.17 결정 14)
+// 애플리케이션 리포트 보기(QaReport.tsx)와 같은 형태다 — 글은 서버 한 곳(reporting/qaProjectReportDoc.ts)이 짓는다. 승인 · 버전은 없다(§3.17 결정 14)
 
 import { useState } from 'react';
 

@@ -185,7 +185,7 @@ export async function 시나리오결과(runId: number) {
       steps: 부품절차,
       error: p.error,
       trace: p.trace,
-      // 프로시저 단계만 — 옛 꼴 케이스 · 다른 부품에는 이 칸이 없다. 값 · 명세는 안 싣는다
+      // 프로시저 단계만 — 옛 형태 케이스 · 다른 부품에는 이 칸이 없다. 값 · 명세는 안 싣는다
       ...(p.proc_id !== null && { procId: p.proc_id, procName: p.proc_name ?? p.proc_id, cases: 케이스줄들(p.cases ?? []) }),
       failure: 항목실패를가른다(
         {
@@ -203,7 +203,7 @@ export async function 시나리오결과(runId: number) {
   const 가린것 = 가린다(본것, 긴것부터(비밀)) as typeof 본것;
   return {
     ...가린것,
-    // 애플리케이션 이름표와 돈 주소는 글자째 가리기에서 뺀다 — 머리 칸과 같은 까닭이다 (§3.7 결정 13)
+    // 애플리케이션 이름표와 돈 주소는 글자째 가리기에서 뺀다 — 머리 칸과 같은 이유다 (§3.7 결정 13)
     parts: 가린것.parts.map((p, i) => ({ ...p, ...단계앱(부품.rows[i]!.part, 행.prefix, 행.base_url) })),
     title: 행.title,
     env: 행.env,
@@ -212,7 +212,7 @@ export async function 시나리오결과(runId: number) {
     triggeredByName: 행.triggered_by_name,
     startedAt: 행.started_at.toISOString(),
     finishedAt: 행.finished_at?.toISOString() ?? null,
-    // 준비 실패 까닭 — 서버가 가린 뒤 300자로 넣은 값이라 글자째 가리기에 안 넣는다 (도메인/실행 §3.2 「실행 전 준비」)
+    // 준비 실패 이유 — 서버가 가린 뒤 300자로 넣은 값이라 글자째 가리기에 안 넣는다 (도메인/실행 §3.2 「실행 전 준비」)
     prepNote: 행.prep_note,
     // 앱 · 게임 단계가 있는 시나리오만 찬다 — 폰 연결이 하나라 시나리오에 한 벌이다 (§3.7 결정 16)
     device: 행.device,

@@ -1,5 +1,5 @@
 // 테스트 수정 묶음의 빠른 검사 — 공용 파일(tests/<폴더>/ 의 helpers · pages · components 와 packages/kit)을 변경했으면 그 자리에서 막는다 (도메인/BTS §3.12 "테스트 수정 묶음" 5)
-// 디바이스 실행 전에 걸려 시간을 쓰지 않는다. packages/kit 은 자식이 bare git 을 못 읽어 에이전트가 자료 폴더에 둔 kit 기준 목록과 견준다
+// 디바이스 실행 전에 걸려 시간을 쓰지 않는다. packages/kit 은 자식이 bare git 을 못 읽어 에이전트가 자료 폴더에 둔 kit 기준 목록과 비교한다
 
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';

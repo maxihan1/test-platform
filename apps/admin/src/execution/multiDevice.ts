@@ -25,13 +25,13 @@ export interface 나눔표 {
   혼자?: true;
   /** devices: 2 케이스 — 다른 묶음이 끝난 뒤 디바이스 두 대로 돈다 */
   멀티?: true;
-  /** 실행을 만들 때 정한 미실행 까닭 — 러너에 안 보내고 닫는다 */
+  /** 실행을 만들 때 정한 미실행 이유 — 러너에 안 보내고 닫는다 */
   닫을까닭?: string;
 }
 
 /**
  * 요청의 devices(실행 창에서 선택한 Device VISION serial)를 대수와 선택 목록으로. 안 오면 선택 없이 1대 · 멀티 디바이스 케이스가 들면 2대다.
- * 빈 목록 · 20대 넘음 · serial 형식이 아님 · 중복이면 'RANGE', 멀티 디바이스 케이스가 들었는데 1대면 'MIN_2'. VISION 에 있는지는 안 본다 — 실행할 때 못 할당하면 그 까닭으로 닫는다
+ * 빈 목록 · 20대 넘음 · serial 형식이 아님 · 중복이면 'RANGE', 멀티 디바이스 케이스가 들었는데 1대면 'MIN_2'. VISION 에 있는지는 안 본다 — 실행할 때 못 할당하면 그 이유로 닫는다
  */
 export function 디바이스정하기(요청: unknown, 멀티: boolean): { 대수: number; 고른: string[] } | 'RANGE' | 'MIN_2' {
   if (요청 === undefined) return { 대수: 멀티 ? 2 : 1, 고른: [] };
@@ -170,7 +170,7 @@ export function 계정목록들(계정들: readonly 역할계정[]): 역할계�
 
 /**
  * 멀티 디바이스 케이스의 계정 칸을 채운 값으로 본다 — 한 역할이라도 칸이 비었으면 그 역할이 대상 서버에 없는 것이고, 두 역할의 아이디가 같으면 한 계정이 두 디바이스에 접속한다.
- * 그때 닫을 까닭, 괜찮으면 null (실행 §3.2 "멀티 디바이스 케이스")
+ * 그때 닫을 이유, 괜찮으면 null (실행 §3.2 "멀티 디바이스 케이스")
  */
 export function 멀티계정까닭(schema: unknown, params: Record<string, unknown>): string | null {
   const 역할들 = new Map<string, { 빈칸: boolean; 아이디?: string }>();
@@ -247,8 +247,8 @@ async function 줄시간들(client: 질의, 케이스들: readonly Pick<CaseRow,
 }
 
 /**
- * 넣은 android 항목에 나눔표를 붙인다 — 묶음과 그 묶음의 어림 시간, 혼자 · 멀티 표시, 멀티 디바이스 케이스를 닫을 까닭.
- * 멀티 디바이스 프로시저는 케이스 하나라도 까닭이 있으면 실행 단위 전체를 닫는다
+ * 넣은 android 항목에 나눔표를 붙인다 — 묶음과 그 묶음의 어림 시간, 혼자 · 멀티 표시, 멀티 디바이스 케이스를 닫을 이유.
+ * 멀티 디바이스 프로시저는 케이스 하나라도 이유가 있으면 실행 단위 전체를 닫는다
  */
 export async function 나눔을붙인다(client: 질의, items: PendingItem[], cases: ReadonlyMap<string, CaseRow>, 나눔: 실행나눔 | null, repeat: number): Promise<PendingItem[]> {
   if (나눔 === null) return items;

@@ -20,7 +20,7 @@ interface 입력 {
   /** 로그인 이어받기까지 푼 보낼 단계들 */
   보낼: ScenarioPart[];
   앱들: readonly 앱줄[];
-  /** 바닥에 막는 까닭을 띄운다. null 이면 지운다 */
+  /** 바닥에 막는 이유를 띄운다. null 이면 지운다 */
   on까닭: (까닭: string | null) => void;
 }
 
@@ -52,7 +52,7 @@ export function useWizardEnd({ 서비스, 디바이스, 이름, 보낼, 앱들, 
     고른서버를적는다(서비스, env);
   }
 
-  /** 조립 화면과 같은 단추라 단추가 아니라 여기서 묻는다 — 막는 까닭을 지난 뒤다 */
+  /** 조립 화면과 같은 단추라 단추가 아니라 여기서 묻는다 — 막는 이유를 지난 뒤다 */
   function 시험누름() {
     const 사유 = 시험막는글(t, 서버, 보낼, null);
     set시험글(사유);
@@ -77,7 +77,7 @@ export function useWizardEnd({ 서비스, 디바이스, 이름, 보낼, 앱들, 
     }
   }
 
-  /** 막혔으면 까닭(번역 전 글자)을 돌려준다 — 부르는 쪽이 바닥을 흔든다 */
+  /** 막혔으면 이유(번역 전 글자)를 돌려준다 — 부르는 쪽이 바닥을 흔든다 */
   async function 저장(실행: boolean): Promise<string | null> {
     if (저장중 || 정식.실행중) return null;
     if (이름.trim() === '') return '시나리오 이름을 적어야 저장할 수 있습니다';

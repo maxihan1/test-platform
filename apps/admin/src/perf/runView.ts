@@ -1,4 +1,4 @@
-// 성능 결과 한 건에 붙는 계산 칸 — 트랜잭션별 셈 · 견줌 지점 · 가장 최근 AI 분석 일 (도메인/성능 §7 「실행」)
+// 성능 결과 한 건에 붙는 계산 칸 — 트랜잭션별 셈 · 비교 지점 · 가장 최근 AI 분석 일 (도메인/성능 §7 「실행」)
 
 import { bandSecs, comparePoint, judgeWindow, transactionViews, type SecRow, type TxView } from './judge.js';
 import * as 표 from './store.js';
@@ -33,7 +33,7 @@ async function 시나리오순서(run: 표.실행행): Promise<string[]> {
  * 트랜잭션별 줄은 끝난 실행만 센다 — 도는 실행은 화면이 series 로 그린다.
  * 멈춘 실행의 판정 구간은 멈추게 한 초가 저장돼 있지 않아 전체 줄의 마지막 초로 갈음한다
  */
-// ponytail: 견줄 초의 트랜잭션 줄을 통째로 메모리에 올린다. 24시간 × 트랜잭션 수백 개면 SQL 로 합치는 쪽으로 옮긴다
+// ponytail: 비교할 초의 트랜잭션 줄을 통째로 메모리에 올린다. 24시간 × 트랜잭션 수백 개면 SQL 로 합치는 쪽으로 옮긴다
 async function 트랜잭션들(run: 표.실행행, stopReason: string | null, 전체줄: SecRow[]): Promise<{ transactions: TxView[]; point: number | null }> {
   const prevId = run.scenarioId === null ? null : await 표.이전실행(run);
   const 순서 = await 시나리오순서(run);

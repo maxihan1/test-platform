@@ -15,7 +15,7 @@ export const 작성말: Record<string, string> = {
   '자료 업로드 중': 'Uploading files',
   '대기 중': 'Queued',
   '작성 중': 'Writing',
-  // 서버가 주는 상태가 아니다. 신호가 오래 끊긴 것을 화면이 판정했다 — 까닭은 모르니 끊긴 사실만 말한다
+  // 서버가 주는 상태가 아니다. 신호가 오래 끊긴 것을 화면이 판정했다 — 이유는 모르니 끊긴 사실만 말한다
   '응답 없음': 'No response',
   종료: 'Ended',
   '기록 없음': 'No record',
@@ -29,7 +29,7 @@ export const 작성말: Record<string, string> = {
 
   // 새 요청 폼 — 파일과 피그마 주소를 한 세트로 (도메인/작성 §7 「자료」)
   '새 작성': 'New request',
-  // 새 작성 마법사 — 단계 · 머리 · 막는 까닭 (2026-11-11 사용자 시안 WizardB)
+  // 새 작성 마법사 — 단계 · 머리 · 막는 이유 (2026-11-11 사용자 시안 WizardB)
   가이드: 'Guide',
   '작성 방식': 'Method',
   확인: 'Review',

@@ -20,7 +20,7 @@ export interface 폰오류줄 {
   더: number;
 }
 
-// threadtime 꼴 `11-04 10:00:03.000  4321  4321 E 태그: 글` — 수준 E · F 만
+// threadtime 형태 `11-04 10:00:03.000  4321  4321 E 태그: 글` — 수준 E · F 만
 const 오류줄꼴 = /^\d\d-\d\d \d\d:\d\d:\d\d\.\d+\s+(\d+)\s+\d+\s+([EF])\s/;
 // Appium 연결이 띄운 앱 — `for top-activity` · `for next-top-activity` 이고 Android 9 까지는 `for activity` 다. 프로세스 이름은 `패키지` 나 `패키지:하위` 다
 const 프로세스시작 = /Start proc (\d+):([^/\s]+)\/\S+ for (\S+)/;
@@ -125,7 +125,7 @@ export async function 폰로그읽기(runId: number, historyId: number, 마감: 
       await 잠깐(1000);
     }
   } catch (err) {
-    // 한 항목의 파일을 못 읽었다고 실행의 다른 실패까지 안 올라가면 안 된다 — 까닭을 남기고 폰 로그 없이 올린다
+    // 한 항목의 파일을 못 읽었다고 실행의 다른 실패까지 안 올라가면 안 된다 — 이유를 남기고 폰 로그 없이 올린다
     console.error(`[bts] 항목 ${String(historyId)} 의 폰 로그를 읽지 못해 없이 올린다: ${err instanceof Error ? err.message : String(err)}`);
     return '없음';
   }

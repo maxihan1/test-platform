@@ -75,7 +75,7 @@ export interface EvidenceItem {
   /** 실행을 만들 때 박제한 케이스 코드의 확인 문장. null 이거나 없으면 이 칸 전의 줄이다 — 문서는 돈 절차의 문장을 쓴다 (reporting/expectedLines.ts) */
   verifyStatements?: string[] | null;
   steps: EvidenceStep[];
-  /** 프로시저 안 케이스만 — 프로시저 번호 · 이름 · 그 안 차례 · 실행 단위의 케이스 수. 옛 꼴 케이스와 실행 단위 칸 전의 줄에는 없다 (도메인/리포팅 §3.3 「증적 문서 · 엑셀」) */
+  /** 프로시저 안 케이스만 — 프로시저 번호 · 이름 · 그 안 차례 · 실행 단위의 케이스 수. 옛 형태 케이스와 실행 단위 칸 전의 줄에는 없다 (도메인/리포팅 §3.3 「증적 문서 · 엑셀」) */
   procedure?: { id: string; name: string; seq: number; count: number } | null;
   /** Blocked 로 끝난 줄만 — 막은 케이스 번호(kit 이 못 정했으면 null). 판정은 Not tested 그대로다 (실행 §3.2 「판정이 아닌 결과」) */
   blocked?: { by: string | null };

@@ -7,7 +7,7 @@ import type { RunningScenario, ScenarioExecuteRequest } from '@platform/kit';
 import type { KilledBy } from './execute.js';
 import { killTree } from './kill.js';
 
-// 열쇠는 정식 실행이면 run:<runId>, 시험 실행이면 trial:<trialId> — 케이스의 historyId 와 열쇠 꼴이 달라 지도를 따로 둔다
+// 열쇠는 정식 실행이면 run:<runId>, 시험 실행이면 trial:<trialId> — 케이스의 historyId 와 열쇠 형태가 달라 지도를 따로 둔다
 export interface 도는시나리오 {
   child: ChildProcess;
   killedBy: KilledBy | null;

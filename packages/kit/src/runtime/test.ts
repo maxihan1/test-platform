@@ -76,7 +76,7 @@ function scenarioRunner<P, E>(spec: CaseHandle<P, E>, body: CaseBody<P, E>): Sce
       capture: (s, 요소) => (side === undefined || !('page' in side || 'driver' in side) ? Promise.resolve(undefined) : 'page' in side ? capture(side.page, s, 요소) : captureApp(side.driver, s, 요소)),
       emit: async (result) => {
         steps.push(result);
-        // trace 를 단계로 가르는 경계다. 한 zip 에 부품이 다 섞여 이것 없이는 admin 이 실패 부품 몫을 못 뗀다 (도메인/시나리오 §7 「실패 기록」)
+        // trace 를 단계로 가르는 경계다. 한 zip 에 부품이 다 섞여 이것 없이는 admin 이 실패 부품 부분을 못 뗀다 (도메인/시나리오 §7 「실패 기록」)
         if (process.env.PLATFORM_TRACE === '1') await emit(base.info(), result);
       },
     };
@@ -87,12 +87,12 @@ function scenarioRunner<P, E>(spec: CaseHandle<P, E>, body: CaseBody<P, E>): Sce
     }
 
     // 앞 게임 단계의 오류가 이 단계 실패 기록에 섞이지 않게 시작 자리를 받아 둔다. 못 받으면 처음부터 남긴다.
-    // 앞 단계가 game.restart() 로 모아 둔 앞 게임 오류도 그 단계 몫이라 여기서 비운다
+    // 앞 단계가 game.restart() 로 모아 둔 앞 게임 오류도 그 단계 것이라 여기서 비운다
     game?.다시켜기전오류를꺼낸다();
     const 오류시작 = game === undefined ? 0 : await game.errors().then((r) => r.last, () => 0);
     let error: { message: string; stack?: string } | undefined;
     try {
-      // 조립할 때 서버가 막지만, 조립 뒤에 케이스가 디바이스를 뺄 수 있다. 틀린 조립은 언제나 빨강이다 (2026-09-28 사용자)
+      // 조립할 때 서버가 막지만, 조립 뒤에 케이스가 디바이스를 뺄 수 있다. 틀린 조립은 언제나 Fail 이다 (2026-09-28 사용자)
       if (!선언했나(spec.platforms, platform)) {
         throw new Error(`${spec.tcId}은 ${platformLabel(platform)} 환경을 선언하지 않았다`);
       }
@@ -102,7 +102,7 @@ function scenarioRunner<P, E>(spec: CaseHandle<P, E>, body: CaseBody<P, E>): Sce
       const inputs = resolveInputs(spec, { params, expected });
       await runScope.run(run, async () => {
         try {
-          // 부품마다 그 부품 애플리케이션의 인증으로 새로 받고 그 부품 판과 견준다 — 앞 부품의 토큰 · 판이 다음 부품에 새지 않게
+          // 부품마다 그 부품 애플리케이션의 인증으로 새로 받고 그 부품 판과 비교한다 — 앞 부품의 토큰 · 판이 다음 부품에 새지 않게
           await body(bodyArgs(spec.tcId, request, inputs, side, apiAuths ?? [], apiDoc, tokenRequest, adminKey));
         } catch (thrown) {
           if (!(thrown instanceof StopTest)) throw thrown;
@@ -258,7 +258,7 @@ function 케이스를등록한다<P, E>(spec: CaseHandle<P, E>, body: CaseBody<P
   }
 
   webTest(spec.name, async ({ page, request }, testInfo) => {
-    // 테스트 모드는 동작마다 쉬니 시험 한도를 다섯 배로 늘린다 — 안 늘리면 동작이 많은 케이스가 테스트 모드에서만 시간 초과로 빨개진다 (SPEC 도메인/러너 §5.2 「테스트 모드」)
+    // 테스트 모드는 동작마다 쉬니 시험 한도를 다섯 배로 늘린다 — 안 늘리면 동작이 많은 케이스가 테스트 모드에서만 시간 초과로 Fail 한다 (SPEC 도메인/러너 §5.2 「테스트 모드」)
     if (Number(process.env.PLATFORM_SLOW_MO) > 0) testInfo.setTimeout(testInfo.timeout * 5);
     const inputs = prepare(testInfo);
     await 느린망(page);

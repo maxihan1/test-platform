@@ -1,4 +1,4 @@
-// 기기 성능 기록기 — 팜 폰과 내 컴퓨터 러너 폰을 한 꼴(켜기 · 새 줄 · 파일 받기 · 놓기)로 다룬다 (도메인/러너 「기기 측정 — 팜 폰 · 내 컴퓨터 러너」)
+// 기기 성능 기록기 — 팜 폰과 내 컴퓨터 러너 폰을 한 형태(켜기 · 새 줄 · 파일 받기 · 놓기)로 다룬다 (도메인/러너 「기기 측정 — 팜 폰 · 내 컴퓨터 러너」)
 
 import { createReadStream, createWriteStream } from 'node:fs';
 import { mkdir, readdir, rename, stat } from 'node:fs/promises';
@@ -118,7 +118,7 @@ export function 팜기록기(serial: string, 부르기: typeof fetch = fetch): �
   let 분 = 120;
   // 사용 시작 · 연장 · 반납에 같은 값을 싣는다. 같은 계정의 다른 일이 쓰는 디바이스는 VISION 이 반납을 거절한다 (러너 §5.2 "번호표")
   const 번호표 = 새번호표();
-  // 주인은 늘 서버 몫(DEVICE_FARM_RUN_AS)이다 — 팜은 잡은 사람과 측정값 · 녹화 · 놓기를 부르는 사람이 같아야 받는다 (러너 §5.2 「팜 토큰은 누른 사람 것이 먼저다」).
+  // 주인은 늘 서버 계정(DEVICE_FARM_RUN_AS)이다 — 팜은 잡은 사람과 측정값 · 녹화 · 놓기를 부르는 사람이 같아야 받는다 (러너 §5.2 「팜 토큰은 누른 사람 것이 먼저다」).
   // 부를 때마다 다시 고른다 — 대신 PAT 는 3시간이라 늘려 가며 긴 측정은 켤 때 토큰이 도중에 끝난다. 못 받으면 앞 토큰을 쓴다
   let 토큰: string | undefined;
   const 머리 = async (): Promise<Record<string, string>> => {
@@ -154,7 +154,7 @@ export function 팜기록기(serial: string, 부르기: typeof fetch = fetch): �
     where: 'FARM',
     serial,
     잡음끝: () => 끝,
-    // 러너는 자기 토큰을 같은 팜 호스트에만 싣는다 — 서버 몫을 못 고른 설치도 잡은 DEVICE_FARM_TOKEN 을 그대로 넘긴다 (러너 §5.2)
+    // 러너는 자기 토큰을 같은 팜 호스트에만 싣는다 — 서버 계정을 못 고른 설치도 잡은 DEVICE_FARM_TOKEN 을 그대로 넘긴다 (러너 §5.2)
     async 팜토큰() {
       await 머리();
       return 토큰 ?? (process.env.DEVICE_FARM_TOKEN || undefined);
@@ -207,7 +207,7 @@ export function 팜기록기(serial: string, 부르기: typeof fetch = fetch): �
       if (!목록.ok) throw new Error(`Device VISION 이 녹화 목록을 주지 않았습니다 (${await 거절문장(목록)})`);
       const 이름들 = ((await 목록.json()) as { files?: { name?: unknown }[] }).files?.flatMap((f) => (typeof f.name === 'string' ? [f.name] : [])) ?? [];
       await mkdir(폴더, { recursive: true });
-      // 팜이 준 이름으로 경로를 짓기 전에 꼴을 본다 — 폴더 밖으로 못 나가게
+      // 팜이 준 이름으로 경로를 짓기 전에 형태를 본다 — 폴더 밖으로 못 나가게
       for (const 이름 of 이름들.filter((n) => 녹화이름.test(n))) {
         const res = await 부르기(`${주소()}/perf/files/${encodeURIComponent(이름)}`, { headers: await 머리(), signal: AbortSignal.timeout(파일제한ms) });
         if (!res.ok) throw new Error(`녹화 ${이름} 를 받지 못했습니다 (${await 거절문장(res)})`);

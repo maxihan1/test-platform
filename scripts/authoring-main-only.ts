@@ -34,7 +34,7 @@ export function main쪽merge(친다: 치기, 커밋: string, mainSha: string): s
 
 /**
  * main 을 적용하기만 한 merge 커밋이면 첫째 부모, 아니면 null. 트리가 두 부모를 자동으로 merge 한 결과와 같아야 한다.
- * 사람이 merge 하며 수정한 내용은 덮어쓰지 않는다. 확인 자체를 못 했으면(임시 폴더 · git 오류) 까닭을 낸다. 첫째 부모가 에이전트 커밋인지는 부르는 쪽이 본다
+ * 사람이 merge 하며 수정한 내용은 덮어쓰지 않는다. 확인 자체를 못 했으면(임시 폴더 · git 오류) 이유를 낸다. 첫째 부모가 에이전트 커밋인지는 부르는 쪽이 본다
  */
 export function main만적용(친다: 치기, 커밋: string, mainSha: string): string | null | { 까닭: string } {
   const 부모 = main쪽부모(친다, 커밋, mainSha);
@@ -62,7 +62,7 @@ export function main만적용(친다: 치기, 커밋: string, mainSha: string): 
   }
 }
 
-/** 머리부터 main 을 적용하기만 한 merge 커밋을 첫째 부모로 거슬러 가다 `닿을곳` 을 만나면 true, 그 밖의 커밋을 만나면 false. 확인을 못 했으면 까닭 */
+/** 머리부터 main 을 적용하기만 한 merge 커밋을 첫째 부모로 거슬러 가다 `닿을곳` 을 만나면 true, 그 밖의 커밋을 만나면 false. 확인을 못 했으면 이유 */
 export function main만적용거슬러(
   친다: 치기,
   머리: string,

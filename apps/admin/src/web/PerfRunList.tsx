@@ -40,7 +40,7 @@ export function PerfRunList({ serviceId }: { serviceId: number }) {
   const 언어 = use언어();
   const 앱종류 = use지금앱()?.kind;
   const 기기성능 = 기기성능이름(앱종류);
-  // 고른 거르개는 주소에 남는다 — 실행 한 건을 열었다 뒤로 오면 같은 조건의 목록이다 (화면공통 §8)
+  // 고른 필터는 주소에 남는다 — 실행 한 건을 열었다 뒤로 오면 같은 조건의 목록이다 (화면공통 §8)
   const [시나리오, set시나리오] = useState<number | undefined>(() => {
     const 번호 = Number(주소조건().get('scenario'));
     return Number.isInteger(번호) && 번호 > 0 ? 번호 : undefined;

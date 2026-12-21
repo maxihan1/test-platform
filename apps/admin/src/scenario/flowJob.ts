@@ -80,7 +80,7 @@ async function 몸통이름들(filePath: string): Promise<string[] | undefined> 
   try {
     return caseSteps(await readFile(경로, 'utf8')).fixtures;
   } catch (err) {
-    // 한 건 때문에 추천 전체를 막지 않는다 — 다 못 읽었으면 맡기기가 NO_GAME_SCREEN 으로 거절하고 까닭은 이 로그에 남는다
+    // 한 건 때문에 추천 전체를 막지 않는다 — 다 못 읽었으면 맡기기가 NO_GAME_SCREEN 으로 거절하고 이유는 이 로그에 남는다
     console.warn(`흐름 재료: 케이스 파일을 못 읽어 게임 화면을 안 여는 것으로 친다: ${filePath}: ${err instanceof Error ? err.message : String(err)}`);
     return undefined;
   }
@@ -166,7 +166,7 @@ export async function 흐름결과다듬기(prefix: string, input: unknown, outp
   const { 지도, 입력칸 } = await 제안재료읽기([prefix], 후보들.flatMap((c) => c.tcIds));
   const 버린까닭 = new Set<string>();
   const candidates = 흐름다듬기(재료, 후보들, 지도, 입력칸, 버린까닭);
-  // 까닭을 같이 띄워야 사람이 「직접 선택」으로 무엇을 이어야 할지 안다 (2026-11-09 E2E-F4-03)
+  // 이유를 같이 띄워야 사람이 「직접 선택」으로 무엇을 이어야 할지 안다 (2026-11-09 E2E-F4-03)
   return candidates.length === 0 ? { error: `쓸 수 있는 흐름 후보가 없다 (${[...버린까닭].join(' · ')})` } : { output: { candidates } };
 }
 

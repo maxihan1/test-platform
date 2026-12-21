@@ -1,4 +1,4 @@
-// 성능 실행 화면의 계산 — 판정 글자 · 숫자 꼴 · 최근 숫자 집계 · 그래프 점 (도메인/성능 §3.9 「실행 · 결과」)
+// 성능 실행 화면의 계산 — 판정 글자 · 숫자 형태 · 최근 숫자 집계 · 그래프 점 (도메인/성능 §3.9 「실행 · 결과」)
 
 import { 서울 } from './seoul.js';
 import type { 판정하기 } from './runJudge.js';
@@ -42,7 +42,7 @@ export function 판정이름(종류: 끝판정, t: 말): string {
   return t(판정글자[종류]);
 }
 
-/** 끝난 모양의 까닭 한 줄 (§3.9 끝난 모양 표) */
+/** 끝난 모양의 이유 한 줄 (§3.9 끝난 모양 표) */
 const 사유글자: Record<Exclude<중단사유, null>, string> = {
   TARGET_EXCEEDED: '성능 목표를 벗어나 자동 중단',
   ERROR_LIMIT: '에러율 20% 초과로 자동 중단',
@@ -137,7 +137,7 @@ export function 선점(값들: readonly { x: number; y: number }[], 최대X: num
 /** 세로 눈금 최댓값 — 가장 큰 값 위로 한 칸 여유를 둔다 */
 export const 눈금최대 = (...값들: number[]): number => Math.max(1, Math.ceil(Math.max(...값들, 0) * 1.1));
 
-/** 「10월 21일 14:05」 꼴의 짧은 시각. 시작 시각을 표 한 칸에 담으려고 연도 · 초를 뺀다 */
+/** 「10월 21일 14:05」 형태의 짧은 시각. 시작 시각을 표 한 칸에 담으려고 연도 · 초를 뺀다 */
 export function 시각글(iso: string | null, 언어: string): string {
   if (iso === null) return '-';
   return new Intl.DateTimeFormat(언어 === 'en' ? 'en-US' : 'ko-KR', { month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 서울 }).format(new Date(iso));

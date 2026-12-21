@@ -1,5 +1,5 @@
 // 호환성 디바이스 목록 — 팜(Device VISION) `GET /api/devices` 의 칸과 상태 넷을 그대로 옮긴다 (도메인/호환성 §7 · 비전 안내서 11절)
-// 기기 성능 목록(perf/devices.ts)을 안 쓰는 까닭 — 그쪽은 상태를 IDLE · BUSY 로 접고 제조사 · 해상도를 버리며 내 컴퓨터 러너 폰도 섞는다
+// 기기 성능 목록(perf/devices.ts)을 안 쓰는 이유 — 그쪽은 상태를 IDLE · BUSY 로 접고 제조사 · 해상도를 버리며 내 컴퓨터 러너 폰도 섞는다
 
 import { PC기기인가, 팜머리, 팜주소 } from '../execution/farm.js';
 import { 서버팜토큰 } from '../execution/farmToken.js';
@@ -88,7 +88,7 @@ export async function 팜목록읽기(platform: 호환성플랫폼 = 'android'):
   if (팜 === undefined) return null;
   try {
     const res = await fetch(`${팜}/api/devices`, { headers: 팜머리(process.env, await 서버팜토큰()), signal: AbortSignal.timeout(목록제한ms) });
-    // 502 하나로 묶어 내도 까닭은 로그에 남긴다 — 토큰(401) · 주소가 틀려 HTML 을 받은 것 · 팜이 꺼진 것을 가를 수 있게
+    // 502 하나로 묶어 내도 이유는 로그에 남긴다 — 토큰(401) · 주소가 틀려 HTML 을 받은 것 · 팜이 꺼진 것을 가를 수 있게
     if (!res.ok) {
       console.error(`[compat] 팜 기기 목록이 HTTP ${res.status} 로 답했다`);
       return null;

@@ -33,7 +33,7 @@ function 글줄먼저(목록: string): string {
 export interface 게임실패 {
   /** 처음 통과하지 못한 절차 제목 */
   step: string | null;
-  /** 그 절차의 오류 원문 — 없으면 항목 실패 까닭 */
+  /** 그 절차의 오류 원문 — 없으면 항목 실패 이유 */
   error: string | null;
   /** game-tree.txt — 실패 순간 화면에 있던 오브젝트 목록. 파일이 없으면 null */
   tree: string | null;

@@ -8,7 +8,7 @@ import { 명세글, 케이스tcId } from './authoring-held-apply.js';
 
 export interface 케이스조각 {
   tcId: string;
-  /** 옛 꼴은 파일 글 그대로. 프로시저 안 케이스는 그 케이스의 선언 · 준비 구간 · 케이스 구간만 이은 글이다 */
+  /** 옛 형태는 파일 글 그대로. 프로시저 안 케이스는 그 케이스의 선언 · 준비 구간 · 케이스 구간만 이은 글이다 */
   글: string;
   /** 프로시저 안 케이스만 */
   프로시저?: {
@@ -50,7 +50,7 @@ function 케이스선언들(sf: ts.SourceFile): Map<string, { 문: ts.VariableSt
 export interface 프로시저값 {
   procId: string | null;
   전제: string[];
-  /** `cases` 차례대로의 케이스 번호. `cases` 를 글자로 못 읽으면 선언 차례 — 꼴 어긋남은 K19 가 따로 짚는다 */
+  /** `cases` 차례대로의 케이스 번호. `cases` 를 글자로 못 읽으면 선언 차례 — 형태 어긋남은 K19 가 따로 짚는다 */
   케이스: string[];
   조각: 케이스조각[];
 }
@@ -81,7 +81,7 @@ export function 프로시저값읽기(글: string): 프로시저값 | null {
   return { procId, 전제, 케이스: 조각.map((c) => c.tcId), 조각 };
 }
 
-/** 케이스 파일 글 → 케이스마다 한 조각. 옛 꼴은 한 조각(tcId 를 못 읽으면 없음), 프로시저 파일은 `cases` 차례대로 케이스마다 */
+/** 케이스 파일 글 → 케이스마다 한 조각. 옛 형태는 한 조각(tcId 를 못 읽으면 없음), 프로시저 파일은 `cases` 차례대로 케이스마다 */
 export function 케이스조각들(글: string): 케이스조각[] {
   const 프 = 프로시저값읽기(글);
   if (프 !== null) return 프.조각;
@@ -89,7 +89,7 @@ export function 케이스조각들(글: string): 케이스조각[] {
   return tcId === null ? [] : [{ tcId, 글 }];
 }
 
-/** 파일의 `defineCase` 인자 전부 — 옛 꼴은 첫 선언 하나(지금 읽는 법 그대로), 프로시저 파일은 맨 위 선언마다. sf 는 부모 고리를 건 것이어야 한다 */
+/** 파일의 `defineCase` 인자 전부 — 옛 형태는 첫 선언 하나(지금 읽는 법 그대로), 프로시저 파일은 맨 위 선언마다. sf 는 부모 고리를 건 것이어야 한다 */
 export function 명세글들(sf: ts.SourceFile): ts.ObjectLiteralExpression[] {
   if (프로시저읽기(sf) === null) {
     const 하나 = 명세글(sf);

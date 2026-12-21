@@ -1,4 +1,4 @@
-// trial 의 시험 실행 조립 거르기 — 단계를 저장된 시나리오 최신 버전과 견준다 (SPEC 도메인/인증 §3.5 「테스트 모드」)
+// trial 의 시험 실행 조립 거르기 — 단계를 저장된 시나리오 최신 버전과 비교한다 (SPEC 도메인/인증 §3.5 「테스트 모드」)
 
 import type { ScenarioPart } from '@platform/kit';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

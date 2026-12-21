@@ -34,7 +34,7 @@ export async function 병합뒤팝업올리기(손: 읽는손, 원본: number | 
   const 줄 = r.rows[0];
   if (줄 === undefined) return 0;
   const 읽음 = 조작행검사({ rows: 줄.rows });
-  // 끝 보고 때 본 행이다 — 그 뒤 꼴 규칙이 좁아져 못 읽으면 반영은 그대로 끝내고 까닭만 남긴다
+  // 끝 보고 때 본 행이다 — 그 뒤 형태 규칙이 좁아져 못 읽으면 반영은 그대로 끝내고 이유만 남긴다
   if ('error' in 읽음) {
     console.warn(`[admin] ${String(원본)}번 작성의 돌발 팝업 행을 못 읽어 맵에 안 올린다 — ${읽음.detail}`);
     return 0;

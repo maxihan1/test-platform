@@ -1,4 +1,4 @@
-// 호환성 실행 중 · 결과 화면의 판단 — 실행 순서 줄 · 진행 셈 · 카드 묶기 · 미점검 까닭 묶기 (도메인/호환성 §3.13 「결과 · 판정」 · §8.17 ③ · ④)
+// 호환성 실행 중 · 결과 화면의 판단 — 실행 순서 줄 · 진행 셈 · 카드 묶기 · 미점검 이유 묶기 (도메인/호환성 §3.13 「결과 · 판정」 · §8.17 ③ · ④)
 // 화면 조각은 CompatRun*.tsx, 판단은 여기
 
 import type { CompatCard, CompatRow, CompatRunDevice, CompatRunResult, 칸값 } from './compatApi.js';
@@ -147,7 +147,7 @@ export function 카드묶기(rows: readonly CompatRow[], cards: readonly CompatC
 export interface 미점검줄 {
   key: string;
   name: string;
-  /** 까닭마다 그 까닭으로 못 본 디바이스 이름들 — 시안 `3대 미점검 — DMA-UI-040 이 5단계에서 실패 (SM-A325N · …)` */
+  /** 이유마다 그 이유로 못 본 디바이스 이름들 — 시안 `3대 미점검 — DMA-UI-040 이 5단계에서 실패 (SM-A325N · …)` */
   까닭들: { 까닭: string; 디바이스: string[] }[];
 }
 
@@ -184,7 +184,7 @@ export function 발생글(r: CompatRow, 상태수: number, t: 번역): string {
   return t('미점검 {수}', { 수: r.cells.filter((c) => c.value === 'UNCHECKED').length });
 }
 
-/** 의심 네모를 그림 위 퍼센트 자리로 — box 는 원본 픽셀 [x, y, 가로, 세로] 근사값이다. 그림 크기를 모르거나 꼴이 틀리면 null */
+/** 의심 네모를 그림 위 퍼센트 자리로 — box 는 원본 픽셀 [x, y, 가로, 세로] 근사값이다. 그림 크기를 모르거나 형태가 틀리면 null */
 export function 네모자리(box: readonly number[], 가로: number, 세로: number): { left: string; top: string; width: string; height: string } | null {
   if (box.length !== 4 || 가로 <= 0 || 세로 <= 0) return null;
   const [x, y, w, h] = box as [number, number, number, number];

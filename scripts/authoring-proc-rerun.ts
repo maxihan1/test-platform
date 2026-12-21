@@ -1,5 +1,5 @@
-// 폰 돌려 보기의 가운데부터 다시 돌기 몫 — 시작 케이스 고르기 · 최종 확인 · Fail 누적 3번 제외 · 반복 횟수 (SPEC 도메인/작성-프로시저.md "돌려 보기" · AIM-F5-01 · ARL-F2-01)
-// 판정 첨부 읽기 · 케이스마다 견주기는 authoring-proc-run 이 맡는다
+// 폰 돌려 보기의 가운데부터 다시 돌기 부분 — 시작 케이스 고르기 · 최종 확인 · Fail 누적 3번 제외 · 반복 횟수 (SPEC 도메인/작성-프로시저.md "돌려 보기" · AIM-F5-01 · ARL-F2-01)
+// 판정 첨부 읽기 · 케이스마다 비교는 authoring-proc-run 이 맡는다
 
 import { appendFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -11,7 +11,7 @@ import { 안전히읽기 } from './authoring-screens-keep-io.js';
 
 /**
  * 판 하나에서 그 케이스의 판정. 건너뜀은 판정이 아니라 undefined 다.
- * 첨부가 없는데 판이 실패면 빨강이다 — kit 이 그 케이스 도중에 죽어 판정을 못 남겼다. 옛 초록이 되살아나지 않게(프로시저판정이 첨부 없는 판을 읽는 법과 같다)
+ * 첨부가 없는데 판이 실패면 Fail 이다 — kit 이 그 케이스 도중에 죽어 판정을 못 남겼다. 옛 Pass 가 되살아나지 않게(프로시저판정이 첨부 없는 판을 읽는 법과 같다)
  */
 function 판의판정(p: 돌린판, tcId: string): 케이스판 | undefined {
   const k = p.케이스들?.find((x) => x.tcId === tcId);
@@ -21,7 +21,7 @@ function 판의판정(p: 돌린판, tcId: string): 케이스판 | undefined {
 
 const 늦은순 = (판들: readonly 돌린판[]): 돌린판[] => [...판들].filter((p) => Number.isFinite(p.시작)).sort((a, b) => b.시작 - a.시작);
 
-/** 기록 전체에서 그 케이스의 가장 늦은 판정(초록 · 빨강 · 막힘) */
+/** 기록 전체에서 그 케이스의 가장 늦은 판정(Pass · Fail · 막힘) */
 export function 늦은판정(판들: readonly 돌린판[], tcId: string): 케이스판 | undefined {
   for (const p of 늦은순(판들)) {
     const k = 판의판정(p, tcId);
@@ -30,14 +30,14 @@ export function 늦은판정(판들: readonly 돌린판[], tcId: string): 케이
   return undefined;
 }
 
-/** 보류 아닌 케이스 가운데 가장 늦은 판정이 초록이 아닌 것 — 차례대로 */
+/** 보류 아닌 케이스 가운데 가장 늦은 판정이 Pass 가 아닌 것 — 차례대로 */
 export function 남은케이스들(케이스들: readonly string[], 보류들: ReadonlySet<string>, 판들: readonly 돌린판[] | undefined): string[] {
   return 케이스들.filter((t) => !보류들.has(t) && 늦은판정(판들 ?? [], t)?.상태 !== '초록');
 }
 
 /**
- * 고친 프로시저를 어느 케이스부터 다시 도나 — 보류 아닌 케이스 가운데 가장 늦은 판정이 처음으로 초록이 아닌 것이다.
- * 그 케이스가 맨 앞이거나 다 초록이거나 가장 늦은 판이 케이스 판정을 하나도 못 남겼으면(공통 준비 구간에서 죽음) null — 처음부터 돈다.
+ * 고친 프로시저를 어느 케이스부터 다시 도나 — 보류 아닌 케이스 가운데 가장 늦은 판정이 처음으로 Pass 가 아닌 것이다.
+ * 그 케이스가 맨 앞이거나 다 Pass 거나 가장 늦은 판이 케이스 판정을 하나도 못 남겼으면(공통 준비 구간에서 죽음) null — 처음부터 돈다.
  * 보류 번호를 주면 kit 이 던진다(공통/2 §4 「테스트 프로시저」) — 지금 파일의 보류 번호를 받아 건넌다
  */
 export function 시작케이스(케이스들: readonly string[], 보류들: ReadonlySet<string>, 판들: readonly 돌린판[] | undefined): string | null {
@@ -85,7 +85,7 @@ const 상한닿음 = (판들: Map<string, 돌린판[]>, 기록머리: string, f:
 
 /**
  * 최종 확인이 남은 프로시저 — 정식 실행처럼 처음부터 돈 최종 확인 기록이 고친 뒤에 없는 것. 최종 확인을 `최종확인상한` 번 한 프로시저는 뺀다.
- * 혼자 돌고도 못 끝낸 것(`빼기`)과 옛 꼴 파일은 뺀다 — 옛 꼴은 가운데부터 도는 일이 없다
+ * 혼자 돌고도 못 끝낸 것(`빼기`)과 옛 형태 파일은 뺀다 — 옛 형태는 가운데부터 도는 일이 없다
  */
 export function 끝남은것들(대상: Record<string, number>, 판들: Map<string, 돌린판[]>, 기록머리: string, 프로시저인가: (파일: string) => boolean, 빼기: ReadonlySet<string>, 멈춤: ReadonlySet<string>): string[] {
   return 끝안한것들(대상, 판들, 기록머리, 프로시저인가, 빼기, 멈춤).filter((f) => !상한닿음(판들, 기록머리, f));
@@ -98,7 +98,7 @@ export function 상한뒤수정것들(대상: Record<string, number>, 판들: Ma
 
 /**
  * 최종 확인을 `최종확인상한` 번 한 프로시저에서 마지막 최종 확인도 Fail 인 케이스(후보). 3번 Fail 제외처럼 더 수정하지 않는다.
- * 판정 첨부 없이 죽은 판은 판정을 못 남긴 첫 케이스만 Fail 이다(`이번빨강줄들` 과 같다). 그 뒤 Pass 한 케이스 · 보류로 변경한 케이스는 뺀다. 옛 꼴 파일은 최종 확인을 하지 않아 없다
+ * 판정 첨부 없이 죽은 판은 판정을 못 남긴 첫 케이스만 Fail 이다(`이번빨강줄들` 과 같다). 그 뒤 Pass 한 케이스 · 보류로 변경한 케이스는 뺀다. 옛 형태 파일은 최종 확인을 하지 않아 없다
  */
 export function 최종상한멈춘것들(대상: Record<string, number>, 판들: Map<string, 돌린판[]>, 기록머리: string, 목록: (파일: string) => string[] | null, 보류: (파일: string) => ReadonlySet<string>): 멈춘케이스[] {
   return Object.keys(대상).flatMap((파일) => {
@@ -121,7 +121,7 @@ export const 제외Fail수 = 3;
 /** 부를 때마다 케이스 판정 한 줄. 오류 null 은 Pass */
 export interface 빨강줄 {
   파일: string;
-  /** 옛 꼴 파일은 null */
+  /** 옛 형태 파일은 null */
   tcId: string | null;
   수정: number;
   오류: string | null;
@@ -284,7 +284,7 @@ const 안보류 = (m: { 파일: string; tcId: string | null }, 대상: Record<st
  * 이번에 닿은 파일에서 Fail 이 누적 `제외Fail수` 번인 케이스. 그 뒤 보류로 돌린 케이스는 뺀다. 제외하라는 말대로 보류로 넘긴 것이라 다시 실행해 Pass(보류 건너뜀)가 되어야 한다.
  * 3번째 Fail 이 도우미 안이고 그 뒤 파일을 수정했으면 한 번 더 실행하고 그다음 Fail 에 제외한다. 수정하지 않았으면 3번에 제외한 것과 같다 —
  *   실행 명령은 수정하지 않은 파일을 다시 실행하지 않아 4번째 Fail 이 생기지 않는다(code-review). 안내는 `도우미다시쓸것들` 이 따로 한다
- * `보류` 는 지금 파일의 보류 번호(옛 꼴은 보류면 파일 번호 하나)
+ * `보류` 는 지금 파일의 보류 번호(옛 형태는 보류면 파일 번호 하나)
  */
 export function 멈춘것들(줄들: readonly 빨강줄[], 대상: Record<string, number>, 보류: (파일: string) => ReadonlySet<string>, 다름: ReadonlySet<string> = new Set()): 멈춘케이스[] {
   return [...Fail집계(줄들, 다름).values()]
@@ -343,8 +343,8 @@ export function 반복말(줄들: readonly 빨강줄[], 다름: ReadonlySet<stri
 }
 
 /**
- * 도중에 다시 돌리지 않는 파일 — 초록이 아닌 케이스가 다 멈춘 케이스이거나 멈춘 케이스에 막힌 것인 파일이다. 다른 빨강 · 안 돈 케이스가 남았으면 계속 돈다(그 고침을 폰에서 봐야 한다).
- * 멈춘 케이스에 막힌 케이스는 그 케이스가 바뀌기 전에는 다시 돌아도 막힌다. 옛 꼴 파일은 멈추면 파일째 멈춘다
+ * 도중에 다시 돌리지 않는 파일 — Pass 가 아닌 케이스가 다 멈춘 케이스이거나 멈춘 케이스에 막힌 것인 파일이다. 다른 Fail · 안 돈 케이스가 남았으면 계속 돈다(그 고침을 폰에서 봐야 한다).
+ * 멈춘 케이스에 막힌 케이스는 그 케이스가 바뀌기 전에는 다시 돌아도 막힌다. 옛 형태 파일은 멈추면 파일째 멈춘다
  */
 export function 멈춘파일들(멈춘: readonly 멈춘케이스[], 판들: Map<string, 돌린판[]>, 목록: (파일: string) => string[] | null, 보류: (파일: string) => ReadonlySet<string>): Set<string> {
   const 파일들 = new Set(멈춘.map((m) => m.파일));

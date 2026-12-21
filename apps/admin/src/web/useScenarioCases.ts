@@ -57,7 +57,7 @@ export function use케이스목록(앱: string): { 읽음: 읽은것 | null; 오
 }
 
 /**
- * 추천 재료. 기준이 빈 글자면 첫 단계 후보(after 를 뺀 꼴, 결정 15), 케이스 번호면 그 케이스 다음, null 이면 묻지 않는다.
+ * 추천 재료. 기준이 빈 글자면 첫 단계 후보(after 를 뺀 형태, 결정 15), 케이스 번호면 그 케이스 다음, null 이면 묻지 않는다.
  * items 는 지금 기준의 것만 준다 — 단계를 더한 직후 한 번 그릴 때 앞 기준 추천이 새 머리 아래 보이지 않게
  */
 export function use단계추천(앱: string, 기준: string | null): { items: NextCase[] | null; 오류: string | null } {

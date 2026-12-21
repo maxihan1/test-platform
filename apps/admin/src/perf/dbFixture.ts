@@ -1,4 +1,4 @@
-// 성능 통로 DB 검사가 같이 쓰는 차림 — 앱 · 애플리케이션 · 계정 · 시나리오 · 실행 한 줄 (검사 전용, 제품 코드가 아니다)
+// 성능 통로 DB 검사가 같이 쓰는 fixture — 앱 · 애플리케이션 · 계정 · 시나리오 · 실행 한 줄 (검사 전용, 제품 코드가 아니다)
 
 import Fastify, { type FastifyInstance, type LightMyRequestResponse } from 'fastify';
 import type { Pool } from 'pg';

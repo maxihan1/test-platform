@@ -1,5 +1,5 @@
 // PRD 초안 자식을 띄우기 전에 에이전트가 대상 서버에 로그인해 상태 파일을 만든다 — 자식은 계정 없이 그 파일만 불러 로그인 뒤 화면을 연다 (도메인/BTS 「자식」 · BTS-F5-05)
-// 로그인 꼴은 성능 페이지 측정과 같다(비밀번호 칸과 그 앞 입력 칸 · Enter) — 같은 서버에 두 길이 다르게 로그인하지 않게
+// 로그인 형태는 성능 페이지 측정과 같다(비밀번호 칸과 그 앞 입력 칸 · Enter) — 같은 서버에 두 길이 다르게 로그인하지 않게
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -27,7 +27,7 @@ export function 미리로그인재료(t: 대상 | undefined, 로그인주소: st
   return { 기준주소: t.baseUrl, 로그인주소, 아이디: t.loginId, 비밀번호: t.loginPassword, 상태파일: join(임시, 상태파일이름) };
 }
 
-/** 로그인해 상태 파일을 쓴다. 되면 null, 못 하면 까닭(비밀번호는 가림) — 못 해도 초안은 로그인 없는 화면만으로 이어 간다 */
+/** 로그인해 상태 파일을 쓴다. 되면 null, 못 하면 이유(비밀번호는 가림) — 못 해도 초안은 로그인 없는 화면만으로 이어 간다 */
 export async function 미리로그인(입력: 미리로그인입력): Promise<string | null> {
   // 브라우저를 못 띄워도 던지지 않는다 — 초안은 로그인 없이 이어 간다
   let 브라우저: Browser | undefined;

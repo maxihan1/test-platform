@@ -63,7 +63,7 @@ export default async function compatRunRoutes(app: FastifyInstance): Promise<voi
     );
     const 줄 = r.rows[0];
     const 파일 = req.query.second === '1' ? 줄?.file?.replace(/\.png$/, '-b.png') : 줄?.file;
-    // 파일 이름은 저장할 때 꼴을 봤지만 경로에 넣기 전에 한 번 더 본다 — 볼륨 밖으로 못 나간다
+    // 파일 이름은 저장할 때 형태를 봤지만 경로에 넣기 전에 한 번 더 본다 — 볼륨 밖으로 못 나간다
     if (줄 === undefined || 파일 == null || !그림이름.test(파일)) return 없음();
     let png: Buffer;
     try {

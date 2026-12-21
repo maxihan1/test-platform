@@ -1,4 +1,4 @@
-// 게임 호환성 전체 화면 목록과 케이스가 지나는 화면을 실제 DB 로 본다. 화면이 아닌 빈 창 · 장면 첫 화면 · 찍힌 몫 (도메인/호환성 §3.13 "자동 선택")
+// 게임 호환성 전체 화면 목록과 케이스가 지나는 화면을 실제 DB 로 본다. 화면이 아닌 빈 창 · 장면 첫 화면 · 찍힌 부분 (도메인/호환성 §3.13 "자동 선택")
 
 import type { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

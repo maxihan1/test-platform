@@ -28,7 +28,7 @@ export function 요청고리({ 번호들 }: { 번호들: readonly number[] }) {
   );
 }
 
-/** 버튼이 없는 까닭 — 누구에게 부탁할 일인지 알게 한 줄 남긴다(화면공통 §8 「등급이 낮아서 못 하는 것은 보이지 않는다」의 예외 줄) */
+/** 버튼이 없는 이유 — 누구에게 부탁할 일인지 알게 한 줄 남긴다(화면공통 §8 「등급이 낮아서 못 하는 것은 보이지 않는다」의 예외 줄) */
 export function 막힘줄({ 까닭, open }: { 까닭: 막힘 | null; open: readonly number[] }) {
   const t = use말();
   if (까닭 === 'AUTHORING_OPEN') {

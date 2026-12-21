@@ -17,7 +17,7 @@ const 오류줄최대 = 200;
 const 남기기한도 = 10_000;
 // 앱이 죽거나 멈춘 줄은 시스템 오류 줄에 밀려 잘리지 않게 늘 남긴다
 const 꼭남길줄 = /FATAL EXCEPTION|ANR in /;
-// Appium logcat 항목은 수준 칸이 늘 ALL 이라 threadtime 글에서 읽는다 — admin 안정화(stability/appJudge.ts)와 같은 꼴. E · F 가 오류 수준이다
+// Appium logcat 항목은 수준 칸이 늘 ALL 이라 threadtime 글에서 읽는다 — admin 안정화(stability/appJudge.ts)와 같은 형태. E · F 가 오류 수준이다
 const 오류수준줄 = /^\d\d-\d\d \d\d:\d\d:\d\d\.\d+\s+\d+\s+\d+\s+[EF]\s/;
 
 const 글 = (err: unknown): string => (err instanceof Error ? err.message : String(err));

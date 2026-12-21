@@ -56,7 +56,7 @@ export function 명세들(sf: ts.SourceFile): ts.ObjectLiteralExpression[] {
 
 /**
  * `defineCase({...})` 인자. tcId 를 주면 그 번호를 적은 선언이다 — 프로시저 파일은 선언이 여럿이라 첫 것이 그 케이스가 아니다.
- * 안 주면 옛 꼴처럼 첫 선언이다
+ * 안 주면 옛 형태처럼 첫 선언이다
  */
 export function 명세글(sf: ts.SourceFile, tcId?: string): ts.ObjectLiteralExpression | undefined {
   return 명세들(sf).find((명세) => tcId === undefined || 번호글(명세) === tcId);
@@ -202,7 +202,7 @@ export function 반영푸시인자(뿌리: number, 옛머리: string): string[] 
   return ['push', `--force-with-lease=${브랜치}:${옛머리}`, 'origin', `HEAD:${브랜치}`];
 }
 
-/** push 뒤 다시 읽은 PR 머리. 옛 머리로 CI 를 기다리면 옛 커밋의 초록으로 병합한다 */
+/** push 뒤 다시 읽은 PR 머리. 옛 머리로 CI 를 기다리면 옛 커밋의 Pass 로 병합한다 */
 export function 새머리판정(옛: string, 올린: string, 지금: string): { sha: string } | { 아직: true } | { 사유: string } {
   if (지금 === 올린) return { sha: 올린 };
   if (지금 === 옛) return { 아직: true };

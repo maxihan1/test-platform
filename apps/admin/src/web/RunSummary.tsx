@@ -17,7 +17,7 @@ export const 칸수 = (insights: RunInsights, 판정: '새로깨짐' | '계속�
 export type 변화칸 = '새로깨짐' | '계속깨짐';
 
 /**
- * 그리기만 한다. 견줌 자료는 부르는 쪽이 들고 온다 — null 이면 아직 못 받았거나 견줄 앞이 없는 것이라 대비 칸을 통째로 뺀다.
+ * 그리기만 한다. 비교 자료는 부르는 쪽이 들고 온다 — null 이면 아직 못 받았거나 비교할 앞이 없는 것이라 대비 칸을 통째로 뺀다.
  * 통과율은 미확정 · Blocked 까지 모든 항목을 센다. 미확정은 「그중 N건」 한 줄로만 알린다 (§3.2)
  */
 export function RunSummary({
@@ -33,7 +33,7 @@ export function RunSummary({
   insights: RunInsights | null;
   판정: ItemStatus | 'ALL';
   on판정: (v: ItemStatus | 'ALL') => void;
-  /** 직전 대비 칸을 눌러 건 거르개 — 「회귀 실패」 · 「기존 실패」가 표를 그 변화의 줄만 남긴다 (점검 2.20) */
+  /** 직전 대비 칸을 눌러 건 필터 — 「회귀 실패」 · 「기존 실패」가 표를 그 변화의 줄만 남긴다 (점검 2.20) */
   변화?: 변화칸 | null;
   on변화?: (v: 변화칸 | null) => void;
   /** 이번 실행의 항목 — 「이번에 실행되지 않은 케이스」 목록이 직전 실행과 비교해 본다 */
@@ -107,7 +107,7 @@ export function RunSummary({
 
       {insights === null || 앞 === null ? null : (
         <div className="rf-diff">
-          {/* 견준 실행으로 바로 간다 */}
+          {/* 비교한 실행으로 바로 간다 */}
           <span>
             {직전앞}
             <a href={`#/runs/${String(앞.runId)}`}>RUN {앞.runId}</a>

@@ -61,7 +61,7 @@ describe.skipIf(연결 === undefined)('케이스 테스트 실행 통로', () =>
     EXECUTION_CONCURRENCY: process.env.EXECUTION_CONCURRENCY,
     LOCAL_RUNNER_URL: process.env.LOCAL_RUNNER_URL,
   };
-  // 옛 꼴 케이스는 케이스 1건짜리 답이다
+  // 옛 형태 케이스는 케이스 1건짜리 답이다
   const 한건답 = (것: object = {}) => ({ historyId: 1, durationMs: 5, results: [{ tcId: 케이스, status: 'PASS', durationMs: 5, steps: [], ...것 }] });
   const 끝낸다 = (답: unknown = 한건답()) => {
     for (const res of 매달린것.splice(0)) res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(답));

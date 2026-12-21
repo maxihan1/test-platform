@@ -1,4 +1,4 @@
-// 시나리오 실측용 가짜 케이스 — 로그인하고 글을 만들고 주입 스크립트를 건 뒤 finally 에서 page.request 상대 주소로 지운다. 표본에서 가장 흔한 삭제 꼴이다 (apps/runner/scenario/e2e.test.ts)
+// 시나리오 실측용 가짜 케이스 — 로그인하고 글을 만들고 주입 스크립트를 건 뒤 finally 에서 page.request 상대 주소로 지운다. 표본에서 가장 흔한 삭제 형태다 (apps/runner/scenario/e2e.test.ts)
 
 import { defineCase, test, verify } from '@platform/kit';
 

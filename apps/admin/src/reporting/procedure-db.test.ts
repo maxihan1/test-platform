@@ -1,4 +1,4 @@
-// 증적 · 견주기 · 실패 카드가 프로시저 줄을 실행 단위에서 읽는지 본다 — 프로시저 번호 · 차례 · Blocked 사유 · 실행 단위 폴더의 영상 · 다른 케이스의 비밀값 (도메인/리포팅 §3.3 「증적 문서 · 엑셀」 · 실행 §3.2 「테스트 프로시저 실행」 — DATABASE_URL 이 있을 때만)
+// 증적 · 비교 · 실패 카드가 프로시저 줄을 실행 단위에서 읽는지 본다 — 프로시저 번호 · 차례 · Blocked 사유 · 실행 단위 폴더의 영상 · 다른 케이스의 비밀값 (도메인/리포팅 §3.3 「증적 문서 · 엑셀」 · 실행 §3.2 「테스트 프로시저 실행」 — DATABASE_URL 이 있을 때만)
 
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -27,7 +27,7 @@ describe.skipIf(연결 === undefined)('증적의 프로시저 줄', () => {
     await pool.query('DELETE FROM service WHERE id = $1', [서비스]);
   }
 
-  /** 실행 단위 안 케이스 줄 — 판정 · 사유 · 막은 케이스 · 케이스 시각은 러너 답을 저장한 꼴 그대로 넣는다 */
+  /** 실행 단위 안 케이스 줄 — 판정 · 사유 · 막은 케이스 · 케이스 시각은 러너 답을 저장한 형태 그대로 넣는다 */
   async function 줄(tcId: string, 차례: number, status: string, 덮을것: { error?: string; blockedBy?: string; 시작?: string; 끝?: string; 비밀?: string } = {}): Promise<void> {
     await pool.query(
       `INSERT INTO run_item (run_id, tc_id, platform, attempt, tc_name, file_path, timeout_ms, precondition, params, expected, param_schema, expected_schema,

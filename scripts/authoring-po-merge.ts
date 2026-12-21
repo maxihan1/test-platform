@@ -110,7 +110,7 @@ export function 합친답풀기(낸것: string): { 글: string } | { 사유: str
   const 몸 = r.structured_output as { ok?: unknown; content?: unknown; reason?: unknown } | undefined;
   if (typeof 몸 !== 'object' || 몸 === null || typeof 몸.ok !== 'boolean') return { 사유: 'AI 답 모양이 틀렸다' };
   if (!몸.ok) {
-    // 끝 마침표는 뗀다 — 부르는 쪽이 「… — <경로>: <까닭>. 다시 작성한다」로 잇는다
+    // 끝 마침표는 뗀다 — 부르는 쪽이 "… — <경로>: <이유>. 다시 작성한다"로 잇는다
     const 까닭 = typeof 몸.reason === 'string' ? 몸.reason.replace(/\s+/g, ' ').trim().replace(/\.+$/, '').slice(0, 사유상한) : '';
     return { 사유: 까닭 || '까닭을 남기지 않았다' };
   }

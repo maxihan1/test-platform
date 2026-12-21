@@ -65,7 +65,7 @@ export function defineProcedure<C extends readonly [아무케이스, ...아무�
     if (c.procId !== undefined) throw new Error(`${id}: ${c.tcId} 는 이미 ${c.procId} 에 들어 있다 — 케이스 하나는 프로시저 하나에만 든다`);
     if (번호들.has(c.tcId)) throw new Error(`${id}: ${c.tcId} 를 두 번 넣었다 — 케이스 하나는 프로시저 한 자리에만 든다`);
     번호들.add(c.tcId);
-    // 옛 꼴 파일의 케이스를 가져오면 그 파일의 spec 에도 프로시저 번호가 실려 한 케이스가 두 꼴로 읽힌다 (K19)
+    // 옛 형태 파일의 케이스를 가져오면 그 파일의 spec 에도 프로시저 번호가 실려 한 케이스가 두 형태로 읽힌다 (K19)
     if (c.filePath !== filePath) throw new Error(`${id}: ${c.tcId} 는 다른 파일(${c.filePath})의 케이스다 — 같은 파일에서 선언한 케이스만 넣는다`);
     if (!같은디바이스(c.platforms, input.platforms)) throw new Error(`${id}: ${c.tcId} 의 platforms 가 프로시저와 다르다`);
     // 케이스에 적은 값은 쓰이지 않는다 — 적혀 있으면 읽는 사람이 그 값으로 켜지는 줄 안다 (K22)

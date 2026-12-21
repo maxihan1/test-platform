@@ -60,7 +60,7 @@ export async function 다시작성넣기(
     toVersion: 준비.to,
     operations: 준비.바뀜.map((c) => ({ ...c, tcIds: 케이스.get(`${c.method} ${c.path}`) ?? [] })),
   };
-  // 자료는 새 버전 하나 — 작성 요청 만들기의 API 판 자료와 같은 꼴이라 집기 응답에 target · apiDoc 이 그대로 실린다
+  // 자료는 새 버전 하나 — 작성 요청 만들기의 API 판 자료와 같은 형태라 집기 응답에 target · apiDoc 이 그대로 실린다
   const r = await 손.query<{ id: string }>(
     `INSERT INTO authoring_request (service_id, kind, params, requested_by, requested_by_name, status, env)
      VALUES ($1, 'AUTHOR', $2, $3, $4, 'PENDING', $5) RETURNING id`,

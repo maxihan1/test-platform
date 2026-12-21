@@ -14,7 +14,7 @@ export interface 프로시저정보 {
   cases: { tcId: string; name: string }[];
 }
 
-/** 프로시저 단계가 아니면 null — 옛 꼴 케이스 · 웹 · API 부품에는 procId 가 없다 */
+/** 프로시저 단계가 아니면 null — 옛 형태 케이스 · 웹 · API 부품에는 procId 가 없다 */
 export function 프로시저읽기(part: 프로시저칸): 프로시저정보 | null {
   return part.procId === undefined ? null : { procId: part.procId, procName: part.procName ?? '', cases: (part.cases ?? []).map((c) => ({ tcId: c.tcId, name: c.name ?? '' })) };
 }
@@ -39,7 +39,7 @@ export function 케이스판정(c: 프로시저케이스, 실행중: boolean): �
   return { status: c.status, blocked: 막힌항목({ status: c.status, error: c.error ?? null, blockedBy: c.blockedBy }), 도는중: false };
 }
 
-/** Blocked 사유 글자의 재료 — 막은 케이스가 같은 실행에서 어떻게 끝났는지. 그 케이스도 Blocked 면 까닭을 모른다(undefined) */
+/** Blocked 사유 글자의 재료 — 막은 케이스가 같은 실행에서 어떻게 끝났는지. 그 케이스도 Blocked 면 이유를 모른다(undefined) */
 export function 막은판정(cases: 프로시저케이스[], blockedBy: string): ItemStatus | undefined {
   const 막은 = cases.find((c) => c.tcId === blockedBy);
   if (막은?.status === undefined) return undefined;

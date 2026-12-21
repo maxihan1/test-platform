@@ -36,7 +36,7 @@ export interface CaseSpec {
   apiDoc?: number;              // API 케이스만 · 케이스가 만들어진 API 문서 버전. 없으면 키가 없다 (도메인/API §3.8)
   elements?: string[];          // 게임 케이스만 · 닿는 게임 요소 열쇠(item:sword_short · zone:Town). 비면 키가 없다 (도메인/게임 §3.10 결정 9)
   smoke?: true;                 // 스모크 표시. 웹 · 앱 · 게임 다 쓴다. 없으면 키가 없다 (도메인/게임 §3.10 「빌드마다 돌리기」)
-  procId?: ProcId;              // 프로시저 안 케이스만 · 그 케이스가 든 프로시저. defineProcedure 가 싣는다. 옛 꼴 케이스는 키가 없다 (공통/3-공유계약 「테스트 프로시저 타입」)
+  procId?: ProcId;              // 프로시저 안 케이스만 · 그 케이스가 든 프로시저. defineProcedure 가 싣는다. 옛 형태 케이스는 키가 없다 (공통/3-공유계약 「테스트 프로시저 타입」)
   procSeq?: number;             // 프로시저 안 케이스만 · 프로시저 안 차례(1부터)
   devices?: 2;                  // 멀티 디바이스 케이스만 · android 만. 프로시저 안 케이스는 프로시저 것을 물려받는다 (공통/3-공유계약 「멀티 디바이스 타입」)
 }
@@ -62,7 +62,7 @@ export interface AssertionResult {
 
 export interface StepResult {
   seq: number;
-  tcId?: TcId;                  // 프로시저만 · 그 절차가 든 케이스. 케이스 사이 절차는 다음 케이스다(그 케이스의 준비 구간). 옛 꼴 케이스는 키가 없다 (공통/2 §4 「케이스 구간과 준비 구간」)
+  tcId?: TcId;                  // 프로시저만 · 그 절차가 든 케이스. 케이스 사이 절차는 다음 케이스다(그 케이스의 준비 구간). 옛 형태 케이스는 키가 없다 (공통/2 §4 「케이스 구간과 준비 구간」)
   title: string;                // '로그인 API를 호출한다'
   status: ItemStatus;
   durationMs: number;
@@ -80,19 +80,19 @@ export interface StepResult {
 
 export interface ExecuteRequest {  // 파일 하나 + 케이스 목록 (공통/3-공유계약 「테스트 프로시저 타입」)
   runId: number;                // 스크린샷 · trace 경로 artifacts/runs/{runId}/{historyId}/ 를 만들 때와 trace 를 켤지(0 이면 끔) 정할 때만 쓴다
-  historyId: number;            // 케이스 줄 번호가 아니라 실행 단위 번호(run_exec.exec_id). 옛 꼴 케이스는 두 번호가 같다
+  historyId: number;            // 케이스 줄 번호가 아니라 실행 단위 번호(run_exec.exec_id). 옛 형태 케이스는 두 번호가 같다
   platform: Platform;           // Playwright project 이름과 일치시킨다
   filePath: string;
   baseUrl: string;              // 이번 실행이 두드릴 주소. admin이 대상 서버 이름을 주소로 바꿔 싣는다 (§5.2)
-  procId?: ProcId;              // 프로시저 파일이면 싣는다. 옛 꼴 파일은 없다
-  cases: ExecuteCase[];         // 도는 차례대로. 프로시저는 그 프로시저의 케이스 전부, 옛 꼴 파일은 1건
+  procId?: ProcId;              // 프로시저 파일이면 싣는다. 옛 형태 파일은 없다
+  cases: ExecuteCase[];         // 도는 차례대로. 프로시저는 그 프로시저의 케이스 전부, 옛 형태 파일은 1건
   timeoutMs: number;            // 기본 300000(윈도우 PC 900000). 그 실행 단위 케이스 줄 한도의 합
   app?: string;                 // windows* 는 admin 이 VISION 에 깔고 받은 게임 이름(꼭 온다). android 는 그 대상 서버의 앱 파일 경로나 http(s) 주소(받는 쪽은 Appium 이 도는 PC). 폰에 깔린 스토어 앱이면 패키지 이름(§5.2 「플레이스토어 앱 — 패키지 이름」 · APP-F2-04). 없으면 러너 환경값 PLATFORM_APP (§5.2 · APP-F1-03)
   appInstalled?: true;          // android 만. 기기 성능 측정에서 admin 이 Device VISION 에 이 빌드(app)를 설치한 디바이스의 첫 요청이다. kit 빌드 맞추기가 다시 지우고 깔지 않고 설치 기록만 쓴다. 러너는 PLATFORM_APP_INSTALLED 로 넘긴다 (공통/3-공유계약 "성능 테스트 타입" · 도메인/성능 §3.9 "업로드한 빌드")
   previousApp?: string;         // android 만. 실행 앱이 빌드 목록의 빌드일 때 그 줄의 바로 앞 빌드 주소 — kit 옛판에서올리기 가 깐다. 러너는 PLATFORM_APP_PREVIOUS 로 넘기고 없으면 비운다 (§5.2 「범용 앱 부품」 · APP-F3-08)
   udid?: string;                // android · windows*(VISION 이 잡아 준 pc-<이름> · 꼭 온다) · 실제 폰 mobile(cdpUrl 이 올 때 꼭 같이). admin 이 디바이스 팜에서 잡은 폰. android 는 없으면 러너 환경값 PLATFORM_DEVICE_UDID (§5.2 · APP-F1-10 · TMO-F4-02)
   udid2?: string;               // android 의 멀티 디바이스 케이스만 · admin 이 팜에서 같이 잡은 둘째 폰. farmToken 은 두 대에 같다. 러너는 PLATFORM_DEVICE_UDID2 로 넘긴다 (공통/3-공유계약 「멀티 디바이스 타입」)
-  farmToken?: string;           // android · windows* · 실제 폰 mobile. 그 폰을 잡은 팜 토큰 — 누른 사람이나 서버 몫의 Auth 대신 PAT(2026-11-04 S25). 없으면 러너 환경값 PLATFORM_APPIUM_TOKEN(실제 폰 mobile 은 cdpUrl 이 러너 팜과 같은 호스트일 때만 — 도메인/러너 §5.2 「모바일 웹 — 실제 폰 Chrome」). 기록 · 로그에 안 넣는다 (§5.2 「팜 토큰은 누른 사람 것이 먼저다」 · APP-F1-13)
+  farmToken?: string;           // android · windows* · 실제 폰 mobile. 그 폰을 잡은 팜 토큰 — 누른 사람이나 서버 계정의 Auth 대신 PAT(2026-11-04 S25). 없으면 러너 환경값 PLATFORM_APPIUM_TOKEN(실제 폰 mobile 은 cdpUrl 이 러너 팜과 같은 호스트일 때만 — 도메인/러너 §5.2 「모바일 웹 — 실제 폰 Chrome」). 기록 · 로그에 안 넣는다 (§5.2 「팜 토큰은 누른 사람 것이 먼저다」 · APP-F1-13)
   cdpUrl?: string;              // mobile 만. VISION 이 깨끗이 켜 준 그 폰 Chrome 의 DevTools 연결 주소(ws · wss). 오면 서버 흉내 대신 그 폰 Chrome 에서 돈다 (§5.2 「모바일 웹 — 실제 폰 Chrome」 · TMO-F4-02)
   engine?: 'GAME';              // 게임 애플리케이션의 android · windows* 항목만(windows* 는 꼭 온다). admin 이 애플리케이션 종류를 보고 싣는다. 없으면 platform 으로 엔진을 고른다(android → Appium) (도메인/게임 §3.10 결정 6 · GAME-F1-07)
   adminKey?: { header: string; value: string };  // 그 대상 서버 줄에 키가 있을 때. 게임은 engine 이 오는 항목만, 웹 · 앱 · API 는 모든 항목(2026-12-04 도메인/인증 §7 adminKey). 그 줄의 어드민 키 원문 — kit 이 몸통 admin 요청에 머리로 넣고 기록에서 가린다 (도메인/게임 §3.10 「케이스 꼴」 · GAME-F1-09 · API 는 도메인/API §3.8 「어드민 키」)
@@ -184,7 +184,7 @@ export interface DeviceInfo {
   model: string | null;         // 기기 모델 (예: SM-G996N)
   osVersion: string | null;     // Android 판 (예: 14)
   appVersion: string | null;    // 앱 versionName. Appium 을 adb_shell 허용으로 켰을 때만 읽힌다
-  // 앱 versionCode — 빌드마다 바뀌어 실행의 빌드 번호와 견준다(versionName 은 빌드마다 안 바뀌는 일이 많다). 이 칸 전 기록에는 없다 (도메인/실행 §3.11)
+  // 앱 versionCode — 빌드마다 바뀌어 실행의 빌드 번호와 비교한다(versionName 은 빌드마다 안 바뀌는 일이 많다). 이 칸 전 기록에는 없다 (도메인/실행 §3.11)
   appBuild?: string | null;
   browser?: string | null;      // 실제 폰 mobile 항목의 Chrome 판 (예: 156.0.7339.51). 앱 항목에는 없다 (도메인/러너 §5.2 「모바일 웹 — 실제 폰 Chrome」 · TMO-F4-02)
   appPackage?: string | null;   // 연결이 연 앱 패키지 이름(연결 응답의 appPackage). 앱 파일이 APK 주소여도 admin 이 logcat 에서 그 앱의 크래시 · ANR 만 가른다. 이 칸 전 기록에는 없다 (도메인/안정화 §3.15 「무엇을 세나」 · STAB-F1-04)
@@ -344,7 +344,7 @@ export interface PrdBasis {
 export interface PrdItem {
   reqId: string;                                   // '<접두사>-REQ-<3자리>' — 고정. 지운 번호는 다시 안 준다
   feature: string;                                 // 기능 묶음
-  text: string;                                    // 요구 문장 — 규칙 하나. 숫자 · 조건 낱말은 원본 글자 그대로
+  text: string;                                    // 요구 문장 — 규칙 하나. 숫자 · 조건 단어는 원본 글자 그대로
   basis: PrdBasis[];                               // 근거 — 하나 이상. 문서끼리 다르면 둘 다
   status: PrdStatus;
   checkSince?: string;                             // 확인 필요가 된 때(ISO). 확인 필요인 동안 물려받고 확정이면 키가 없다

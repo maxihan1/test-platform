@@ -17,7 +17,7 @@ export interface ExportCase
   /** 케이스 코드의 확인 문장 — 기대 결과 칸 맨 위에 줄로 적는다 */
   verifyStatements?: string[] | null;
   unconfirmed?: string | null;
-  /** at 은 표에 그대로 적는 글자다 — 시간대 변환은 부르는 쪽 몫 */
+  /** at 은 표에 그대로 적는 글자다 — 시간대 변환은 부르는 쪽이 할 일 */
   lastResult?: { status: ItemStatus; at: string } | null;
   /** 반영된 보류 입력이 있으면 그 작성 요청의 뿌리와 넣은 사람 */
   filledBy?: { rootId: number; by: string } | null;
@@ -47,7 +47,7 @@ export interface ExportInput {
   kind?: 'UI' | 'FN';
 }
 
-// reporting/xlsx.ts 와 같은 낱말이다. 한 납품물의 두 엑셀이 다른 말을 하면 안 된다
+// reporting/xlsx.ts 와 같은 단어다. 한 납품물의 두 엑셀이 다른 말을 하면 안 된다
 const 디바이스: Record<Platform, string> = { desktop: 'PC', mobile: '모바일', android: 'Android 앱', ...PC디바이스글 };
 // 마지막 결과는 케이스 하나의 판정(prd/trace.ts 케이스판정)이라 NA 는 「기기가 다 통과하지도 하나라도 깨지지도 않았다」 — 목록 · 추적표처럼 미실행이다
 const 판정글자: Record<ItemStatus, string> = { PASS: 'Pass', FAIL: 'Fail', NA: 'Not tested' };

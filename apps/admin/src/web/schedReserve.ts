@@ -55,6 +55,6 @@ export const 예약실패 = (c: 칩) => (c.상태 === 'plan' ? c.세트.reserve?
 export function 날요일글(날: string, 언어: string): string {
   const d = new Date(`${날}T00:00:00Z`);
   if (언어 === 'en') return new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' }).format(d);
-  // ko-KR 은 "12월 8일 (월)" 로 요일 앞에 한 칸을 둔다 — 명세 문장 꼴 "12월 8일(월)" 에 맞춘다
+  // ko-KR 은 "12월 8일 (월)" 로 요일 앞에 한 칸을 둔다 — 명세 문장 형태 "12월 8일(월)" 에 맞춘다
   return new Intl.DateTimeFormat('ko-KR', { month: 'long', day: 'numeric', weekday: 'short', timeZone: 'UTC' }).format(d).replace(' (', '(');
 }

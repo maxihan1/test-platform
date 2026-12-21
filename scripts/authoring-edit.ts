@@ -98,7 +98,7 @@ export function 검사환경(
   };
 }
 
-/** 사람이 화면에서 읽는 실패 까닭 — 검사 출력의 마지막 몇 줄이 무엇이 틀렸는지를 말한다 */
+/** 사람이 화면에서 읽는 실패 이유 — 검사 출력의 마지막 몇 줄이 무엇이 틀렸는지를 말한다 */
 export function 검사실패글(설명: string, r: { 코드: number | null; 낸것: string; 오류: string; 시간초과: boolean }): string {
   const 끝줄 = `${r.낸것}\n${r.오류}`.split('\n').filter((줄) => 줄.trim() !== '').slice(-3).join(' / ');
   return `${설명}가 실패했다 (${r.시간초과 ? '시간 초과' : `종료 ${String(r.코드)}`}): ${끝줄}`;

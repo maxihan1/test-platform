@@ -21,7 +21,7 @@ const 판정색: Record<EvidenceItem['status'], string> = {
   NOT_RUN: 'v-na',
 };
 
-// NA 와 NOT_RUN 이 같은 낱말인 것은 겹친 것이 아니라 SPEC 이 정한 표기다. 배지는 셋뿐이고
+// NA 와 NOT_RUN 이 같은 단어인 것은 겹친 것이 아니라 SPEC 이 정한 표기다. 배지는 셋뿐이고
 // 「돌다가 판정을 못 냈다」와 「아예 안 돌았다」를 가르는 것은 옆에 붙는 사유 한 문장이다 (SPEC §8.3)
 export const 판정글자: Record<EvidenceItem['status'], string> = {
   PASS: 'Pass',
@@ -71,7 +71,7 @@ function 검증(a: EvidenceAssertion): string {
   return `      <div class="assert ${판정색[a.status]}"><span class="mark">${a.status === 'PASS' ? '✓' : 참고 ? '·' : '✗'}</span><span class="stmt">${안전(a.statement)}</span><span class="exp">기대 ${안전(a.expected)}</span><span class="act">실제 ${안전(a.actual)}</span>${표시}${중단}</div>`;
 }
 
-// 화면 항목 상세(web/ShapeChecks.tsx)와 같은 낱말이다. 문서에 모양이 없는 코드는 통과로 세지만 맞았다고 말할 수 없어 표시를 안 단다
+// 화면 항목 상세(web/ShapeChecks.tsx)와 같은 단어다. 문서에 모양이 없는 코드는 통과로 세지만 맞았다고 말할 수 없어 표시를 안 단다
 function 형식검사(checks: ShapeCheck[]): string[] {
   if (checks.length === 0) return [];
   return [

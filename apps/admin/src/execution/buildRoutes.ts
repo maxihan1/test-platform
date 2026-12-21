@@ -58,7 +58,7 @@ async function 보낸다(reply: FastifyReply, 결과: 거절): Promise<FastifyRe
 }
 
 export default async function buildRoutes(app: FastifyInstance): Promise<void> {
-  // 본문을 읽지 않고 스트림 그대로 넘긴다 — 다른 갈래의 버퍼 파서와 겹치지 않게 이 플러그인 안에서만 건다
+  // 본문을 읽지 않고 스트림 그대로 넘긴다 — 다른 영역의 버퍼 파서와 겹치지 않게 이 플러그인 안에서만 건다
   app.addContentTypeParser(APK종류, (_req, payload, done) => done(null, payload));
 
   app.post('/builds', async (req, reply) => {

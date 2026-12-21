@@ -10,15 +10,15 @@ import { 명세글, 속성, 읽기 } from './authoring-held-apply.js';
 
 export type 번호꼴 = 'UI' | 'FN' | 'GS' | '옛';
 
-/** tcId 를 번호열 머리 · 꼴 · 번호로 가른다. 영역 형식(`CGP-FN-PLANT-012`)이면 영역도 싣는다. 번호 꼴이 아니면 null */
+/** tcId 를 번호열 머리 · 형태 · 번호로 가른다. 영역 형식(`CGP-FN-PLANT-012`)이면 영역도 싣는다. 번호 형태가 아니면 null */
 export function 번호열머리(tcId: string): { 머리: string; 꼴: 번호꼴; 번호: number; 영역?: string } | null {
   const m = /^([^-]+)-(?:(UI|FN|GS)-(?:(?!(?:UI|FN|GS|TP)-)([A-Z][A-Z0-9]{1,7})-)?)?(\d{3})$/.exec(tcId);
   if (m === null) return null;
   return { 머리: m[1] ?? '', 꼴: m[2] === 'UI' || m[2] === 'FN' || m[2] === 'GS' ? m[2] : '옛', 번호: Number(m[4]), ...(m[3] !== undefined && { 영역: m[3] }) };
 }
 
-// FN 과 옛 꼴은 같은 번호열이다 — 같은 숫자를 두 번 쓰면 실행 이력이 섞인다. UI · GS 는 각자 따로 센다.
-// 영역 형식은 (종류, 영역)마다 따로라 영역이 같고 꼴이 같을 때만 한 열이다
+// FN 과 옛 형태는 같은 번호열이다 — 같은 숫자를 두 번 쓰면 실행 이력이 섞인다. UI · GS 는 각자 따로 센다.
+// 영역 형식은 (종류, 영역)마다 따로라 영역이 같고 형태가 같을 때만 한 열이다
 const 같은열 = (가: 번호꼴, 나: 번호꼴, 가영역?: string, 나영역?: string) =>
   가영역 !== 나영역 ? false : 가영역 !== undefined ? 가 === 나 : (가 === 나) || (가 !== 'UI' && 가 !== 'GS' && 나 !== 'UI' && 나 !== 'GS');
 
@@ -106,7 +106,7 @@ export interface 적용결과 {
 
 /**
  * 고른 대로 바꿀 파일 · 표 · 처리 기록. tcId 차례로 번호를 준다 — 같은 판(같은 main · 같은 자식 커밋)이면
- * 다시 계산해도 같은 번호가 나와 CI 빨강 뒤 다시 반영해도 번호가 안 바뀐다
+ * 다시 계산해도 같은 번호가 나와 CI Fail 뒤 다시 반영해도 번호가 안 바뀐다
  */
 export function 결정계산(재료: 적용재료): 적용결과 | { 사유: string } {
   const 고른 = new Map(재료.결정.map((d) => [d.tcId, d.action]));
@@ -122,7 +122,7 @@ export function 결정계산(재료: 적용재료): 적용결과 | { 사유: str
   const 글들 = new Map<string, string>();
   const 지우기: string[] = [];
   const 결과: 적용결과 = { 쓰기: [], 지우기, 표: 재료.요청표, 바뀐것: [], 프로시저바뀜: [] };
-  // 차례대로 하나씩 받아 쓴 것으로 더한다 — 옛 꼴과 FN 이 한 번호열을 나눠 써도 같은 숫자가 두 번 안 나온다
+  // 차례대로 하나씩 받아 쓴 것으로 더한다 — 옛 형태와 FN 이 한 번호열을 나눠 써도 같은 숫자가 두 번 안 나온다
   const 쓴 = new Set(재료.쓴번호);
   for (const c of 차례) {
     if (고른.get(c.tcId) === 'DROP') {

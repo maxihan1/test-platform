@@ -1,4 +1,4 @@
-// 앱 공용 부품 검사 — 가짜 driver 로 갈래 · 되돌리기 · 낡은 요소 다시 읽기를 본다 (도메인/러너 §5.2 「앱 공용 부품」)
+// 앱 공용 부품 검사 — 가짜 driver 로 분기 · 되돌리기 · 낡은 요소 다시 읽기를 본다 (도메인/러너 §5.2 「앱 공용 부품」)
 import { describe, expect, it, vi } from 'vitest';
 
 import type { AppDriver } from './app.js';

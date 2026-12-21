@@ -9,7 +9,7 @@ export interface 앱오류 {
   hits: number;
 }
 
-// threadtime 꼴 `11-12 10:00:03.123  4321  4321 E AndroidRuntime: FATAL EXCEPTION: main` — 날짜 · 시각 · pid · tid · 수준 · 태그 · 글
+// threadtime 형태 `11-12 10:00:03.123  4321  4321 E AndroidRuntime: FATAL EXCEPTION: main` — 날짜 · 시각 · pid · tid · 수준 · 태그 · 글
 const 줄꼴 = /^\d\d-\d\d \d\d:\d\d:\d\d\.\d+\s+(\d+)\s+(\d+)\s+[VDIWEFA]\s+([^:]*?)\s*: ?(.*)$/;
 const 프로세스줄 = /^Process: ([^,\s]+), PID:/;
 // `ANR in com.x (com.x/.MainActivity)` — 괄호 안 화면은 없을 수 있다

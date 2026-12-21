@@ -45,7 +45,7 @@ export interface 본화면 extends 목록항목 {
   로그인풀림: boolean;
   입력칸: 본것['입력칸'];
   링크수: number;
-  /** 모바일로 견준 차이 — 링크로 연 화면만. 못 열었으면 null (PRD-F10-07) */
+  /** 모바일로 비교한 차이 — 링크로 연 화면만. 못 열었으면 null (PRD-F10-07) */
   모바일?: 화면차이 | null;
   /** 크롤 파일 머리 「움직임」 줄 — API 줄과 같이 다 돈 뒤에 끼운다 */
   움직임?: string[];
@@ -85,7 +85,7 @@ const 물음표뺀주소 = (r: Request): string => {
 
 /**
  * 화면이 부른 API(fetch · xhr)를 듣는다 — 물음표 · # 뒤는 뺀다(토큰 · 검색어). 같은 사이트인지 · 상한은 서버가 다시 거른다 (도메인/작성 §3.6 「서비스 지도」 · PRD-F10-05).
- * 응답 상태도 모은다 — 보조가 기다릴 응답을 고르는 재료다(PRD-F14-05). 요청마다 그때의 줄을 쥐어 두어 비운 뒤에 온 응답도 그 요청을 낸 화면 몫에 붙는다
+ * 응답 상태도 모은다 — 보조가 기다릴 응답을 고르는 재료다(PRD-F14-05). 요청마다 그때의 줄을 쥐어 두어 비운 뒤에 온 응답도 그 요청을 낸 화면 부분에 붙는다
  */
 export function API듣기(쪽: Page, 들은: 들은API): void {
   const 요청줄 = new WeakMap<Request, { status?: number[] }>();
@@ -121,7 +121,7 @@ export function API머리줄(들은: Iterable<{ method: string; url: string; sta
   const 줄들 = [...모음].map(([키, 상태들]) => `# API: ${키} · ${상태들.size === 0 ? '응답 못 봄' : [...상태들].sort((a, b) => a - b).join(' ')}`);
   return 줄들.length <= API머리상한 ? 줄들 : [...줄들.slice(0, API머리상한), `# API: … ${줄들.length - API머리상한}개 더(crawl/apis.json)`];
 }
-/** 들은 API 를 그 화면(본 화면 번호) 몫에 더한다 — 화면 하나에 상한까지. 이미 있는 줄은 본 상태만 합친다(열 때 200 · 누를 때 500) */
+/** 들은 API 를 그 화면(본 화면 번호) 부분에 더한다 — 화면 하나에 상한까지. 이미 있는 줄은 본 상태만 합친다(열 때 200 · 누를 때 500) */
 export function API더하기(몫: Map<number, 들은API>, 본번: number, 들은: 들은API): void {
   const 칸: 들은API = 몫.get(본번) ?? new Map();
   for (const [키, 값] of 들은) {
@@ -146,7 +146,7 @@ export async function 새쪽(브라우저: Browser, 상태파일: string | undef
   await 맥락.route('**/*', (r) => (['image', 'font', 'media'].includes(r.request().resourceType()) ? r.abort() : r.continue()));
   const 쪽 = await 맥락.newPage();
   // 브라우저 확인 창은 늘 취소한다 — 탈퇴 · 삭제의 마지막 확인일 수 있다. 떠나기 확인만 받아 다음 화면으로 간다
-  // 모바일 견주기 쪽은 누르지 않는다 — 담아 둘 곳을 안 만들어 쌓이지 않게
+  // 모바일 비교 쪽은 누르지 않는다 — 담아 둘 곳을 안 만들어 쌓이지 않게
   if (!모바일) 뜬창.set(쪽, []);
   쪽.on('dialog', (d) => {
     if (d.type() !== 'beforeunload') 뜬창.get(쪽)?.push(`${d.type()} 「${d.message().replace(/\s+/g, ' ').slice(0, 60)}」`);
@@ -160,7 +160,7 @@ export async function 새쪽(브라우저: Browser, 상태파일: string | undef
 /**
  * 자식의 로그인 스크립트를 돈다 — 계정은 그 안에서 process.env 로 읽고 입력 직전 출처를 본다(tpx-author reverse.md §2).
  * 역할은 `CRAWL_ROLE`, 쓸 상태 파일은 `CRAWL_STATE` 로 넘긴다 (PRD-F9-30).
- * 그 스크립트가 상태 파일을 새로 써야 한다 — 안 바뀌었으면 실패로 본다. 실패하면 까닭(비밀번호는 가림), 되면 null
+ * 그 스크립트가 상태 파일을 새로 써야 한다 — 안 바뀌었으면 실패로 본다. 실패하면 이유(비밀번호는 가림), 되면 null
  */
 export function 로그인돌리기(스크립트: string, 상태파일: string, 역할: string): string | null {
   const 전 = statSync(상태파일, { throwIfNoEntry: false })?.mtimeMs ?? 0;

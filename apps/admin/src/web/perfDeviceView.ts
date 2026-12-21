@@ -181,7 +181,7 @@ export const 점들 = (줄들: readonly 기기숫자[], 값: (줄: 기기숫자)
 export const 최근줄 = (줄들: readonly 기기숫자[], serial: string): 기기숫자 | undefined =>
   줄들.filter((줄) => 줄.serial === serial).reduce<기기숫자 | undefined>((큰, 줄) => (큰 === undefined || 줄.sec > 큰.sec ? 줄 : 큰), undefined);
 
-/** 기기 실행의 config 는 부하 실행 꼴이 아니다 — 서버가 kind DEVICE 에만 이 꼴을 싣는다 (§7 「실행의 config」) */
+/** 기기 실행의 config 는 부하 실행 형태가 아니다 — 서버가 kind DEVICE 에만 이 형태를 싣는다 (§7 「실행의 config」) */
 export const 기기설정of = (run: 실행상세): 기기설정 => run.config as unknown as 기기설정;
 
 /** 측정을 만들면 그 번호 주소로 간다 — 주소마다 새로 그려서 앞 실행의 숫자가 남지 않는다 */

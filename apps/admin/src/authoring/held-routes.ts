@@ -94,7 +94,7 @@ export async function 머지집기칸(
   const 입력 = await 입력읽기(머지.sourceId);
   if (Object.keys(입력).length === 0) return {};
   const held = Object.fromEntries(Object.entries(입력).map(([tcId, { by: _누가, at: _언제, ...값 }]) => [tcId, 값]));
-  // 제거만 했으면 돌릴 케이스가 없다 — 비밀번호를 실어 보낼 까닭도 없다
+  // 제거만 했으면 돌릴 케이스가 없다 — 비밀번호를 실어 보낼 이유도 없다
   if (Object.values(입력).every((e) => e.removed === true)) return { held };
   const 원본 = await 한건(머지.sourceId);
   // 정방향은 머지 요청에 사람이 고른 줄이 머지 행 env 에 있다 (merges 가 적는다)

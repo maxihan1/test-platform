@@ -36,7 +36,7 @@ async function 정리절차(run: RunScope, title: string, fn: () => Promise<void
 
 /**
  * 판정에 안 드는 정리 자리. 몸통 맨 앞에서 부른다 — 지금 한 번(시작 정리), 몸통이 어떻게 끝나든 한 번 더(끝 정리).
- * 시작에도 도는 까닭 — 사람이 멈추거나 러너가 프로세스를 끊으면 끝 정리가 안 돈다. 다음 테스트가 줍는다 (도메인/게임 §3.10 결정 20)
+ * 시작에도 도는 이유 — 사람이 멈추거나 러너가 프로세스를 끊으면 끝 정리가 안 돈다. 다음 테스트가 줍는다 (도메인/게임 §3.10 결정 20)
  */
 export async function cleanup(title: string, fn: () => Promise<void>): Promise<void> {
   const run = runScope.getStore();
@@ -51,7 +51,7 @@ export async function 끝정리(run: RunScope): Promise<void> {
 }
 
 /**
- * 게임 로그 구간. 줄 꼴은 모른다 — read 는 상태 도우미가 만든다. 부르는 순간의 마지막 번호를 시작으로 적고 lines() 는 그 뒤 줄을 준다.
+ * 게임 로그 구간. 줄 형태는 모른다 — read 는 상태 도우미가 만든다. 부르는 순간의 마지막 번호를 시작으로 적고 lines() 는 그 뒤 줄을 준다.
  * 로그를 지우지 않는다 — 같은 서버를 다른 실행이 같이 쓴다 (도메인/게임 §3.10 「게임 시나리오」)
  */
 export async function gameLog<L>(
@@ -62,7 +62,7 @@ export async function gameLog<L>(
     start,
     async lines() {
       const r = await read(start);
-      // kit 은 줄 꼴을 몰라 번호가 줄었는지만 본다. 밀려난 앞 줄은 줄 번호를 아는 상태 도우미가 본다
+      // kit 은 줄 형태를 몰라 번호가 줄었는지만 본다. 밀려난 앞 줄은 줄 번호를 아는 상태 도우미가 본다
       if (r.last < start) throw new Error(`게임 로그 번호가 처음부터 다시 시작됐습니다 (시작 ${start} · 지금 ${r.last})`);
       return r.lines;
     },

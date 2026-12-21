@@ -1,4 +1,4 @@
-// 더미 클라이언트 실행의 일 만들기 — 환경값 · 에이전트별 사용자 몫 · 단계 줄이기 (도메인/성능 §3.9 「게임 서버 부하」 · §5.4)
+// 더미 클라이언트 실행의 일 만들기 — 환경값 · 에이전트별 사용자 배분 · 단계 줄이기 (도메인/성능 §3.9 「게임 서버 부하」 · §5.4)
 
 import type { Job } from './state.js';
 import { 풀 } from './store.js';
@@ -18,7 +18,7 @@ export async function 더미읽기(id: number): Promise<더미 | null> {
   return r.rows[0] === undefined ? null : { id, command: r.rows[0].command };
 }
 
-/** 합이 total 이 되게 weights 비율로 나눈다(최대 나머지 방식 — 같으면 앞 에이전트가 먼저 받는다). 몫이 0 인 에이전트도 생긴다 */
+/** 합이 total 이 되게 weights 비율로 나눈다(최대 나머지 방식 — 같으면 앞 에이전트가 먼저 받는다). 할당분이 0 인 에이전트도 생긴다 */
 export function 몫나누기(total: number, weights: number[]): number[] {
   const sum = weights.reduce((a, b) => a + b, 0);
   const base = weights.map((w) => Math.floor((total * w) / sum));
@@ -32,7 +32,7 @@ export function 몫나누기(total: number, weights: number[]): number[] {
   return base;
 }
 
-/** 단계마다 목표를 에이전트 몫(users) 비율로 나눈다 — 단계마다 몫나누기라 에이전트 합이 늘 그 단계 목표와 같다. 돌려주는 것은 에이전트마다의 단계 목록이다 */
+/** 단계마다 목표를 에이전트 할당분(users) 비율로 나눈다 — 단계마다 할당분 나누기라 에이전트 합이 늘 그 단계 목표와 같다. 돌려주는 것은 에이전트마다의 단계 목록이다 */
 export function 단계나누기(stages: Stage[], users: number[]): Stage[][] {
   const sum = users.reduce((a, b) => a + b, 0);
   const 단계별 = stages.map((s) => (sum === 0 ? users.map(() => 0) : 몫나누기(s.target, users)));
@@ -52,7 +52,7 @@ export function 더미일칸(baseUrl: string, env: Record<string, string>, d: �
     durationSec,
     dummyClient: { id: d.id, command: d.command, users },
     env: { ...env, QAHUB_HOST: host, QAHUB_PORT: port, QAHUB_USERS: String(users), QAHUB_DURATION_SEC: String(durationSec), QAHUB_STAGES: JSON.stringify(stages) },
-    // 몫이 없는 에이전트에게 계정(비밀값)을 보내지 않는다
+    // 할당분이 없는 에이전트에게 계정(비밀값)을 보내지 않는다
     ...(accountsCsv !== undefined && users > 0 ? { accountsCsv } : {}),
   };
 }

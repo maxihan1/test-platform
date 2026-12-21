@@ -47,7 +47,7 @@ export async function 앞뒤경로(app: FastifyInstance): Promise<void> {
     async (req, reply) => {
       const runId = 정수(req.params.runId);
       if (runId === null) return reply.code(400).send({ error: 'INVALID_REQUEST', detail: req.params.runId });
-      // 모르는 조건은 목록(GET /api/runs)처럼 조용히 버린다 — 거르개는 「무엇을 볼까」이지 권한이 아니다
+      // 모르는 조건은 목록(GET /api/runs)처럼 조용히 버린다 — 필터는 「무엇을 볼까」이지 권한이 아니다
       const state = req.query.state === 'running' || req.query.state === 'failed' ? req.query.state : undefined;
       const 앞뒤 = await 앞뒤실행(runId, {
         ...(req.query.q === undefined ? {} : { q: req.query.q }),

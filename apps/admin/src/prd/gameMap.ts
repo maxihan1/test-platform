@@ -55,7 +55,7 @@ export function 요소검사(본문: unknown, 만든: 만든종류 = new Map(), 
     const 배움틀림 = 배움 === null || (배움 === undefined && e.kind !== 'KIND') ? null : 배운것틀림(배움, e.kind);
     if (배움틀림 !== null) return 틀림(`elements.${i}.learned${배움틀림 === '' ? '' : `.${배움틀림}`}`);
     if (버그후보를뒤집었나(e.kind, e.key, 배움, 이미뒤집힌)) return 틀림(`elements.${i}.learned.belief`);
-    // 게임이 만든 종류와 그 정의는 배운 것뿐이다 — 기획서 몫이 붙으면 배운 것을 지워도 줄이 남는다
+    // 게임이 만든 종류와 그 정의는 배운 것뿐이다 — 기획서 부분이 붙으면 배운 것을 지워도 줄이 남는다
     if (e.kind === 'KIND' || !기본종류인가(e.kind)) {
       if (e.value !== undefined) return 틀림(`elements.${i}.value`);
       if (reqIds.length > 0) return 틀림(`elements.${i}.reqIds`);
@@ -107,8 +107,8 @@ export async function 만든종류읽기(서비스: number): Promise<만든종�
 }
 
 /**
- * 올린 열쇠만 넣거나 고친다. 그 애플리케이션 몫을 통째로 바꾸지 않는다 — 반영은 고친 요구의 요소만 다시 올린다.
- * remove 는 기획서 몫(값 · 근거)을 지운다 — 배운 것이 있는 줄은 그 몫만 비우고 남긴다. learned 가 null 이면 배운 것을 지우고, 기획서에서 온 다섯 밖의 줄은 기획서 몫도 없으면 줄을 뺀다
+ * 올린 열쇠만 넣거나 고친다. 그 애플리케이션 부분을 통째로 바꾸지 않는다 — 반영은 고친 요구의 요소만 다시 올린다.
+ * remove 는 기획서 부분(값 · 근거)을 지운다 — 배운 것이 있는 줄은 그 부분만 비우고 남긴다. learned 가 null 이면 배운 것을 지우고, 기획서에서 온 다섯 밖의 줄은 기획서 부분도 없으면 줄을 뺀다
  * (다섯은 값도 근거도 없는 기획서 줄이 있어 remove 로만 뺀다). 배운 것만 올린 줄은 기획서에서 온 종류와 이름을 안 바꾼다 — 바꾸면 그 요소가 기획서 요소에서 빠진다
  */
 export async function 요소넣기(서비스: number, elements: 게임요소[], remove: string[]): Promise<void> {
@@ -119,7 +119,7 @@ export async function 요소넣기(서비스: number, elements: 게임요소[], 
     await 손.query(`UPDATE game_element SET value = NULL, req_ids = '{}', prd_changed = '{}', updated_at = now() WHERE service_id = $1 AND key = ANY($2::text[])`, [서비스, remove]);
     // 지난 값을 읽어 되쓰는 줄이 있어 먼저 잠근다 — 그 사이 판 저장이 단 「기획서가 바뀜」을 덮지 않게
     await 손.query('SELECT key FROM game_element WHERE service_id = $1 AND key = ANY($2::text[]) ORDER BY key FOR UPDATE', [서비스, elements.map((e) => e.key)]);
-    // server_value · checked_run 은 그대로 둔다 — 실행 결과만 쓴다. 기획서 몫을 다시 올린 요소는 현재 버전으로 만든 것이라 「기획서가 바뀜」을 비운다
+    // server_value · checked_run 은 그대로 둔다 — 실행 결과만 쓴다. 기획서 부분을 다시 올린 요소는 현재 버전으로 만든 것이라 「기획서가 바뀜」을 비운다
     await 손.query(
       `INSERT INTO game_element (service_id, kind, key, name, value, req_ids, learned, prd_changed)
        SELECT $1,
@@ -221,7 +221,7 @@ export async function 기획서따라가기(손: { query: Awaited<ReturnType<typ
   }
 }
 
-/** AI 가 읽는 지도 글(api-map.txt 꼴). 종류마다 요소 한 줄 — 기획서 값 · 근거 요구 · 기획서가 바뀜 · 서버 값과 같은지 · 거친 케이스 · 배운 것(줄 끝까지 JSON) */
+/** AI 가 읽는 지도 글(api-map.txt 형태). 종류마다 요소 한 줄 — 기획서 값 · 근거 요구 · 기획서가 바뀜 · 서버 값과 같은지 · 거친 케이스 · 배운 것(줄 끝까지 JSON) */
 export async function 지도글(서비스: number): Promise<string> {
   const r = await (await db()).query<{
     kind: string; key: string; name: string; value: unknown; req_ids: string[]; prd_changed: string[]; server_value: unknown; checked_run: string | null; same: boolean | null; learned: 배운것 | null; cases: string[];
@@ -244,7 +244,7 @@ export async function 지도글(서비스: number): Promise<string> {
       x.value === null ? null : `기획서 ${JSON.stringify(x.value)}`,
       x.req_ids.length === 0 ? null : `근거 ${x.req_ids.join(', ')}`,
       x.prd_changed.length === 0 ? null : `기획서가 바뀜(${x.prd_changed.join(', ')}) — 현재 버전으로 다시 올린다`,
-      // 실행 행을 지우면 checked_run 만 비고 서버 값은 남는다 — 서버 값으로 가른다. 기획서 값이 없으면 견줄 것이 없다
+      // 실행 행을 지우면 checked_run 만 비고 서버 값은 남는다 — 서버 값으로 가른다. 기획서 값이 없으면 비교할 것이 없다
       x.server_value === null
         ? (다룰(x) ? '서버 값 대조 전' : null)
         : `서버 ${JSON.stringify(x.server_value)} ${x.same === null ? '비교할 기획서 값 없음' : x.same ? '같음' : '다름'}${x.checked_run === null ? '' : ` (실행 #${x.checked_run})`}`,

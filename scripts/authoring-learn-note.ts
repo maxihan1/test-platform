@@ -22,7 +22,7 @@ import { 계정섞였나 } from './authoring-reverse.js';
 import { 새로쓰기, 안전히읽기 } from './authoring-screens-keep-io.js';
 import { 배운줄걸림, 배운줄걸림안내 } from './authoring-words.js';
 
-/** 지도의 게임이 만든 종류 → 그 종류를 쓰는 열쇠 (서버 만든종류읽기와 같은 꼴) */
+/** 지도의 게임이 만든 종류 → 그 종류를 쓰는 열쇠 (서버 만든종류읽기와 같은 형태) */
 const 만든종류 = (지금: 지도): Map<string, string[]> =>
   new Map(지금.줄들.filter((x) => x.kind === 'KIND' && x.learned !== null).map((x) => [x.key.slice('kind:'.length), 지금.줄들.filter((y) => y.kind === x.key.slice('kind:'.length)).map((y) => y.key)]));
 
@@ -30,8 +30,8 @@ const 한칸 = (글: unknown): string => (typeof 글 === 'string' ? 글.replace(
 const 객체 = (v: unknown): Record<string, unknown> => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
 
 /**
- * 판 기록으로 대 본다 — 「확인」은 판 기록 전부에서 값을 읽어 맞아야(지도 검증), 회고 줄은 칸이 맞아야 받고 기록에서 읽은 것을 채운다,
- * 계획 · 나아감 · 갈 곳 줄은 꼴을 본다. 틀리면 까닭 글. 회고 줄의 배운 것은 채운 것으로 바꾼다 (도메인/게임 §3.10 「지도 검증」 · 「회고」)
+ * 판 기록으로 대조한다 — 「확인」은 판 기록 전부에서 값을 읽어 맞아야(지도 검증), 회고 줄은 칸이 맞아야 받고 기록에서 읽은 것을 채운다,
+ * 계획 · 나아감 · 갈 곳 줄은 형태를 본다. 틀리면 이유 글. 회고 줄의 배운 것은 채운 것으로 바꾼다 (도메인/게임 §3.10 「지도 검증」 · 「회고」)
  */
 /** 재현틀림 — 시뮬불가를 받기 전에 그 곳 판을 재현해 본다(자료 폴더에서 계산 입력을 읽어서 · 없으면 안 본다) */
 type 재현틀림 = (열쇠: string, data: unknown, 줄들: readonly { kind: string; key: string; learned: 배운것 | null }[]) => string | null;
@@ -94,7 +94,7 @@ function 기록대보기(서버지도: 지도, 앞: readonly { key: string }[], 
 
 /**
  * fun QA 측정이 확인해 수정한 값(data.정정)은 같은 열쇠를 다시 적어도 남긴다 — 서버는 배운 것을 통째로 대체해서, 값 파일만 다시 읽은 세션이 이전 값을 적으면 수정한 값이 사라진다(결정 49).
- * 수정한 값을 빼거나 이전 값으로 되돌린 글은 안 받는다(까닭 글). 앞 기록을 그대로 옮겨 적었어도 같다. 새 빌드에서 값이 달라진 것을 확인한 세션은 정정 에 { 앞, 뒤, 근거 } 를 더한다 — 그 뒤로는 더한 기록의 값을 지킨다
+ * 수정한 값을 빼거나 이전 값으로 되돌린 글은 안 받는다(이유 글). 앞 기록을 그대로 옮겨 적었어도 같다. 새 빌드에서 값이 달라진 것을 확인한 세션은 정정 에 { 앞, 뒤, 근거 } 를 더한다 — 그 뒤로는 더한 기록의 값을 지킨다
  */
 function 정정잇기(옛: 배운것 | null | undefined, 새: unknown): { learned: unknown } | string {
   const 기록 = (v: unknown): Record<string, unknown>[] => [객체(v).정정 ?? []].flat().map(객체);
@@ -113,7 +113,7 @@ function 정정잇기(옛: 배운것 | null | undefined, 새: unknown): { learne
   return { learned: { ...l, data: { ...객체(l.data), 정정 } } };
 }
 
-/** 앞에 적은 줄에 합친다 — 같은 열쇠는 새것이 이긴다. 틀리면 까닭 글(아무것도 안 적는다 — 한 줄이 틀리면 서버가 통째로 거절한다) */
+/** 앞에 적은 줄에 합친다 — 같은 열쇠는 새것이 이긴다. 틀리면 이유 글(아무것도 안 적는다 — 한 줄이 틀리면 서버가 통째로 거절한다) */
 export function 합치기(서버지도: 지도, 앞: readonly { key: string }[], 새: unknown, 기록들: readonly 판기록[] = [], 놀이기록: readonly 판기록[] = 기록들, 재현?: 재현틀림, 값파일기록: readonly 판기록[] = []): { elements: { key: string }[]; 수: number } | string {
   const 줄들 = (Array.isArray(새) ? 새 : [새]) as Record<string, unknown>[];
   for (const x of 줄들) {

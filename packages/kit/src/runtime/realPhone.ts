@@ -1,5 +1,5 @@
 // 실제 폰 Chrome — 모바일 웹 케이스를 VISION 이 켜 준 폰 Chrome 의 창 하나 · 탭 하나에 붙여 돌린다 (SPEC 도메인/러너 §5.2 「모바일 웹 — 실제 폰 Chrome」)
-// 러너 고정 spec 도 같은 연결을 한다(apps/runner/scenario/realPhone.ts) — 고정 spec 은 kit 을 값으로 못 불러 옮겨 적었다. 실패 글은 wire.test.ts 가 견주고, 연결은 real-phone.test.ts 가 두 길 다 실측한다
+// 러너 고정 spec 도 같은 연결을 한다(apps/runner/scenario/realPhone.ts) — 고정 spec 은 kit 을 값으로 못 불러 옮겨 적었다. 실패 글은 wire.test.ts 가 비교하고, 연결은 real-phone.test.ts 가 두 길 다 실측한다
 
 import { test as base, type APIRequestContext, type Browser, type BrowserContext, type BrowserType, type Page } from '@playwright/test';
 
@@ -10,7 +10,7 @@ import { DEVICE_ATTACHMENT, 창하나글 } from './protocol.js';
 const 글 = (err: unknown): string => (err instanceof Error ? err.message : String(err));
 
 // 팜 토큰은 케이스 코드가 환경값으로 못 읽게 kit 이 올라올 때 떼어 둔다 — 케이스 파일이 kit 을 먼저 불러서 케이스 맨 위 코드보다 앞선다.
-// 작업 프로세스에서만 뗀다 — 목록을 만드는 본 프로세스에서 지우면 뒤에 뜨는 작업 프로세스가 지워진 환경을 물려받는다(러너 고정 spec 과 같은 까닭)
+// 작업 프로세스에서만 뗀다 — 목록을 만드는 본 프로세스에서 지우면 뒤에 뜨는 작업 프로세스가 지워진 환경을 물려받는다(러너 고정 spec 과 같은 이유)
 const 폰토큰 = process.env.PLATFORM_CDP_URL ? process.env.PLATFORM_APPIUM_TOKEN : undefined;
 if (폰토큰 !== undefined && process.env.TEST_WORKER_INDEX !== undefined) delete process.env.PLATFORM_APPIUM_TOKEN;
 

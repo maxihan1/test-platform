@@ -19,7 +19,7 @@ const SSO안내: Record<string, { 문장: string; 오류: boolean }> = {
   out: { 문장: '로그아웃했습니다', 오류: false },
 };
 
-/** 카드의 버튼이 고르는 갈래 — 서버가 허용 값만 Auth_platform 에 싣는다 (auth/sso.ts) */
+/** 카드의 버튼이 고르는 종류 — 서버가 허용 값만 Auth_platform 에 싣는다 (auth/sso.ts) */
 function 시작주소(그래프: string | null, 갈래: { login_hint?: string; prompt?: 'login' } = {}): string {
   const 값 = new URLSearchParams();
   if (그래프 !== null) 값.set('next', 그래프);

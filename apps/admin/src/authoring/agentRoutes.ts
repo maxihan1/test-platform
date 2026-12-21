@@ -102,7 +102,7 @@ export async function 집은쪽인가(req: FastifyRequest, reply: FastifyReply):
     await reply.code(404).send({ error: 'NOT_FOUND' });
     return null;
   }
-  // **서비스 경계는 문이 이미 봤다.** `auth/scope.ts` 가 이 틀을 「번호로 서비스를 찾는」 갈래로
+  // **서비스 경계는 문이 이미 봤다.** `auth/scope.ts` 가 이 틀을 「번호로 서비스를 찾는」 종류로
   // 분류해 뒀고, 문이 그 행의 실제 서비스를 DB 에서 되찾아 배정과 대조한다.
   // 그래서 여기서 `?service=` 를 또 요구하지 않는다 — 명세 §7 도 이 넷에는 필수 표시가 없다
   if (행.claimedBy !== req.user?.username) {
@@ -239,7 +239,7 @@ export default async function authoringAgentRoutes(app: FastifyInstance): Promis
     // AGENT_LOST 는 서버만 쓴다. USER 는 사람이 실제로 멈춰 달라고 했을 때만 — 멈춘 사람을 거기서 가져온다 (§7)
     const stopReason = req.body?.stopReason;
     const 멈춤이유 = ['USER', 'TIMEOUT', 'LIMIT', 'AGENT_RESTART', 'CRASH', 'REJECTED'].find((v) => v === stopReason);
-    // 올리기 거절은 까닭이 이어갈 자식에게 가는 지시다 — 비면 무엇을 고칠지 모른다 (§7 REJECTED)
+    // 올리기 거절은 이유가 이어갈 자식에게 가는 지시다 — 비면 무엇을 고칠지 모른다 (§7 REJECTED)
     const 거절까닭있나 = 멈춤이유 !== 'REJECTED' || (typeof req.body?.error === 'string' && req.body.error !== '');
     // 머지는 멈추는 통로가 없다 — 멈춘 머지가 오면 에이전트가 규칙을 어긴 것이다
     const 이유맞나 =
@@ -261,7 +261,7 @@ export default async function authoringAgentRoutes(app: FastifyInstance): Promis
         return reply.code(400).send({ error: 'BAD_PR_URL' });
       }
     }
-    // 모양이 틀리면 400 — 에이전트는 이 거절을 까닭과 함께 FAILED 로 다시 보내므로 행이 도는 중으로 남지 않는다
+    // 모양이 틀리면 400 — 에이전트는 이 거절을 이유와 함께 FAILED 로 다시 보내므로 행이 도는 중으로 남지 않는다
     const 결과 = req.body?.result;
     const 결과칸 =
       typeof 결과 === 'object' && 결과 !== null
@@ -280,7 +280,7 @@ export default async function authoringAgentRoutes(app: FastifyInstance): Promis
     if (!끝내기다름맞나(행.kind, status, 행.params, 결과칸.specDiffers, req.query.service)) return reply.code(400).send({ error: 'BAD_RESULT', detail: 'specDiffers' });
     // 고친 곳 · 다시 돌린 횟수는 「테스트 수정」 고침 줄만 싣는다 — 남의 줄에 실리면 이슈 댓글이 엉뚱한 글을 단다 (도메인/BTS §7 「테스트 수정 바퀴」)
     if (결과칸.testFix !== undefined && !테스트수정결과맞나(행.params, 결과칸.testFix)) return reply.code(400).send({ error: 'BAD_RESULT', detail: 'testFix' });
-    // 작성이 찾은 돌발 팝업 행은 병합 뒤에 맵에 오른다 — 꼴이 틀리면 에이전트가 이 칸만 빼고 다시 보낸다 (도메인/게임 §3.10 「돌발 팝업 자동 닫기」 · GAME-F5-15)
+    // 작성이 찾은 돌발 팝업 행은 병합 뒤에 맵에 오른다 — 형태가 틀리면 에이전트가 이 칸만 빼고 다시 보낸다 (도메인/게임 §3.10 「돌발 팝업 자동 닫기」 · GAME-F5-15)
     if (!끝내기팝업맞나(행.kind, status, 행.params, 결과칸.popupRows)) return reply.code(400).send({ error: 'BAD_RESULT', detail: 'popupRows' });
     // 케이스 영역 목록은 작성 DONE 만 싣고 병합 뒤에 서비스 설정에 오른다 — 형식이 틀리면 에이전트가 이 칸만 빼고 다시 보낸다 (도메인/작성 §3.6 「★ 원장」 「영역 번호」)
     if (!끝내기영역맞나(행.kind, status, 행.params, 결과칸.caseAreas)) return reply.code(400).send({ error: 'BAD_RESULT', detail: 'caseAreas' });

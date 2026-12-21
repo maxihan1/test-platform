@@ -1,4 +1,4 @@
-// 게임 첫 화면 통로와 앱 · 게임 요청의 화면 기록 줄 — 게임만 game-screen · 게임은 app-screen 을 안 탄다 · 앱 파일이 없으면 까닭 · 창 · 화면 기록은 앱 줄에 (도메인/게임 §7 · §3.10 「지도」 · 작성 §3.6 「앱 · 게임 역방향」 4)
+// 게임 첫 화면 통로와 앱 · 게임 요청의 화면 기록 줄 — 게임만 game-screen · 게임은 app-screen 을 안 탄다 · 앱 파일이 없으면 이유 · 창 · 화면 기록은 앱 줄에 (도메인/게임 §7 · §3.10 「지도」 · 작성 §3.6 「앱 · 게임 역방향」 4)
 
 import Fastify, { type FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -56,7 +56,7 @@ describe.skipIf(연결 === undefined)('게임 첫 화면 · 게임 화면 기록
     );
     서비스 = Number(s.rows[0]!.id);
     process.env.AUTHORING_AGENT_USER = 에이전트;
-    // 팜이 없는 배치 — 러너 · 팜을 부르기 전에 까닭으로 끝나 네트워크 없이 본다
+    // 팜이 없는 배치 — 러너 · 팜을 부르기 전에 이유로 끝나 네트워크 없이 본다
     delete process.env.DEVICE_FARM_URL;
     app = Fastify();
     app.decorateRequest('user', null);

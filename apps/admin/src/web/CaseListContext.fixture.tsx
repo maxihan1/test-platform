@@ -1,4 +1,4 @@
-// 케이스 목록 맥락 · 목차 테스트 둘이 같이 쓰는 차림 — 케이스 · 묶음 번호표 · 그리기 · 목차와 이름표 읽기 (CaseListContext.test · CaseListLine.test)
+// 케이스 목록 맥락 · 목차 테스트 둘이 같이 쓰는 fixture — 케이스 · 묶음 번호표 · 그리기 · 목차와 이름표 읽기 (CaseListContext.test · CaseListLine.test)
 
 import { render, screen, within } from '@testing-library/react';
 import { vi } from 'vitest';

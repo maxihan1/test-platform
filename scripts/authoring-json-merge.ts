@@ -84,14 +84,14 @@ export function 계획합치기(바탕: string | null, main: string, 요청: str
   const 읽기 = (글: string): 나누기계획 | null => {
     try {
       const 값 = JSON.parse(글) as unknown;
-      // 줄 번호는 폴더 케이스와 안 견준다 — 그 검사는 카탈로그 스캔 · 계획 검사가 한다
+      // 줄 번호는 폴더 케이스와 안 비교한다 — 그 검사는 카탈로그 스캔 · 계획 검사가 한다
       const ids = new Set(Array.isArray((값 as { units?: unknown }).units) ? (값 as { units: { id?: unknown }[] }).units.map((u) => String(u.id)) : []);
       return 계획모양(값, ids).계획;
     } catch {
       return null;
     }
   };
-  // 공통 조상은 견줄 재료일 뿐이라 모양 검사를 하지 않는다 — 옛 계획이 틀렸다고 양쪽이 고친 것까지 못 합치면 그 애플리케이션의 반영이 손으로 고칠 때까지 막힌다
+  // 공통 조상은 비교할 재료일 뿐이라 모양 검사를 하지 않는다 — 옛 계획이 틀렸다고 양쪽이 고친 것까지 못 합치면 그 애플리케이션의 반영이 손으로 고칠 때까지 막힌다
   const 바탕읽기 = (글: string | null): 나누기계획 => {
     try {
       const 값 = (글 === null ? {} : JSON.parse(글)) as { data?: unknown; units?: unknown };

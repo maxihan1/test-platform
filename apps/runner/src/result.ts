@@ -48,7 +48,7 @@ export function parseCaseResults(stdout: string): CaseResult[] {
   });
 }
 
-// 자식(케이스)이 남긴 kit 경고 줄 — 장면 · 영상을 못 건 까닭이 여기에만 있다. 같은 줄은 한 번만 (2026-11-05 WEB-F9-11)
+// 자식(케이스)이 남긴 kit 경고 줄 — 장면 · 영상을 못 건 이유가 여기에만 있다. 같은 줄은 한 번만 (2026-11-05 WEB-F9-11)
 export function kit경고(출력: string): string[] {
   return [...new Set(stripVTControlCharacters(출력).split('\n').map((줄) => 줄.trim()).filter((줄) => 줄.startsWith('[kit]')))];
 }

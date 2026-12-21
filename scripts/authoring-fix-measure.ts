@@ -12,7 +12,7 @@ import { 프로시저값읽기 } from './authoring-proc-pieces.js';
 
 export type 걸린까닭 = 'EXPECTED_CHANGED' | 'VERIFY_FEWER' | 'MUTATION_MISSED' | 'NOT_MEASURED';
 
-/** 기대값 칸을 꼴만 다르게 쓴 것(줄바꿈 · 주석 · 끝 쉼표)은 같은 값으로 본다 — 낱말로 끊어 견주므로 글자 안의 쉼표 · 빈칸은 그대로다 */
+/** 기대값 칸을 형태만 다르게 쓴 것(줄바꿈 · 주석 · 끝 쉼표)은 같은 값으로 본다 — 단어로 끊어 비교하므로 글자 안의 쉼표 · 빈칸은 그대로다 */
 function 꼴풀기(n: ts.Node, sf: ts.SourceFile): string {
   const 훑개 = ts.createScanner(ts.ScriptTarget.Latest, true, ts.LanguageVariant.Standard, n.getText(sf));
   const 낱: string[] = [];
@@ -27,7 +27,7 @@ function 부르기인자인가(n: ts.Node): boolean {
   return ts.isCallExpression(p) || ts.isNewExpression(p);
 }
 
-/** 실제 값 칸(둘째 인자) 안에서 견주는 값 — `합계 === 300` · `slot === 'Weapon'` 처럼 기대값을 실제 값 쪽에 쓴 케이스가 있다 */
+/** 실제 값 칸(둘째 인자) 안에서 비교하는 값 — `합계 === 300` · `slot === 'Weapon'` 처럼 기대값을 실제 값 쪽에 쓴 케이스가 있다 */
 function 견주는값들(n: ts.Node | undefined, sf: ts.SourceFile): string[] {
   const 값: string[] = [];
   const 훑기 = (x: ts.Node): void => {
@@ -59,7 +59,7 @@ function 기다리는값(n: ts.CallExpression, sf: ts.SourceFile): string | unde
 }
 
 /**
- * 케이스 파일의 판정 — verify 문장 수와 기대값 칸들(verify 셋째 · verify.element 넷째 · verify.rates 셋째와 허용 오차, 그리고 실제 값 칸 안의 견주는 값), 게임 케이스의 기다리는 값, defineCase 의 expected.
+ * 케이스 파일의 판정 — verify 문장 수와 기대값 칸들(verify 셋째 · verify.element 넷째 · verify.rates 셋째와 허용 오차, 그리고 실제 값 칸 안의 비교하는 값), 게임 케이스의 기다리는 값, defineCase 의 expected.
  * 보류(held)는 켜면 그 케이스가 안 돈다 — 값이 바뀌었는지 보려고 글을 담는다. defineCase 가 없으면 못 읽은 것이다
  */
 export function 판정읽기(글: string): { 수: number; 기대값: string[]; expected: string; 보류: string } | null {
@@ -106,7 +106,7 @@ export function 고장줄읽기(자식출력: string, tcId: string): { 고장: n
   return 찾은;
 }
 
-/** 확인 문장이 그 글자인 verify 부르기(verify · verify.element · verify.rates · verify.log)의 글. 꼴(줄바꿈 · 주석 · 끝 쉼표)만 다른 것은 같은 글이다 */
+/** 확인 문장이 그 글자인 verify 부르기(verify · verify.element · verify.rates · verify.log)의 글. 형태(줄바꿈 · 주석 · 끝 쉼표)만 다른 것은 같은 글이다 */
 export function 확인부르기글(글: string, 문장: string): string[] {
   const sf = ts.createSourceFile('case.ts', 글, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
   const 들: string[] = [];
@@ -151,7 +151,7 @@ function 보류켬(앞: string, 뒤: string): boolean {
   });
 }
 
-/** 글 둘의 판정을 견준다 — 고치기 전 기대값이 하나도 빠지거나 바뀌지 않았나(더한 것은 괜찮다) · 확인 문장이 줄지 않았나 · 보류를 켜거나 끄지 않았나 */
+/** 글 둘의 판정을 비교한다 — 고치기 전 기대값이 하나도 빠지거나 바뀌지 않았나(더한 것은 괜찮다) · 확인 문장이 줄지 않았나 · 보류를 켜거나 끄지 않았나 */
 function 판정견주기(앞글: string | null, 뒤글: string | null, 끄기허용: boolean): 걸린까닭[] {
   const 앞 = 앞글 === null ? null : 판정읽기(앞글);
   const 뒤 = 뒤글 === null ? null : 판정읽기(뒤글);
@@ -187,9 +187,9 @@ function 파일재기(앞글: string | null, 뒤글: string | null, tcId: string
 }
 
 /**
- * 자동 병합 세 조건(도메인/BTS §3.12 「테스트 수정 바퀴」 3) — 걸린 까닭들. 비면 자동 병합한다.
+ * 자동 병합 세 조건(도메인/BTS §3.12 「테스트 수정 바퀴」 3) — 걸린 이유들. 비면 자동 병합한다.
  * 기대값 · 확인 문장 수는 고친 케이스가 든 파일에서 잰다(프로시저면 같은 프로시저의 다른 케이스까지) ·
- * 고장 내 보기는 고친 케이스마다 고장을 하나 이상 내 그 자리 문장이 다 빨개졌어야 한다. 고치기 전 · 뒤 파일이나 고장 줄이 없거나 빨강이 고장보다 많으면(숫자가 틀림) 「재지 못함」.
+ * 고장 내 보기는 고친 케이스마다 고장을 하나 이상 내 그 자리 문장이 다 Fail 했어야 한다. 고치기 전 · 뒤 파일이나 고장 줄이 없거나 Fail 이 고장보다 많으면(숫자가 틀림) 「재지 못함」.
  * 고친 케이스가 든 파일 말고 다른 테스트 파일(다른 케이스 · 화면 부품)도 바뀌었으면(`바뀐` — tests 아래 바뀐 파일 · 못 읽었으면 null) 그것은 재지 않으므로 「재지 못함」.
  * `보류떼기` 는 남은 Fail 수정만 켠다 — 맡은 케이스의 held 를 떼는 것을 잰다(그 밖의 보류 변경은 여전히 「재지 못함」).
  * `생략들` 은 에이전트가 고장 내 보기를 생략해도 된다고 미리 적은 케이스와 그 확인 문장이다. 생략 줄은 그 문장의 verify 부르기가 그대로일 때만 고장 내 보기를 한 것으로 친다
@@ -211,7 +211,7 @@ export function 자동병합재기(건들: readonly 잴건[], 자식출력: stri
   return [...걸림].sort();
 }
 
-/** 기준과 견줘 바뀐 tests 아래 파일들 — 못 읽었으면 null */
+/** 기준과 비교해 바뀐 tests 아래 파일들 — 못 읽었으면 null */
 export function 고친테스트파일들(트리: string, 기준목록경로: string): string[] | null {
   const r = 바뀐것(트리, 기준목록경로);
   return Array.isArray(r) ? r : null;
@@ -219,7 +219,7 @@ export function 고친테스트파일들(트리: string, 기준목록경로: str
 
 /**
  * 고친 케이스가 든 파일의 고치기 전 · 뒤 글. 고치기 전은 에이전트가 자료 폴더에 둔 기준 tests 목록(`git ls-tree -r -z <기준>`)의 blob 을 읽는다 — 자식이 커밋을 바꿔도 기준은 그대로다.
- * 옛 꼴 케이스 파일은 `tests/<폴더>/<tcId>.spec.ts`, 프로시저 안 케이스는 기준 버전에서 그 케이스가 든 프로시저 파일이다. 없으면 null
+ * 옛 형태 케이스 파일은 `tests/<폴더>/<tcId>.spec.ts`, 프로시저 안 케이스는 기준 버전에서 그 케이스가 든 프로시저 파일이다. 없으면 null
  */
 /** 그 케이스가 든 파일(저장소 기준 경로) — 고치기전후와 같은 규칙으로 기준 목록에서 찾는다. 없으면 undefined. 테스트 수정 묶음이 파일마다 판정할 때 쓴다(authoring-test-fix-files) */
 export function 케이스경로(기준목록글: string, tcId: string, 프로시저들: readonly 기준프로시저[] = []): string | undefined {

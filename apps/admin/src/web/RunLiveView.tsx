@@ -51,7 +51,7 @@ interface 덩어리 {
   줄들: 진행줄[];
 }
 
-/** 같은 프로시저의 줄을 처음 나온 자리에 모은다. 옛 꼴 케이스는 줄 하나가 덩어리 하나다 */
+/** 같은 프로시저의 줄을 처음 나온 자리에 모은다. 옛 형태 케이스는 줄 하나가 덩어리 하나다 */
 export function 덩어리로(줄들: 진행줄[]): 덩어리[] {
   const 결과: 덩어리[] = [];
   for (const 줄 of 줄들) {
@@ -156,7 +156,7 @@ function 케이스목록({ 줄들 }: { 줄들: 진행줄[] }) {
     if (칸 === null || li === null) return;
     // 칸의 scrollTop 만 옮긴다. scrollIntoView 는 창 바깥 칸까지 굴린다.
     // 프로시저 헤더가 같이 보이게 덩어리 맨 위로 맞추고, 그러면 지금 줄이 칸 밖이면 지금 줄을 1/3 자리에 둔다
-    // 옛 꼴 케이스는 헤더가 없다. 그때는 방금 판정 난 줄도 보이게 지금 줄을 1/3 자리에 둔다
+    // 옛 형태 케이스는 헤더가 없다. 그때는 방금 판정 난 줄도 보이게 지금 줄을 1/3 자리에 둔다
     const 덩어리 = li.closest('section');
     const 위 = 덩어리?.querySelector('.lv-proc') == null || !(덩어리 instanceof HTMLElement) ? null : 덩어리.offsetTop;
     칸.scrollTop = 위 !== null && li.offsetTop + li.offsetHeight - 위 <= 칸.clientHeight ? 위 : Math.max(0, li.offsetTop - 칸.clientHeight / 3);

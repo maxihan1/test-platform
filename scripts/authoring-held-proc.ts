@@ -18,7 +18,7 @@ function 자르기(글: string, 자리들: 자리[]): string {
 }
 
 /**
- * 목록(배열 원소 · 이름 가져오기)에서 지울 원소들의 자리. 쉼표는 같이 걷는다 — 마지막이 지워지면 앞 원소 뒤 쉼표부터 걷는다.
+ * 목록(배열 원소 · 이름 가져오기)에서 지울 원소들의 자리. 쉼표는 같이 뺀다 — 마지막이 지워지면 앞 원소 뒤 쉼표부터 뺀다.
  * 전부 지우면 첫 원소부터 마지막 원소까지 한 자리다
  */
 function 원소자리(원소들: readonly ts.Node[], 지울: ReadonlySet<number>, sf: ts.SourceFile): 자리[] {
@@ -40,7 +40,7 @@ function 대입문(n: ts.Node): ts.BinaryExpression | undefined {
   return ts.isBinaryExpression(식) && 식.operatorToken.kind === ts.SyntaxKind.EqualsToken && ts.isIdentifier(식.left) ? 식 : undefined;
 }
 
-/** import 밖에서 읽은 식별자 — 이름이 걷은 글에만 쓰였는지는 남은 글에서 이것으로 본다. 선언 이름 · 대입문의 왼쪽은 읽은 것이 아니다 */
+/** import 밖에서 읽은 식별자 — 이름이 뺀 글에만 쓰였는지는 남은 글에서 이것으로 본다. 선언 이름 · 대입문의 왼쪽은 읽은 것이 아니다 */
 function 쓴이름들(sf: ts.SourceFile): Set<string> {
   const 이름 = new Set<string>();
   const 걷기 = (n: ts.Node): void => {
@@ -67,7 +67,7 @@ function 기다림있나(n: ts.Node): boolean {
 }
 
 /**
- * 걷은 글에서 안 쓰게 된 지역 선언(`const`/`let` 하나짜리)과 그 이름에 대입만 하는 문을 지운다 — 남기면 noUnusedLocals 로 반영의 타입 검사가 늘 실패한다(2026-12-08 MDA #16230 · 31건).
+ * 뺀 글에서 안 쓰게 된 지역 선언(`const`/`let` 하나짜리)과 그 이름에 대입만 하는 문을 지운다 — 남기면 noUnusedLocals 로 반영의 타입 검사가 늘 실패한다(2026-12-08 MDA #16230 · 31건).
  * 오른쪽에 await 가 있으면 `이름 = ` 만 떼고 식은 둔다 — 준비 구간의 동작은 다음 케이스의 준비일 수 있다. 선언을 지우면 그 선언만 쓰던 선언이 또 안 쓰이게 되므로 바뀌지 않을 때까지 돈다.
  * 걷기 전에도 안 쓰던 이름은 둔다(내 일이 아니다). 이름은 범위를 안 가린다 — 같은 이름이 다른 곳에 남아 있으면 지우지 않는 쪽으로 틀린다
  */
@@ -103,7 +103,7 @@ function 안쓰는선언(전: string, 후: string): string {
 }
 
 /**
- * 걷은 글에서 안 쓰게 된 import 를 지운다 — 루트 tsconfig 가 noUnusedLocals 라 남기면 반영의 타입 검사가 늘 실패한다.
+ * 뺀 글에서 안 쓰게 된 import 를 지운다 — 루트 tsconfig 가 noUnusedLocals 라 남기면 반영의 타입 검사가 늘 실패한다.
  * 걷기 전에도 안 쓰던 이름은 둔다(내 일이 아니다). 부수 효과 import(`import 'x'`)도 둔다
  */
 function 안쓰는가져오기(전: string, 후: string): string {
@@ -140,8 +140,8 @@ function 안쓰는가져오기(전: string, 후: string): string {
 }
 
 /**
- * 프로시저 파일에서 tcId 케이스의 선언 · `cases` 자리 · `test.case` 구간을 걷는다. 마지막 케이스였으면 그 앞 준비 절차도 걷는다 —
- * 남기면 마지막 `test.case` 뒤 절차가 되어 K20 에 걸린다. 남은은 걷은 뒤 케이스 수(0 이면 파일을 지운다)
+ * 프로시저 파일에서 tcId 케이스의 선언 · `cases` 자리 · `test.case` 구간을 뺀다. 마지막 케이스였으면 그 앞 준비 절차도 뺀다 —
+ * 남기면 마지막 `test.case` 뒤 절차가 되어 K20 에 걸린다. 남은은 뺀 뒤 케이스 수(0 이면 파일을 지운다)
  */
 export function 케이스걷기(글: string, tcId: string): { 글: string; 남은: number } | { 사유: string } {
   const 읽은 = 프로시저글읽기(글);
@@ -183,8 +183,8 @@ export function 절케이스빼기(표글: string, tcId: string): string {
 }
 
 /**
- * 보류 케이스 하나를 반영한 글. 값은 그 번호의 선언에 적고, 제거는 프로시저 파일이면 그 케이스만 걷는다.
- * 지움 이 true 면 파일에 케이스가 안 남았다 — 옛 꼴 파일 제거도 그렇다
+ * 보류 케이스 하나를 반영한 글. 값은 그 번호의 선언에 적고, 제거는 프로시저 파일이면 그 케이스만 뺀다.
+ * 지움 이 true 면 파일에 케이스가 안 남았다 — 옛 형태 파일 제거도 그렇다
  */
 export function 보류반영(글: string, tcId: string, 입력: 보류입력): { 글: string; 지움: boolean } | { 사유: string } {
   if (입력.removed !== true) {

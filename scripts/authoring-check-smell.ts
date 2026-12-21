@@ -125,7 +125,7 @@ const 쉬기이름 = /^(쉬기|sleep|delay|waitForTimeout|pause)$/;
 const 벗기기 = (e: ts.Expression): ts.Expression => (ts.isAsExpression(e) || ts.isParenthesizedExpression(e) || ts.isSatisfiesExpression(e) ? 벗기기(e.expression) : e);
 // `expect(…).toBeVisible()` · `verify.element(…)` 의 맨 앞 이름
 const 뿌리이름 = (e: ts.Expression): string => (ts.isCallExpression(e) || ts.isPropertyAccessExpression(e) ? 뿌리이름(e.expression) : ts.isIdentifier(e) ? e.text : '');
-// await 한 값을 담거나 견주면 화면 · 상태를 읽은 것이다. 화살표 몸통 · return 은 넘겨줄 뿐이라 안 친다
+// await 한 값을 담거나 비교하면 화면 · 상태를 읽은 것이다. 화살표 몸통 · return 은 넘겨줄 뿐이라 안 친다
 const 결과를쓰나 = (n: ts.AwaitExpression): boolean => !ts.isExpressionStatement(n.parent) && !ts.isArrowFunction(n.parent) && !ts.isReturnStatement(n.parent);
 
 /**

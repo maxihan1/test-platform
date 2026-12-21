@@ -17,7 +17,7 @@ export interface 지문 {
 const 해시 = (...재료: string[]): string => createHash('sha256').update(재료.join('\n')).digest('hex');
 const 앞 = (글: string, 상한: number): string => (글.length > 상한 ? `${글.slice(0, 상한)}…` : 글);
 
-/** 값이 바뀔 때마다 지문이 갈라지지 않게 숫자 · uuid · 긴 16진 · 따옴표 안 값 · 물음표 뒤를 `*` 로 (Drain 꼴을 한 줄로 줄였다) */
+/** 값이 바뀔 때마다 지문이 갈라지지 않게 숫자 · uuid · 긴 16진 · 따옴표 안 값 · 물음표 뒤를 `*` 로 (Drain 형태를 한 줄로 줄였다) */
 export function 메시지틀(글: string): string {
   return 글
     .replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, '*')
@@ -30,7 +30,7 @@ export function 메시지틀(글: string): string {
     .slice(0, 200);
 }
 
-/** 서비스 지도와 같은 주소 틀의 host + path. http(s) 가 아니면 `data:` 꼴 한 낱말 — 같은 경로라도 다른 호스트는 다른 오류다 */
+/** 서비스 지도와 같은 주소 틀의 host + path. http(s) 가 아니면 `data:` 형태 한 단어 — 같은 경로라도 다른 호스트는 다른 오류다 */
 export function 주소틀(url: string): string {
   const 틀 = API틀(url);
   return 틀 === null ? 프로토콜(url) : `${틀.host}${틀.path}`;

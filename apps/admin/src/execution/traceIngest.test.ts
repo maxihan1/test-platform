@@ -1,4 +1,4 @@
-// trace 를 DB 에 넣기 전 가리기와 zip 자리. DB 를 쓰는 갈래는 traceIngest-db.test.ts 가 본다
+// trace 를 DB 에 넣기 전 가리기와 zip 자리. DB 를 쓰는 부분은 traceIngest-db.test.ts 가 본다
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 

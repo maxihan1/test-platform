@@ -42,7 +42,7 @@ export interface 앞판 {
 
 export const 결과이름 = 'prd.json';
 
-/** 거절(401 · 403)만 다시 던진다 — 줄 돌기가 그걸 보고 멈춘다. 그 밖은 까닭 글로 돌려준다 */
+/** 거절(401 · 403)만 다시 던진다 — 줄 돌기가 그걸 보고 멈춘다. 그 밖은 이유 글로 돌려준다 */
 export function 거절말고(err: unknown): string {
   if (err instanceof Error && err.message.includes(거절글)) throw err;
   return err instanceof Error ? err.message : String(err);
@@ -53,7 +53,7 @@ export const 통로 = (번호: number, 서비스: string) => `/authoring/request
 type 판 = { version: number; items: PrdItem[] };
 
 /**
- * 「비밀번호: 값」 꼴을 가리며 읽는다. 글 값만 가린다(키는 그대로).
+ * 「비밀번호: 값」 형태를 가리며 읽는다. 글 값만 가린다(키는 그대로).
  * 결과 파일 · 현재 버전 · 앞 결과를 모두 이 손으로 읽는다 — 한쪽만 가리면 문장으로 짝짓는 판 합치기 · 번호 물려받기가 같은 요구를 새 요구로 본다
  */
 const 꼴리바이버 = (_k: string, v: unknown): unknown => (typeof v === 'string' ? 비밀번호꼴가리기(v) : v);
@@ -70,7 +70,7 @@ export async function 지금판읽기(서버: 서버, 서비스: string, 번호:
 }
 
 /**
- * 자식을 띄우기 전에 부른다. 작성은 표준 기획서만 읽으므로 못 받으면 까닭 — 부르는 쪽이 요청을 실패로 끝낸다.
+ * 자식을 띄우기 전에 부른다. 작성은 표준 기획서만 읽으므로 못 받으면 이유 — 부르는 쪽이 요청을 실패로 끝낸다.
  * 비밀번호를 받은 요청(대조 · 반영)이면 전부 가려 쓴다 — 자료 폴더 가리기(먼저가리기)보다 뒤에 쓰는 파일이라서다. 안 가리면 자식이 베껴 옮기기가 매번 막힌다
  */
 export async function 판받기(
@@ -193,7 +193,7 @@ export async function 옮기기올리기(
   }
   if ('거절' in 읽음) return { 거절: 읽음.거절, 줄: [] };
   const { 글, 옮긴 } = 읽음;
-  // 워드에 PDF · 피그마가 섞이면 원장은 있어도 그 자료 몫은 대조하지 못한다 — 그 사실도 남긴다. 화면만은 원본이 없어 대조할 것이 없다
+  // 워드에 PDF · 피그마가 섞이면 원장은 있어도 그 자료 부분은 대조하지 못한다 — 그 사실도 남긴다. 화면만은 원본이 없어 대조할 것이 없다
   const 대조결과 = '없음' in 원본원장 ? null : 옮기기대조(원본원장.항목, 옮긴, 게임);
   const 대조 = '없음' in 원본원장
     ? 대조줄들(원본원장)

@@ -14,11 +14,11 @@ export interface 케이스문장 {
   전제: string[];
   절차: string[];
   판정: string[];
-  /** 실제 값을 배열 · 객체로 묶어 견주는 verify 의 문장 */
+  /** 실제 값을 배열 · 객체로 묶어 비교하는 verify 의 문장 */
   묶은판정: string[];
   /** 따옴표로 적은 문구의 노출을 참/거짓으로 비교하는 verify 의 문장 (`authoring-one-value.ts` 참거짓문구인가) */
   참거짓문구: string[];
-  /** 기다림 · 케이스 안 화면 요소 · 문구 꼴 지적 (`authoring-case-shape.ts`) */
+  /** 기다림 · 케이스 안 화면 요소 · 문구 형태 지적 (`authoring-case-shape.ts`) */
   모양: 모양지적[];
   /** 보류 사유 — 글자일 때만. 남은 보류 경고가 쓴다 */
   held?: string;
@@ -73,7 +73,7 @@ export function 케이스문장읽기(글: string, 위전제: readonly string[] 
 }
 
 /**
- * 파일 하나의 케이스 문장 전부 — 옛 꼴은 하나, 프로시저 파일은 케이스마다(`cases` 차례).
+ * 파일 하나의 케이스 문장 전부 — 옛 형태는 하나, 프로시저 파일은 케이스마다(`cases` 차례).
  * 프로시저 안 케이스의 전제는 프로시저의 precondition 과 그 케이스의 것, 조작은 준비 구간과 케이스 구간의 절차다 (작성 §3.6 「★ 테스트 프로시저 작성」 「관문」 2)
  */
 export function 케이스문장들읽기(글: string): 케이스문장[] {
@@ -89,7 +89,7 @@ export function 케이스문장들읽기(글: string): 케이스문장[] {
   });
 }
 
-/** 케이스 파일 글에서 그 케이스의 전제 칸(프로시저 칸 포함) — 실행 명령이 전제 확인 Fail 을 가를 때 쓴다. 옛 꼴은 tcId 를 null 로 준다 */
+/** 케이스 파일 글에서 그 케이스의 전제 칸(프로시저 칸 포함) — 실행 명령이 전제 확인 Fail 을 가를 때 쓴다. 옛 형태는 tcId 를 null 로 준다 */
 export function 전제칸들(글: string, tcId: string | null): string[] {
   const 들 = 케이스문장들읽기(글);
   return (tcId === null ? 들[0] : 들.find((c) => c.tcId === tcId))?.전제 ?? [];
@@ -131,7 +131,7 @@ const 칸 = (행: Record<string, string>, 이름: string) => (행[이름] ?? '')
 /**
  * 케이스와 요구 목록 맞춰 보기(관문 2) — 목록 기준 한 방향 글자 대조 (`tpx-cases` `references/6-gates.md` 「관문 2」).
  * 줄마다 전제 ∈ precondition · 조작 ∈ test.step 제목 · 결과 ∈ verify 문장, tcId 를 혼자 쓰는 줄은 name 이 결과로 끝난다(「<조작> 시 <결과>」). 합친 케이스(R15)의 name 은 안 본다.
- * 전제 · 조작 · 결과가 모두 같은 줄과 케이스 이름은 서로 겹치면 안 된다. 케이스 파일이 없는 tcId 는 빠진 요구 검사 몫이라 건너뛴다. `볼` 이 있으면 그 tcId 만 본다(서브에이전트)
+ * 전제 · 조작 · 결과가 모두 같은 줄과 케이스 이름은 서로 겹치면 안 된다. 케이스 파일이 없는 tcId 는 빠진 요구 검사가 맡으므로 건너뛴다. `볼` 이 있으면 그 tcId 만 본다(서브에이전트)
  */
 export function 맞춰보기(표글: string, 케이스들: readonly 케이스문장[], 볼?: ReadonlySet<string>): string[] {
   const 케이스 = new Map(케이스들.map((c) => [c.tcId, c]));
@@ -183,7 +183,7 @@ export function 맞춰보기(표글: string, 케이스들: readonly 케이스문
   // 같은 프로시저 안에서는 걸지 않는다 — 앞 케이스의 결과가 뒤 케이스의 시작 상태인 것이 흐름이다 (작성 §3.6 「★ 테스트 프로시저 작성」 「관문」 2)
   const 결과들 = new Map<string, Set<string>>();
   for (const 줄 of 줄들) if (줄.결과 !== '') 결과들.set(줄.tcId, new Set([...(결과들.get(줄.tcId) ?? []), 줄.결과]));
-  // 준비하는 케이스와 다른 프로시저(또는 옛 꼴)의 결과 주인만 남긴다 — 한 주인이 같은 프로시저라고 다른 주인과의 어긋남까지 가리지 않게
+  // 준비하는 케이스와 다른 프로시저(또는 옛 형태)의 결과 주인만 남긴다 — 한 주인이 같은 프로시저라고 다른 주인과의 어긋남까지 가리지 않게
   const 밖주인 = (c: 케이스문장, 주인: Set<string>) => [...주인].filter((t) => c.프로시저 === undefined || 케이스.get(t)?.프로시저?.열쇠 !== c.프로시저.열쇠);
   for (const [문장, 주인] of 문장주인) {
     const 준비 = 케이스들.filter((c) => !주인.has(c.tcId) && c.판정.includes(문장) && !(결과들.get(c.tcId)?.has(문장) ?? false)).map((c) => ({ c, 밖: 밖주인(c, 주인) })).filter((x) => x.밖.length > 0);

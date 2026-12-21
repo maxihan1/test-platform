@@ -7,7 +7,7 @@ import { type 오류자리말, 서버오류 } from './authoring-helper-rewrite.j
 /** 같은 첫 오류로 Fail 인 서로 다른 케이스가 이만큼이면 멈춘다 */
 export const 같은오류수 = 3;
 
-/** 숫자 · 시각 · id 를 걷어 낸 오류 문장 — 케이스마다 다른 값이 섞여도 같은 오류로 읽히게 */
+/** 숫자 · 시각 · id 를 뺀 오류 문장 — 케이스마다 다른 값이 섞여도 같은 오류로 읽히게 */
 export function 오류모양(오류: string): string {
   return 오류
     .replace(/\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi, '#')

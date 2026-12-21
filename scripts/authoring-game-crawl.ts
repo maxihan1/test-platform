@@ -1,4 +1,4 @@
-// 게임 창 훑기 결과를 화면 기록 꼴로 바꾸고 저장본과 견준다 — 작성 AI 가 control-cli crawl 직후 부르고, 에이전트는 올릴 때 이 표시(game.json)로 같음을 거른다 (도메인/게임 §3.10 「창 훑기」)
+// 게임 창 훑기 결과를 화면 기록 형태로 바꾸고 저장본과 비교한다 — 작성 AI 가 control-cli crawl 직후 부르고, 에이전트는 올릴 때 이 표시(game.json)로 같음을 거른다 (도메인/게임 §3.10 「창 훑기」)
 // 쓰는 법: npx tsx scripts/authoring-game-crawl.ts <자료 폴더>/game-crawl/<이름> '<상태>' [<구역>] — 상태는 로그아웃 · 로그인:<역할>, 구역은 상태 도우미로 순간이동해 찍은 장소(GAME-F1-12b)
 import { createHash } from 'node:crypto';
 import { writeFileSync } from 'node:fs';
@@ -43,7 +43,7 @@ const 파일꼴 = /^\d{3}\.yml$/;
 export const 구역꼴 = /^[\p{L}\p{N}_-]{1,64}$/u;
 
 /**
- * list.json 을 창 목록으로 — 첫 줄(`scene:<장면>`)이 장면을 정한다. 꼴이 틀린 줄은 뺀다. 첫 줄이 장면이 아니면 빈 목록이다.
+ * list.json 을 창 목록으로 — 첫 줄(`scene:<장면>`)이 장면을 정한다. 형태가 틀린 줄은 뺀다. 첫 줄이 장면이 아니면 빈 목록이다.
  * `구역` 을 주면 시작 화면이 장소 기록 `game:<장면>/zone:<구역>` 이 된다 — 순간이동한 자리의 NPC · 몬스터 · 바닥 아이템 (도메인/게임 §3.10 「지도」 screen_record)
  */
 export function 창목록(list: unknown, 구역?: string): 창[] {
@@ -84,7 +84,7 @@ export function 견주기(창들: 창[], 상태: 상태, 저장: 저장한창[],
   });
 }
 
-/** list.json 글의 지문 — game.json 에 남겨, 견주기 뒤에 같은 폴더를 다시 훑었으면(crawl 은 game.json 을 안 지운다) 낡은 표시로 올리지 않게 한다 */
+/** list.json 글의 지문 — game.json 에 남겨, 비교 뒤에 같은 폴더를 다시 훑었으면(crawl 은 game.json 을 안 지운다) 낡은 표시로 올리지 않게 한다 */
 export const 목록지문 = (글: string): string => createHash('sha1').update(글).digest('hex').slice(0, 16);
 
 /** 저장본 목록(`game-kept/index.json`) — 에이전트가 쓴 파일이지만 자식이 고칠 수 있어 모양을 본다 */

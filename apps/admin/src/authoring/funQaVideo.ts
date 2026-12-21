@@ -58,7 +58,7 @@ export async function 펀QA영상경로(app: FastifyInstance): Promise<void> {
     if (녹화 === undefined) return reply.code(404).send({ error: 'NOT_FOUND', detail: '이 칸에는 영상 위치가 없습니다' });
     const 팜 = 팜주소();
     if (팜 === undefined) return reply.code(503).send({ error: 'FARM_UNAVAILABLE', detail: 'Device VISION 주소가 설정되지 않았습니다' });
-    // PC 는 작성 에이전트가 서버 몫 토큰으로 할당했다 — VISION 은 할당한 계정에게만 녹화를 준다
+    // PC 는 작성 에이전트가 서버 계정 토큰으로 할당했다 — VISION 은 할당한 계정에게만 녹화를 준다
     const 토큰 = await 서버팜토큰();
     const 끊기 = new AbortController();
     const 타이머 = setTimeout(() => 끊기.abort(), 머리기다림ms);

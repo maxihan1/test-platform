@@ -45,7 +45,7 @@ export function appCapabilities(env: Env, options: AppOpenOptions = {}): Record<
   const caps: Record<string, string | boolean | number> = {
     platformName: 'Android',
     'appium:automationName': 'UiAutomator2',
-    // 꾸러미 이름 없는 resource-id 를 쓰는 앱도 id= 로 찾게 한다. 긴 꼴(com.shop:id/x)은 그대로 찾는다 (§5.2 「앱 실행」)
+    // 꾸러미 이름 없는 resource-id 를 쓰는 앱도 id= 로 찾게 한다. 긴 형태(com.shop:id/x)는 그대로 찾는다 (§5.2 「앱 실행」)
     'appium:disableIdLocatorAutocompletion': true,
     // 깔기만 시키고 켜기는 kit 이 한다(앱을켠다) — Appium 이 켜면 첫 화면이 20초 안에 앞에 와야 연결이 열리는데, 켜자마자 뜬 권한 창이 앞을 막으면 연결째 실패한다 (§5.2 「앱 실행」)
     'appium:autoLaunch': false,

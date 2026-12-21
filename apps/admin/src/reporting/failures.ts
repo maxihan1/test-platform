@@ -66,7 +66,7 @@ export interface FailureCards {
 
 // 같은 서비스 · env · 종류의 끝난 실행을 이번 실행까지 모아 실행마다 회차를 접고, 쌍마다 새 것부터 최근몇건만 남긴다.
 // 앞 실행은 insights 의 직전 실행처럼 started_at 이 더 이른 것만이다 — 시각이 같은 실행이 끼면 streak 이 계속깨짐을 정한 실행과 어긋난다.
-// 스모크 아닌 실행은 스모크도 건너뛴다 — 같은 까닭이다(dashboardSql.ts 스모크건너뛰기식)
+// 스모크 아닌 실행은 스모크도 건너뛴다 — 같은 이유다(dashboardSql.ts 스모크건너뛰기식)
 const 최근흐름SQL = `
   SELECT x.tc_id, x.platform, x.verdict
   FROM (

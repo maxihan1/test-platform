@@ -1,4 +1,4 @@
-// 폰 돌려 보기의 판정 · 회차 — 같은 묶음 앞 케이스 탓 빨강 · 가운데부터 돈 판과 처음부터 돈 판 비교 · 한 부름 한 회차 (도메인/작성 §3.6 "★ 멀티 디바이스" "검증" 2 · 3, AFX-F4-01 R2 · R3 · R6)
+// 폰 돌려 보기의 판정 · 회차 — 같은 묶음 앞 케이스 탓 Fail · 가운데부터 돈 판과 처음부터 돈 판 비교 · 한 부름 한 회차 (도메인/작성 §3.6 "★ 멀티 디바이스" "검증" 2 · 3, AFX-F4-01 R2 · R3 · R6)
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';

@@ -77,7 +77,7 @@ export const 케이스말: Record<string, string> = {
   '기법 없음': 'No technique',
 
   // 맥락 — 기능 묶음 · 요구 · 종류 · 화면 (도메인/카탈로그 §8.1 「맥락」, 2026-10-11 시안 A).
-  // 종류 낱말은 지도 ① 의 축 값 그대로 질의에 가고 글자만 여기서 바뀐다
+  // 종류 단어는 지도 ① 의 축 값 그대로 질의에 가고 글자만 여기서 바뀐다
   '정상': 'Normal',
   '경계': 'Boundary',
   '예외': 'Exception',
@@ -125,7 +125,7 @@ export const 케이스말: Record<string, string> = {
 
   // 쪽 넘기기
 
-  // 빈 목록 세 갈래
+  // 빈 목록 세 종류
   '아직 케이스를 불러오지 않았습니다': 'No cases loaded yet',
   '케이스 파일을 훑어 실행할 수 있는 케이스 목록을 만듭니다. 목록은 그때마다 코드에서 다시 만듭니다':
     'Scanning the case files builds the list of runnable cases. The code is the source of truth, so the list is rebuilt every time.',

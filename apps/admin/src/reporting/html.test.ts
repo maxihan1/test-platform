@@ -9,7 +9,7 @@ import type { EvidenceDocument, EvidenceItem, EvidenceStep } from './collect.js'
 import { renderHtml } from './html.js';
 
 /**
- * htmlStyle.ts 가 담는 글꼴 원본 넷. 경로가 여기서 갈리면 아래 바이트 수 검사가 먼저 빨개진다.
+ * htmlStyle.ts 가 담는 글꼴 원본 넷. 경로가 여기서 갈리면 아래 바이트 수 검사가 먼저 Fail 한다.
  *
  * 본문 둘(400·600)과 등폭 둘(400·500)이다. 등폭은 TC ID·소요시간·응답 코드가 쓴다 (DESIGN.md)
  */
@@ -253,7 +253,7 @@ describe('증적 문서 HTML', () => {
   it('같은 모델을 두 번 렌더하면 글자까지 같다', () => {
     const doc = 문서([항목({ status: 'FAIL', steps: [깨진스텝] }), 항목({ attempt: 2 })]);
 
-    // §3.3 재현 불변식. 본문에 new Date() 를 섞으면 여기서 빨간불이 난다
+    // §3.3 재현 불변식. 본문에 new Date() 를 섞으면 여기서 Fail 이 난다
     expect(renderHtml(doc, 옵션)).toBe(renderHtml(doc, 옵션));
     expect(renderHtml(doc, { ...옵션, format: 'PDF' })).toBe(renderHtml(doc, { ...옵션, format: 'PDF' }));
   });
@@ -381,7 +381,7 @@ describe('증적 문서 HTML', () => {
     expect(new Set(심은이름들)).toEqual(new Set(['"IBM Plex Sans KR"', '"IBM Plex Mono"']));
     expect(부르는이름).toBe('"IBM Plex Sans KR"');
 
-    // 「@font-face 라는 글자가 있다」만 보면 base64 가 잘려도 초록이다. 원본 바이트 수와 맞춘다
+    // 「@font-face 라는 글자가 있다」만 보면 base64 가 잘려도 Pass 다. 원본 바이트 수와 맞춘다
     const 담긴들 = [...html.matchAll(/src:\s*url\(data:font\/woff2;base64,([A-Za-z0-9+/=]+)\)/g)].map(
       (m) => Buffer.from(m[1]!, 'base64').byteLength,
     );

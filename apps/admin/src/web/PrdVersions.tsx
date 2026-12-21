@@ -1,6 +1,6 @@
 // 표준 기획서 버전 기록 — 버전마다 누가 언제 무엇으로 만들었는지, 무엇이 바뀌었는지와 복원 (도메인/작성 §3.6 「★ 표준 기획서」 「버전 기록」)
 // 복원도 새 버전이고 옛 버전은 지우지 않는다 — 그래서 확인 상자 대신 그 자리에서 한 번 더 묻는다
-// 바뀐 것은 서버가 changes 를 적어 준 버전(결정 진행 · 화면이 맞음)만 그대로 쓰고, 나머지는 앞 버전과 견줘 그때 계산한다
+// 바뀐 것은 서버가 changes 를 적어 준 버전(결정 진행 · 화면이 맞음)만 그대로 쓰고, 나머지는 앞 버전과 비교해 그때 계산한다
 
 import type { PrdItem } from '@platform/kit';
 import { useRef, useState } from 'react';
@@ -55,8 +55,8 @@ function 차이줄글({ 줄 }: { 줄: 차이줄 }) {
   );
 }
 
-/** 서버가 적어 준 「바뀐 것」 — 앞 버전과 견주지 않고 그대로 줄마다 적는다 */
-/** tcId 는 화면이 맞음 요청이 올린 AGENT 버전과 설명 안 되는 줄을 고친 DECISION 버전만 단다 — 까닭은 버전 출처로 가른다 */
+/** 서버가 적어 준 「바뀐 것」 — 앞 버전과 비교하지 않고 그대로 줄마다 적는다 */
+/** tcId 는 화면이 맞음 요청이 올린 AGENT 버전과 설명 안 되는 줄을 고친 DECISION 버전만 단다 — 이유는 버전 출처로 가른다 */
 function 적힌바뀐것({ changes, 결정 }: { changes: PrdVersionChange[]; 결정: boolean }) {
   const t = use말();
   const 종류글: Record<PrdVersionChange['kind'], string> = { EDIT: t('문장 변경'), PICK: t('문구 선택'), CONFIRM: t('확정'), ADD: t('추가'), DEL: t('삭제'), CHECK: t('확인 필요로 지정') };

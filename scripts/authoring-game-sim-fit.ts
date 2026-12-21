@@ -6,11 +6,11 @@ import { type 판값, 재현오차 } from './authoring-game-sim-compare.js';
 
 /** 배율 — 그 경로의 값마다 같은 배율을 곱한다(경로에 * 를 쓸 때) */
 export interface 맞출값 { 경로: string; 하한: number; 상한: number; 배율: boolean }
-/** 맞출 판 — 판 기록 하나(이어 부른 판은 앞 조각까지)를 재현에 쓸 꼴로 */
+/** 맞출 판 — 판 기록 하나(이어 부른 판은 앞 조각까지)를 재현에 쓸 형태로 */
 export interface 맞출판 { 이름: string; 판: 판값[]; 행: 행동[] }
 export interface 맞춘결과 { 값: Record<string, number>; 처음값: Record<string, number>; 처음오차: number; 끝오차: number; 판: string[]; 판마다: Record<string, Record<string, number>>; 빠짐: string[]; 돌림: number }
 
-/** 맞출 때 쓰는 그 곳의 가장 새 판 수(첫 값) — 판이 수십이면 한 번 견주는 데 시뮬을 수십 번 돌려 찾기가 몇 바퀴 못 돈다 */
+/** 맞출 때 쓰는 그 곳의 가장 새 판 수(첫 값) — 판이 수십이면 한 번 비교하는 데 시뮬을 수십 번 돌려 찾기가 몇 바퀴 못 돈다 */
 export const 맞출판수 = 5;
 /** 시뮬을 이만큼 돌리면 그만 찾는다(첫 값 — 판 셋 · 값 넷이면 다 돈다) */
 export const 맞추기상한 = 1500;
@@ -79,7 +79,7 @@ export function 맞춘입력(입력: Record<string, unknown>, 맞출들: readonl
   return 새;
 }
 
-/** CALC 줄의 맞춘값을 입력에 넣는다 — 입력 맞추기에 있는 경로이고 범위 안이어야 한다(줄 글자를 고쳐 아무 값이나 넣지 못하게). 틀리면 까닭 */
+/** CALC 줄의 맞춘값을 입력에 넣는다 — 입력 맞추기에 있는 경로이고 범위 안이어야 한다(줄 글자를 고쳐 아무 값이나 넣지 못하게). 틀리면 이유 */
 export function 줄맞춘입력(입력: Record<string, unknown>, 맞춘값: unknown): { 입력: Record<string, unknown> } | { 틀림: string } {
   if (맞춘값 === undefined) return { 입력 };
   const 맞출들 = 맞출값읽기(입력);

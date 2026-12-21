@@ -1,5 +1,5 @@
 // 게임 실패 자동 수정의 뒤 절반 — 반영이 끝나면 요청의 병합 기다림 줄 전부를 실행 하나로 다시 걸고, 끝나면 줄마다 PASSED · FAILED (도메인/게임 §3.10 「실패 자동 수정」 5)
-// BTS 로 보내는 것이 없다. testFixRerun.ts 가 BTS 줄 대신 이쪽을 부른다 — 서로 가져오기 고리가 생기지 않게 줄 꼴만 type 으로 가져온다
+// BTS 로 보내는 것이 없다. testFixRerun.ts 가 BTS 줄 대신 이쪽을 부른다 — 서로 가져오기 고리가 생기지 않게 줄 형태만 type 으로 가져온다
 
 import type { Platform } from '@platform/kit';
 import type { Pool } from 'pg';
@@ -15,7 +15,7 @@ async function db(): Promise<Pool> {
   return pool;
 }
 
-/** 게임 줄을 끝낸다 — 도는 줄만. 이슈가 없어 줄 상태와 까닭만 적는다 */
+/** 게임 줄을 끝낸다 — 도는 줄만. 이슈가 없어 줄 상태와 이유만 적는다 */
 export async function 게임줄끝내기(ids: (number | string)[], state: 'PASSED' | 'FAILED' | 'GAVE_UP' | 'FLAKY', 까닭: string | null): Promise<void> {
   await (await db()).query(`UPDATE bts_test_fix SET state = $2, reason = $3, updated_at = now() WHERE id = ANY($1::bigint[]) AND issue_key IS NULL AND state = ANY($4)`, [ids, state, 까닭, 도는상태]);
 }

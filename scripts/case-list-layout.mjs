@@ -19,7 +19,7 @@ const 응답 = (url) => {
   if (p === '/api/auth/me') return { user: 사람 };
   if (p === '/api/catalog/cases') return { items: [케이스('MKT-FN-001', ['desktop', 'mobile']), 케이스('MKT-FN-002', ['desktop', 'mobile'], ['경계값 분석', '동등 분할']), 케이스('MKT-FN-003', ['desktop'])], total: 3, totalIsExact: true, sort: 'tc_id', page: 1, pageSize: 50, unconfirmed: { count: 0 } };
   if (p === '/api/catalog/scan') return { scannedAt: '2026-10-05T00:00:00Z', added: 0, updated: 3, deactivated: 0, duplicates: [] };
-  // 두 디바이스 다 판정이 섞여야 집계 글자가 가장 길다 — 겹침이 나던 꼴이다
+  // 두 디바이스 다 판정이 섞여야 집계 글자가 가장 길다 — 겹침이 나던 형태다
   if (p === '/api/runs/last-by-case') return { items: [결과('MKT-FN-001', 'desktop', 'PASS', ['PASS', 'FAIL', 'NA', 'PASS']), 결과('MKT-FN-001', 'mobile', 'FAIL', ['FAIL', 'NA', 'PASS']), 결과('MKT-FN-002', 'desktop', 'NA', ['NA'])] };
   if (p === '/api/runs') return { items: [실행], total: 1, totalIsExact: true, page: 1, pageSize: 50, summary: { runs: 1, allPass: 0, hasFail: 1, durationOf: 1, avgDurationMs: 60000, maxDurationMs: 60000 } };
   return {};

@@ -64,7 +64,7 @@ const 분초 = (ms: number) => {
 
 // 0점(지금())은 누적기를 만든 때 — 자식을 띄우기 직전이다
 export function 진척누적기(limitSec: number, 비밀: 가릴것 = {}, 지금: () => number = Date.now) {
-  // 같은 메시지가 콘텐츠 블록마다 되풀이되고 앞 사본의 출력은 중간값이다 — 흐름풀기 와 같은 까닭으로 마지막 사본만
+  // 같은 메시지가 콘텐츠 블록마다 되풀이되고 앞 사본의 출력은 중간값이다 — 흐름풀기 와 같은 이유로 마지막 사본만
   const 턴 = new Map<string, number>();
   let 마지막: { 글: string; 때: string } | null = null;
   // 단계 표지 — 어느 단계가 가장 긴지 재려고 에이전트 시계로 찍는다 (AUT-F3-21 · tpx-author 「단계 표지」)
@@ -223,7 +223,7 @@ export function 끝낼상태(
   };
 }
 
-/** 올리기에서 막힌 것 — 다 만든 케이스가 남아 거절 까닭만 고치면 이어간다 (작성 §7 REJECTED) */
+/** 올리기에서 막힌 것 — 다 만든 케이스가 남아 거절 이유만 고치면 이어간다 (작성 §7 REJECTED) */
 export function 거절로(까닭: string): Record<string, unknown> {
   return { status: 'STOPPED', stopReason: 'REJECTED', error: 까닭 };
 }

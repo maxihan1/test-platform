@@ -59,7 +59,7 @@ const 출력: Record<AI일종류, z.ZodType> = {
       .refine((ds) => new Set(ds.map((d) => d.serial)).size === ds.length, '디바이스가 중복됩니다'),
     basis: 근거,
   }),
-  // 결과 화면 「AI 분석」 — 제목 한 줄과 개조식 항목. perf_run.ai 에 그대로 쓰고 PDF 가 같은 꼴로 읽는다.
+  // 결과 화면 「AI 분석」 — 제목 한 줄과 개조식 항목. perf_run.ai 에 그대로 쓰고 PDF 가 같은 형태로 읽는다.
   // 페이지 단독 측정은 페이지별 항목(pages)을 더 낸다 — 화면 워터폴 아래 「AI 분석」
   ANALYZE_RUN: z.object({
     title: z.string().trim().min(1).max(200),
@@ -95,7 +95,7 @@ export function 피크동시사용자(일방문자: number | null, 집중률: nu
   return Math.ceil((일방문자 * 집중률 * 체류분) / 피크분);
 }
 
-/** 모양이 맞으면 admin 이 센 칸을 붙인 결과, 틀리면 까닭 */
+/** 모양이 맞으면 admin 이 센 칸을 붙인 결과, 틀리면 이유 */
 export function 결과다듬기(kind: string, input: unknown, output: unknown): { output: Record<string, unknown> } | { error: string } {
   const 모양 = 출력[kind as AI일종류];
   if (모양 === undefined) return { error: `모르는 일 종류다: ${kind}` };

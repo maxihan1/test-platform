@@ -1,4 +1,4 @@
-// 더미 클라이언트 실행의 순수 셈 — 사용자 몫 나누기 · 단계 줄이기 · 대상 칸 · 올리기 크기 막기
+// 더미 클라이언트 실행의 순수 셈 — 사용자 할당분 나누기 · 단계 줄이기 · 대상 칸 · 올리기 크기 막기
 
 import { Readable, Writable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';

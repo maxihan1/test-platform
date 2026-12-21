@@ -205,7 +205,7 @@ export function Notice({ 줄숨김, 서비스바꿈, 버튼자리 }: { 줄숨김
   const 앞소식 = useRef<NoticeRecent[] | null>(null);
   const [토스트줄, set토스트줄] = useState<끝난줄 | null>(null);
 
-  // 답이 올 때마다 앞 답과 견줘 새로 끝난 것 하나를 토스트로 — 완료 창(진행 알약)과 결과 화면이 알리는 실행은 겹쳐 띄우지 않는다
+  // 답이 올 때마다 앞 답과 비교해 새로 끝난 것 하나를 토스트로 — 완료 창(진행 알약)과 결과 화면이 알리는 실행은 겹쳐 띄우지 않는다
   useEffect(() => {
     if (답 === null) return;
     const 새 = 새소식(앞소식.current, 답.recent, 읽음들(), [보는실행, 지켜봄?.runId ?? null, 창실행]);

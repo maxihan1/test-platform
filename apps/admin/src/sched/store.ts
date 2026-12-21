@@ -143,19 +143,19 @@ export async function 실행가능붙이기(projectId: number, 앱들: Map<numbe
 }
 
 /**
- * 저장 트랜잭션 안에서 디바이스 예약을 맞춘다(reserve.ts 예약맞추기). 막히면 그 까닭이고, 저장을 되돌린 뒤 되돌리기를 부른다 —
+ * 저장 트랜잭션 안에서 디바이스 예약을 맞춘다(reserve.ts 예약맞추기). 막히면 그 이유고, 저장을 되돌린 뒤 되돌리기를 부른다 —
  * 먼저 취소한 옛 예약을 다시 예약한다 (§3.16 "디바이스 예약" "수정 · 끄기")
  */
 export type 예약훅 = (c: PoolClient, id: number) => Promise<예약막힘 | null>;
 
-/** 막힌 저장 — 되돌리기를 부르고 막힌 까닭을 돌려준다 */
+/** 막힌 저장 — 되돌리기를 부르고 막힌 이유를 돌려준다 */
 async function 막힌저장(c: PoolClient, 막힘: 예약막힘): Promise<{ 막힘: 예약막힘['까닭'] }> {
   await c.query('ROLLBACK');
   await 막힘.되돌리기();
   return { 막힘: 막힘.까닭 };
 }
 
-/** 저장 — 담은 줄 · 대상 서버는 지우고 다시 넣는다. 이름이 겹치면 'NAME_TAKEN', 디바이스 예약이 막히면 그 까닭이고 아무것도 저장하지 않는다 */
+/** 저장 — 담은 줄 · 대상 서버는 지우고 다시 넣는다. 이름이 겹치면 'NAME_TAKEN', 디바이스 예약이 막히면 그 이유고 아무것도 저장하지 않는다 */
 export async function 세트쓰기(
   대상: { projectId: number; tz: string } | { id: number },
   몸: 세트몸,

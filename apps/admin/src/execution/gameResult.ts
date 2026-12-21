@@ -29,7 +29,7 @@ export function 맵재료(result: Pick<CaseResult, 'status' | 'steps' | 'error'>
   return 지난.length === 0 && 실패.length === 0 ? null : { 지난, 실패 };
 }
 
-/** 맵 고침은 지도 채우기와 따로 되돌린다 — 지도 한 줄이 깨져도 그 실행 몫의 맵 고침은 남고, 맵을 못 고쳐도 판정과 지도는 남는다 */
+/** 맵 고침은 지도 채우기와 따로 되돌린다 — 지도 한 줄이 깨져도 그 실행 부분의 맵 고침은 남고, 맵을 못 고쳐도 판정과 지도는 남는다 */
 async function 조작맵을고친다(client: PoolClient, historyId: number, result: Omit<CaseResult, 'tcId'>): Promise<void> {
   const 맵 = 맵재료(result);
   if (맵 === null) return;
@@ -61,7 +61,7 @@ async function 조작맵을고친다(client: PoolClient, historyId: number, resu
 }
 
 /**
- * 판정을 넣은 트랜잭션 안에서 부른다. 지도는 힌트라 깨져도 판정은 남긴다 — SAVEPOINT 로 지도만 되돌리고 알린다 (execution/traceIngest.ts 와 같은 꼴).
+ * 판정을 넣은 트랜잭션 안에서 부른다. 지도는 힌트라 깨져도 판정은 남긴다 — SAVEPOINT 로 지도만 되돌리고 알린다 (execution/traceIngest.ts 와 같은 형태).
  * android 게임은 trace 가 없어 서비스 지도의 케이스 줄을 러너가 본 호출(apiCalls)로 채운다
  */
 export async function 게임결과를넣는다(client: PoolClient, historyId: number, result: Omit<CaseResult, 'tcId'>): Promise<void> {

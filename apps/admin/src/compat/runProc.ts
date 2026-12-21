@@ -1,5 +1,5 @@
 // 호환성 실행의 테스트 프로시저 한 번 — 프로시저의 케이스 줄을 요청 하나로 보내고 케이스마다 결과를 적는다 (도메인/호환성 §3.13 「테스트 프로시저」)
-// runEngine.ts 가 300줄을 넘지 않게 뗐다. 폰 연결 준비(연결칸)는 옛 꼴 케이스와 같이 쓴다
+// runEngine.ts 가 300줄을 넘지 않게 뗐다. 폰 연결 준비(연결칸)는 옛 형태 케이스와 같이 쓴다
 
 import type { ExecuteRequest, ExecuteResponse, StepResult } from '@platform/kit';
 
@@ -41,7 +41,7 @@ export function 단위로(케이스들: readonly 실행케이스[]): 실행케�
 
 /**
  * 폰 연결 한 번에 실을 칸 — 앱 · 게임은 비전 점검을 켜고(`uiCheck`) 앱 · 엔진을 싣는다. 모바일 웹은 admin 이 점검을 켠 Chrome 을 켠다
- * (비전 안내서 13절 「UI 점검」). Chrome 을 못 켜면 까닭이다.
+ * (비전 안내서 13절 「UI 점검」). Chrome 을 못 켜면 이유다.
  * PC 게임(windows)도 앱 · 게임과 같다 — kit 이 Device VISION PC 점검 세션을 켜고, app 은 상태마다 설치한 게임 이름이다 (§3.13 "Windows(PC 게임)")
  */
 export async function 연결칸(
@@ -67,7 +67,7 @@ export async function 연결칸(
 const 없어짐 = '케이스가 없어졌거나 디바이스에서 실행되지 않습니다';
 const 늘리는ms = 5 * 60_000;
 
-/** compat_run_case.steps 에 남기는 꼴 */
+/** compat_run_case.steps 에 남기는 형태 */
 export const 단계꼴 = (steps: readonly StepResult[]) => steps.map((x) => ({ seq: x.seq, title: x.title, status: x.status, durationMs: x.durationMs, ...(x.startedAt === undefined ? {} : { startedAt: x.startedAt }) }));
 
 /**

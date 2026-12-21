@@ -9,7 +9,7 @@ import { 아이콘, type 아이콘이름 } from './icons.js';
 type 요약 = 대시보드응답['project'];
 type 셈 = { pass: number; fail: number; notRun: number };
 
-/** 천 단위 쉼표. 언어마다 다른 꼴이면 같은 숫자가 다르게 굴러 「1.234」로 읽힌다 */
+/** 천 단위 쉼표. 언어마다 다른 형태면 같은 숫자가 다르게 굴러 「1.234」로 읽힌다 */
 export const 수글 = (n: number): string => n.toLocaleString('en-US');
 /** 소수 한 자리에서 내린다 — 덜 덮었는데(99.96%) 「100.0」으로 읽히지 않게 */
 export const 퍼센트 = (분자: number, 분모: number): string | null => (분모 === 0 ? null : (Math.floor((분자 * 1000) / 분모) / 10).toFixed(1));

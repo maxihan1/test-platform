@@ -1,4 +1,4 @@
-// 직전 실행과 견주기의 미확정 검사 — 미확정도 판정·실패덩어리에서 확정과 똑같이 견준다 (도메인/리포팅 §7 insights · 실행 §3.2)
+// 직전 실행과 비교의 미확정 검사 — 미확정도 판정·실패덩어리에서 확정과 똑같이 비교한다 (도메인/리포팅 §7 insights · 실행 §3.2)
 // CI에는 postgres가 없다. DATABASE_URL이 있을 때만 돈다. fixture 접두사 XDV — 자기 것만 지운다 (CLAUDE.md §3)
 import { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

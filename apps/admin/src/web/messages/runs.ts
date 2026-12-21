@@ -235,7 +235,7 @@ export const 실행말: Record<string, string> = {
   '이전 실행과 비교하지 못했습니다': 'Could not compare with the previous run',
   '이전 실행은 다른 주소에서 실행됐습니다': 'The previous run used a different URL',
   '이전 실행에 있었으나 이번에 실행되지 않은 케이스 {건수}건': '{건수} cases ran last time but not this time',
-  // 변화 낱말은 서버가 준 값이라 코드 곳곳에 글자 그대로 있다 (api.ts · RunSummary · RunFailDevice) — 키가 있어야 한다
+  // 변화 단어는 서버가 준 값이라 코드 곳곳에 글자 그대로 있다 (api.ts · RunSummary · RunFailDevice) — 키가 있어야 한다
   '새로깨짐': 'Newly broken',
   '계속깨짐': 'Still failing',
   '고쳐짐': 'Fixed',
@@ -329,7 +329,7 @@ export const 실행말: Record<string, string> = {
   '제한 시간 초과': 'Timed out',
   '못 읽음': 'Unread',
   '테스트 실행기에 닿지 못했습니다': 'Could not reach the test runner',
-  // 서버가 저장해 둔 옛 낱말(러너)을 화면 낱말로 바꾸는 runState.ts 의 짝이다
+  // 서버가 저장해 둔 옛 단어(러너)를 화면 단어로 바꾸는 runState.ts 의 짝이다
   러너: 'runner',
   '테스트 실행기': 'test runner',
 

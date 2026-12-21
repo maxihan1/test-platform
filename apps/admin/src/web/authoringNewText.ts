@@ -14,7 +14,7 @@ const 파일상한 = 20 * 1024 * 1024;
 export const 자료상한 = 20;
 
 
-/** 가이드를 처음 적는 단계에서 단추 하나가 꺼진 까닭(말 키). 적은 글이 있으면 「건너뛰기」가, 없으면 「저장 후 다음」이 꺼진다 (DESIGN.md 「가이드 단계」) */
+/** 가이드를 처음 적는 단계에서 단추 하나가 꺼진 이유(말 키). 적은 글이 있으면 「건너뛰기」가, 없으면 「저장 후 다음」이 꺼진다 (DESIGN.md 「가이드 단계」) */
 export function 가이드까닭(대기: boolean, 적었나: boolean): string {
   if (대기) return '불러오는 중입니다';
   return 적었나 ? '적은 내용이 있어 건너뛸 수 없습니다. 저장하거나 칸을 비워 주세요' : '적은 내용이 없어 저장할 수 없습니다. 건너뛸 수 있습니다';
@@ -56,7 +56,7 @@ export const 작성오류: Record<string, string> = {
 export const 운영자작성오류: Record<string, string> = {
   BAD_ENV: '대상 서버에 테스트 계정이 없거나 실서비스 서버로 지정되어 있습니다. 설정 › 애플리케이션에서 확인하세요',
 };
-// Android 앱 · 게임 대조는 계정 없이도 간다 — 막는 까닭은 폰에서 켤 앱이 없거나 실서비스 서버인 것이다 (도메인/작성 §3.6 「앱 · 게임 역방향」 1)
+// Android 앱 · 게임 대조는 계정 없이도 간다 — 막는 이유는 폰에서 켤 앱이 없거나 실서비스 서버인 것이다 (도메인/작성 §3.6 「앱 · 게임 역방향」 1)
 const 앱작성오류: Record<string, string> = {
   BAD_ENV: '대상 서버에 디바이스에서 실행할 앱(앱 파일 경로 또는 업로드한 빌드)이 없거나 실서비스 서버로 지정되어 있습니다. 관리자에게 확인을 요청하세요',
 };
@@ -85,10 +85,10 @@ export function 거절묶음(파일들: readonly File[]): Map<string, string[]> 
   return 거절;
 }
 
-/** 요청을 못 세운 까닭 문장 — 413 · 피그마 거절 · 이 폼의 서버 코드 순이고, 모르면 공통 번역이다 */
+/** 요청을 못 세운 이유 문장 — 413 · 피그마 거절 · 이 폼의 서버 코드 순이고, 모르면 공통 번역이다 */
 export function 요청오류말(err: unknown, 운영자: boolean, 앱: boolean, t: ReturnType<typeof use말>, 언어: 언어): string {
   if (err instanceof ApiError && err.status === 413) return t('20MB 를 넘는 파일은 업로드할 수 없습니다');
-  // 까닭이 세 꼴이 아니면(프록시가 본문을 지운 경우 등) 빈 주소를 단 파일 문장을 지어내지 않고 공통 번역으로 넘긴다
+  // 이유가 세 형태가 아니면(프록시가 본문을 지운 경우 등) 빈 주소를 단 파일 문장을 지어내지 않고 공통 번역으로 넘긴다
   if (err instanceof ApiError && err.code === 'FIGMA_DENIED' && /^(NO_TOKEN|TOKEN|FILE:.+)$/.test(err.message)) {
     return 피그마거절말(err.message, 운영자, t);
   }
@@ -96,7 +96,7 @@ export function 요청오류말(err: unknown, 운영자: boolean, 앱: boolean, 
   return 말 === undefined ? message(err, 언어) : t(말);
 }
 
-/** 서버가 피그마를 못 열어 거절한 까닭(`FIGMA_DENIED` 의 detail — 도메인/작성 §7 「자료」 「미리 열어 보기」)을 문장으로 */
+/** 서버가 피그마를 못 열어 거절한 이유(`FIGMA_DENIED` 의 detail — 도메인/작성 §7 「자료」 「미리 열어 보기」)를 문장으로 */
 export function 피그마거절말(까닭: string, 운영자: boolean, t: ReturnType<typeof use말>): string {
   const 칸 = 운영자 ? 0 : 1;
   if (까닭 === 'NO_TOKEN') return `${t(토큰없음)} ${t(토큰안내[칸])}`;

@@ -7,7 +7,7 @@ import { 기본세계글 } from './worldDefault.js';
 
 export { 기본세계글 };
 
-/** 세계가 돌려주는 것 — 플랫폼은 수 · 글자만 넘기고 이 꼴의 값만 읽는다 */
+/** 세계가 돌려주는 것 — 플랫폼은 수 · 글자만 넘기고 이 형태의 값만 읽는다 */
 export interface 세계읽음 { 재화: number; 지킬것: number; 웨이브: number; 처치: number; 캐체력비율: number; 쓰러짐까지: number }
 export interface 세계 {
   흘리기(t: number, 캐x: number, 캐z: number): void;

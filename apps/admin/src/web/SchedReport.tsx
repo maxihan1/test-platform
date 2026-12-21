@@ -147,7 +147,7 @@ export function SchedReport({
   );
 }
 
-/** 리포트 일정 칸 — 담을 기간 한 줄과 못 만든 까닭 (§3.16 「리포트 일정」) */
+/** 리포트 일정 칸 — 담을 기간 한 줄과 못 만든 이유 (§3.16 「리포트 일정」) */
 export function 리포트줄({ c }: { c: 칩 }) {
   const t = use말();
   const 까닭 = c.회차?.notes ?? [];

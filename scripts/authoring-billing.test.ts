@@ -193,7 +193,7 @@ describe('크레딧먼저 — 크레딧으로 먼저, 처음부터 없으면 구
   });
 });
 
-// 순수 함수만 보면 배선을 지워도 초록이다 — 2026-10-09 spec-review 가 사본에서 두 곳을 지워 1027건 그대로 통과했다
+// 순수 함수만 보면 배선을 지워도 Pass 다 — 2026-10-09 spec-review 가 사본에서 두 곳을 지워 1027건 그대로 통과했다
 describe('배선 — 돈이 지나는 마지막 자리', () => {
   const 글 = (경로: string) => readFileSync(new URL(경로, import.meta.url), 'utf8');
 

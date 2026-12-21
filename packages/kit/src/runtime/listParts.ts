@@ -4,7 +4,7 @@ import type { AppDriver } from './app.js';
 import type { 앱요소 } from './appParts.js';
 import { 네이티브전용 } from './webview.js';
 
-/** 어느 목록을 몇 번까지 굴리나 — 목록은 resource-id(꾸러미 없는 짧은 꼴도 된다). 안 주면 굴릴 수 있는 첫 목록이다 */
+/** 어느 목록을 몇 번까지 굴리나 — 목록은 resource-id(꾸러미 없는 짧은 형태도 된다). 안 주면 굴릴 수 있는 첫 목록이다 */
 export interface 목록설정 {
   목록?: string;
   최대?: number;
@@ -26,7 +26,7 @@ function 목록고르개(부품: string, 설정: 목록설정): string {
     throw new Error(`${부품} — 최대는 1~100 의 정수다: ${String(설정.최대)}`);
   }
   if (설정.목록 === undefined) return 'new UiSelector().scrollable(true).instance(0)';
-  // 긴 꼴(com.shop:id/list)은 그대로, 짧은 꼴은 꾸러미가 붙었든 안 붙었든 맞춘다(Compose testTag 는 꾸러미가 없다)
+  // 긴 형태(com.shop:id/list)는 그대로, 짧은 형태는 꾸러미가 붙었든 안 붙었든 맞춘다(Compose testTag 는 꾸러미가 없다)
   const 이름 = 설정.목록.includes(':id/') ? 정규식글(설정.목록) : `(.*:id/)?${정규식글(설정.목록)}`;
   return `new UiSelector().resourceIdMatches(${JSON.stringify(`^${이름}$`)})`;
 }

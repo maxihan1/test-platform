@@ -16,7 +16,7 @@ type 손 = Pick<Pool | PoolClient, 'query'>;
 
 export type 케이스판결과 = { apiDoc?: ApiDocRef } | { 사유: string };
 
-// ponytail: 최근 판 넷만 쥔다. 판은 지우지도 고치지도 않아 비울 까닭이 크기(판마다 5MB 까지)뿐이다
+// ponytail: 최근 판 넷만 쥔다. 판은 지우지도 고치지도 않아 비울 이유가 크기(판마다 5MB 까지)뿐이다
 const 담아둔판 = new Map<string, Promise<ApiDocRef | null>>();
 const 담는수 = 4;
 

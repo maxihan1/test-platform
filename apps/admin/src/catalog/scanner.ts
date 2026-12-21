@@ -55,7 +55,7 @@ function isProcedure(value: unknown): value is ProcedureSpec {
 }
 
 /**
- * 파일 하나의 케이스들 — 옛 꼴은 `export const spec` 한 건, 프로시저 파일은 `export const procedure` 의 케이스 여럿이다. 둘 다 없으면 null.
+ * 파일 하나의 케이스들 — 옛 형태는 `export const spec` 한 건, 프로시저 파일은 `export const procedure` 의 케이스 여럿이다. 둘 다 없으면 null.
  * 프로시저 번호와 차례는 defineProcedure 가 케이스 선언에 실어 둔 것을 그대로 담는다 — 다시 매기지 않는다.
  * 프로시저의 사전조건은 케이스 사전조건 앞에 붙인다 — 증적의 사전조건 칸이 지금 길 그대로 읽는다 (공통/2 §4 「테스트 프로시저」)
  */
@@ -80,8 +80,8 @@ export function duplicatesOf(specs: readonly Pick<CaseSpec, 'tcId' | 'filePath'>
 }
 
 // 나머지 케이스는 import 하지 않고 tcId 글자만 읽는다 — 1,112건을 다 import 하면 형식 검사 한 번이 중간값 106초였다 (PRD-F14-04).
-// ponytail: tcId 를 글자로 적은 파일만 견준다. 변수 · 상수 tcId 는 여기서 빠지고 저장소 전체 검사(자식이 합친 뒤)가 잡는다
-// 프로시저 파일은 케이스 선언이 여럿이라 그 파일의 tcId 를 전부 읽는다. 옛 꼴 파일은 전처럼 첫 것 하나다 — 선언 밖에 적힌 tcId 글자를 케이스로 세지 않는다
+// ponytail: tcId 를 글자로 적은 파일만 비교한다. 변수 · 상수 tcId 는 여기서 빠지고 저장소 전체 검사(자식이 합친 뒤)가 잡는다
+// 프로시저 파일은 케이스 선언이 여럿이라 그 파일의 tcId 를 전부 읽는다. 옛 형태 파일은 전처럼 첫 것 하나다 — 선언 밖에 적힌 tcId 글자를 케이스로 세지 않는다
 const TCID_LITERAL = /\btcId:\s*(['"`])([^'"`]+)\1/g;
 const 적힌번호들 = (글: string): string[] => [...글.matchAll(TCID_LITERAL)].map((m) => m[2]!).slice(0, 글.includes('defineProcedure(') ? undefined : 1);
 

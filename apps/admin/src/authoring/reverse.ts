@@ -100,7 +100,7 @@ export interface 대상 {
   startUrl: string | null;
   loginId: string | null;
   loginPassword: string | null;
-  /** 「운영 서버」로 체크된 줄 — 그때 계정 칸은 비어 온다. 에이전트가 이 까닭으로 FAILED 를 낸다 (§7 claim) */
+  /** 「운영 서버」로 체크된 줄 — 그때 계정 칸은 비어 온다. 에이전트가 이 이유로 FAILED 를 낸다 (§7 claim) */
   isProd?: true;
   /**
    * 테스트를 안 만들 화면 틀 — 결정 목록에서 [제외]한 것(service.skip_screens)과 이 요청에서 고르지 않은 것(params.skipScreens).

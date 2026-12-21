@@ -1,4 +1,4 @@
-// 폰 돌려 보기의 프로시저 몫 검사 — 케이스 판정 첨부 읽기 · 케이스마다 견주기 · 끊긴 프로시저 · 폰실행 출력과 끝 검사 (작성 §3.6 「★ 테스트 프로시저 작성」 「돌려 보기 — 프로시저 통째로 1번」)
+// 폰 돌려 보기의 프로시저 부분 검사 — 케이스 판정 첨부 읽기 · 케이스마다 비교 · 끊긴 프로시저 · 폰실행 출력과 끝 검사 (작성 §3.6 「★ 테스트 프로시저 작성」 「돌려 보기 — 프로시저 통째로 1번」)
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -85,7 +85,7 @@ describe('케이스판읽기 — kit 이 남긴 판정 첨부', () => {
     const 못읽음 = { statement: '"고정됨" 스낵바가 노출된다', status: 'NA', actual: '스낵바가 금방 사라져 못 읽었다' };
     const 판 = (확인들: object[]) => 케이스판읽기([{ attachments: [첨부({ tcId: 'V', status: 'NA', error: { message: 'UNREAD' }, steps: [{ assertions: 확인들 }] })] }])?.[0];
     expect(판([{ statement: '고정 글이 1건 늘어난다', status: 'PASS' }, 못읽음])).toEqual({ tcId: 'V', 상태: '초록', 오류: null, 사라진문구: '"고정됨" 스낵바가 노출된다' });
-    // 서버 확인이 없거나 Fail 이면 · 못 읽은 문장이 사라지는 문구가 아니면 지금처럼 빨강이다
+    // 서버 확인이 없거나 Fail 이면 · 못 읽은 문장이 사라지는 문구가 아니면 지금처럼 Fail 이다
     expect(판([못읽음])?.상태).toBe('빨강');
     expect(판([{ statement: '고정 글이 1건 늘어난다', status: 'FAIL' }, 못읽음])?.상태).toBe('빨강');
     expect(판([{ statement: '고정 글이 1건 늘어난다', status: 'PASS' }, { statement: '잔액이 보인다', status: 'NA' }])?.상태).toBe('빨강');
@@ -297,7 +297,7 @@ writeFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_FILE, JSON.stringify({ config: 
     expect(찍힌()).toMatch(/한 번에 못 끝낸 프로시저 1개 — [^\n]*: g\/XQ-TP-001\.spec\.ts/);
     expect(찍힌()).toMatch(/최종 확인이 남은 프로시저 1개 — 빨간 것을 고쳤거나 빨간 채 두기로 했으면 같은 명령을 한 번 더 부른다/);
 
-    // 세 번째 부름은 최종 확인 — 못 끝낸 프로시저는 빼고, 빨간 채 둔 프로시저도 처음부터 다시 돈다
+    // 세 번째 부름은 최종 확인 — 못 끝낸 프로시저는 빼고, Fail 인 채 둔 프로시저도 처음부터 다시 돈다
     말.mockClear();
     expect(await 폰실행('앱', 'g', 트리, env, 팜 as unknown as typeof fetch)).toBe(1);
     expect(readFileSync(join(결과폴더, 'runs.txt'), 'utf8').trim().split('\n').at(-1)).toBe('g/XQ-TP-002.spec.ts');

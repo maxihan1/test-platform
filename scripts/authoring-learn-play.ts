@@ -17,7 +17,7 @@ const 맵꼴 = `data.맵 은 { ${맵종류.join(' · ')} } 이고 종류마다 {
 export const 곳줄들 = <T extends 줄>(줄들: readonly T[]): T[] => 줄들.filter((x) => x.kind === 'STAGE' && x.learned !== null && x.learned.belief !== 'OVERTURNED');
 
 /**
- * 곳 줄의 data.맵 을 받기 전에 본다 — 틀리면 까닭 글. 다 안 채워도 받는다(채웠나는 맵빈곳이 본다).
+ * 곳 줄의 data.맵 을 받기 전에 본다 — 틀리면 이유 글. 다 안 채워도 받는다(채웠나는 맵빈곳이 본다).
  * 본 적 없는 맵을 적지 못하게 — 그 장면에서 부른 판 기록이 있어야 하고, 종류마다 본때가 그 장면의 판 기록이어야 한다
  */
 export function 맵검사(data: unknown, 기록들: readonly 판기록[]): string | null {
@@ -41,7 +41,7 @@ export function 맵검사(data: unknown, 기록들: readonly 판기록[]): strin
   return null;
 }
 
-/** 맵을 다 채웠나 — 일곱 종류가 다 있다(꼴은 적을 때 맵검사가 봤다) */
+/** 맵을 다 채웠나 — 일곱 종류가 다 있다(형태는 적을 때 맵검사가 봤다) */
 export const 맵다됨 = (x: 줄): boolean => 맵종류.every((k) => 객체(칸(x).맵)[k] !== undefined);
 
 /** 가 본 곳(가봄 · 못깸) 가운데 맵 일곱 종류를 다 안 채운 곳의 열쇠 */
@@ -59,7 +59,7 @@ export const 계산찍기 = (쓸것: readonly string[], 줄들: readonly 줄[]):
   Object.fromEntries(쓸것.filter((k) => k.startsWith(계산머리)).map((k) => [k, JSON.stringify(칸(줄들.find((x) => x.key === k && x.learned !== null)))]));
 
 /**
- * 계획이 쓸 계산 줄 가운데, 그 줄을 쓴 가장 새 판이 기대를 깼거나 목표에 못 닿고 졌는데 줄이 그때 그대로인 것 — 막을 까닭 글.
+ * 계획이 쓸 계산 줄 가운데, 그 줄을 쓴 가장 새 판이 기대를 깼거나 목표에 못 닿고 졌는데 줄이 그때 그대로인 것 — 막을 이유 글.
  * 틀린 계산을 고치지 않고 근거로만 쓰며 판을 되풀이했다(2026-11-27 16060 둘째 맵 세 번 짐). 게임플레이 계획의 기대가 계산의 예측이라 기대 깨짐을 틀린 신호로 본다.
  * 기대가 앞 웨이브에만 걸린 계획은 일찍 져도 기대가 안 깨진다(16094 셋째 맵 네 판) — 목표에 못 닿은 짐도 틀린 신호로 본다
  */
@@ -94,7 +94,7 @@ export function 못닿고짐(r: 판기록, 줄들: readonly 줄[]): { 값: strin
   return 닿은 === null || 닿은 >= 계획.목표.기준 ? null : { ...계획.목표, 닿은 };
 }
 
-/** 그 곳 회고 가운데 끝 n 개의 나아감이 그 앞 회고들의 가장 먼 나아감을 못 넘었으면 그 n 개. 앞 회고가 없거나 나아감을 못 읽었으면 견줄 수 없어 null */
+/** 그 곳 회고 가운데 끝 n 개의 나아감이 그 앞 회고들의 가장 먼 나아감을 못 넘었으면 그 n 개. 앞 회고가 없거나 나아감을 못 읽었으면 비교할 수 없어 null */
 export function 곳안늚<T extends 줄>(줄들: readonly T[], 곳: string, n: number): T[] | null {
   const 곳회고 = 줄들.filter((x) => x.kind === 'PLAY' && x.learned !== null && 회고기록이름(x.key) !== null && 칸(x).곳 === 곳).sort((a, b) => (a.key < b.key ? -1 : 1));
   const 끝 = 곳회고.slice(-n);
@@ -110,7 +110,7 @@ export interface 결과 { 주소: string; 칸?: string; 깸: 결과조건; 짐: 
 const 조건인가 = (v: unknown): v is 결과조건 => 글인가(v) || (Object.keys(객체(v)).length === 1 && (typeof 객체(v).이상 === 'number' || typeof 객체(v).이하 === 'number'));
 const 결과꼴 = 'data.결과 는 { 주소, 칸?, 깸, 짐 } 이다 — 깸 · 짐은 판이 끝난 순간 그 자리의 글(「승 리」) 이나 { 이상: <수> } · { 이하: <수> }. 칸이 없으면 화면 글자를 읽는다';
 
-/** 곳 줄의 결과 칸 — 없으면 null(깰 곳이 아니다 · 메뉴 · 랭킹 창), 꼴이 틀리면 까닭 글 */
+/** 곳 줄의 결과 칸 — 없으면 null(깰 곳이 아니다 · 메뉴 · 랭킹 창), 형태가 틀리면 이유 글 */
 export function 결과읽기(data: unknown): 결과 | null | string {
   const r = 객체(data).결과;
   if (r === undefined) return null;
@@ -134,7 +134,7 @@ export function 판결과(기록: 판기록, 결: 결과): '깸' | '짐' | null 
  */
 export interface 곳판 { 열쇠: string; 판: number; 놀이: number; 시도: number; 깸: number; 못깸?: string; 시뮬불가?: { 글: string; 다시봄: boolean } }
 
-/** STAGE data.시뮬불가 — 없으면 null, 형태가 틀리면 까닭 글 */
+/** STAGE data.시뮬불가 — 없으면 null, 형태가 틀리면 이유 글 */
 /** 재현안맞음 — 값 고치기 · 숫자 맞추기 · 게임 세계 코드에 규칙 넣기를 다 해도 그 판 재현이 안 맞을 때 그 판 기록 이름. 맵을 닫고 감시 세션이 비교 표를 보고 고친다 */
 export function 시뮬불가읽기(data: unknown): { 계산: string; 웨이브: string; 모자람: string; 다시봄: boolean; 재현안맞음?: string } | null | string {
   const v = 객체(data).시뮬불가;
@@ -201,7 +201,7 @@ export function 곳맵줄(줄들: readonly 줄[], 곳: string): string[] {
 }
 
 /**
- * 게임플레이 단계에서 계획으로 해 보기 전에 본다 — 막을 까닭 글, 괜찮으면 null.
+ * 게임플레이 단계에서 계획으로 해 보기 전에 본다 — 막을 이유 글, 괜찮으면 null.
  */
 export function 놀이막기(계획: { 곳?: string; 쓸것?: readonly string[] }, 줄들: readonly 줄[], 기록들: readonly 판기록[]): string | null {
   if (계획.곳 === undefined) return '게임플레이에서는 계획에 data.곳(해 볼 STAGE 줄 열쇠)을 적는다 — 판 수 · 깸을 곳마다 센다';
@@ -219,7 +219,7 @@ export function 놀이막기(계획: { 곳?: string; 쓸것?: readonly string[] 
   const 쓸것 = 계획.쓸것 ?? [];
   const 없는 = 쓸것.filter((k) => !맵.has(k) && !줄들.some((x) => x.key === k && x.learned !== null));
   if (없는.length > 0) return `data.쓸것 의 ${없는.join(' · ')} 가 지도에 없다`;
-  // 맵 일곱 종류가 다 없음이고 딸린 줄도 없는 곳(메뉴 꼴)은 쓸 맵 정보가 없다 — 막으면 그 곳을 영영 못 한다
+  // 맵 일곱 종류가 다 없음이고 딸린 줄도 없는 곳(메뉴 형태)은 쓸 맵 정보가 없다 — 막으면 그 곳을 영영 못 한다
   if (맵.size > 0 && !쓸것.some((k) => 맵.has(k))) return `계획의 data.쓸것 에 ${계획.곳} 의 맵 정보를 하나 이상 적는다(${[...맵].slice(0, 8).join(' · ')})`;
   return null;
 }

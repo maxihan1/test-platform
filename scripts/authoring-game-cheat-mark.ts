@@ -10,7 +10,7 @@ const 표시상한 = 4_096;
 
 export interface 치트표시글 { 장면: string | null; 때: string; /** 부른 함수 — 같은 판에서 읽은 값 파일의 call 로 옮긴다. 옛 표시에는 없다 */ call?: string[] }
 
-/** 표시를 남긴다 — 웨이브를 넘긴 판 · 함수를 부른 판의 장면과 부른 함수. 못 쓰면 까닭 글 */
+/** 표시를 남긴다 — 웨이브를 넘긴 판 · 함수를 부른 판의 장면과 부른 함수. 못 쓰면 이유 글 */
 export function 치트표시쓰기(자료: string, 장면: string | null, call: readonly string[] = [], 지금 = new Date()): string | null {
   try {
     새로쓰기(join(자료, 게임자리.치트표시), JSON.stringify({ 장면, 때: 지금.toISOString(), call: [...call] } satisfies 치트표시글));

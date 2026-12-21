@@ -1,4 +1,4 @@
-// 폰 돌려 보기 공용 부품 — 갈래별 기록 이름 · 잡은 폰 파일 · 폰 기록 읽기 · 케이스 차례 · Playwright 한 번 띄우기 (authoring-run3-game 의 폰실행 단계들이 같이 쓴다)
+// 폰 돌려 보기 공용 부품 — 종류별 기록 이름 · 잡은 폰 파일 · 폰 기록 읽기 · 케이스 차례 · Playwright 한 번 띄우기 (authoring-run3-game 의 폰실행 단계들이 같이 쓴다)
 // authoring-run3-game.ts 가 300줄을 넘어 나눴다(LEFT-F1-03 07). 바깥에서 쓰는 이름은 authoring-run3-game 이 다시 내보낸다
 
 import { PC항목인가 } from '@platform/kit/types';
@@ -13,16 +13,16 @@ import { 보류남은번호들 } from './authoring-held-apply.js';
 import { 멈춘읽기 } from './authoring-run3-stop.js';
 import { type 끊긴판 } from './authoring-proc-run.js';
 import { type 폰갈래 } from './authoring-run3-env.js';
-/** 갈래마다 기록 · 잡은 폰 파일 · CLI 세션 이름이 갈린다 */
+/** 종류마다 기록 · 잡은 폰 파일 · CLI 세션 이름이 갈린다 */
 export const 갈래들 = {
   게임: { 기록: 'gate3-game', 도구: 'control-cli', 세션: 'g' },
   앱: { 기록: 'gate3-app', 도구: 'appium-cli', 세션: 'probe' },
 } as const;
 
-/** 폰 돌려 보기 기록 — 웹 3번 판정(`gate3-final` · `gate3-part-`)에 안 섞인다. 이어하기가 넘기는 꼴은 authoring-gate3 `기록남기며비우기` 에 따로 적혀 있다(그쪽이 이 파일을 못 부른다) */
+/** 폰 돌려 보기 기록 — 웹 3번 판정(`gate3-final` · `gate3-part-`)에 안 섞인다. 이어하기가 넘기는 형태는 authoring-gate3 `기록남기며비우기` 에 따로 적혀 있다(그쪽이 이 파일을 못 부른다) */
 export const 기록꼴 = (갈래: 폰갈래) => new RegExp(`^${갈래들[갈래].기록}-.*\\.json$`);
 /**
- * Playwright 한 번의 전체 상한 — 정식 실행과 같은 케이스 한도(앱 · 게임 2분 · 윈도우 PC 10분 — admin scenario/procStep)를 케이스 수만큼, 띄우고 닫는 몫을 더한다.
+ * Playwright 한 번의 전체 상한 — 정식 실행과 같은 케이스 한도(앱 · 게임 2분 · 윈도우 PC 10분 — admin scenario/procStep)를 케이스 수만큼, 띄우고 닫는 할당분을 더한다.
  * 케이스마다 끊는 것은 프로젝트 한도 · kit 이 한다. 이 값은 어디서 굳어도 끝나게 하는 안전판이다(명령은 뒤에서 돈다 — authoring-run3-bg)
  */
 export const 돌림상한 = (케이스수: number, pc: boolean): number => 케이스수 * (pc ? PC케이스한도 : 케이스한도) + 5 * 60_000;
@@ -48,14 +48,14 @@ export function 파일글(트리: string, 파일: string): string {
   }
 }
 
-/** 지금 파일의 보류 번호 — 옛 꼴은 보류면 파일 번호 하나가 든다 */
+/** 지금 파일의 보류 번호 — 옛 형태는 보류면 파일 번호 하나가 든다 */
 export const 보류번호들 = (트리: string, 파일: string): Set<string> => new Set(보류남은번호들(파일글(트리, 파일)).filter((t): t is string => t !== null));
 
 /** Fail 누적 3번으로 제외한 케이스 · 기획서와 다름 표시 케이스와 도중에 다시 안 돌릴 파일 (몸통은 authoring-run3-stop) */
 export const 멈춘것읽기 = (결과폴더: string, 기록머리: string, 대상: Record<string, number>, 트리: string, 판들: Map<string, 돌린판[]>, 목록: (파일: string) => string[] | null) => 멈춘읽기(결과폴더, 기록머리, 대상, 판들, 목록, (f) => 보류번호들(트리, f));
 
 /**
- * AI 가 `npx control-cli hold`(게임) · `npx appium-cli hold`(앱)로 잡은 폰 번호 — 작업 폴더 `.<도구>/held`. 없거나 꼴이 아니면 null.
+ * AI 가 `npx control-cli hold`(게임) · `npx appium-cli hold`(앱)로 잡은 폰 번호 — 작업 폴더 `.<도구>/held`. 없거나 형태가 아니면 null.
  * 자식이 쓴 파일이지만 이 명령도 자식이 돌린다 — 링크만 따라가지 않는다(에이전트의 잡은폰놓기와 같은 검사).
  * 30분 넘은 기록은 지우고 null — VISION 이 이미 푼 할당을 늘리거나 AI 의 release 가 반납하지 않게 한다(AFX-F10-01 3-1)
  */

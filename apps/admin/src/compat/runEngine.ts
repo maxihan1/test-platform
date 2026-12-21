@@ -36,7 +36,7 @@ const 쉬기 = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 export interface 도는실행 {
   멈춤: boolean;
-  /** 러너에서 도는 번호 — 옛 꼴 케이스는 compat_run_case.id, 프로시저는 exec_id 다. 중단이 이 번호로 /abort 를 부른다 */
+  /** 러너에서 도는 번호 — 옛 형태 케이스는 compat_run_case.id, 프로시저는 exec_id 다. 중단이 이 번호로 /abort 를 부른다 */
   도는케이스: number | null;
   점검들: Promise<void>[];
 }

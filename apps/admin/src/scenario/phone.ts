@@ -43,7 +43,7 @@ export function 잡는분(timeoutMs: number): number {
   return [30, 60, 120].find((분) => 분 >= 필요) ?? 120;
 }
 
-/** 러너에 못 보냈을 때 — 첫 단계가 까닭을 지닌 NA, 뒤 단계는 안 돈 NA(NOT_RUN)다 */
+/** 러너에 못 보냈을 때 — 첫 단계가 이유를 지닌 NA, 뒤 단계는 안 돈 NA(NOT_RUN)다 */
 export function 못돌린응답(단계수: number, 까닭: string): ScenarioExecuteResponse {
   return {
     status: 'NA',
@@ -60,7 +60,7 @@ export function 못돌린응답(단계수: number, 까닭: string): ScenarioExec
   };
 }
 
-/** 앱 파일을 정해 싣는다. 서명 주소를 못 만들면(바깥 주소가 비었다) 그 까닭을 돌려준다 — 옛 앱 파일로 물러서지 않는다 */
+/** 앱 파일을 정해 싣는다. 서명 주소를 못 만들면(바깥 주소가 비었다) 그 이유를 돌려준다 — 옛 앱 파일로 물러서지 않는다 */
 async function 앱실기(요청: ScenarioExecuteRequest, 폰: 폰앱): Promise<ScenarioExecuteRequest | string> {
   // PC 게임의 빌드는 윈도우 zip 이라 폰에 못 깐다 — PC 게임 E2E 시나리오는 1차 밖이다 (도메인/게임 §3.10 「1차 밖 · 나중」)
   const { pool } = await import('../db/index.js');
@@ -76,7 +76,7 @@ async function 앱실기(요청: ScenarioExecuteRequest, 폰: 폰앱): Promise<S
 
 /**
  * 서버 러너 — 팜에서 빈 폰 하나를 시나리오 동안 잡고, 러너가 답하면(통과 · 실패 · 러너 고장 모두) 놓는다. 'chrome' 이면 그 폰 Chrome 을 켜 연결 칸을 싣는다.
- * 토큰찾기는 누른 사람 토큰을 준다(없으면 undefined — 서버 몫). 잡은 토큰을 러너에도 실어야 팜이 연결을 받는다 (러너 §5.2 「팜 토큰은 누른 사람 것이 먼저다」).
+ * 토큰찾기는 누른 사람 토큰을 준다(없으면 undefined — 서버 계정). 잡은 토큰을 러너에도 실어야 팜이 연결을 받는다 (러너 §5.2 「팜 토큰은 누른 사람 것이 먼저다」).
  * 폰화면은 시험 실행만 준다 — 잡은 폰의 VISION 화면 링크를 누른 사람에게 건넨다 (도메인/실행 §3.2 「테스트 모드」).
  * 보내기는 러너로 보내는 길이다 — 시험 실행은 폰을 잡은 뒤 멈췄는지 한 번 더 보고 보내지 않는 길을 넘긴다 (scenario/trialAbort.ts).
  * 표시는 사용 시작 본문의 요청한 사람 · 용도다 (러너 §5.2 "요청한 사람 · 용도")
@@ -100,7 +100,7 @@ export async function 팜폰으로돌린다(
   } catch (err) {
     return 못돌린응답(요청.parts.length, `누른 사람의 Device VISION 토큰을 받지 못했습니다: ${err instanceof Error ? err.message : String(err)}`);
   }
-  // 예약 구간이 지난 뒤 VISION 이 할당을 거절했으면 다음 예약이 가져간 것이다. 닿지 못함 · 앱 파일 오류는 그 까닭 그대로다
+  // 예약 구간이 지난 뒤 VISION 이 할당을 거절했으면 다음 예약이 가져간 것이다. 닿지 못함 · 앱 파일 오류는 그 이유 그대로다
   const 못잡음 = (까닭: string) => 못돌린응답(요청.parts.length, 까닭.startsWith(할당거절) && 예약이지났나(고정?.예약) ? 예약지남 : 까닭);
   if (폰 === 'chrome') {
     return 폰Chrome으로(

@@ -123,7 +123,7 @@ describe('실행 중에서 결과로', () => {
     expect(주문줄.textContent).toContain('(초과)');
     expect(screen.queryByText('PDF 다운로드')).toBeNull();
 
-    // 다음 5초에는 마지막 초(2)에서 겹침 구간(10초)만큼 앞부터 다시 받는다 — 늦게 온 에이전트 몫이 같은 초를 키우기 때문이다
+    // 다음 5초에는 마지막 초(2)에서 겹침 구간(10초)만큼 앞부터 다시 받는다 — 늦게 온 에이전트 부분이 같은 초를 키우기 때문이다
     await waitFor(() => expect(시리즈.mock.calls.length).toBeGreaterThan(1));
     expect(시리즈.mock.calls[0]).toEqual([12, 0]);
     expect(시리즈.mock.calls[1]).toEqual([12, 0]);

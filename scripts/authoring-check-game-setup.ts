@@ -21,7 +21,7 @@ export const 게임함수행인가 = (action: string): boolean => action.startsW
 /**
  * 기록으로 불러 본 게임 함수 — `<주소>|<컴포넌트.메서드>[|<인자,…>]` (authoring-game-info-args.ts 부름글).
  * 웨이브 넘기기(정보 모으기)는 웨이브를 한 단계라도 넘긴(먹힌) 기록의 call 을, 돈 단계마다 실패한 함수(못한것 `<n>단계 <call>: …`)를 빼고 받는다 — 같이 넘긴 다른 함수가 먹혀 단계가 셌을 뿐 그 함수는 불러 본 것이 아니다.
- * 함수 부르기는 실패하지 않은 call 을 받는다(못한것 `<call>: …`). 웨이브 에는 웨이브 넘기기 몫만 따로 담는다(상태 설정 행 없이 kit 웨이브넘기기 부품이 부른다). 기록 폴더가 없으면 빈 목록이고, 못 읽은 기록은 못읽음에 이름과 이유를 남긴다
+ * 함수 부르기는 실패하지 않은 call 을 받는다(못한것 `<call>: …`). 웨이브 에는 웨이브 넘기기 부분만 따로 담는다(상태 설정 행 없이 kit 웨이브넘기기 부품이 부른다). 기록 폴더가 없으면 빈 목록이고, 못 읽은 기록은 못읽음에 이름과 이유를 남긴다
  */
 export function 불러본함수(자료: string): { 배운: string[]; 웨이브: string[]; 못읽음: string[] } {
   const 배운 = new Set<string>();
@@ -71,7 +71,7 @@ export function 배운준비함수(자료: string): { 배운: string[]; 못읽�
 const 줄 = (sf: ts.SourceFile, n: ts.Node): number => sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1;
 
 /**
- * 파일들의 setupCall 가운데 불러 본 주소 · 함수가 아닌 것. 인자는 단계마다 다를 수 있어 안 견준다. 주소에 `|` 가 들 수 있어 기록 글을 가르지 않고 앞부분으로 맞춘다.
+ * 파일들의 setupCall 가운데 불러 본 주소 · 함수가 아닌 것. 인자는 단계마다 다를 수 있어 안 비교한다. 주소에 `|` 가 들 수 있어 기록 글을 가르지 않고 앞부분으로 맞춘다.
  * `x.setupCall('주소', '함수')` 로 부르지 않은 것(꺼내 담기 · 대괄호 · 함수째 넘기기)은 무엇을 부르는지 못 봐서 걸린다
  */
 export function 준비함수틀림(파일들: readonly { 경로: string; 글: string }[], 배운: readonly string[]): string[] {

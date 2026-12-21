@@ -16,7 +16,7 @@ export interface 확인줄 {
   값: string;
 }
 
-/** 부하 마법사 4단계의 실행 요약과 시작 확인이 같은 줄을 쓴다. 예상 시간은 스모크 테스트 몫 1분을 더한 것이다 */
+/** 부하 마법사 4단계의 실행 요약과 시작 확인이 같은 줄을 쓴다. 예상 시간은 스모크 테스트 부분 1분을 더한 것이다 */
 export function 부하확인줄(t: 말, 값: { 시나리오: string; 유형: TestType; stages: readonly Stage[]; 단위: string; 목표수: number; env: string }): 확인줄[] {
   const 분 = Math.ceil(총초(값.stages) / 60);
   return [

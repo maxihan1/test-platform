@@ -1,4 +1,4 @@
-// 남은 보류를 갈래로 세는 순수 함수 검사 (도메인/작성 §3.6 「★ 보류 케이스」 「애초에 안 나오게」)
+// 남은 보류를 종류로 세는 순수 함수 검사 (도메인/작성 §3.6 「★ 보류 케이스」 「애초에 안 나오게」)
 import { describe, expect, it } from 'vitest';
 
 import { 보류갈래, 보류경고 } from './authoring-held-kinds.js';

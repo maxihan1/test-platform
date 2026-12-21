@@ -14,7 +14,7 @@ const TRACE_BODY_LIMIT = 2000;
 // 서비스 지도가 항목 하나에서 받는 상한(apps/admin/src/prd/apiMap.ts 지도상한)과 같다 — 폴링 · 대량 시도가 결과 줄을 덮지 않게
 const API_CALLS_LIMIT = 200;
 // 서비스 지도의 API 틀(apps/admin/src/prd/apiMap.ts API틀)과 같은 규칙 — 번호가 든 경로를 대량으로 불러도 상한이 다른 API 를 밀어내지 않게 틀로 접어 센다
-// 주문번호 꼴(`DM20261026-0038`)도 묶는다 — admin 이 화면 틀의 번호 마디에서 들인 칸이다. 이미 접힌 `:id` 는 그대로다
+// 주문번호 형태(`DM20261026-0038`)도 묶는다 — admin 이 화면 틀의 번호 마디에서 들인 칸이다. 이미 접힌 `:id` 는 그대로다
 const 틀칸 = (칸: string): string =>
   /^\d+$/.test(칸) ? ':n'
     : /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(칸) || /^[0-9a-f]{16,}$/i.test(칸) ? ':id'
@@ -42,7 +42,7 @@ function 글가린다(글: string, 비밀: ReadonlySet<string>): string {
     .replace(인증값, (_원래, 꼴: string) => `${꼴} ${가림}`);
 }
 
-/** 절차 기록 · 오류 글에 남길 값. 비밀 이름 칸은 통째로, 글은 받은 토큰 · 비밀값 글자와 인증 머리 꼴을 가린다 */
+/** 절차 기록 · 오류 글에 남길 값. 비밀 이름 칸은 통째로, 글은 받은 토큰 · 비밀값 글자와 인증 머리 형태를 가린다 */
 export function 가린다(값: unknown, 비밀: ReadonlySet<string>): unknown {
   if (typeof 값 === 'string') return 글가린다(값, 비밀);
   if (Array.isArray(값)) return 값.map((v) => 가린다(v, 비밀));
@@ -123,7 +123,7 @@ async function traceResponse(
       scope.서버오류 = scope.서버오류.filter((x) => x.요청 !== 요청);
     }
   }
-  // 본문을 못 읽었으면 견줄 것이 없다 — 읽지 못한 것을 모양 실패로 적지 않는다
+  // 본문을 못 읽었으면 비교할 것이 없다 — 읽지 못한 것을 모양 실패로 적지 않는다
   if (scope === undefined || 문서 === undefined || 원문 === undefined) return;
   const 확인 = 모양확인(문서, 메서드, url, response.status(), 원문);
   // 문제 줄의 enum 밖 응답 값도 절차 기록과 같은 규칙으로 가린 뒤 싣는다
@@ -133,7 +133,7 @@ async function traceResponse(
 /**
  * 요청마다 절차 기록을 남기는 요청 도구. 비밀 모음은 부르는 쪽이 쥐고 있다가 받은 토큰을 더한다 — 그 뒤 기록부터 가려진다.
  * 요청이 던진 오류도 가린다 — Playwright 는 실패한 요청의 머리(Authorization)를 오류 글에 싣는다.
- * 문서(케이스가 만들어진 판 원문)가 있으면 응답마다 모양을 견준다
+ * 문서(케이스가 만들어진 판 원문)가 있으면 응답마다 모양을 비교한다
  */
 export function traced(request: APIRequestContext, 비밀: ReadonlySet<string>, 문서?: unknown): APIRequestContext {
   return new Proxy(request, {

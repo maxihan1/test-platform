@@ -1,4 +1,4 @@
-// 시나리오 실행이 케이스 실행 자리에 섞이지 않는지 본다 — 목록·집계·견주기·중단·재기동 복구 (SPEC 도메인/시나리오 §3.7 결정 10)
+// 시나리오 실행이 케이스 실행 자리에 섞이지 않는지 본다 — 목록·집계·비교·중단·재기동 복구 (SPEC 도메인/시나리오 §3.7 결정 10)
 
 import Fastify from 'fastify';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';

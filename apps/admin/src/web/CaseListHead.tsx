@@ -1,5 +1,5 @@
 // 케이스 목록 표머리 — 칸 이름과 「보이는 케이스 전체 선택」. CaseListParts 가 300줄을 넘어 뗐다 (2026-10-05 · PR #159)
-// 아래 쪽 넘기기는 2026-11-11 시안 B 에서 걷었다 — 목록이 스크롤로 이어 받는다(useCasePages.ts)
+// 아래 쪽 넘기기는 2026-11-11 시안 B 에서 뺐다 — 목록이 스크롤로 이어 받는다(useCasePages.ts)
 
 import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react';
 
@@ -64,7 +64,7 @@ export function 목록머리행동({
 }
 
 /**
- * 화면 머리의 접힌 메뉴 — 「다운로드 ▾」 · 「⋯」. 자주 안 쓰는 일을 주 단추 옆에서 걷어 낸다 (2026-11-11 시안 B).
+ * 화면 머리의 접힌 메뉴 — 「다운로드 ▾」 · 「⋯」. 자주 안 쓰는 일을 주 단추 옆에서 뺀다 (2026-11-11 시안 B).
  * 항목을 누르거나 메뉴 밖을 누르거나 Esc 를 누르거나 키보드 초점이 메뉴 밖으로 나가면 닫힌다. 단추가 막히면(받는 중) 펼친 것도 접는다
  */
 export function 머리메뉴({ 글, 이름, 막힘 = false, children }: { 글: ReactNode; 이름?: string; 막힘?: boolean; children: ReactNode }) {

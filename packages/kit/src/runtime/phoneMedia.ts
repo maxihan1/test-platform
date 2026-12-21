@@ -47,7 +47,7 @@ async function 넣는다(driver: AppDriver, 종류: 폰파일종류, 선택: { �
     try {
       await driver.execute('mobile: shell', { command: 'truncate', args: ['-s', String(선택.크기), 경로] });
     } catch (err) {
-      // 넣은 작은 파일을 남기면 다음 케이스 사진첩에 섞인다 — 지우고 까닭을 붙여 던진다
+      // 넣은 작은 파일을 남기면 다음 케이스 사진첩에 섞인다 — 지우고 이유를 붙여 던진다
       await 지운다(driver, 경로);
       throw new Error(`폰에파일넣기: ${경로} 를 ${String(선택.크기)}바이트로 못 늘렸다(Appium adb_shell 허용 · 디바이스 저장 공간) — ${글(err)}`);
     }
@@ -59,7 +59,7 @@ async function 넣는다(driver: AppDriver, 종류: 폰파일종류, 선택: { �
     이름,
     지우기: async () => {
       if (지움) return;
-      // 맥락을 오가다 실패해도 finally 에서 던지지 않는다 — 지운다 와 같은 까닭
+      // 맥락을 오가다 실패해도 finally 에서 던지지 않는다 — 지운다 와 같은 이유
       지움 = await 네이티브에서(driver, () => 지운다(driver, 경로)).catch((err: unknown) => {
         console.error(`[kit] 폰에 넣은 ${경로} 를 못 지웠다 — 다음 케이스 사진첩에 남을 수 있다: ${글(err)}`);
         return false;
@@ -127,7 +127,7 @@ async function 지운다(driver: AppDriver, 경로: string): Promise<boolean> {
 }
 
 // 미디어 훑기는 UiAutomator2 의 mobile: scanMedia 가 먼저다 — 없으면(2026-11-14 팜 Appium 판) 훑기 방송으로 부른다. 방송은 Android 10 부터 공식으로는 막혔지만
-// 팜 폰 R3CR10TCVCD 에서 사진첩에 보이는 것을 확인했다. 둘 다 안 되면 사진첩에 늦게 보일 뿐이라 던지지 않고 두 까닭을 다 남긴다
+// 팜 폰 R3CR10TCVCD 에서 사진첩에 보이는 것을 확인했다. 둘 다 안 되면 사진첩에 늦게 보일 뿐이라 던지지 않고 두 이유를 다 남긴다
 async function 훑기(driver: AppDriver, 경로: string): Promise<void> {
   let 첫까닭: string;
   try {

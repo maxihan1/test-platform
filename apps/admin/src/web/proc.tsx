@@ -48,7 +48,7 @@ export function 판정점줄({ 결과들 }: { 결과들: readonly (결과 | unde
 
 /**
  * Blocked 의 사유 한 줄. 막은 케이스가 그 실행에서 어떻게 끝났는지는 그 케이스의 마지막 결과가 같은 실행 것일 때만 안다 —
- * 실패면 「실패」, 판정 없이 끝났으면(kit 이 한도에서 끊었다) 「제한 시간 초과」다. 그 뒤에 다시 돌아 다른 실행 것이면 번호까지만 적는다(틀린 까닭을 적지 않는다).
+ * 실패면 「실패」, 판정 없이 끝났으면(kit 이 한도에서 끊었다) 「제한 시간 초과」다. 그 뒤에 다시 돌아 다른 실행 것이면 번호까지만 적는다(틀린 이유를 적지 않는다).
  * 막은 케이스 번호가 없는 줄은 사유가 없다(null)
  */
 export function use막힘사유(): (r: LastResult, 마지막: LastMap) => string | null {
@@ -61,7 +61,7 @@ export function use막힘사유(): (r: LastResult, 마지막: LastMap) => string
 }
 
 /**
- * 사유 글자 하나 — 막은 케이스가 같은 실행에서 어떻게 끝났는지 알 때만 까닭을 붙인다(모르면 undefined).
+ * 사유 글자 하나 — 막은 케이스가 같은 실행에서 어떻게 끝났는지 알 때만 이유를 붙인다(모르면 undefined).
  * 실행 결과 · 항목 상세는 같은 실행의 항목에서, 케이스 목록 · 상세는 마지막 결과에서 그 판정을 찾아 넘긴다
  */
 export function use막힘사유글(): (blockedBy: string, 막은판정: ItemStatus | undefined) => string {

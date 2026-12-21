@@ -1,4 +1,4 @@
-// 같은 첫 오류 감지 검사 — 오류 모양 · 묶음 · 안내 줄, 그리고 폰 돌려 보기가 서로 다른 케이스 셋이 같은 오류로 빨가면 멈추는 흐름
+// 같은 첫 오류 감지 검사 — 오류 모양 · 묶음 · 안내 줄, 그리고 폰 돌려 보기가 서로 다른 케이스 셋이 같은 오류로 Fail 하면 멈추는 흐름
 import { appendFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -89,7 +89,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-/** 옛 꼴 케이스 파일들과 가짜 Playwright — 파일마다 정해 둔 오류로 빨갛다 */
+/** 옛 형태 케이스 파일들과 가짜 Playwright — 파일마다 정해 둔 오류로 Fail 한다 */
 function 판짜기(오류들: Record<string, string>) {
   const 트리 = mkdtempSync(join(tmpdir(), 'same-error-'));
   자리들.push(트리);

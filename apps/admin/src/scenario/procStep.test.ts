@@ -1,4 +1,4 @@
-// E2E 프로시저 단계의 순수 규칙 — 조립 400 둘 · 제한 시간 몫 · 확인 필요 사유 둘 · 후보를 프로시저마다 하나로 줄이기 (SPEC 도메인/시나리오 §3.7 결정 17)
+// E2E 프로시저 단계의 순수 규칙 — 조립 400 둘 · 제한 시간 할당분 · 확인 필요 사유 둘 · 후보를 프로시저마다 하나로 줄이기 (SPEC 도메인/시나리오 §3.7 결정 17)
 
 import type { ScenarioPart } from '@platform/kit';
 import { describe, expect, it } from 'vitest';

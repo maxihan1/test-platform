@@ -26,7 +26,7 @@ export interface 값연결제안 {
 const 한칸끝 = /\/:(?:n|id)$/;
 // 수정 주소는 `{}` 한 자리만 채운다 — 모음 중간의 `:n` 은 글자째 남아 없는 주소로 간다 (2026-10-24 FIX-F2-05 · 리뷰 L11)
 const 틀마디 = /\/:(?:n|id)(?=\/|$)/;
-// 낱말 끝의 id(paid · valid)는 아니다 — 칸 이름 전체 · 낙타 꼴 · 밑줄 뒤만 본다
+// 단어 끝의 id(paid · valid)는 아니다 — 칸 이름 전체 · 낙타 형태 · 밑줄 뒤만 본다
 const 아이디칸 = /(?:^id|Id|ID|_id|번호)$/;
 
 type 케이스단계 = Extract<ScenarioPart, { kind: 'case' }>;
@@ -109,7 +109,7 @@ export function 값연결제안들(
 }
 
 /**
- * 제안 재료 — 애플리케이션마다 서비스 지도, 케이스마다 입력값 칸. 입력값 칸은 DB 의 입력 스키마에서 읽는다 — 케이스 파일을 열 까닭이 없다.
+ * 제안 재료 — 애플리케이션마다 서비스 지도, 케이스마다 입력값 칸. 입력값 칸은 DB 의 입력 스키마에서 읽는다 — 케이스 파일을 열 이유가 없다.
  * 비활성 · 없는 케이스는 칸이 없는 것으로 친다. 받은 애플리케이션 밖의 케이스는 안 읽는다
  */
 export async function 제안재료읽기(앱들: readonly string[], tcIds: readonly string[]): Promise<{ 지도: Map<string, 지도요청[]>; 입력칸: Map<string, string[]> }> {

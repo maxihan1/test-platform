@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 //
 // 화면(WS-E)의 파일을 그대로 읽는다. 옮기면 styles.css 와 vite 빌드까지 건드려야 하고,
 // DESIGN.md 가 제품 전체에 글꼴 하나를 정해 둔 이상 화면과 문서는 같은 파일을 봐야 맞다.
-// 경로가 갈리거나 파일이 잘리면 html.test.ts 의 바이트 수 검사가 빨개진다
+// 경로가 갈리거나 파일이 잘리면 html.test.ts 의 바이트 수 검사가 Fail 한다
 //
 // 모듈 로드 때 한 번만 읽는다. renderHtml 은 동기이고, 비동기로 바꾸면 generate.ts 까지 번진다
 function 담는다(이름: string): string {

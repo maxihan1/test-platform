@@ -24,7 +24,7 @@ export function PerfDeviceMetrics({
   녹화: boolean;
   on녹화: (녹화: boolean) => void;
   쓰나: boolean;
-  /** 「측정 시작」을 이 칸이 막았을 때의 까닭 */
+  /** 「측정 시작」을 이 칸이 막았을 때의 이유 */
   사유: string | null;
 }) {
   const t = use말();

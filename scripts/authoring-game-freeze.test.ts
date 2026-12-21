@@ -1,4 +1,4 @@
-// 멈춤 표시 검사 — 읽기 · 쓰기 · 지우기, 꼴이 틀리거나 링크이면 없는 것으로 (도메인/게임 §3.10 「조작 도우미」)
+// 멈춤 표시 검사 — 읽기 · 쓰기 · 지우기, 형태가 틀리거나 링크이면 없는 것으로 (도메인/게임 §3.10 「조작 도우미」)
 import { mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';

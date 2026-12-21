@@ -72,7 +72,7 @@ export const 긴것부터 = (비밀: string[]): string[] => [...비밀].sort((a,
 const 객체 = (v: unknown): Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
 
-/** 실행 기록 한 줄(run_item)의 비밀 글자. 실행 조회 응답 · 증적 · 견주기가 같은 목록으로 가린다 (공통/2 §4.1) */
+/** 실행 기록 한 줄(run_item)의 비밀 글자. 실행 조회 응답 · 증적 · 비교가 같은 목록으로 가린다 (공통/2 §4.1) */
 export function 항목비밀(row: { params: unknown; expected: unknown; param_schema: unknown; expected_schema: unknown }): string[] {
   return 긴것부터(
     비밀글자들({ paramSchema: row.param_schema, expectedSchema: row.expected_schema, params: 객체(row.params), expected: 객체(row.expected) }),
@@ -200,7 +200,7 @@ const 케이스시험 = 시험보관소<시험결과, 'DONE'>({
 });
 
 /**
- * 케이스 「테스트 실행」 — 서버 러너. 서비스 칸에 그 케이스 번호를 둔다 — 읽을 때 주소의 tcId 와 견준다.
+ * 케이스 「테스트 실행」 — 서버 러너. 서비스 칸에 그 케이스 번호를 둔다 — 읽을 때 주소의 tcId 와 비교한다.
  * 명세가 여럿이면(프로시저) 모든 케이스의 비밀값을 합쳐 가린다 — 한 케이스의 사유 글에 다른 케이스의 비밀값이 되비칠 수 있다
  */
 export function 시작한다(

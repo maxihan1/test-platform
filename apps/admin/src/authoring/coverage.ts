@@ -11,7 +11,7 @@ export interface 원장셈 {
   unread?: string[];
   /** UI 케이스로만 덮이고 기능 케이스가 없는 번호 — 보고용이라 빠짐으로 세지 않는다 */
   uiOnly?: string[];
-  /** cased 가운데 그 갈래 케이스가 하나라도 덮은 요구 수. 둘이 같이 오거나 같이 없다 — 이 키 전 에이전트는 안 보낸다 */
+  /** cased 가운데 그 종류 케이스가 하나라도 덮은 요구 수. 둘이 같이 오거나 같이 없다 — 이 키 전 에이전트는 안 보낸다 */
   casedFn?: number;
   casedUi?: number;
 }

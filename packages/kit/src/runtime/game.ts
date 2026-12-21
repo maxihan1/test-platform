@@ -16,8 +16,8 @@ export { captureGame, 게임증적을남긴다 } from './gameEvidence.js';
 type Env = Record<string, string | undefined>;
 
 /**
- * 몸통의 game. 꼴은 control-cli 의 Game 에서 고른 메서드(find · findAll · click · drag · type · text · get · components · members · texts · watch · watchStatic · changes · waitFor · layout · errors · touchDown · touchUp)에 kit 의 waitForValue 를 더한 것이다 (정본은 공통/3-공유계약 「게임 테스트 타입」).
- * 고른 것만 낸다 — control-cli 0.7 부터 좌표를 받는 명령(findAt · swipe · 좌표 터치 · call)이 생겼는데 케이스는 좌표를 쓰지 않는다(도메인/게임 결정 4). 0.8 로 올려도 케이스가 쓰는 꼴은 그대로다
+ * 몸통의 game. 형태는 control-cli 의 Game 에서 고른 메서드(find · findAll · click · drag · type · text · get · components · members · texts · watch · watchStatic · changes · waitFor · layout · errors · touchDown · touchUp)에 kit 의 waitForValue 를 더한 것이다 (정본은 공통/3-공유계약 「게임 테스트 타입」).
+ * 고른 것만 낸다 — control-cli 0.7 부터 좌표를 받는 명령(findAt · swipe · 좌표 터치 · call)이 생겼는데 케이스는 좌표를 쓰지 않는다(도메인/게임 결정 4). 0.8 로 올려도 케이스가 쓰는 형태는 그대로다
  * findAll · components · members — 읽기만 한다. 같은 이름이 여럿 나온 오브젝트(웨이브의 적 10마리)를 하나씩 고르고, 칸 이름을 몰라도 컴포넌트 · 칸 목록을 펼쳐 값을 본다(도메인/게임 §3.10 「게임 정보 먼저 쌓기」 · 2026-11-27 사용자 「러너도 값을 다 볼 수 있도록」). 메서드 부르기(callMethod · callStatic)는 내지 않는다 — 판정 동작을 함수로 끝내지 않는다(결정 37)
  * texts · watch · watchStatic · changes — 읽기만 한다. 0.5초 떴다 사라지는 안내 · 데미지 숫자(화면 글자 기록)와 0.3초 사이 두 번 바뀐 값(값 변경 기록)은 waitFor 가 0.3초마다 봐서 놓친다(control-cli 0.20~0.24 · LEFT-F1-46).
  * 값 검색(search)은 내지 않는다 — 판마다 값이 달라 판정에 못 쓰고, 이름이 난독화된 칸의 주소를 찾는 배우기 도구다. 케이스는 배우기가 찾은 주소를 get · watch 에 쓴다
@@ -25,7 +25,7 @@ type Env = Record<string, string | undefined>;
  * 어느 함수를 불러도 되는지는 kit 이 모른다 — 게임 배우기 · 케이스 작성이 불러 본 함수(웨이브 넘기기 · 함수 부르기 기록 · 확인된 상태 설정 행)만 쓰는지는 작성 빠른 검사가 본다(사용자 11-30 "배운 준비 함수만" · 12-04 넓힘)
  * waitForValue — 「값이 될 때까지」. SDK 에 기다리기 명령이 없어 get 을 waitFor 와 같은 간격 · 한도로 되풀이한다 (도메인/게임 §3.10 「케이스 꼴」 기다림)
  * touchDown · touchUp — 「손가락을 올려 둔 동안만 보이는 것」(말풍선). 길게 누르기(longPress)는 눌렀다 뗀 뒤에 답해 그 사이 뜬 것을 못 본다.
- * control-cli 의 touchDown 은 좌표도 받아서 Pick 으로 내지 않고 주소만 받는 꼴로 좁혀 낸다 (2026-11-17 Boss Room 말풍선 케이스 2건 보류)
+ * control-cli 의 touchDown 은 좌표도 받아서 Pick 으로 내지 않고 주소만 받는 형태로 좁혀 낸다 (2026-11-17 Boss Room 말풍선 케이스 2건 보류)
  * key · keyDown · keyUp · pad — 윈도우 PC 게임의 키보드 · 패드 (공통/3-공유계약 「윈도우 PC 게임」). keyDown 은 power(GetAxis · 스틱 값 -1 ~ 1)를 받는다 — 패드 스틱으로만 걷는 2P 를 못 움직였다(2026-11-27 작성 16058).
  * pad 는 읽기만 한다 — 패드를 바꾸는 길은 러너가 넘긴 PLATFORM_PAD 하나뿐이다(도메인/게임 §3.10 결정 27)
  * mouseMove · scroll — 가짜 마우스를 오브젝트 위로 옮기기 · 휠. 마우스를 올려야 뜨는 말풍선 · 휠 확대 · 오른쪽 클릭(옮긴 뒤 key('Mouse1'))을 PC 케이스가 쓴다. 주소만 받는다(결정 4)
@@ -44,7 +44,7 @@ export type GameDriver = Pick<Game, 'find' | 'findAll' | 'click' | 'drag' | 'typ
 };
 /**
  * 입력을거둔다 — 케이스가 touchUp · keyUp 전에 끝나도(실패 · 제한 시간) 정리 단계가 눌러 둔 손가락 · 키 · 옮긴 가짜 마우스를 거둔다.
- * pad · keyDown · mouseMove · scroll 은 kit 이 덮어 인자를 덜 받는다 — 타입에 Game 의 원래 꼴이 남아 있어 덮은 쪽이 남는 인자를 받으면 던진다
+ * pad · keyDown · mouseMove · scroll 은 kit 이 덮어 인자를 덜 받는다 — 타입에 Game 의 원래 형태가 남아 있어 덮은 쪽이 남는 인자를 받으면 던진다
  */
 // 다시켜기전오류를꺼낸다 — restart 앞 게임이 남긴 오류(다시 켤 때마다 한 묶음). 실패 증적이 꺼내 합친다 — 새 게임은 오류 번호가 1 부터라 그대로는 사라진다
 export type KitGame = Game & Pick<GameDriver, 'waitForValue' | 'pad' | 'restart' | 'setupCall'> & { 입력을거둔다(): Promise<void>; 다시켜기전오류를꺼낸다(): 게임오류[][] };
@@ -101,7 +101,7 @@ export async function openGame(
   끄고켜기?: () => Promise<void>,
 ): Promise<KitGame> {
   const { Game, WAIT } = await import('control-cli');
-  // 꼴이 틀리면 게임에 붙기 전에 던진다 — 러너가 늘 맞는 꼴을 넘긴다
+  // 형태가 틀리면 게임에 붙기 전에 던진다 — 러너가 늘 맞는 형태를 넘긴다
   const 팝업들 = 돌발팝업읽기(env);
   // 길이 던진 오류(답을 못 받음)를 표시한다 — 게임이 실패로 답한 것과 달리 게임은 이미 했을 수 있어 돌발 팝업 닫기가 다시 하지 않는다
   const 끊김 = new WeakSet<object>();
@@ -114,13 +114,13 @@ export async function openGame(
       throw err;
     }
   });
-  // 문구는 waitFor 의 글자 기다림과 같은 꼴이라야 실패 유형이 「시간 초과」로 가른다 (reporting/failureType.ts)
+  // 문구는 waitFor 의 글자 기다림과 같은 형태라야 실패 유형이 「시간 초과」로 가른다 (reporting/failureType.ts)
   const waitForValue: GameDriver['waitForValue'] = async (target, prop, value, options = {}) => {
     // 이어 도는 케이스의 준비 구간이면 30초를 넘지 않는다 (공통/2 §4 「케이스 판정」)
     const timeoutMs = 기다림한도(options.timeoutMs ?? WAIT.timeoutMs);
     const 끝 = Date.now() + timeoutMs;
     for (;;) {
-      // 오브젝트가 아직 안 떴으면 get 이 던진다 — 그것도 「아직 아님」이라 한도까지 다시 본다. 마지막 까닭은 문구에 남겨 실패 유형이 가른다
+      // 오브젝트가 아직 안 떴으면 get 이 던진다 — 그것도 「아직 아님」이라 한도까지 다시 본다. 마지막 이유는 문구에 남겨 실패 유형이 가른다
       let 마지막: string;
       try {
         const 지금 = await game.get(target, prop);

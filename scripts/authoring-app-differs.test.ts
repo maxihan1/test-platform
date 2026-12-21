@@ -1,4 +1,4 @@
-// 기획서와 다름 표시 검사 — 표시 파일 읽기 · 이번 대상 케이스로 옮기기(프로시저 · 옛 꼴 · 보류) · 안내 줄
+// 기획서와 다름 표시 검사 — 표시 파일 읽기 · 이번 대상 케이스로 옮기기(프로시저 · 옛 형태 · 보류) · 안내 줄
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';

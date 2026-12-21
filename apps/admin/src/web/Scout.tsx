@@ -92,11 +92,11 @@ export function Scout({ projectId, projectName, 휴대폰 }: { projectId: number
     if (포커스) 버튼.current?.focus();
   };
 
-  // 휴대폰에서 연 창은 뒤로 가기 기록의 한 칸이다 — ⌄ · 쓸기로 닫으면 그 칸을 걷어 뒤로 가기가 한 번 헛돌지 않게 한다
+  // 휴대폰에서 연 창은 뒤로 가기 기록의 한 칸이다 — ⌄ · 쓸기로 닫으면 그 칸을 빼 뒤로 가기가 한 번 헛돌지 않게 한다
   const 닫기 = () => (휴대폰 && 뒤로칸인가(내칸.current) ? window.history.back() : 내리기());
 
   // 휴대폰은 열 때 뒤로 가기 기록을 하나 쌓는다 (화면공통 §8 「하나를 여는 일은 뒤로 가기 기록을 쌓는다」).
-  // 주소가 그대로라 화면은 다시 그려지지 않는다. 창 안 링크는 그 칸을 걷고 나서 옮긴다(갈곳) — 전체 화면 창이 새 화면을 덮지 않고, 뒤로 가기가 걷히지 않은 칸에서 헛돌지 않게
+  // 주소가 그대로라 화면은 다시 그려지지 않는다. 창 안 링크는 그 칸을 빼고 나서 옮긴다(갈곳) — 전체 화면 창이 새 화면을 덮지 않고, 뒤로 가기가 없어지지 않은 칸에서 헛돌지 않게
   const 갈곳 = useRef<string | null>(null);
   const 내칸 = useRef(0);
   useEffect(() => {
@@ -182,7 +182,7 @@ export function Scout({ projectId, projectName, 휴대폰 }: { projectId: number
           inert={!열림}
           style={휴대폰 && 내린거리 > 0 ? ({ '--drag': `${내린거리}px` } as CSSProperties) : undefined}
           onClick={(e) => {
-            // 휴대폰 창 안의 화면 링크 — 연 칸을 먼저 걷고 popstate 에서 옮긴다(위 「갈곳」)
+            // 휴대폰 창 안의 화면 링크 — 연 칸을 먼저 빼고 popstate 에서 옮긴다(위 「갈곳」)
             const 링크 = (e.target as Element).closest('a[href^="#"]');
             if (!휴대폰 || 링크 === null || !뒤로칸인가(내칸.current)) return;
             e.preventDefault();

@@ -83,7 +83,7 @@ export function 프로시저단계(procedure: ProcedureSpec, body: ProcedureBody
         await game.입력을거둔다();
       },
     };
-    // 보류 케이스는 main 에 못 들어온다(K13). 그래도 다 보류면 돌린 것이 없다 — 단계는 다 통과해야 통과라 초록으로 두지 않는다 (결정 17)
+    // 보류 케이스는 main 에 못 들어온다(K13). 그래도 다 보류면 돌린 것이 없다 — 단계는 다 통과해야 통과라 Pass 로 두지 않는다 (결정 17)
     if (proc.at === -1) return { ...못돈다(`${procedure.procId}의 케이스가 모두 보류다`), cases: proc.results.map((r) => 판정줄(r!)) };
 
     // 이어 도는 케이스의 준비 구간에서는 케이스 코드가 부르는 driver.waitUntil 도 30초를 넘지 않는다 — 단독 실행과 같다
@@ -116,7 +116,7 @@ export function 프로시저단계(procedure: ProcedureSpec, body: ProcedureBody
     const 달림 = runScope.run(run, async () => {
       // 본문(공통 준비 구간)은 첫 케이스의 입력값을 받는다 — 단독 실행과 같다. 못 만들면 비어 있다
       await body(bodyArgs(procedure.procId, input.request, { params: 첫케이스값(cases, 받은) ?? {} }, side, input.apiAuths ?? [], input.apiDoc, input.tokenRequest, input.adminKey));
-      // test.case 를 빼먹은 채 끝나면 그 케이스가 판정 없이 초록으로 남는다 (K20)
+      // test.case 를 빼먹은 채 끝나면 그 케이스가 판정 없이 Pass 로 남는다 (K20)
       if (proc.열림) throw new Error(`${cases[proc.at]!.tcId}: test.case 를 부르지 않고 본문이 종료됐다`);
     });
     // 한도에 끊기면 본문을 기다리지 않는다 — 멈춤 표시를 세워 두면 본문의 다음 절차가 스스로 멈춘다. 폰은 러너가 시나리오 끝에 닫는다
@@ -127,7 +127,7 @@ export function 프로시저단계(procedure: ProcedureSpec, body: ProcedureBody
     let error: { message: string; stack?: string } | undefined;
     if ('thrown' in 끝) {
       const { thrown } = 끝;
-      // 흐름이 다 끝난 뒤에 온 멈춤 신호는 마지막 케이스 뒤에 둔 절차나 한 번 더 부른 test.case 다 — 단독 실행과 같이 초록으로 넘기지 않는다
+      // 흐름이 다 끝난 뒤에 온 멈춤 신호는 마지막 케이스 뒤에 둔 절차나 한 번 더 부른 test.case 다 — 단독 실행과 같이 Pass 로 넘기지 않는다
       끝난뒤 = thrown instanceof StopTest && !proc.열림 && !cases.some((c, i) => i > proc.at && 보류인가(c));
       멈춤을가른다(run, proc, thrown);
       if (끝난뒤) error = { message: `${procedure.procId}: 마지막 케이스 뒤에 절차를 두었거나 test.case 를 다시 불렀다 — 그 뒤는 실행되지 않았다` };

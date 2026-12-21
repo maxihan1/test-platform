@@ -40,7 +40,7 @@ const paramSetBody = z.object({
   expected: z.record(z.string(), z.unknown()).default({}),
 });
 
-// 볼륨 파일 도우미(../artifactFile.ts)로 옮겼다. 다른 갈래가 여기서 가져다 쓰던 자리라 그대로 내준다
+// 볼륨 파일 도우미(../artifactFile.ts)로 옮겼다. 다른 영역이 여기서 가져다 쓰던 자리라 그대로 내준다
 export { artifactsDir };
 
 // 시나리오 사진 통로(scenario/runRoutes.ts)도 같은 판정을 쓴다
@@ -180,7 +180,7 @@ export default async function executionRoutes(app: FastifyInstance): Promise<voi
       if (!(await serviceExists(service))) {
         return reply.code(403).send({ error: 'SERVICE_FORBIDDEN', detail: service });
       }
-      // 모르는 state 는 조용히 버린다. 거르개는 「무엇을 볼까」이지 권한이 아니다 (SPEC §8.7)
+      // 모르는 state 는 조용히 버린다. 필터는 「무엇을 볼까」이지 권한이 아니다 (SPEC §8.7)
       const state = req.query.state === 'running' || req.query.state === 'failed' ? req.query.state : undefined;
       return listRuns(service, page(req.query.page), PAGE_SIZE, {
         ...(req.query.q === undefined ? {} : { q: req.query.q }),

@@ -46,7 +46,7 @@ const 케이스 = (historyId: number, tcId: string, 더?: Partial<PendingItem>):
 });
 const 셋 = (): PendingItem[] => [케이스(51, 'XDP-FN-101'), 케이스(52, 'XDP-FN-102'), 케이스(53, 'XDP-FN-103')];
 
-// 가짜 러너 — 프로시저 요청만 온다(옛 꼴은 callRunner 를 흉내 낸다)
+// 가짜 러너 — 프로시저 요청만 온다(옛 형태는 callRunner 를 흉내 낸다)
 const 러너 = vi.fn<(요청: ExecuteRequest) => Promise<ExecuteResponse>>();
 const 러너서버 = http.createServer((req, res) => {
   if (req.method !== 'POST') return void res.writeHead(200, { 'content-type': 'application/json' }).end('{"ok":true}');

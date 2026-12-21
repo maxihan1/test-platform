@@ -1,4 +1,4 @@
-// fun QA 리포트 모양 검사 — 맞는 리포트는 받고 틀린 칸은 고칠 수 있는 까닭으로 거절한다
+// fun QA 리포트 모양 검사 — 맞는 리포트는 받고 틀린 칸은 고칠 수 있는 이유로 거절한다
 import { describe, expect, it } from 'vitest';
 
 import { 리포트검사, 시뮬근거읽기, 펀QA인가 } from './funQa.js';

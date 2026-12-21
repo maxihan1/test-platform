@@ -1,4 +1,4 @@
-// 작성 스킬의 본보기(tpx-cases references/example.md)가 남아 있고 POM 꼴을 지키는지, 스킬이 그 본보기만 가리키는지 본다
+// 작성 스킬의 본보기(tpx-cases references/example.md)가 남아 있고 POM 형태를 지키는지, 스킬이 그 본보기만 가리키는지 본다
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';

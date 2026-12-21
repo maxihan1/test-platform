@@ -1,6 +1,6 @@
 // 게임 전략 계산기 — 시뮬레이션 · 설치 자리 고르기. 피해 계산을 AI 가 머리로 하면 자주 틀려서 숫자는 이 스크립트가 낸다
 // 쓰는 법: AI 가 입력 JSON 을 `<자료 폴더>/game-calc/<이름>.json` 에 쓰고 `npx tsx scripts/authoring-game-calc.ts <입력 파일>` — 숫자와 지도 CALC 줄 초안(JSON 한 줄)을 찍는다. 틀린 입력은 2 로 끝난다
-// 웨이브 체력 합만 견주던 버티기 · 예산은 뺐다(2026-11-28) — 시간을 안 흘려 「버틴다」고 해 놓고 판은 1~2웨이브에서 졌다. 시뮬이 둘을 다 한다
+// 웨이브 체력 합만 비교하던 버티기 · 예산은 뺐다(2026-11-28) — 시간을 안 흘려 「버틴다」고 해 놓고 판은 1~2웨이브에서 졌다. 시뮬이 둘을 다 한다
 import { readFileSync } from 'node:fs';
 import { basename, dirname, relative } from 'node:path';
 

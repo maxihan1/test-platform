@@ -1,4 +1,4 @@
-// 탐색 플레이 검사 — 목표 파일 읽기 · 체크포인트(결과 · 까닭 · 「경로 확보」는 확인 행만으로 길이 나나) · 결과 줄 · 더한 돌발 팝업 · 맵 올리기 · 두 세션 띄우기 · 자식 스스로 검사 명령 (도메인/게임 §3.10 「탐색 플레이 · 조작 맵」)
+// 탐색 플레이 검사 — 목표 파일 읽기 · 체크포인트(결과 · 이유 · 「경로 확보」는 확인 행만으로 길이 나나) · 결과 줄 · 더한 돌발 팝업 · 맵 올리기 · 두 세션 띄우기 · 자식 스스로 검사 명령 (도메인/게임 §3.10 「탐색 플레이 · 조작 맵」)
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';

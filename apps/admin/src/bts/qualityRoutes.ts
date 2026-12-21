@@ -13,7 +13,7 @@ const 상태몸 = z.object({ state: z.enum(['MERGED', 'CLOSED']) }).strict();
 
 export default async function btsQualityRoutes(app: FastifyInstance): Promise<void> {
   app.get<{ Querystring: { service?: string } }>('/authoring/requests/bugfix-prs', async (req, reply) => {
-    // 닫을 PR 목록과 같다 — 맥 계정이 아니면 남의 PR 주소 목록을 볼 까닭이 없다
+    // 닫을 PR 목록과 같다 — 맥 계정이 아니면 남의 PR 주소 목록을 볼 이유가 없다
     if (!작성계정인가(req.user?.username ?? '')) return reply.code(403).send({ error: 'NOT_AUTHORING_AGENT' });
     const 서비스 = await 서비스번호(req, reply);
     if (서비스 === null) return reply;

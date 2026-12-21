@@ -11,7 +11,7 @@ const 내려받기 = /\.(pdf|zip|7z|rar|hwpx?|docx?|xlsx?|pptx?|csv|txt|png|jpe?
 // 링크 글자 — 주소가 멀쩡해 보여도 이것이면 상태가 바뀐다(검토 BLOCKER — `/member/out.php` 가 「로그아웃」이었다)
 // 걸러진 주소는 index.json 에 남고 요약에 수가 실린다 — 「결제 내역」 같은 정상 화면이 빠지면 자식이 거기서 본다
 const 위험글자 = /로그아웃|로그오프|탈퇴|삭제|담기|결제|구매하기|주문하기|신청하기|추천|좋아요|해지|스크랩|logout|log\s?out|log\s?off|sign\s?out|delete|remove|unsubscribe|withdraw/i;
-// 주소의 동작 낱말 — 낱말 경계로만 본다(`/address` · `/outline` 은 따라간다). 로그아웃 꼴은 경계 없이(`logoutProc.do` · `actionLogout.do`)
+// 주소의 동작 단어 — 단어 경계로만 본다(`/address` · `/outline` 은 따라간다). 로그아웃 형태는 경계 없이(`logoutProc.do` · `actionLogout.do`)
 const 위험낱말 = /(?:^|[/_.\-?&=])(?:out\.php|delete|del|remove|add|cancel|like|toggle|withdraw|unsubscribe|download|leave|good|nogood|wish|scrap|vote|follow)(?=$|[/_.\-?&=])|log-?out|log-?off|sign-?out/i;
 // 동작을 하는 스크립트 파일(그누보드 · 영카트 · 전자정부) — 경로의 마지막 마디만 본다
 const 위험파일 = /(?:update|delete|insert|good|wish|scrap|vote|proc)[^/]*\.(?:php|do|jsp|aspx?)$/i;
@@ -22,7 +22,7 @@ const 쪽인자 = new Set([
   'page', 'p', 'pg', 'pageno', 'sort', 'order', 'orderby', 'sst', 'sod', 'size', 'limit', 'offset', 'per', 'perpage',
   'next', 'returnurl', 'return', 'returnto', 'redirect', 'redirecturl', 'redirect_uri', 'from', 'continue', 'url',
 ]);
-// 번호 마디 — 숫자 · UUID · 긴 16진수, 그리고 영문 세 자 이하 머리에 숫자가 넷 이상인 주문 번호 꼴(`DM20261002-0001`). `privacy-2024` 는 이름이다.
+// 번호 마디 — 숫자 · UUID · 긴 16진수, 그리고 영문 세 자 이하 머리에 숫자가 넷 이상인 주문 번호 형태(`DM20261002-0001`). `privacy-2024` 는 이름이다.
 // 화면 파일의 이름 마디(`/board/:id`)도 번호다 — 크롤러는 진짜 번호만 보므로 `:n` 으로 맞춰야 「PRD 에 없는 화면」이 안 갈린다 (PRD-F9-04)
 export const 숫자마디 = /^(?:\d+|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[0-9a-f]{24,}|[a-z]{0,3}(?=(?:[-_]?\d){4})[\d_-]+|:\w+)$/i;
 
@@ -63,7 +63,7 @@ export function 주소고르기(href: string, 글자: string, 기준: string): s
   return 판 !== null && '주소' in 판 ? 판.주소 : null;
 }
 
-/** 같은 사이트 링크를 거른 까닭 — 다른 출처 · 못 읽는 주소 · 따라가는 주소는 null */
+/** 같은 사이트 링크를 거른 이유 — 다른 출처 · 못 읽는 주소 · 따라가는 주소는 null */
 export function 걸러진까닭(href: string, 글자: string, 기준: string): string | null {
   const 판 = 가르기(href, 글자, 기준);
   return 판 !== null && '까닭' in 판 ? 판.까닭 : null;
@@ -157,7 +157,7 @@ export const 틀덮나 = (틀: string, 파일틀: ReadonlySet<string>): boolean 
 /** 목록 줄이 테스트가 이미 확인한 화면인가 — 덮은 틀에 `틀덮나`(상태는 안 가른다). 집합이 없으면 늘 아니다 */
 export const 덮음인가 = (틀: string, 덮은틀: ReadonlySet<string> | null): boolean => 덮은틀 !== null && 틀덮나(틀, 덮은틀);
 
-/** 같은 틀 둘째 장을 열어 구조를 견줄까 — 인자의 숫자 값으로 화면을 가르는 틀(`?board_no=1` 공지 · `=4` 문의)만. 경로 숫자(글 상세)는 한 장이면 된다 */
+/** 같은 틀 둘째 장을 열어 구조를 비교할까 — 인자의 숫자 값으로 화면을 가르는 틀(`?board_no=1` 공지 · `=4` 문의)만. 경로 숫자(글 상세)는 한 장이면 된다 */
 export function 둘째장볼까(틀: string): boolean {
   return /[?&][^=&]+=:n/.test(틀);
 }
@@ -172,7 +172,7 @@ export function 부모키(주소: string): string | null {
 
 /**
  * 화면 구조의 지문 — 요소 종류와 짜임만 본다. 따옴표 안 글자 · 숫자는 뺀다(글 제목만 다른 게시판 글 둘은 같은 값).
- * 같은 틀 둘째 장을 견줄 때와 다음 실행이 바뀐 화면을 가를 때 쓴다
+ * 같은 틀 둘째 장을 비교할 때와 다음 실행이 바뀐 화면을 가를 때 쓴다
  */
 export function 지문(구조: string): string {
   const 정리 = 구조
@@ -269,7 +269,7 @@ export function 크롤역할들(계정글: string | undefined, 출처: string): 
   return [...new Set([기본역할, ...역할들])];
 }
 
-// login 은 머리만 맞으면(`/loginForm`), auth 는 낱말로만(`/authors` 는 아니다)
+// login 은 머리만 맞으면(`/loginForm`), auth 는 단어로만(`/authors` 는 아니다)
 const 로그인주소 = /(?:^|[/_.\-])(?:log-?in|sign-?in)|(?:^|\/)auth(?=$|[/_.\-])|로그인/i;
 
 /**
@@ -294,7 +294,7 @@ export function 빼는주소인가(주소: string, 뺄: readonly string[]): bool
   }
 }
 
-/** `--exclude <경로>` 를 모두 — 값이 명령줄로 들어오므로 설정 화면과 같은 규칙으로 거른다. 틀리면 까닭 글 */
+/** `--exclude <경로>` 를 모두 — 값이 명령줄로 들어오므로 설정 화면과 같은 규칙으로 거른다. 틀리면 이유 글 */
 export function 뺄경로읽기(argv: readonly string[]): string[] | string {
   const 줄들: string[] = [];
   for (const [i, a] of argv.entries()) {

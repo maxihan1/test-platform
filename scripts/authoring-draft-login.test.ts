@@ -1,4 +1,4 @@
-// PRD 초안 미리 로그인 — 로컬 로그인 화면에 들어가 상태 파일을 쓰고, 틀린 계정 · 로그인 칸 없는 화면은 까닭만 낸다
+// PRD 초안 미리 로그인 — 로컬 로그인 화면에 들어가 상태 파일을 쓰고, 틀린 계정 · 로그인 칸 없는 화면은 이유만 낸다
 import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { type Server, createServer } from 'node:http';
 import { tmpdir } from 'node:os';

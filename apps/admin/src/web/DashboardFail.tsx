@@ -18,7 +18,7 @@ import { Failed, Loading, PLATFORM_LABEL, useAsync } from './ui.js';
 type 자료 = 대시보드응답;
 type 실패줄 = 자료['newFailures'][number];
 
-// 앞 실행은 창 밖에 있을 수 있어 흐름 길이로는 못 가른다 — 서버가 실제로 견줬는지를 준다
+// 앞 실행은 창 밖에 있을 수 있어 흐름 길이로는 못 가른다 — 서버가 실제로 비교했는지를 준다
 function 견줄앞실행있나(서비스들: 자료['byService']): boolean {
   return 서비스들.some((서비스) => 서비스.compared);
 }

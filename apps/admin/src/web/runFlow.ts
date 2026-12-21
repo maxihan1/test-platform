@@ -59,7 +59,7 @@ export function 줄판정of(g: CaseGroup, columns: readonly Platform[]): 줄판�
 export interface 거르개 {
   판정: ItemStatus | 'ALL';
   columns: readonly Platform[];
-  /** 요약 한 줄의 「회귀 실패」 · 「기존 실패」를 눌러 건 것 — 견주기 응답의 케이스로 거른다 */
+  /** 요약 한 줄의 「회귀 실패」 · 「기존 실패」를 눌러 건 것 — 비교 응답의 케이스로 거른다 */
   변화?: { 칸: 변화칸; insights: RunInsights } | null;
 }
 

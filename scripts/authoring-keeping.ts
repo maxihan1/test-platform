@@ -34,7 +34,7 @@ export interface 작업방 {
   기준: string;
   /** 처음 사본에 있던 케이스 — 진척의 「새 케이스」를 누적으로 센다 */
   옛케이스: Set<string>;
-  /** 넘겨받았으면 앞 실행이 멈춘 까닭 — 자식의 이어하기 절에 싣는다 */
+  /** 넘겨받았으면 앞 실행이 멈춘 이유 — 자식의 이어하기 절에 싣는다 */
   이어하기?: { 번호: number; 이유: string | null; 까닭: string | null; 앞거절?: readonly string[] };
   /** 끝날 때(중지 포함) 자식을 거둔 뒤 차례로 한 번씩 부른다. 기획서와 다름 · 보류 근거 · 도우미를 다음 작성에 넘긴다(authoring-diff-carry · held-carry · learn-helpers). 던지지 않는다 */
   넘기기?: (() => void)[];
@@ -86,7 +86,7 @@ function 옮기기(옛: string, 새: string): boolean {
   }
 }
 
-/** 이어받은 사슬 — 가까운 중단 요청부터. 멈춘 까닭은 가장 가까운 것 */
+/** 이어받은 사슬 — 가까운 중단 요청부터. 멈춘 이유는 가장 가까운 것 */
 async function 사슬읽기(
   주소기지: string,
   토큰: string,

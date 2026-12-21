@@ -68,7 +68,7 @@ export function 피그마댓글요청(
   };
 }
 
-/** 피그마가 거절한 까닭. 403 은 댓글 권한이 없을 때도, 그 파일에 못 닿을 때도 온다 */
+/** 피그마가 거절한 이유. 403 은 댓글 권한이 없을 때도, 그 파일에 못 닿을 때도 온다 */
 export function 피그마실패사유(status: number): string {
   if (status === 401 || status === 403) return '피그마 토큰에 댓글 쓰기 권한이 없거나 그 파일에 접근할 수 없다';
   if (status === 404) return '피그마 파일을 못 찾았다';

@@ -1,4 +1,4 @@
-// 기법 대조 — 요구사항 표 칸의 기대 기법과 케이스 파일 techniques 를 견주는 순수 함수 (작성 §3.6 「설계 기법」 「기법 어긋남」)
+// 기법 대조 — 요구사항 표 칸의 기대 기법과 케이스 파일 techniques 를 비교하는 순수 함수 (작성 §3.6 「설계 기법」 「기법 어긋남」)
 // 표 글 · 파일은 모른다 — 부르는 쪽이 읽은 줄과 케이스 글을 넘긴다
 
 import { TECHNIQUES, type Technique } from '@platform/kit/types';
@@ -18,7 +18,7 @@ export function 기대기법(축: string, 설계들: readonly (설계 | undefine
   return TECHNIQUES.filter((t) => 든.has(t));
 }
 
-/** 어긋남 `<tcId> — 「기대」이어야 한다(지금 「실제」)` — tcId 가 표에 처음 나온 줄 차례. 얼림을 주면 항목 열이 찬 줄은 그 줄이 덮는 설계 항목의 기법과 견준다 */
+/** 어긋남 `<tcId> — 「기대」이어야 한다(지금 「실제」)` — tcId 가 표에 처음 나온 줄 차례. 얼림을 주면 항목 열이 찬 줄은 그 줄이 덮는 설계 항목의 기법과 비교한다 */
 export function 기법대조(
   원장: readonly { 번호: string; 설계?: 설계 }[],
   줄들: readonly 표줄[],
@@ -44,7 +44,7 @@ export function 기법대조(
     // 글자로 못 읽은 것은 K14 가 잡는다 — 여기서 또 내면 거짓 어긋남이다
     const 적은 = 글 === undefined ? null : 케이스기법(글);
     if (적은 === null) continue;
-    // 둘 다 TECHNIQUES 차례 · 중복 없이라 글로 견주면 집합 비교다. 오류 추정 줄은 설계가 아니라 점검 목록에서 왔다
+    // 둘 다 TECHNIQUES 차례 · 중복 없이라 글로 비교하면 집합 비교다. 오류 추정 줄은 설계가 아니라 점검 목록에서 왔다
     const [요구] = 번호찾기(줄.출처).번호들;
     const 항목번호 = (줄.항목 ?? '').trim();
     const 항목 = 항목번호 === '' || 요구 === undefined || 오류추정줄인가(줄.출처) ? undefined : 항목들.get(요구)?.get(항목번호);

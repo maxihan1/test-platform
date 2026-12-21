@@ -161,7 +161,7 @@ export async function 보류재료읽기(서비스: number, 손?: PoolClient): P
   return { 보류, 표: 보류.length === 0 && 준비.length === 0 ? new Map() : await 등록역할표(서비스, 손), 준비 };
 }
 
-/** 이어 작성을 막는 까닭. 없으면 null — 통로의 409 와 상세의 canContinue 가 같은 판정을 쓴다 */
+/** 이어 작성을 막는 이유. 없으면 null — 통로의 409 와 상세의 canContinue 가 같은 판정을 쓴다 */
 export function 막는까닭(상태: 이어작성상태): 'NOT_MERGED' | 'ALREADY_CONTINUED' | 'NOTHING_LEFT' | null {
   if (!상태.병합됨) return 'NOT_MERGED';
   if (상태.이은것 !== null) return 'ALREADY_CONTINUED';

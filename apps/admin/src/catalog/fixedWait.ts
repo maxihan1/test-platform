@@ -62,7 +62,7 @@ const exported = (node: ts.Node): boolean =>
 
 // 쉬기만 하는 함수(`const 쉬기 = (ms) => new Promise(…)`)는 정의 대신 같은 파일에서 부르는 자리를 본다.
 // 내보내는 쉬기 함수는 정의가 걸린다 — 다른 파일에서 부르는 자리는 케이스 파일만 `빌린쉬기` 가 따라간다
-// ponytail: 선언과 떨어진 `export { 쉬기 }` 는 못 알아본다. 그 꼴이 나오면 내보내는 이름 목록을 같이 본다
+// ponytail: 선언과 떨어진 `export { 쉬기 }` 는 못 알아본다. 그 형태가 나오면 내보내는 이름 목록을 같이 본다
 function sleepHelperName(promise: ts.NewExpression): { name: string; exported: boolean } | undefined {
   let fn: ts.Node = promise.parent;
   if (ts.isAwaitExpression(fn)) fn = fn.parent;
@@ -108,7 +108,7 @@ function 내보낸쉬기(sf: ts.SourceFile): string[] {
 
 // 케이스 파일은 게임이어도 쉬지 않는다 — 도우미에서 가져온 쉬기 함수를 부르는 자리도 K15 다.
 // `쉬기목록` 은 상대 경로(`./helpers/stage.helper.js`)를 받아 그 파일이 내보내는 쉬기 이름을 준다
-// ponytail: 한 단계만 따라간다 — 도우미가 다른 도우미의 쉬기를 다시 내보내면 못 본다. 그 꼴이 나오면 다시 내보내기를 따라간다
+// ponytail: 한 단계만 따라간다 — 도우미가 다른 도우미의 쉬기를 다시 내보내면 못 본다. 그 형태가 나오면 다시 내보내기를 따라간다
 export function 빌린쉬기(file: string, sf: ts.SourceFile, 쉬기목록: (from: string) => readonly string[]): Violation[] {
   const 이름 = new Set<string>();
   for (const s of 가져온곳(sf)) {

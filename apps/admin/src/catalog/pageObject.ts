@@ -160,7 +160,7 @@ export function checkNonCase(file: string, text: string): Violation[] {
   return [...k7(file, sf), ...k15(file, sf, 게임도우미인가(sf)), ...k16(file, sf), ...k17(file, sf), ...k18(file, sf), ...stepOrVerify(file, sf), ...importRule(file, sf)].sort((a, b) => a.line - b.line);
 }
 
-// JS 파일도 모은다 — checkNonCase 가 그 자체로 위반으로 찍는다. 이름 꼴은 cases-only 가 따로 본다. 여기서 꼴로 거르면 꼴이 어긋난 파일이 K7 을 아예 안 받는다
+// JS 파일도 모은다 — checkNonCase 가 그 자체로 위반으로 찍는다. 이름 형태는 cases-only 가 따로 본다. 여기서 형태로 거르면 형태가 어긋난 파일이 K7 을 아예 안 받는다
 export async function nonCaseFiles(root: string): Promise<string[]> {
   const entries = await readdir(root, { recursive: true });
   return entries

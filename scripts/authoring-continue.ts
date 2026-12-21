@@ -92,7 +92,7 @@ export function 남은번호(
 }
 
 /**
- * 자식을 띄우지 않고 FAILED 로 끝낼 까닭. 없으면 null.
+ * 자식을 띄우지 않고 FAILED 로 끝낼 이유. 없으면 null.
  * 끝났다는 뜻으로 적고 폐기를 권한다 — 폐기하면 원본이 풀린다(게이트 1 사용자 — 실패로 닫고 안내). 설정 · 자료 문제라 다시 해도 같다
  */
 export function 이어작성막힘(원장값: 원장 | { 없음: string }, 남은: string[], 넘긴: { 다시쓸: number; 없음: readonly string[] } = { 다시쓸: 0, 없음: [] }): string | null {

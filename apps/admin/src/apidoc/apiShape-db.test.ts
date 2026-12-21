@@ -1,4 +1,4 @@
-// 응답 모양 확인의 서버 쪽 — 케이스 판 싣기 · 받은 API 갈아 끼우기 · 실행 시작 때 문서 견주기를 본다 (도메인/API §3.8 · API-F1-05 — DATABASE_URL 이 있을 때만)
+// 응답 모양 확인의 서버 쪽 — 케이스 판 싣기 · 받은 API 갈아 끼우기 · 실행 시작 때 문서 비교를 본다 (도메인/API §3.8 · API-F1-05 — DATABASE_URL 이 있을 때만)
 
 import { type Server, createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';

@@ -218,7 +218,7 @@ export function 진짜main받기(cwd: string, 선택: 칠때 = {}): { sha: strin
   return 커밋받기(cwd, 물음.sha, 'main', 선택);
 }
 
-/** 커밋이 로컬에 없으면 받아 둔다. SHA 꼴만 받는다 — 빈 값이나 `-` 로 시작하는 값이 git 인자로 읽히지 않게 */
+/** 커밋이 로컬에 없으면 받아 둔다. SHA 형태만 받는다 — 빈 값이나 `-` 로 시작하는 값이 git 인자로 읽히지 않게 */
 export function 커밋받기(cwd: string, sha: string, 이름: string, 선택: 칠때 = {}): { sha: string } | { 까닭: string } {
   if (!/^[0-9a-f]{40}$/.test(sha)) return { 까닭: `${이름} 이 커밋 SHA 꼴이 아니다 (${sha})` };
   if (친다('git', ['cat-file', '-e', `${sha}^{commit}`], cwd).ok) return { sha };
@@ -253,7 +253,7 @@ export function 판정기만들기(스크립트자리: string): 판정기 {
 
 type 실패 = { 까닭: string; 그만?: boolean };
 
-/** 보고와 같은 간격으로 다시 해 본다. 끝내 안 되거나 `그만` 이 붙은 실패면 그 까닭을 낸다 */
+/** 보고와 같은 간격으로 다시 해 본다. 끝내 안 되거나 `그만` 이 붙은 실패면 그 이유를 낸다 */
 export async function 다시하며<T>(설명: string, 한번: () => { 값: T } | 실패): Promise<{ 값: T } | 실패> {
   for (let 시도 = 0; ; 시도 += 1) {
     const 결과 = 한번();

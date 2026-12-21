@@ -1,4 +1,4 @@
-// 결과 화면 조립 검사들이 나눠 쓰는 도우미 — 항목 · 카드 · 견줌 자료와 화면 열기. 카드 통로는 줄을 펼칠 때 그 케이스 것만 준다
+// 결과 화면 조립 검사들이 나눠 쓰는 도우미 — 항목 · 카드 · 비교 자료와 화면 열기. 카드 통로는 줄을 펼칠 때 그 케이스 것만 준다
 
 import { vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
@@ -81,7 +81,7 @@ export const 앞선가 = (앞: Element | null, 뒤: Element | null) =>
 /** 요약 한 줄의 판정 칩 — 이름이 「Fail」이면 「Fail 3」 단추다 */
 export const 칩 = (이름: string) => within(screen.getByRole('group', { name: '판정별 보기 · 항목 수' })).getByRole('button', { name: new RegExp(`^${이름}`) });
 
-/** 이전 실행 대비 단추 — 견줌 응답이 와야 선다 */
+/** 이전 실행 대비 단추 — 비교 응답이 와야 선다 */
 export const 대비단추 = (이름: string) => screen.findByRole('button', { name: new RegExp(`^${이름}`) });
 
 /** 표의 케이스 줄 번호들 — 화면에 선 차례 그대로다 */

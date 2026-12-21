@@ -45,7 +45,7 @@ export default async function stabilityRoutes(app: FastifyInstance): Promise<voi
     const id = 정수(req.params.id);
     if (id === null) return 잘못(reply, '오류 번호가 틀렸습니다');
     const { pool } = await import('../db/index.js');
-    // 이미 해결 처리(확인 전 · 확인 뒤 모두)면 다시 안 누른다. 재발하면 집계가 걷는다
+    // 이미 해결 처리(확인 전 · 확인 뒤 모두)면 다시 안 누른다. 재발하면 집계가 뺀다
     const r = await pool.query(
       'UPDATE stab_error SET resolved_at = now(), resolved_by = $2, confirmed_run_id = NULL WHERE id = $1 AND resolved_at IS NULL',
       [id, req.user?.username ?? '알 수 없음'],

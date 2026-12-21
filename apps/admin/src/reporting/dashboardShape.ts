@@ -57,7 +57,7 @@ export interface 셈 {
 
 export interface 일별칸 extends 셈 {
   day: string;
-  /** 그중 UI 테스트 실행 몫. 대시보드 고리가 실행 기록 종류(기능 · UI)를 고른다 (도메인/리포팅 §8.12) */
+  /** 그중 UI 테스트 실행 부분. 대시보드 고리가 실행 기록 종류(기능 · UI)를 고른다 (도메인/리포팅 §8.12) */
   ui: 셈;
 }
 
@@ -67,7 +67,7 @@ export interface 서비스칸 {
   serviceId: number;
   serviceName: string;
   이번: 셈;
-  /** 이번 창 가운데 UI 테스트 실행 몫 — 일별칸 ui 와 같은 쓰임 */
+  /** 이번 창 가운데 UI 테스트 실행 부분 — 일별칸 ui 와 같은 쓰임 */
   이번UI: 셈;
   직전: 셈;
   마지막실행: (셈 & { runId: number; finishedAt: string }) | null;
@@ -76,7 +76,7 @@ export interface 서비스칸 {
   신규실패수: number;
   /** insights 「고쳐짐」 — 앞 FAIL → 이번 PASS 이고 그 뒤 다시 실패하지 않은 (케이스, 디바이스) 수 */
   해결수: number;
-  /** 이번 창 실행 중 하나라도 앞 실행과 견줬나. 앞 실행은 창 밖에 있을 수 있어 흐름 길이로는 못 가른다 — 화면의 「견줄 앞 실행이 없습니다」 */
+  /** 이번 창 실행 중 하나라도 앞 실행과 비교했나. 앞 실행은 창 밖에 있을 수 있어 흐름 길이로는 못 가른다 — 화면의 "비교할 앞 실행이 없습니다" */
   견줌: boolean;
 }
 
@@ -173,7 +173,7 @@ export function 대시보드집계(
     }
   }
 
-  // 줄이 없는 서비스도 한 줄은 낸다 — 화면의 「마지막 실행이 없습니다」 갈래가 이 칸으로 탄다
+  // 줄이 없는 서비스도 한 줄은 낸다 — 화면의 「마지막 실행이 없습니다」 분기가 이 칸으로 탄다
   for (const { id, name } of 서비스들) if (!서비스.has(id)) 서비스.set(id, 새항목(id, name));
 
   const 최근 = 최근판정([...줄들, ...붙지않은한건]);
@@ -247,7 +247,7 @@ function 흐름을만든다(줄들: 접은줄[], 이번창: (day: string) => boo
   return 서비스별;
 }
 
-// 앞 실행과 견줘 줄 하나의 변화를 본다. 앞에 없던 케이스는 견주지 않는다
+// 앞 실행과 비교해 줄 하나의 변화를 본다. 앞에 없던 케이스는 비교하지 않는다
 // (insights.ts compareWithPrevious 와 같은 규칙)
 function 줄변화(줄: 접은줄, 앞맵: 앞맵형): 판정변화 | null {
   const 앞 = 앞맵.get(앞키(줄.runId, 줄.tcId, 줄.platform));

@@ -9,7 +9,7 @@ import { readFileSync, realpathSync } from 'node:fs';
 import { basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-// ci-covers-tests 가 같은 꼴로 면제하도록 꺼내 둔다 — 한쪽만 바뀌면 cases 차선과 면제가 어긋난다
+// ci-covers-tests 가 같은 형태로 면제하도록 꺼내 둔다 — 한쪽만 바뀌면 cases 차선과 면제가 어긋난다
 // -TP- 는 케이스 번호가 아니라 테스트 프로시저 파일이다 — 케이스 여럿을 한 파일에 담는다 (SPEC 공통/2 §4 K2)
 export const 케이스파일꼴 = /^tests\/[^/]+\/[A-Z][A-Z0-9]{0,11}-(?:(?:UI|FN|GS)-(?:(?!(?:UI|FN|GS|TP)-)[A-Z][A-Z0-9]{1,7}-)?|TP-)?\d{3}\.spec\.ts$/;
 export const 페이지파일꼴 = /^tests\/[^/]+\/pages\/[a-z][a-z0-9-]{0,40}\.page\.ts$/;
@@ -20,17 +20,17 @@ export const 계획파일꼴 = /^tests\/[^/]+\/device-plan\.json$/;
 
 /**
  * 파일 목록이 전부 케이스 spec · Page Object · 화면 조각 · 공용 도우미 · 나누기 계획(`device-plan.json`) 또는 `docs/cases/*.md` · `docs/cases/*.design.json` 인가. 폴더가 base 에 있었는지는 묻지 않는다.
- * 전에는 새 폴더를 무거운 길로 보냈다(CI 실행 단계에 없어 다음 PR 이 빨개진다는 이유). 그런데 서비스 폴더는
+ * 전에는 새 폴더를 무거운 길로 보냈다(CI 실행 단계에 없어 다음 PR 이 Fail 한다는 이유). 그런데 서비스 폴더는
  * CI 가 돌리지 않고, 케이스 병합의 근거는 작성 에이전트의 관문 3 기록이다. 새 서비스의 첫 케이스를
- * 막을 까닭이 없어 뺐다 (2026-09-25 사용자 승인).
+ * 막을 이유가 없어 뺐다 (2026-09-25 사용자 승인).
  *
- * 대신 이름 꼴을 좁게 박는다 (2026-09-25 게이트 2 · 2026-10-02 #129 두 종류 케이스).
- * - spec 은 케이스 번호 네 꼴과 프로시저 번호 꼴만 — `<접두사>-NNN` · `<접두사>-UI-NNN` · `<접두사>-FN-NNN` · `<접두사>-GS-NNN` · `<접두사>-TP-NNN`(2026-11-24 TP-F2-09) + `.spec.ts`
+ * 대신 이름 형태를 좁게 박는다 (2026-09-25 게이트 2 · 2026-10-02 #129 두 종류 케이스).
+ * - spec 은 케이스 번호 네 형태와 프로시저 번호 형태만 — `<접두사>-NNN` · `<접두사>-UI-NNN` · `<접두사>-FN-NNN` · `<접두사>-GS-NNN` · `<접두사>-TP-NNN`(2026-11-24 TP-F2-09) + `.spec.ts`
  * - Page Object 는 `tests/<폴더>/pages/<이름>.page.ts`, 화면 조각은 `tests/<폴더>/components/<이름>.component.ts`,
  *   로그인 · 계정 · 데이터 같은 공용 도우미는 `tests/<폴더>/helpers/<이름>.helper.ts`,
  *   이름은 `^[a-z][a-z0-9-]{0,40}$` 하나뿐이다
- * `ci-covers-tests` 가 이 꼴만 든 폴더를 서비스 폴더로 면제하므로, 더 넓게 받으면 cases 차선으로 들어온 폴더가
- * 면제에서 빠져 다음 full PR 이 남의 폴더 때문에 빨개진다. 기획서에 숨긴 지시로 아무 이름을 심는 길도 좁아진다 —
+ * `ci-covers-tests` 가 이 형태만 든 폴더를 서비스 폴더로 면제하므로, 더 넓게 받으면 cases 차선으로 들어온 폴더가
+ * 면제에서 빠져 다음 full PR 이 남의 폴더 때문에 Fail 한다. 기획서에 숨긴 지시로 아무 이름을 심는 길도 좁아진다 —
  * 그래서 Page Object 이름도 대문자·공백·점·하위 폴더를 받지 않는다.
  * 접두사 모양은 SPEC §2 tcId 접두사(`^[A-Z][A-Z0-9]{0,11}$`)와 같다.
  */

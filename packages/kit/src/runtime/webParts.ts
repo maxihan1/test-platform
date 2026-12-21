@@ -55,7 +55,7 @@ const 서버쿠키인가 = (c: 쿠키, 호스트: string): boolean => {
 /**
  * 계정마다 처음 한 번만 화면으로 로그인하고, 그 뒤 케이스는 남겨 둔 로그인 상태로 시작한다.
  * 케이스마다 화면으로 로그인하면 느리고 대상 서버의 로그인 한도에 걸린다(MTW 334건 가운데 230건 · 마지막 3회 — Mastodon 계정당 1시간 25회에 걸려 작성이 5시간 멈췄다).
- * 남긴 상태가 끊겼거나 넣다 실패하면 넣은 것만 걷고 그 파일을 지운 뒤 화면으로 로그인한다.
+ * 남긴 상태가 끊겼거나 넣다 실패하면 넣은 것만 빼고 그 파일을 지운 뒤 화면으로 로그인한다.
  * 같은 계정의 케이스가 서버 세션 하나를 나눠 쓴다 — 세션을 끊는 케이스(로그아웃 · 비밀번호 변경 · 탈퇴)와 로그인 화면 자체를 시험하는 케이스는 쓰지 않는다
  */
 export async function 로그인이어쓰기(page: Page, 아이디: string, 암호: string, 설정: 로그인이어쓰기설정, env: Record<string, string | undefined> = process.env): Promise<void> {
@@ -83,7 +83,7 @@ export async function 로그인이어쓰기(page: Page, 아이디: string, 암�
     } catch (err) {
       알림('남긴 로그인 상태를 넣지 못해 화면으로 로그인한다', err);
     }
-    // 넣은 것만 걷는다 — 도우미가 넣어 둔 다른 쿠키(안내 창 막기)나 E2E 앞 단계의 쿠키는 그대로 둔다
+    // 넣은 것만 뺀다 — 도우미가 넣어 둔 다른 쿠키(안내 창 막기)나 E2E 앞 단계의 쿠키는 그대로 둔다
     for (const c of 앞.cookies) await page.context().clearCookies({ name: c.name, domain: c.domain }).catch(() => undefined);
     if (앞.저장.length > 0) {
       await page

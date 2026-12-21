@@ -1,4 +1,4 @@
-// 호환성 실행이 테스트 프로시저를 실제 DB · 가짜 팜 · 가짜 러너로 도는지 본다 — 자동 선택 · 요청 하나 · 케이스 N줄 · 점검 나누기 · Blocked 미점검 까닭 · 러너 능력
+// 호환성 실행이 테스트 프로시저를 실제 DB · 가짜 팜 · 가짜 러너로 도는지 본다 — 자동 선택 · 요청 하나 · 케이스 N줄 · 점검 나누기 · Blocked 미점검 이유 · 러너 능력
 
 import http from 'node:http';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';

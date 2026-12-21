@@ -1,4 +1,4 @@
-// 저장된 조립을 지금 카탈로그에 대 본다 — 「확인 필요」와 실행 가능 여부 (SPEC 도메인/시나리오 §3.7 결정 8)
+// 저장된 조립을 지금 카탈로그와 대조한다 — 「확인 필요」와 실행 가능 여부 (SPEC 도메인/시나리오 §3.7 결정 8)
 
 import type { ScenarioPart } from '@platform/kit';
 import { describe, expect, it } from 'vitest';

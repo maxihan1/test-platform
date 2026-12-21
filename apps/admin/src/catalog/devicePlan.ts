@@ -25,7 +25,7 @@ const PROCID_LITERAL = /\bprocId:\s*(['"`])([^'"`]+)\1/;
 const TCID_LITERAL = /\btcId:\s*(['"`])([^'"`]+)\1/;
 
 /**
- * 케이스 파일 하나가 계획에서 차지하는 줄 번호 — 프로시저 파일은 procId, 옛 꼴 · 게임 미션 파일은 tcId. 못 읽으면 null.
+ * 케이스 파일 하나가 계획에서 차지하는 줄 번호 — 프로시저 파일은 procId, 옛 형태 · 게임 미션 파일은 tcId. 못 읽으면 null.
  * 파일 글자로만 가른다 — DB 의 "프로시저 작성" 스위치는 안 본다 (공통/2 K24)
  */
 export function 줄번호(글: string): string | null {

@@ -28,7 +28,7 @@ export interface 종류칸 {
 }
 
 /**
- * 실패한 단위가 딱 하나이고 다른 단위에서는 통과한 케이스를 그 단위 몫으로 센다.
+ * 실패한 단위가 딱 하나이고 다른 단위에서는 통과한 케이스를 그 단위 것으로 센다.
  * 단위를 모르는 줄(null)은 보지 않는다 — 어느 기기인지 모르면 「거기서만」을 말할 수 없다
  */
 export function 한곳에서만실패(줄들: readonly 접은줄[], 단위: (줄: 접은줄) => string | null): { label: string; count: number }[] {
@@ -134,7 +134,7 @@ async function 창들(pool: Pool, tcIds: string[]): Promise<Map<string, string>>
 }
 
 /**
- * 「GET /v1/devices/dev_dmn_none_x」 꼴 이름을 지도에 이미 있는 틀(「GET /v1/devices/:n」)로 접는다 — 방식 · 마디 수가 같고 틀이 `:` 칸인 자리만 다르면 그 틀이다.
+ * 「GET /v1/devices/dev_dmn_none_x」 형태 이름을 지도에 이미 있는 틀(「GET /v1/devices/:n」)로 접는다 — 방식 · 마디 수가 같고 틀이 `:` 칸인 자리만 다르면 그 틀이다.
  * 지도 규칙(`API틀`)이 영문 섞인 id 를 번호로 못 알아봐 실제 id 줄이 열 개 넘게 따로 섰다 (2026-10-31 시험 f7). 맞는 틀이 없으면 그대로 둔다
  */
 // ponytail: 숫자나 밑줄이 든 8자 이상 마디만 id 로 본다 — `me` · `search` 같은 이름 경로는 옆 `:id` 틀에 안 접힌다. 이름에 밑줄 · 숫자가 든 경로가 나오면 규칙을 좁힌다

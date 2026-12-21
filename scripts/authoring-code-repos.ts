@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { 저장소이름 } from './authoring-bugfix-prompt.js';
 import { 돌린다 } from './authoring-spawn.js';
 
-/** 받았으면 폴더, 못 받았으면 까닭 — 못 받아도 작성은 간다(결과 요약 「못 읽은 자료」) */
+/** 받았으면 폴더, 못 받았으면 이유 — 못 받아도 작성은 간다(결과 요약 「못 읽은 자료」) */
 export type 받은저장소 = { 주소: string; 폴더: string } | { 주소: string; 까닭: string };
 
 /** 자료 폴더 안 자리 — 이어받은 폴더에 앞 사본이 있으면 지우고 다시 받는다 */

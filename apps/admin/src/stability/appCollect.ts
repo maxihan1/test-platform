@@ -23,7 +23,7 @@ interface 항목행 {
   platform: string;
   device: DeviceInfo | null;
   began_at: Date;
-  /** 실행 단위 번호 — 폴더 · 기록이 이 번호에 한 벌이다. 옛 꼴 케이스는 케이스 줄 번호다 */
+  /** 실행 단위 번호 — 폴더 · 기록이 이 번호에 한 벌이다. 옛 형태 케이스는 케이스 줄 번호다 */
   unit: string;
   proc: boolean;
   case_started_at: Date | null;
@@ -132,7 +132,7 @@ export async function 앱수집(pool: Pool, serviceId: number, env: string, runI
       자리.견본.push({ historyId: h, tcId: i.tc_id, text: 가린다(견본, 비밀) as string, page: null, device, at: i.began_at });
       오류.set(지문.fingerprint, 자리);
     };
-    // logcat 은 폰 지역 시각이라 서버 시각에 못 맞춘다 — 흐름이 깨진 케이스(옛 꼴은 그 항목 하나)에 붙인다
+    // logcat 은 폰 지역 시각이라 서버 시각에 못 맞춘다 — 흐름이 깨진 케이스(옛 형태는 그 항목 하나)에 붙인다
     const 깨진 = 깨진케이스(케이스들).i;
     const 앱오류 = 글 === null ? [] : 앱항목오류(글, 패키지(깨진));
     for (const e of 앱오류) {

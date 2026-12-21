@@ -49,7 +49,7 @@ async function 멀티케이스있나(줄들: readonly 줄[], 재: 재료): Promi
   );
 }
 
-/** 디바이스 예약 칸이 틀린 까닭. 맞으면 null — 예약하는 세트면 둘 다 있고, 아니면 둘 다 없다 */
+/** 디바이스 예약 칸이 틀린 이유. 맞으면 null — 예약하는 세트면 둘 다 있고, 아니면 둘 다 없다 */
 export async function 예약칸문제(b: { at: string; devices?: string[]; reserveMinutes?: number }, 줄들: readonly 줄[], 재: 재료, tz: string): Promise<string | null> {
   const 보냄 = b.devices !== undefined || b.reserveMinutes !== undefined;
   if (!예약하는세트인가(줄들, 재)) return 보냄 ? 'devices: 디바이스를 쓰는 테스트가 없어 디바이스를 예약하지 않습니다' : null;

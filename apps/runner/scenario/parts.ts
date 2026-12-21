@@ -176,7 +176,7 @@ export async function runParts(parts: readonly Part[], deps: PartDeps): Promise<
             }
 
             돈부품 = 부품;
-            // 프로시저 단계는 판정을 kit 한 곳이 내야 해서 케이스 한도를 kit 이 케이스마다 건다. 러너는 kit 이 안 돌아올 때만 끊는다 — 폰 열기 몫으로 한 칸 더 (SPEC 도메인/시나리오 §3.7 결정 17)
+            // 프로시저 단계는 판정을 kit 한 곳이 내야 해서 케이스 한도를 kit 이 케이스마다 건다. 러너는 kit 이 안 돌아올 때만 끊는다 — 폰 열기 할당분으로 한 칸 더 (SPEC 도메인/시나리오 §3.7 결정 17)
             const 케이스수 = part.cases?.length;
             const 바깥한도 = 케이스수 === undefined || 한도 <= 0 ? 한도 : 한도 * (케이스수 + 1);
             try {
@@ -224,7 +224,7 @@ export async function runParts(parts: readonly Part[], deps: PartDeps): Promise<
             break;
           }
           case 'unmock': {
-            // 안 건 무늬를 끄는 것은 이미 원하는 상태다. 실패로 만들 까닭이 없다
+            // 안 건 무늬를 끄는 것은 이미 원하는 상태다. 실패로 만들 이유가 없다
             const handler = 걸린.get(part.urlPattern);
             if (handler !== undefined) {
               await 지금창.unroute(part.urlPattern, handler);

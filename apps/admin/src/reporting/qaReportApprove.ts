@@ -58,7 +58,7 @@ interface 굳힐것 {
   응답: 리포트응답 & { approval: NonNullable<리포트응답['approval']> };
   serviceId: number | null;
   at: Date;
-  /** 굳히기 전에 다시 견줄 이 버전의 마지막 다시 만든 때(마이크로초까지 — 글자로 견준다) */
+  /** 굳히기 전에 다시 비교할 이 버전의 마지막 다시 만든 때(마이크로초까지 — 글자로 비교한다) */
   updatedAt: string;
 }
 

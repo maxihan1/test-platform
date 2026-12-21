@@ -1,5 +1,5 @@
 // 파일 하나를 자식 프로세스로 돌리고 결과를 구조화해 돌려준다. 러너는 DB를 모른다 (SPEC §3.4)
-// 판정은 자식이 stdout에 뱉은 줄에서 온다 — 프로시저는 kit 이 케이스마다 흘린 판정 줄, 옛 꼴 파일은 리포터의 결과 한 줄이다. 답을 만드는 일은 response.ts 가 한다 (SPEC §5.2)
+// 판정은 자식이 stdout에 뱉은 줄에서 온다 — 프로시저는 kit 이 케이스마다 흘린 판정 줄, 옛 형태 파일은 리포터의 결과 한 줄이다. 답을 만드는 일은 response.ts 가 한다 (SPEC §5.2)
 
 import { spawn, type ChildProcess } from 'node:child_process';
 import { dirname, join, resolve, sep } from 'node:path';
@@ -60,7 +60,7 @@ export function 진행을_모은다(entry: Running, stdout: Readable): void {
     }
     for (const step of collector.push(chunk.toString())) {
       entry.progress = { step, 시작한때: Date.now() };
-      // tcId 가 앞 단계와 달라졌을 때(처음 포함)만 갱신한다. 옛 꼴 케이스는 tcId 가 없어 건드리지 않는다
+      // tcId 가 앞 단계와 달라졌을 때(처음 포함)만 갱신한다. 옛 형태 케이스는 tcId 가 없어 건드리지 않는다
       if (step.tcId !== undefined && step.tcId !== entry.케이스시작?.tcId) entry.케이스시작 = { tcId: step.tcId, 시작한때: entry.progress.시작한때 };
     }
   });
@@ -122,7 +122,7 @@ export async function execute(req: ExecuteRequest, specPath: string): Promise<Ex
       cwd: appRoot,
       env: {
         ...process.env,
-        // 케이스마다 자기 값을 여기서 꺼낸다. 옛 꼴 파일은 첫 케이스의 값이다 (도메인/러너 §5.2 「프로시저 실행」 「케이스별 입력」)
+        // 케이스마다 자기 값을 여기서 꺼낸다. 옛 형태 파일은 첫 케이스의 값이다 (도메인/러너 §5.2 「프로시저 실행」 「케이스별 입력」)
         // ponytail: 환경값 한 칸은 128KiB 까지다 — 케이스 10개의 값으로는 못 닿는다. 닿으면 자식을 못 띄워 500 이 되고, 그때 파일로 넘긴다(API 문서 버전처럼)
         PLATFORM_CASES: JSON.stringify(req.cases),
         // 사람이 직접 돌릴 때 쓰는 값이다 — 러너를 켠 셸의 값을 자식이 물려받지 않게 비운다
@@ -141,7 +141,7 @@ export async function execute(req: ExecuteRequest, specPath: string): Promise<Ex
         PLATFORM_TRACE: traceEnv(req),
         // 늘 적는다 — 러너를 켠 셸에 이 값이 있으면 자식이 물려받는다. 토큰은 kit 이 받는다 (도메인/러너 §5.2 「API 케이스 실행」)
         PLATFORM_API_AUTHS: JSON.stringify(req.apiAuths ?? []),
-        // 인증과 같은 까닭으로 늘 적는다. 비면 kit 이 모양을 안 본다 (도메인/API §3.8 「응답 모양 확인」)
+        // 인증과 같은 이유로 늘 적는다. 비면 kit 이 모양을 안 본다 (도메인/API §3.8 「응답 모양 확인」)
         PLATFORM_API_DOC_FILE: 판파일 ?? '',
         // 대상 서버마다 apk 가 다르다. 요청이 실으면 러너를 켤 때 준 값보다 앞선다 (러너 §5.2 「앱 실행」 · APP-F1-03)
         ...(req.platform === 'android' && req.app !== undefined && { PLATFORM_APP: req.app }),

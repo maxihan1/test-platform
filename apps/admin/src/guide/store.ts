@@ -121,7 +121,7 @@ export async function 파일한건(서비스: number, 파일: number): Promise<{
   return r.rows[0] === undefined ? null : { id: Number(r.rows[0].id), name: r.rows[0].name };
 }
 
-// 서비스마다 고치기를 한 줄로 세운다 — 표준 기획서 저장과 같은 까닭이고 잠금 열쇠만 가른다
+// 서비스마다 고치기를 한 줄로 세운다 — 표준 기획서 저장과 같은 이유고 잠금 열쇠만 가른다
 const 잠그고 = <T>(서비스: number, 일: (손: PoolClient) => Promise<T>) => 표준잠그고(서비스, 일, 'guide');
 
 async function 판넣기(손: PoolClient, 서비스: number, 앞: 판행 | null, 글: 글셋, files: 판파일[], 사람: 저장하는사람): Promise<number> {

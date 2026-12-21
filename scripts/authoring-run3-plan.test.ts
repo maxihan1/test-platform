@@ -21,7 +21,7 @@ afterEach(() => {
 });
 
 /**
- * 가짜 Playwright — 도는 동안 `running-<폰>` 표시를 두고, 다른 폰 표시가 보이면 `같이빨강` 에 적힌 파일을 빨갛게 낸다. `혼자빨강` 에 적힌 파일은 늘 빨갛다.
+ * 가짜 Playwright — 도는 동안 `running-<폰>` 표시를 두고, 다른 폰 표시가 보이면 `같이빨강` 에 적힌 파일을 Fail 로 낸다. `혼자빨강` 에 적힌 파일은 늘 Fail 이다.
  * 폰 번호 · 둘째 폰 · 일반 회원 아이디 · 파일을 runs.txt 에 남긴다
  */
 function 트리만들기(파일들: Record<string, string>): { 트리: string; 결과폴더: string; 자료: string; env: Record<string, string> } {

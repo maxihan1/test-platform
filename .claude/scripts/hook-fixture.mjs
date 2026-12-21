@@ -38,8 +38,8 @@ export function 임시저장소(더할파일들, 옮길것들 = []) {
   const 가짜 = join(뿌리, '.fakebin');
   mkdirSync(가짜);
   const 기록 = join(뿌리, '.npm-calls');
-  // NPM_FAIL 에 준 낱말이 인자에 있으면 실패한다 — 「불렸다」가 아니라 「실패하면 막는다」를 보려고 (spec-review G9)
-  // NPM_ON 낱말이 인자에 있으면 NPM_SH 를 실행한다 — 검사 도중 작업 폴더가 바뀌는 일을 흉내 낸다
+  // NPM_FAIL 에 준 단어가 인자에 있으면 실패한다 — 「불렸다」가 아니라 「실패하면 막는다」를 보려고 (spec-review G9)
+  // NPM_ON 단어가 인자에 있으면 NPM_SH 를 실행한다 — 검사 도중 작업 폴더가 바뀌는 일을 흉내 낸다
   // npm 은 받은 DATABASE_URL 을 `.npm-calls.db` 에 적어 「검사가 임시 DB 를 받았나」를 본다
   writeFileSync(
     join(가짜, 'npm'),

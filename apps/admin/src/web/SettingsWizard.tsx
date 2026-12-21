@@ -26,7 +26,7 @@ const 처음값 = (projectId: number | null): 마법사값 => ({
 });
 
 /**
- * 「다음」을 막는 까닭. 서버가 400 으로 막을 것을 그 칸이 있는 단계에서 먼저 짚는다 — 끝에서 한꺼번에 말하면 어느 단계를 고칠지 모른다
+ * 「다음」을 막는 이유. 서버가 400 으로 막을 것을 그 칸이 있는 단계에서 먼저 짚는다 — 끝에서 한꺼번에 말하면 어느 단계를 고칠지 모른다
  * @param 쓰는것 이미 있는 접두사와 그 애플리케이션 이름. 서버는 409 PREFIX_TAKEN 으로만 답해 누가 쓰는지 모른다
  */
 export function 막는이유(st: 단계, v: 마법사값, 새프로젝트: boolean, 쓰는것: ReadonlyMap<string, string>, 언어: 언어): string | null {
@@ -89,7 +89,7 @@ export function SettingsWizard(p: Props) {
   const [지금, set지금] = useState(0);
   const [방향, set방향] = useState<'fwd' | 'back' | null>(null);
   const [이유, set이유] = useState<string | null>(null);
-  // 같은 까닭으로 또 막혀도 다시 흔들리게 열쇠를 바꾼다
+  // 같은 이유로 또 막혀도 다시 흔들리게 열쇠를 바꾼다
   const [흔들, set흔들] = useState(0);
   const [보내는중, set보내는중] = useState(false);
   const [err, setErr] = useState<string | null>(null);

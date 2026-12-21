@@ -43,7 +43,7 @@ interface 시험상태 {
   멈춤: boolean;
   /** 누를 때 읽은 단계 제목 — 스캔이 못 셌으면 없다 (도메인/실행 §3.2 「단계 목록은 처음부터 다 보인다」) */
   stepTitles?: string[];
-  /** 러너에 보내기 전에 중단했을 때 닫을 결과 — 옛 꼴과 프로시저가 모양이 다르다 */
+  /** 러너에 보내기 전에 중단했을 때 닫을 결과 — 옛 형태와 프로시저가 모양이 다르다 */
   중단답: () => 시험결과;
 }
 const 상태들 = new Map<string, 시험상태>();
@@ -51,7 +51,7 @@ const 상태들 = new Map<string, 시험상태>();
 const body = z.object({
   platform: z.enum(['desktop', 'mobile', 'android', ...PC_PLATFORMS]),
   // 서버 러너는 회사 내부망에 닿는다 — 사람이 적은 주소가 아니라 대상 서버 이름을 받고 주소는 표에서 찾는다 (도메인/실행 §3.2 「아무 주소나 열지 않는다」).
-  // 빠져도 ENV_NOT_FOUND 다 — 옛 화면이 주소(baseUrl)만 보내면 그 까닭이 바로 보이게 (도메인/실행 §7 「테스트 모드 통로」)
+  // 빠져도 ENV_NOT_FOUND 다 — 옛 화면이 주소(baseUrl)만 보내면 그 이유가 바로 보이게 (도메인/실행 §7 「테스트 모드 통로」)
   env: z.string().default(''),
   params: z.record(z.string(), z.unknown()).default({}),
   expected: z.record(z.string(), z.unknown()).default({}),
@@ -88,7 +88,7 @@ interface 돌릴곳 {
 }
 
 /**
- * 디바이스를 잡고 시험을 건다 — 옛 꼴 케이스와 프로시저가 같은 길을 탄다. 검증이 다 끝난 뒤에 부른다 —
+ * 디바이스를 잡고 시험을 건다 — 옛 형태 케이스와 프로시저가 같은 길을 탄다. 검증이 다 끝난 뒤에 부른다 —
  * 검증 전에 디바이스를 잡으면 400 경로에서 디바이스가 재기동 때까지 잠긴다
  */
 function 시험을건다(감: 시험감, 곳: 돌릴곳, reply: FastifyReply): FastifyReply {
@@ -114,7 +114,7 @@ function 시험을건다(감: 시험감, 곳: 돌릴곳, reply: FastifyReply): F
         ...(감.stepTitles !== undefined && { stepTitles: 감.stepTitles }),
       };
       상태들.set(id, 상태);
-      // 멈췄나를 보고 보냄을 적는 사이에 await 가 없다 — 중단은 둘 중 한 갈래만 탄다
+      // 멈췄나를 보고 보냄을 적는 사이에 await 가 없다 — 중단은 둘 중 한 분기만 탄다
       const 보내기 = async (b: ExecuteRequest): Promise<ExecuteResponse> => {
         if (상태.멈춤) return 감.못감(중단글);
         상태.보냄 = true;
@@ -240,7 +240,7 @@ export default async function trialRoutes(app: FastifyInstance): Promise<void> {
     const 읽음 = 읽는다(req.user?.username ?? '알 수 없음', req.params.trialId, req.params.tcId);
     if (읽음 === null) return reply.code(404).send({ error: 'TRIAL_NOT_FOUND', detail: req.params.trialId });
     // 정식 실행 실패 카드와 같은 유형 · 한 줄이다. 보관소가 결과를 이미 가려 두어 여기서는 다시 안 가린다.
-    // ponytail: 가린 뒤에 색 코드를 걷는다 — 숫자 비밀(예: 31)이 색 코드 속 숫자를 덮으면 한 줄에 깨진 글자가 남는다(비밀은 안 샌다). 거슬리면 보관할 때 가르게 옮긴다
+    // ponytail: 가린 뒤에 색 코드를 뺀다 — 숫자 비밀(예: 31)이 색 코드 속 숫자를 덮으면 한 줄에 깨진 글자가 남는다(비밀은 안 샌다). 거슬리면 보관할 때 가르게 옮긴다
     if (읽음.status === 'DONE') {
       // 프로시저면 케이스마다 한 건을 result 옆에 싣는다 — result 는 누른 케이스 한 건 그대로다 (도메인/실행 §7 「케이스 테스트 실행」)
       const { results, ...r } = 읽음.result;

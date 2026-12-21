@@ -197,16 +197,16 @@ export const TCID = /^[A-Z][A-Z0-9]{0,11}-(?:(?:UI|FN|GS)-(?:(?!(?:UI|FN|GS|TP)-
 
 // 남은 Fail 보류 판정은 화면도 읽어 heldGroup.ts 에 있다. 이 파일을 읽던 곳은 그대로 여기서 받는다
 export { 남은Fail보류인가 };
-// 종류 글자가 없는 옛 꼴은 기능 테스트로 본다 (SPEC 도메인/작성 §3.6 「★ 테스트 두 갈래」)
+// 종류 글자가 없는 옛 형태는 기능 테스트로 본다 (SPEC 도메인/작성 §3.6 「★ 테스트 두 갈래」)
 export const tcId종류 = (tcId: string): 'UI' | 'FN' => (UI케이스인가(tcId) ? 'UI' : 'FN');
 export { 게임시나리오인가 } from '@platform/kit/protocol';
-// FN 과 옛 꼴은 한 번호열이다(MKT-044 = MKT-FN-044) — 글자로 견주면 같은 번호가 두 번 쓰여 실행 이력이 섞인다. UI · GS 는 따로 센다.
-// 영역 형식은 (종류, 영역)마다 따로라 `-FN-` 바로 뒤가 세 자리일 때만 옛 꼴로 접힌다 — `CGP-FN-PLANT-012` 은 그대로 열쇠다
+// FN 과 옛 형태는 한 번호열이다(MKT-044 = MKT-FN-044) — 글자로 비교하면 같은 번호가 두 번 쓰여 실행 이력이 섞인다. UI · GS 는 따로 센다.
+// 영역 형식은 (종류, 영역)마다 따로라 `-FN-` 바로 뒤가 세 자리일 때만 옛 형태로 접힌다 — `CGP-FN-PLANT-012` 은 그대로 열쇠다
 export const 번호열쇠 = (tcId: string): string => tcId.replace(/-FN-(\d{3})$/, '-$1');
-// 프로시저 번호는 케이스 번호 꼴이 아니다 — 다시 작성하면 달라질 수 있어 DB · 설정은 케이스 번호로 가리킨다 (공통/2 §4 「테스트 프로시저」)
+// 프로시저 번호는 케이스 번호 형태가 아니다 — 다시 작성하면 달라질 수 있어 DB · 설정은 케이스 번호로 가리킨다 (공통/2 §4 「테스트 프로시저」)
 export const PROCID = /^[A-Z][A-Z0-9]{0,11}-TP-\d{3}$/;
 
-/** K2 의 프로시저 줄 — 번호 꼴 · 파일 이름 · 겹침. 겹친파일은 같은 번호를 쓴 다른 프로시저 파일이다 */
+/** K2 의 프로시저 줄 — 번호 형태 · 파일 이름 · 겹침. 겹친파일은 같은 번호를 쓴 다른 프로시저 파일이다 */
 export function checkProcedure(file: string, procId: string, propLines: Map<string, number>, 겹친파일: readonly string[]): Violation[] {
   const line = propLines.get('procId') ?? 1;
   const 이름 = file.split(/[\\/]/).at(-1) ?? file;

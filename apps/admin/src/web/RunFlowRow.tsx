@@ -101,7 +101,7 @@ export function 케이스줄({
 
   const 입력줄 = 한줄로((깨진 ?? 것[0])?.params, (깨진 ?? 것[0])?.paramSchema, 언어);
   const 막은 = 것.find((i) => 막힌항목(i) && i.blockedBy != null);
-  // 막은 케이스가 같은 실행 · 같은 디바이스 · 같은 회차에서 어떻게 끝났는지로 까닭을 붙인다
+  // 막은 케이스가 같은 실행 · 같은 디바이스 · 같은 회차에서 어떻게 끝났는지로 이유를 붙인다
   const 막은판정 = 막은 === undefined ? undefined : items.find((i) => i.tcId === 막은.blockedBy && i.platform === 막은.platform && i.attempt === 막은.attempt)?.status;
   const 사유 = 깨진 !== undefined ? null : 막은 !== undefined ? 막힘사유글(막은.blockedBy!, 막은판정) : 판정.blocked ? null : 칸사유(것, 언어);
   const 미확정사유 = 것.find((i) => typeof i.unconfirmed === 'string')?.unconfirmed ?? null;

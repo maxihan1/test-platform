@@ -116,7 +116,7 @@ export function RunFailDevice({
 }
 
 /**
- * 변화 글자. 기존 실패는 계속깨짐일 때만 낸다 — 앞 실행에 그 케이스가 없어 견줄 앞이 없으면
+ * 변화 글자. 기존 실패는 계속깨짐일 때만 낸다 — 앞 실행에 그 케이스가 없어 비교할 앞이 없으면
  * 막대에 실패가 이어져도 글자를 안 낸다 (서버가 그때 streak 를 null 로 준다)
  */
 export function 변화글(d: FailureDevice, t: (키: string, 값?: Record<string, string | number>) => string): string | null {

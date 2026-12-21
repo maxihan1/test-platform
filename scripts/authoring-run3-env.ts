@@ -1,4 +1,4 @@
-// 돌려 보기 폰 갈래가 케이스에 넘기는 환경값 — 갈 서버 · 폰 · 돌발 팝업 · PC 게임 이름 · 패드, 그리고 PC 게임 케이스를 윈도우 값마다 나누는 규칙 (도메인/게임 §3.10 「작성 — PC 게임은 PC 에서 읽고 돌려 본다」)
+// 돌려 보기 폰 부분이 케이스에 넘기는 환경값 — 갈 서버 · 폰 · 돌발 팝업 · PC 게임 이름 · 패드, 그리고 PC 게임 케이스를 윈도우 값마다 나누는 규칙 (도메인/게임 §3.10 「작성 — PC 게임은 PC 에서 읽고 돌려 본다」)
 
 import { PC_PLATFORMS, PC항목인가 } from '@platform/kit/types';
 
@@ -7,7 +7,7 @@ import { type 맵행, 맵행읽기 } from './authoring-game-route.js';
 import { type 다시볼판정, 판정하기, 한판들 } from './authoring-phone-split.js';
 import { type 판정줄, 프로시저케이스들, 프로시저판정 } from './authoring-proc-run.js';
 
-/** 폰에서 도는 두 갈래 — 게임은 control-cli, 앱은 appium-cli 로 AI 가 폰을 잡는다 */
+/** 폰에서 도는 두 종류 — 게임은 control-cli, 앱은 appium-cli 로 AI 가 폰을 잡는다 */
 export type 폰갈래 = '게임' | '앱';
 
 /**
@@ -30,7 +30,7 @@ export function 앱줄주소(env: NodeJS.ProcessEnv, 계정먼저 = false): stri
 export const 게임환경 = (폰: string): Record<string, string> => ({ PLATFORM_ENGINE: 'GAME', PLATFORM_GAME_LINK: 'farm', PLATFORM_DEVICE_UDID: 폰 });
 export const 폰환경 = (갈래: 폰갈래, 폰: string): Record<string, string> => (갈래 === '게임' ? 게임환경(폰) : { PLATFORM_ENGINE: '', PLATFORM_GAME_LINK: '', PLATFORM_DEVICE_UDID: 폰 });
 
-/** 맵의 「확인」 돌발 팝업 행을 실행 요청 꼴로 — 창 열쇠의 장면 머리를 떼고(서버 돌발팝업들과 같다) 제어 문자 · 200자 넘는 행은 빼고 100개까지 (GAME-F5-03 · 05) */
+/** 맵의 「확인」 돌발 팝업 행을 실행 요청 형태로 — 창 열쇠의 장면 머리를 떼고(서버 돌발팝업들과 같다) 제어 문자 · 200자 넘는 행은 빼고 100개까지 (GAME-F5-03 · 05) */
 const 차례 = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
 export function 맵돌발팝업(행들: readonly 맵행[]): { window: string; close: string }[] {
@@ -46,7 +46,7 @@ export function 맵돌발팝업(행들: readonly 맵행[]): { window: string; cl
 
 /**
  * 작성 돌려 보기에 넘길 돌발 팝업(PLATFORM_GAME_POPUPS) — 정식 실행처럼 kit 이 막힌 동작에서 닫게 한다. 자료 폴더의 조작 맵 글과 이번 작성이 적은 행의 「확인」 팝업.
- * 없으면 빈 값 — 앱 갈래도 빈 값을 넘겨 셸의 게임 값을 덮는다 (도메인/게임 §3.10 「돌발 팝업 자동 닫기」 · GAME-F5-05)
+ * 없으면 빈 값 — 앱 종류도 빈 값을 넘겨 셸의 게임 값을 덮는다 (도메인/게임 §3.10 「돌발 팝업 자동 닫기」 · GAME-F5-05)
  */
 export function 돌발팝업값(자료: string | undefined): string {
   const 들 = 자료 ? 맵돌발팝업(맵행읽기(자료)?.행들 ?? []) : [];
@@ -64,7 +64,7 @@ export function 윈도우값들(글: string): string[] {
 
 /**
  * 묶음 하나를 돌릴 차례 — 폰은 android 한 번, PC 는 선언한 윈도우 값마다 한 번이다.
- * PC 의 패드는 기록 이름의 PC 번호 꼬리(`pc-pc1:ps5`)로 갈라 판정에서 다른 「폰」으로 읽힌다 — 같은 파일의 PS5 빨강이 Xbox 초록에 덮이지 않게
+ * PC 의 패드는 기록 이름의 PC 번호 꼬리(`pc-pc1:ps5`)로 갈라 판정에서 다른 「폰」으로 읽힌다 — 같은 파일의 PS5 Fail 이 Xbox Pass 에 덮이지 않게
  */
 export function 차례짜기(pc: boolean, 파일들: readonly string[], 글: (파일: string) => string, 폰: string, 이름짓기: (자리: string) => string): { 값: string; 파일들: string[]; 이름: string }[] {
   if (!pc) return [{ 값: 'android', 파일들: [...파일들], 이름: 이름짓기(폰) }];
@@ -78,10 +78,10 @@ export const 패드자리이름 = (자리: string): string => (자리.includes('
 
 /**
  * 파일마다 지금 판정 — 이번에 쓸 수 있는 폰 · 계정을 주면 다시 볼 것도 고른다.
- * 값들은 PC 게임 케이스가 선언한 윈도우 값이다 — 시간이 모자라 한 패드라도 안 돌았으면 초록이 아니라 안돎이다(돈 패드만 보고 초록으로 세지 않게).
- * 케이스목록은 프로시저 파일의 케이스 번호(옛 꼴은 null) — 프로시저는 케이스마다 견주고 케이스 줄을 붙인다(authoring-proc-run `프로시저판정`).
- * 보류는 지금 파일에서 held 가 달린 케이스 번호다 — kit 이 건너뛰니 앞 기록이 빨강이어도 작성 판정은 Pass 다. held 줄만 단 파일은 다시 실행하지 않아(authoring-file-times) 그 앞 기록이 남는다.
- * 다시볼은 빨간 판의 Fail 이 수정 없이 다시 볼 이유인지다 — 아니면 다른 폰 · 계정으로 다시 보지 않는다(authoring-phone-split 판정하기)
+ * 값들은 PC 게임 케이스가 선언한 윈도우 값이다 — 시간이 모자라 한 패드라도 안 돌았으면 Pass 가 아니라 안돎이다(돈 패드만 보고 Pass 로 세지 않게).
+ * 케이스목록은 프로시저 파일의 케이스 번호(옛 형태는 null) — 프로시저는 케이스마다 비교하고 케이스 줄을 붙인다(authoring-proc-run `프로시저판정`).
+ * 보류는 지금 파일에서 held 가 달린 케이스 번호다 — kit 이 건너뛰니 앞 기록이 Fail 이어도 작성 판정은 Pass 다. held 줄만 단 파일은 다시 실행하지 않아(authoring-file-times) 그 앞 기록이 남는다.
+ * 다시볼은 Fail 한 판의 Fail 이 수정 없이 다시 볼 이유인지다 — 아니면 다른 폰 · 계정으로 다시 보지 않는다(authoring-phone-split 판정하기)
  */
 export function 폰판정들(
   대상: Record<string, number>, 판들: Map<string, 돌린판[]>, 있는폰들: readonly string[] = [], 계정들: readonly number[] = [1], 값들: (파일: string) => string[] = () => [], 케이스목록: (파일: string) => string[] | null = () => null,
@@ -103,7 +103,7 @@ export function 폰판정들(
 /** 테스트 고침이 맡긴 케이스(tcId 를 쉼표로) — 에이전트가 넘긴다. 고치기 전에 「그대로 한 번」 돌려 보려면 안 바뀐 케이스도 돌아야 한다 (도메인/게임 §3.10 「실패 자동 수정」 3 의 1) */
 export const 고칠케이스환경 = 'AUTHORING_FIX_CASES';
 
-/** 폰에서 도는 작성(게임 · 앱)만 맡긴 케이스를 자식 환경에 넘긴다. 웹은 폰 갈래를 안 타 쓸 데가 없다 */
+/** 폰에서 도는 작성(게임 · 앱)만 맡긴 케이스를 자식 환경에 넘긴다. 웹은 폰 부분을 안 타 쓸 데가 없다 */
 export const 고칠케이스값 = (tcIds: readonly string[] | undefined, 폰작성: boolean): Record<string, string> => (tcIds === undefined || tcIds.length === 0 || !폰작성 ? {} : { [고칠케이스환경]: tcIds.join(',') });
 
 /** 바뀐 파일 목록에 맡긴 케이스가 든 파일(`tests/<폴더 안 경로>`)을 더한다 — 폰고르기가 바뀐 케이스처럼 고른다. 프로시저 안 케이스는 그 프로시저 파일이다. 값이 없으면 목록 그대로고 케이스 파일도 안 읽는다 */

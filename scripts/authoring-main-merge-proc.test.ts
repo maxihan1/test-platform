@@ -1,4 +1,4 @@
-// main 합치기의 프로시저 절 몫 — 임시 git 저장소로 실제 합치기를 돌려 본다 (작성 §3.6 「★ 테스트 프로시저 작성」 「프로시저 번호 겹침 · 절 합치기」)
+// main 합치기의 프로시저 절 부분 — 임시 git 저장소로 실제 합치기를 돌려 본다 (작성 §3.6 「★ 테스트 프로시저 작성」 「프로시저 번호 겹침 · 절 합치기」)
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

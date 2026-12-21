@@ -28,7 +28,7 @@ export const 마법사말: Record<string, string> = {
   '모두 선택 사항입니다. 지금 건너뛰고 나중에 설정에서 넣어도 됩니다': 'All optional. Skip now and add them later in settings',
   '수정할 것이 있으면 줄 끝의 「수정」을 누릅니다': 'To change something, press “Edit” at the end of the row',
 
-  // 막는 까닭
+  // 막는 이유
   '프로젝트 이름을 입력해 주세요': 'Enter a project name',
   '무엇을 테스트할지 하나 선택해 주세요': 'Pick one thing to test',
   '이미 「{이름}」에서 쓰는 접두사입니다. 다른 접두사를 적어 주세요': '“{이름}” already uses this prefix. Enter a different one',

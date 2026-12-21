@@ -10,7 +10,7 @@ type 말 = ReturnType<typeof use말>;
 const 점색 = ['var(--blue-1)', 'var(--chart-1)', 'var(--blue-2)', 'var(--chart-2)', 'var(--blue-3)', 'var(--chart-3)'];
 export const 세트색 = (세트들: readonly 세트[], id: number) => 점색[Math.max(0, 세트들.findIndex((s) => s.id === id)) % 점색.length]!;
 
-/** 11/14 꼴 — 카드 · 칸 창이 좁아 해를 뺀다 */
+/** 11/14 형태 — 카드 · 칸 창이 좁아 해를 뺀다 */
 export const 짧은날 = (날: string) => `${String(Number(날.slice(5, 7)))}/${String(Number(날.slice(8, 10)))}`;
 export const 요일글 = (날: string, 언어: string) => new Intl.DateTimeFormat(언어, { weekday: 'short', timeZone: 'UTC' }).format(new Date(`${날}T00:00:00Z`));
 

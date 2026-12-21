@@ -69,7 +69,7 @@ export async function claim(runId: number, format: EvidenceFormat): Promise<Evid
     return toDocument(rows.rows[0]);
   } catch (err) {
     if (isUniqueViolation(err)) throw new EvidenceBusyError(runId, format);
-    // 없는 run_id의 외래키 위반 같은 것은 그대로 올린다. 라우트가 먼저 404로 막을 몫이다
+    // 없는 run_id의 외래키 위반 같은 것은 그대로 올린다. 라우트가 먼저 404로 막을 일이다
     throw err;
   }
 }
@@ -93,7 +93,7 @@ export async function fail(id: number, reason: string): Promise<void> {
 
 // 만드는 도중에 admin 이 죽으면 PENDING 행이 남고, 부분 유일 인덱스(status = 'PENDING')가
 // 그 실행·그 형식을 영영 붙잡는다. 화면은 「만드는 중입니다」로 굳어 다시 만들 통로가 없다 (SPEC §8.4).
-// 부팅 직후 한 번 닫아 자리를 비운다 — execution/store.ts 의 recoverRunning() 과 같은 몫이다
+// 부팅 직후 한 번 닫아 자리를 비운다 — execution/store.ts 의 recoverRunning() 과 같은 일이다
 export async function recoverPending(): Promise<number> {
   const pool = await db();
   const closed = await pool.query(

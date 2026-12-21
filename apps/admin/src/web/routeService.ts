@@ -4,13 +4,13 @@ import type { ServiceRow, User } from './api.js';
 import { 기능보나 } from './role.js';
 import { route, 기능자리 } from './route.js';
 
-/** 대시보드가 써 온 애플리케이션 번호 꼴(`service=12`). 번호가 아니면 null */
+/** 대시보드가 써 온 애플리케이션 번호 형태(`service=12`). 번호가 아니면 null */
 export function 서비스번호꼴(글: string | null): number | null {
   return 글 !== null && /^[1-9]\d{0,9}$/.test(글) ? Number(글) : null;
 }
 
 // 주소가 애플리케이션을 가리키면 그 배정(배정에 없으면 null), 안 가리키면 null.
-// 가리키는 것은 요구 번호의 접두사와 `service=` 칸이다(접두사 · 번호 꼴 모두 — 붙여 둔 고리가 썩으면 안 된다). 대시보드의 「전체」(`all`)는 아무것도 안 가리킨다
+// 가리키는 것은 요구 번호의 접두사와 `service=` 칸이다(접두사 · 번호 형태 모두 — 붙여 둔 고리가 썩으면 안 된다). 대시보드의 「전체」(`all`)는 아무것도 안 가리킨다
 function 가리킨것(주소: string, user: User): { 배정: ServiceRow | null } | null {
   const 지금 = route(주소);
   // 알림 서랍의 디바이스 예약 실패 줄은 프로젝트를 가리킨다 — 그 프로젝트에서 실행을 볼 수 있는 첫 애플리케이션으로 띠를 옮긴다 (공통/5-화면공통 §8 "알림")

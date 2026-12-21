@@ -218,7 +218,7 @@ async function 펀QA읽기(pool: Pool, f: { requestId: number; prefix: string | 
     startedAt: r.started_at?.toISOString() ?? null,
     finishedAt: r.finished_at?.toISOString() ?? null,
     buildNo: r.build_no,
-    // 애플리케이션을 지운 리포트는 접두사를 몰라 번호 꼴만 본다
+    // 애플리케이션을 지운 리포트는 접두사를 몰라 번호 형태만 본다
     리포트: 저장된리포트(r.result, f.prefix ?? undefined),
   };
 }

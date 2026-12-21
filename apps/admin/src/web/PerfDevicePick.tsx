@@ -33,7 +33,7 @@ export function PerfDevicePick({
   /** PC 게임 — Device VISION PC 한 대만 잰다(1차). 사양별 AI 추천은 폰만이다 */
   PC: boolean;
   쓰나: boolean;
-  /** 「측정 시작」을 이 칸이 막았을 때의 까닭 */
+  /** 「측정 시작」을 이 칸이 막았을 때의 이유 */
   사유: string | null;
 }) {
   const t = use말();

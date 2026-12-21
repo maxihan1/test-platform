@@ -64,7 +64,7 @@ function 돌린다(트리: string, 명령: string, 인자: string[], 로그: str
   });
 }
 
-/** 걸러 낸 줄이 없는데 실패면(시간 초과 · 메모리 부족 · 명령 없음) 끝 몇 줄을 보인다 — 「어긋남 0줄」만 남으면 왜 빨간지 모른다 */
+/** 걸러 낸 줄이 없는데 실패면(시간 초과 · 메모리 부족 · 명령 없음) 끝 몇 줄을 보인다 — 「어긋남 0줄」만 남으면 왜 Fail 인지 모른다 */
 const 줄또는끝 = (r: { ok: boolean; 줄들: string[] }, 거른: string[]) => (r.ok ? [] : 거른.length > 0 ? 거른 : r.줄들.slice(-5));
 
 type 결과 = { 이름: string; ok: boolean; 줄들: string[]; 머리?: string; 건너뜀?: boolean; 경고?: boolean; 막힘?: boolean };
@@ -127,7 +127,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     const 형식대상 = 맡은.filter((f) => f.startsWith('tests/') && f.endsWith('.ts'));
     const [tsc, 형식] = await Promise.all([
       돌린다(트리, 'npx', tsc인자(트리, 자리, 맡은), 로그('tsc')),
-      // 맡은 파일만 넘긴다 — 저장소 전체(1,112건)는 한 번에 중간값 106초 · 5분 한도에 끊기기도 했다(PRD-F14-04). 겹침(K2)만 나머지 tcId 를 글자로 견준다.
+      // 맡은 파일만 넘긴다 — 저장소 전체(1,112건)는 한 번에 중간값 106초 · 5분 한도에 끊기기도 했다(PRD-F14-04). 겹침(K2)만 나머지 tcId 를 글자로 비교한다.
       // 빈 목록을 넘기면 저장소 전체를 보므로 넘길 것이 없으면 안 돈다. 화면 파일만 맡아도 K7 · K15 는 본다
       형식대상.length > 0 ? 돌린다(트리, 'npm', ['run', '-s', 'check:tests', '--', ...형식대상], 로그('tests')) : Promise.resolve(null),
     ]);
@@ -313,7 +313,7 @@ export function 절결과(트리: string, 표: string, 폴더: string, 바뀐: s
 }
 
 /**
- * 나누기 계획 검사 — 케이스 리뷰 뒤 메인 AI 가 쓴 device-plan.json 을 폰에서 실행하기 전에 본다. 이번 작성이 쓰거나 고친 줄은 기준 목록과 견준 바뀐 케이스 파일로 센다
+ * 나누기 계획 검사 — 케이스 리뷰 뒤 메인 AI 가 쓴 device-plan.json 을 폰에서 실행하기 전에 본다. 이번 작성이 쓰거나 고친 줄은 기준 목록과 비교한 바뀐 케이스 파일로 센다
  * (작성 §3.6 "★ 멀티 디바이스" "검증" 1)
  */
 async function 계획결과(트리: string, 폴더: string, env: NodeJS.ProcessEnv): Promise<결과[]> {
@@ -336,7 +336,7 @@ async function 계획결과(트리: string, 폴더: string, env: NodeJS.ProcessE
 const 폴더경로들 = (트리: string, 폴더: string): string[] =>
   existsSync(join(트리, 'tests', 폴더)) ? readdirSync(join(트리, 'tests', 폴더), { recursive: true, encoding: 'utf8' }).map((p) => join('tests', 폴더, p)) : [];
 
-/** 폴더의 케이스 문장 전부 — 결과 문장 겹침은 맡은 파일 밖과도 견준다 */
+/** 폴더의 케이스 문장 전부 — 결과 문장 겹침은 맡은 파일 밖과도 비교한다 */
 function 케이스문장들(트리: string, 폴더: string, 더할?: readonly 케이스문장[]): 케이스문장[] {
   const 자리 = join(트리, 'tests', 폴더);
   const 읽은 = existsSync(자리)

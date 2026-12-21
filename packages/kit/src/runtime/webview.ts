@@ -35,7 +35,7 @@ export async function 네이티브에서<값>(driver: AppDriver, 일: () => Prom
   try {
     값 = await 일();
   } catch (err) {
-    // 돌아가기 실패가 일의 오류를 가리지 않게 — 그 까닭은 덧붙이기만 한다
+    // 돌아가기 실패가 일의 오류를 가리지 않게 — 그 이유는 덧붙이기만 한다
     await driver.switchContext(웹).catch((e: unknown) => console.error(`[kit] 웹 맥락(${웹})으로 돌아가지 못했다: ${글(e)}`));
     throw err;
   }

@@ -43,7 +43,7 @@ export function 안거친응답(coverage: ApiCoverage): { method: string; path: 
     .filter((x) => x.codes.length > 0);
 }
 
-/** 판 비교의 바뀐 종류 → PRD 관리와 같은 낱말 키 (prdWords `use반영종류글`) */
+/** 판 비교의 바뀐 종류 → PRD 관리와 같은 단어 키 (prdWords `use반영종류글`) */
 export const 바뀐종류 = { CHANGED: 'changed', NEW: 'added', REMOVED: 'removed' } as const satisfies Record<ApiDocChange['change'], string>;
 
 /** 버전이 어디서 왔나 — 대상 서버에서 받았거나 파일로 올렸다 */

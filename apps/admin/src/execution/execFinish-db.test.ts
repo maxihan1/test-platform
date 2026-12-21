@@ -57,7 +57,7 @@ describe.skipIf(연결 === undefined)('실행 단위 저장 — 테스트 프로
       ],
     );
 
-  /** 프로시저 하나(케이스 셋)와 옛 꼴 케이스 하나가 든 실행 */
+  /** 프로시저 하나(케이스 셋)와 옛 형태 케이스 하나가 든 실행 */
   async function 실행을만든다(): Promise<{ runId: number; execId: number; 줄: Record<string, number>; 옛: PendingItem }> {
     const { runId, items } = await createRun(
       {
@@ -148,7 +148,7 @@ describe.skipIf(연결 === undefined)('실행 단위 저장 — 테스트 프로
       [null, null],
     ]);
     expect(await 단위읽기(execId)).toEqual({ started: true, finished: true, error: null });
-    // 옛 꼴 케이스 줄은 안 건드린다
+    // 옛 형태 케이스 줄은 안 건드린다
     expect((await 줄읽기(runId)).find((r) => r.tc_id === 'XEU-FN-201')?.finished).toBe(false);
   });
 
@@ -176,7 +176,7 @@ describe.skipIf(연결 === undefined)('실행 단위 저장 — 테스트 프로
 
   it('사람이 먼저 멈춘 실행은 뒤늦게 온 답이 덮지 않고, 멈출 때 안 끝난 줄의 실행 단위도 ABORTED 로 같이 닫힌다', async () => {
     const { runId, execId, 옛 } = await 실행을만든다();
-    // 옛 꼴 케이스는 멈추기 전에 끝났다 — 그 실행 단위는 끝난 대로 남는다
+    // 옛 형태 케이스는 멈추기 전에 끝났다 — 그 실행 단위는 끝난 대로 남는다
     await finishItem(옛.historyId, { historyId: 옛.historyId, status: 'PASS', durationMs: 5, steps: [] });
     expect(await 단위읽기(옛.execId)).toMatchObject({ finished: true, error: null });
 

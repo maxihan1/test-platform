@@ -14,7 +14,7 @@ import type { 받은저장소 } from './authoring-code-repos.js';
 
 /**
  * 탐색 — 작성 AI 가 appium-cli 로 팜 폰을 눌러 가며 읽을 주소 (§3.6 「앱 화면」 「눌러 가며 읽기」). 첫 화면을 못 읽었어도 붙는다.
- * token 은 서버가 첫 화면의 폰을 잡은 서버 몫 대신 PAT 다 — SSO 를 끈 설치 · 옛 서버는 없다 (§7 「앱 화면 통로」 appium.token)
+ * token 은 서버가 첫 화면의 폰을 잡은 서버 계정 대신 PAT 다 — SSO 를 끈 설치 · 옛 서버는 없다 (§7 「앱 화면 통로」 appium.token)
  */
 export type 앱탐색 = { url: string; app: string; token?: string };
 /** 게임 — 게임 첫 화면 통로에서 왔다. 프롬프트 절 · 놓을 폰 기록 자리(control-cli)가 다르다 */
@@ -22,12 +22,12 @@ export type 앱탐색 = { url: string; app: string; token?: string };
 /** PC — PC 게임(집기 응답 gamePlatform 'windows')이다. 탐색의 app 은 Windows 빌드 zip 링크이고 패드는 집기 응답의 지원 패드다 (도메인/게임 §3.10 「작성 — PC 게임은 PC 에서 읽고 돌려 본다」) */
 export type 앱화면 = ({ 글: string } | { 못읽음: string }) & { 탐색?: 앱탐색; 게임?: true; 문구?: string; PC?: { 패드: readonly string[] }; 코드?: 받은저장소[] };
 
-/** 서버가 PC 게임에 주는 까닭 — 이 까닭인데 탐색이 없으면 팜이 안 붙은 것이다(빌드가 없으면 서버가 다른 까닭을 준다) */
+/** 서버가 PC 게임에 주는 이유 — 이 이유인데 탐색이 없으면 팜이 안 붙은 것이다(빌드가 없으면 서버가 다른 이유를 준다) */
 const PC까닭 = 'PC 게임은 작성 AI 가 PC 에서 읽는다';
 
 /**
- * PC 게임인데 PC 를 잡을 팜 주소나 깔 zip 링크가 없으면 자식을 띄우기 전에 멈출 까닭 — 폰 게임처럼 화면 없이 가면 AI 가 읽을 것이 없다.
- * 빌드가 없으면 서버가 그 까닭을 준다 (도메인/게임 §3.10 「윈도우 PC」 「Windows 빌드가 없으면 작성을 시작하지 못한다」)
+ * PC 게임인데 PC 를 잡을 팜 주소나 깔 zip 링크가 없으면 자식을 띄우기 전에 멈출 이유 — 폰 게임처럼 화면 없이 가면 AI 가 읽을 것이 없다.
+ * 빌드가 없으면 서버가 그 이유를 준다 (도메인/게임 §3.10 「윈도우 PC」 「Windows 빌드가 없으면 작성을 시작하지 못한다」)
  */
 export function PC게임못함(앱: 앱화면 | undefined): string | null {
   if (앱?.PC === undefined || 앱.탐색 !== undefined) return null;
@@ -44,12 +44,12 @@ export const 앱화면파일 = (자료: string): string => join(자료, 앱곳.�
 export const 게임화면파일 = (자료: string): string => join(자료, 게임곳.파일);
 /** 폰에 깔 앱 링크 — 자식의 폰 돌려 보기 · appium-cli · control-cli open 이 PLATFORM_APP 대신 읽는다. 에이전트가 자식이 도는 동안 갈아 끼운다(앱링크갈기) */
 export const 앱링크파일 = (자료: string): string => join(자료, 'app-link.txt');
-/** 팜 토큰 — 서버 몫 대신 PAT 는 3시간이라 링크와 같이 갈아 끼운다. 자식의 node 는 뜰 때 미리 읽기 모듈(authoring-farm-token.mjs)로 이 파일을 읽는다 */
+/** 팜 토큰 — 서버 계정 대신 PAT 는 3시간이라 링크와 같이 갈아 끼운다. 자식의 node 는 뜰 때 미리 읽기 모듈(authoring-farm-token.mjs)로 이 파일을 읽는다 */
 export const 팜토큰파일 = (자료: string): string => join(자료, 'farm-token.txt');
 const 팜토큰읽기모듈 = pathToFileURL(join(import.meta.dirname, 'authoring-farm-token.mjs')).href;
 /** 이 에이전트가 받아 자식에게 준 팜 토큰 — 진척 · 올릴 것에서 가린다. 자리 여럿 것이 섞여도 더 가릴 뿐이다 */
 export const 받은팜토큰 = new Set<string>();
-// ponytail: 오래된 것부터 버리는 상한 하나. 서버 몫 토큰은 한 시간쯤에 하나 바뀌니 50개면 이틀 치다 — 끝난 토큰은 새어도 못 쓴다
+// ponytail: 오래된 것부터 버리는 상한 하나. 서버 계정 토큰은 한 시간쯤에 하나 바뀌니 50개면 이틀 치다 — 끝난 토큰은 새어도 못 쓴다
 const 받은팜토큰_상한 = 50;
 /** 작성(자료 폴더)마다 마지막으로 갈아 끼운 토큰 — 남긴 폰 놓기가 쓴다. 자식이 바꿀 수 있는 파일은 다시 읽지 않는다 */
 const 최신팜토큰 = new Map<string, string>();
@@ -69,7 +69,7 @@ export async function 빌드이름기다리기(자료: string, 앱: 앱화면 | 
 
 /**
  * 자식을 띄우기 전에 부른다. 앱이 없는 서비스(경로가 없음)는 undefined — 프롬프트에 아무 절도 안 더한다.
- * 서버가 읽지 못한 까닭을 말했으면 그대로 돌려줘 자식이 화면을 짐작하지 않게 한다. 어느 경우도 작성은 간다.
+ * 서버가 읽지 못한 이유를 말했으면 그대로 돌려줘 자식이 화면을 짐작하지 않게 한다. 어느 경우도 작성은 간다.
  * 러너가 앱을 띄우는 일이라 다시 걸지 않는다 — 한 번 더 걸면 앱이 두 번 켜진다
  */
 export const 앱화면받기 = (서버: { 주소기지: string; 토큰: string }, 번호: number, 자료: string): Promise<앱화면 | undefined> => 화면받기(서버, 번호, 자료, 앱곳);
@@ -127,7 +127,7 @@ async function 화면받기(서버: { 주소기지: string; 토큰: string }, �
     if (탐색.탐색 !== undefined && !링크쓰기(앱링크파일(자료), 탐색.탐색.app)) console.error(`[작성] ${번호}번 — 앱 링크 파일을 못 썼다(시작 때 받은 링크로 간다)`);
     if (탐색.탐색?.token !== undefined) 토큰쓰기(번호, 자료, 탐색.탐색.token);
     if (typeof 몸?.screen === 'string') {
-      // 로그인 직전 화면이라 계정 값은 없다. 그래도 「비밀번호: 값」 꼴은 가린다 — 서비스 가이드와 같은 손
+      // 로그인 직전 화면이라 계정 값은 없다. 그래도 「비밀번호: 값」 형태는 가린다 — 서비스 가이드와 같은 손
       writeFileSync(join(자료, 곳.파일), 비밀번호꼴가리기(몸.screen), { mode: 0o644 });
       return { 글: join(자료, 곳.파일), ...탐색 };
     }
@@ -291,7 +291,7 @@ export async function 잡은폰놓기(트리: string, 앱: 앱화면 | undefined
   }
 }
 
-// 서버가 말한 까닭이 아닌 실패(옛 서버 · 끊김)는 앱이 있는지도 모른다 — 프롬프트를 안 바꾼다. 앱 없는 서비스가 달라지면 안 된다
+// 서버가 말한 이유가 아닌 실패(옛 서버 · 끊김)는 앱이 있는지도 모른다 — 프롬프트를 안 바꾼다. 앱 없는 서비스가 달라지면 안 된다
 function 로그만(번호: number, 곳: 받을곳, 까닭: string): undefined {
   console.error(`[작성] ${번호}번 — ${곳.이름} 화면 통로를 못 불렀다(작성은 간다): ${까닭}`);
   return undefined;

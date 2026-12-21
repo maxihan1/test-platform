@@ -1,4 +1,4 @@
-// 기법 대조 검사 — 칸의 기대 기법을 정하고 케이스 파일 techniques 와 집합으로 견주는지
+// 기법 대조 검사 — 칸의 기대 기법을 정하고 케이스 파일 techniques 와 집합으로 비교하는지
 import { describe, expect, it } from 'vitest';
 
 import type { Technique } from '@platform/kit/types';
@@ -20,7 +20,7 @@ const 갈림설계: 설계 = { 경계: [], 예외: [{ 기법: '결정 테이블'
 
 const 줄 = (차례: number, 출처: string, 축: string, tcId: string): 표줄 => ({ 차례, 출처, 축, tcId });
 
-// 작성 에이전트가 만든 실제 케이스 파일 꼴(2차 MKT · MKT-FN-002)에 techniques 줄만 더했다
+// 작성 에이전트가 만든 실제 케이스 파일 형태(2차 MKT · MKT-FN-002)에 techniques 줄만 더했다
 const 케이스 = (tcId: string, 기법줄 = '') => `import { defineCase, test, verify } from '@platform/kit';
 import type { APIRequestContext } from '@playwright/test';
 import { z } from 'zod';

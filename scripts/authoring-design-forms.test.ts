@@ -1,4 +1,4 @@
-// 설계 판정의 글자본 꼴 검사 — 같은 기획서를 md 로 받든 서버 변환(pandoc)으로 받든 요구마다 같은 설계가 나오는지
+// 설계 판정의 글자본 형태 검사 — 같은 기획서를 md 로 받든 서버 변환(pandoc)으로 받든 요구마다 같은 설계가 나오는지
 import { readFileSync } from 'node:fs';
 
 import { describe, expect, it } from 'vitest';

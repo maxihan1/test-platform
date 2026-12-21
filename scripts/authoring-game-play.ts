@@ -90,7 +90,7 @@ export async function 돌린다(길: Link, 함수: (game: unknown) => unknown, �
   process.on('unhandledRejection', 버려진);
   const 시작 = Date.now();
   재.켠다(시작);
-  // 멈춰 둔 게임을 못 풀었으면 함수를 부르지 않는다 — 안 흐르는 판에서 한도까지 돌다 「넘겼습니다」로 끝나면 까닭이 묻힌다
+  // 멈춰 둔 게임을 못 풀었으면 함수를 부르지 않는다 — 안 흐르는 판에서 한도까지 돌다 「넘겼습니다」로 끝나면 이유가 묻힌다
   const 돌릴까 = !풀림.멈춘채;
   const 간격ms = !돌릴까 || 덧?.도중화면ms === undefined || 덧.도중화면ms <= 0 ? 0 : 간격정하기(덧.도중화면ms, 한도ms);
   const 찍기 = 간격ms === 0 ? null : 찍기시작(맨게임, 간격ms, 시작);
@@ -159,7 +159,7 @@ export async function 돌린다(길: Link, 함수: (game: unknown) => unknown, �
   const 멈춘 = await 멈춰보기?.끝난다();
   if (typeof 멈춘?.못함 === 'string') 못한것.push(멈춘.못함);
   const 트리 = await 해본다('끝 화면 글 읽기', () => 맨게임.tree());
-  // 옛 SDK · 가짜 게임은 트리 꼴이 다를 수 있다 — 못 읽으면 끝 글 없이 간다
+  // 옛 SDK · 가짜 게임은 트리 형태가 다를 수 있다 — 못 읽으면 끝 글 없이 간다
   const 끝글 = !Array.isArray(트리?.tree) ? undefined : flatten(트리.tree).flatMap((e) => (e.node.text === undefined || e.node.text === '' ? [] : [{ 주소: e.address, 경로: e.path, 글: e.node.text }]));
   const 장면들 = [...new Set([첫장면, ...(셈?.나온?.장면바뀜.map((x) => x.장면) ?? []), 끝장면 ?? (await 장면읽기())].filter((x): x is string => x !== null))];
   const 화면 = await 해본다('화면 찍기', () => 맨게임.screenshot());

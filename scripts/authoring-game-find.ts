@@ -1,6 +1,6 @@
 // 게임 지도 찾기 — 작성 AI 가 지도 글(자료 폴더 game-map.txt)을 통째로 읽지 않고 종류별 목차 → 줄 요약 → 줄 전부 차례로 본다 (도메인/게임 §3.10 「게임에 대해 배운 것」 읽기 · 점검)
 // 학습 세션이 적었지만 아직 안 올린 줄(game-learned.json)도 얹어 찾는다
-// 쓰는 법: npx tsx scripts/authoring-game-find.ts <자료 폴더> [<종류> | <열쇠나 낱말>… | --check [<지금 빌드>]] — 폰 없이 파일만 읽는다. 아무것도 안 주면 목차다
+// 쓰는 법: npx tsx scripts/authoring-game-find.ts <자료 폴더> [<종류> | <열쇠나 단어>… | --check [<지금 빌드>]] — 폰 없이 파일만 읽는다. 아무것도 안 주면 목차다
 import { pathToFileURL } from 'node:url';
 
 import { type 배운것, 기획서종류, 꼴, 믿음, 요소종류, 표시 } from '../apps/admin/src/prd/gameKinds.js';
@@ -34,7 +34,7 @@ export function 배움떼기(줄: string): { 앞: string; learned: 배운것 | n
   return { 앞: 줄, learned: null };
 }
 
-/** 서버 지도글(apps/admin/src/prd/gameMap.ts)의 꼴을 거꾸로 읽는다 */
+/** 서버 지도글(apps/admin/src/prd/gameMap.ts)의 형태를 거꾸로 읽는다 */
 export function 지도읽기(글: string): { 줄들: 지도줄[]; 이름: Map<string, string> } {
   const 줄들: 지도줄[] = [];
   const 이름 = new Map<string, string>(Object.entries(요소종류));
@@ -70,7 +70,7 @@ export function 적은줄들(글: string | null): 적은줄[] {
   try {
     const 몸 = JSON.parse(글 ?? '{}') as { elements?: unknown };
     return (Array.isArray(몸.elements) ? (몸.elements as 적은줄[]) : []).filter(
-      // 자식이 파일을 직접 고쳤을 수 있다 — 꼴이 틀린 줄은 버린다
+      // 자식이 파일을 직접 고쳤을 수 있다 — 형태가 틀린 줄은 버린다
       (e) =>
         typeof e?.kind === 'string' && typeof e.key === 'string' && typeof e.name === 'string' &&
         (e.learned === null || (typeof e.learned === 'object' && typeof e.learned.text === 'string')) &&
@@ -81,7 +81,7 @@ export function 적은줄들(글: string | null): 적은줄[] {
   }
 }
 
-/** 올리기 전의 줄을 지도에 얹는다 — 배운 것은 새것이 이기고, 지운 줄(null)은 기획서 몫이 있으면 배움만 뗀다 */
+/** 올리기 전의 줄을 지도에 얹는다 — 배운 것은 새것이 이기고, 지운 줄(null)은 기획서 부분이 있으면 배움만 뗀다 */
 export function 얹기(지도: ReturnType<typeof 지도읽기>, 적은: readonly 적은줄[]): ReturnType<typeof 지도읽기> {
   const 줄들 = new Map(지도.줄들.map((x) => [x.key, x]));
   const 이름 = new Map(지도.이름);
@@ -146,7 +146,7 @@ export function 목차(지도: ReturnType<typeof 지도읽기>): string[] {
   ];
 }
 
-/** 종류 이름이면 그 종류의 요약, 열쇠면 그 줄 전부, 그 밖의 낱말은 열쇠 · 이름 · 배운 글에 든 줄의 요약 */
+/** 종류 이름이면 그 종류의 요약, 열쇠면 그 줄 전부, 그 밖의 단어는 열쇠 · 이름 · 배운 글에 든 줄의 요약 */
 export function 찾기(지도: ReturnType<typeof 지도읽기>, 찾을: readonly string[]): string[] {
   return 찾을.flatMap((말) => {
     const 줄 = 지도.줄들.find((x) => x.key === 말);
@@ -172,7 +172,7 @@ function 기획서값(x: 지도줄): unknown {
   return undefined;
 }
 
-/** 요구가 될 수 없는 종류 — 묶음 머리 · 이기는 법 · 진 까닭 · 재는 법 · 시험 기록 · 궁금한 것 · 이상한 것 · 종류 정의 */
+/** 요구가 될 수 없는 종류 — 묶음 머리 · 이기는 법 · 진 이유 · 재는 법 · 시험 기록 · 궁금한 것 · 이상한 것 · 종류 정의 */
 export const 안옮길종류: ReadonlySet<string> = new Set(['SYSTEM', 'PLAY', 'FAIL', 'PROBE', 'TRIAL', 'ASK', 'ODD', 'KIND']);
 
 const 객체인가 = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);

@@ -17,14 +17,14 @@ function 훑기(dir: string): string[] {
 }
 
 // vitest include 가 apps·packages 두 뿌리를 집으므로 훑는 뿌리도 둘이어야 한다.
-// 한쪽만 보면 반대쪽 .test.tsx 가 지시자 없이 들어와도 초록이다
+// 한쪽만 보면 반대쪽 .test.tsx 가 지시자 없이 들어와도 Pass 다
 const 검사파일 = ['apps', 'packages']
   .flatMap((뿌리) => 훑기(resolve(루트, 뿌리)))
   .map((p) => relative(루트, p))
   .sort();
 
 describe('JSX 단위 검사의 실행 터', () => {
-  // 한 건도 못 찾았는데 초록이면 이 검사 자체가 사각지대가 된다.
+  // 한 건도 못 찾았는데 Pass 면 이 검사 자체가 사각지대가 된다.
   // 글로브가 틀어지거나 폴더가 옮겨지면 여기서 먼저 걸린다
   it('.test.tsx 를 하나 이상 찾는다', () => {
     expect(검사파일.length).toBeGreaterThan(0);

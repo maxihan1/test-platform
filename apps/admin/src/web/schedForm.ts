@@ -1,4 +1,4 @@
-// 정기 실행 세트 마법사의 계산 — 담은 줄 열쇠 · 실행을 만드는 애플리케이션 · 기준 세트 꼴 · 겹치는 세트 · 보낼 본문 (도메인/정기실행 §3.16 · §7 · §8.20)
+// 정기 실행 세트 마법사의 계산 — 담은 줄 열쇠 · 실행을 만드는 애플리케이션 · 기준 세트 형태 · 겹치는 세트 · 보낼 본문 (도메인/정기실행 §3.16 · §7 · §8.20)
 
 import type { 세트, 세트본문, 줄종류 } from './schedApi.js';
 import { 다음날들, 도는날인가, 분, 시간대로 } from './schedView.js';
@@ -52,7 +52,7 @@ export function 실행앱들(items: readonly 담은줄[], 후: 후보 | null): s
 export const 섞인E2E있나 = (items: readonly 담은줄[], 후: 후보 | null) =>
   items.some((x) => x.kind === 'E2E' && (후?.scenarios.find((s) => s.id === x.scenarioId)?.path ?? []).some((p) => p !== x.service));
 
-/** 기준 세트의 꼴 — 한 애플리케이션의 기능 · UI 줄만 · 매일 또는 요일 (§3.16 「기준 세트의 꼴」). 맞으면 그 접두사 */
+/** 기준 세트의 형태 — 한 애플리케이션의 기능 · UI 줄만 · 매일 또는 요일 (§3.16 「기준 세트의 꼴」). 맞으면 그 접두사 */
 export function 기준꼴(items: readonly Pick<담은줄, 'kind' | 'service'>[], days: readonly number[] | null): string | null {
   const 앱들 = new Set(items.map((x) => x.service));
   if (days === null || items.length === 0 || 앱들.size !== 1 || items.some((x) => x.kind !== 'FN' && x.kind !== 'UI')) return null;
@@ -75,7 +75,7 @@ function 같은날있나(a: { days: number[] | null; onceOn: string | null }, b:
 
 /**
  * 겹칠 수 있는 세트 (§3.16 결정 9) — 켜진 다른 세트 가운데 같은 날 돌고 [시각, 시각 + 지난 평균] 이 서로 걸치는 것. 평균을 모르면 그 시각 한 점이다.
- * ponytail: 세트마다 시간대가 달라도 하루 안 분으로 견준다 — 달력의 대기 예상(schedView 칩들)과 같은 한계다
+ * ponytail: 세트마다 시간대가 달라도 하루 안 분으로 비교한다 — 달력의 대기 예상(schedView 칩들)과 같은 한계다
  */
 export function 겹치는세트들(세트들: readonly 세트[], 나: { id: number | null; at: string; days: number[] | null; onceOn: string | null; avgMinutes: number | null }): 세트[] {
   const 내시작 = 분(나.at);
@@ -90,7 +90,7 @@ export function 겹치는세트들(세트들: readonly 세트[], 나: { id: numb
 
 /** 확인 단계의 다음 실행 셋 — 저장한 그날 지난 시각이면 다음 날부터다 (§3.16 「저장한 그날」) */
 export function 다음실행들(v: 마법사값, tz: string, 지금: Date): string[] {
-  // 「한 번만」은 날짜 하나를 바로 견준다 — 1년 넘게 앞선 날짜도 지난 날로 읽지 않게
+  // 「한 번만」은 날짜 하나를 바로 비교한다 — 1년 넘게 앞선 날짜도 지난 날로 읽지 않게
   if (v.반복 === 'once') {
     const 오늘 = 시간대로(지금, tz);
     return v.onceOn > 오늘.날 || (v.onceOn === 오늘.날 && 분(v.at) > 오늘.분) ? [v.onceOn] : [];

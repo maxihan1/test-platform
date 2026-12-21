@@ -19,7 +19,7 @@ export async function 지도찾기(사람: 사용자, service: string, 찾을것
   const pool = await db();
   // 지운(is_active 아닌) 케이스는 빼고 센다 — 케이스지도(prd_search)와 같은 기준. 상한은 살아 있는 케이스에 건다
   let 케이스들: string[];
-  // 빈 결과의 까닭 — 없는 것과 아직 덮는 케이스가 없는 것을 AI 가 가려 다음 일을 고르게 한다
+  // 빈 결과의 이유 — 없는 것과 아직 덮는 케이스가 없는 것을 AI 가 가려 다음 일을 고르게 한다
   let 빈까닭 = '';
   if (찾을것.tcId !== undefined) {
     // 다른 애플리케이션 케이스 번호를 이 애플리케이션 권한으로 읽지 못하게 머리를 맞춘다

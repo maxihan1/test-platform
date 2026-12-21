@@ -49,7 +49,7 @@ export function AuthoringTodo({ service, 요청, 할수, 차이수, 커버리지
   const 보 = 줄보임(요청, Date.now());
   // DONE·FAILED 로 끝난 뒤 남은 멈춤 요청은 무시한다 (도메인/작성 §7 — 서버가 지우지 않는다)
   const 멈춤요청됨 = 요청.status === 'RUNNING' && 요청.stopRequestedAt != null;
-  // 자식이 끝나고 올리는 중이면 서버가 멈춤을 안 받는다. 버튼이 사라진 까닭을 말한다
+  // 자식이 끝나고 올리는 중이면 서버가 멈춤을 안 받는다. 버튼이 사라진 이유를 말한다
   const 올리는중 = 요청.status === 'RUNNING' && !멈춤요청됨 && 요청.canStop !== true && 요청.progress?.childRunning === false;
 
   /**
@@ -68,7 +68,7 @@ export function AuthoringTodo({ service, 요청, 할수, 차이수, 커버리지
 
   /**
    * 남은 요구로 이어 작성 — 새 요청이라 **새 번호로 간다**(실행 기록 규칙의 예외, 도메인/작성 §3.6 「★ 원장」).
-   * 서버가 막으면(다른 탭이 먼저 눌렀다) 까닭을 띄우고 다시 읽는다 — 항목이 까닭 줄로 바뀐다
+   * 서버가 막으면(다른 탭이 먼저 눌렀다) 이유를 띄우고 다시 읽는다 — 항목이 이유 줄로 바뀐다
    */
   function 새번호로(뿌리: number) {
     if (보내는중) return;

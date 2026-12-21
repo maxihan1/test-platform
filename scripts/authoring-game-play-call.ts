@@ -19,7 +19,7 @@ const 기본초 = 90;
 const 최대초 = 420;
 /** 도우미 파일 자리 — 일반 파일이고 실제 자리가 트리의 tests 안일 때만(상태 도우미 부르기와 같은 검사) */
 export function 조작도우미자리(트리: string, 폴더: string, 이름: string): string | null {
-  // 도우미 이름은 올릴 때 받는 꼴(공통/2 「파일 자리」)과 같다 — 돌려 볼 때만 되는 이름을 막는다
+  // 도우미 이름은 올릴 때 받는 형태(공통/2 「파일 자리」)와 같다 — 돌려 볼 때만 되는 이름을 막는다
   if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(폴더) || !/^[a-z][a-z0-9-]{0,40}$/.test(이름)) return null;
   const 자리 = join(트리, 'tests', 폴더, 'helpers', `${이름}.helper.ts`);
   if (lstatSync(자리, { throwIfNoEntry: false })?.isFile() !== true) return null;
@@ -114,7 +114,7 @@ export function 깃발읽기(인자: readonly string[], 상한 = 최대초): 깃
   return r.초 > 0 && r.초 <= 상한 ? r : null;
 }
 
-/** 인자를 보고 함수를 찾는다 — 부를 수 없으면 까닭을 찍고 null. 상한은 판 하나 한도(초) — 10판 확인은 셸과 떨어진 일꾼이 돌아 더 받는다 */
+/** 인자를 보고 함수를 찾는다 — 부를 수 없으면 이유를 찍고 null. 상한은 판 하나 한도(초) — 10판 확인은 셸과 떨어진 일꾼이 돌아 더 받는다 */
 export async function 부를준비(명령: string, 머리: string, 인자: string[], 트리: string, env: NodeJS.ProcessEnv, 상한 = 최대초): Promise<부를것 | null> {
   const 깃발 = 깃발읽기(인자, 상한);
   const [폴더, 파일, 이름, 인자글, ...남음] = 깃발?.남음 ?? [];

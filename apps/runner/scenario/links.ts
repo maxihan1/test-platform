@@ -52,7 +52,7 @@ export const 빈응답: 받은응답 = { status: 200, contentType: 'application/
 // admin 의 API틀(prd/apiMap.ts)과 같은 규칙이다 — 고정 spec 은 admin 을 못 부른다. 둘이 갈리면 본 코드를 못 찾고 204 로 답할 뿐이다
 const 숫자칸 = /^\d+$/;
 const 묶을칸 = /^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[0-9a-f]{16,})$/i;
-// 주문번호 꼴(`DM20261026-0038`) — admin 이 화면 틀의 번호 마디(scripts/authoring-crawl-rules.ts 숫자마디)에서 들인 칸이다. 이미 접힌 `:id` 는 그대로다
+// 주문번호 형태(`DM20261026-0038`) — admin 이 화면 틀의 번호 마디(scripts/authoring-crawl-rules.ts 숫자마디)에서 들인 칸이다. 이미 접힌 `:id` 는 그대로다
 const 번호칸 = /^[a-z]{0,3}(?=(?:[-_]?\d){4})[\d_-]+$/i;
 export function 주소틀(url: string): string | null {
   let u: URL;
@@ -142,7 +142,7 @@ export function 무늬맞음(무늬: string, url: string, baseUrl: string): bool
 
 // Playwright APIRequestContext 와 같은 풀이 — new URL(url, baseURL) 이 못 풀면 그대로 (SPEC 도메인/시나리오 §3.7 결정 12 「요청 고르기」)
 // params 는 Playwright 와 같이 붙인다 — 글자 · URLSearchParams 는 물음표 뒤를 갈아 끼우고(비었으면 그대로) 객체는 덧붙인다(playwright-core 의 encodedParams).
-// 미룬 삭제는 이 주소만으로 다시 보내므로 꼴 하나라도 버리면 쿼리 없는 DELETE 가 나간다 (2026-10-24 FIX-F2-05 · 리뷰 L37)
+// 미룬 삭제는 이 주소만으로 다시 보내므로 형태 하나라도 버리면 쿼리 없는 DELETE 가 나간다 (2026-10-24 FIX-F2-05 · 리뷰 L37)
 export function 요청주소(url: string, 기준: string | undefined, params?: Record<string, string | number | boolean> | URLSearchParams | string): string {
   let 풀린: URL;
   try {
@@ -244,7 +244,7 @@ async function 걸기(이음: 이음, 부품: 부품상태, link: Extract<Scenar
   if ('사유' in 값) return { kind: 'fail', message: 값.사유 };
   // 값의 / 는 주소 글자로 감싸 다른 경로로 새지 않게 한다. . · .. 는 감싸도 그대로라 주소가 상위로 풀린다 (SPEC 도메인/시나리오 §3.7 결정 12 「값 꺼내기」)
   const 글자 = String(값.value);
-  // 빈 글자는 모음 주소(/api/todos/)로 간다 — 입구가 {} 를 꼭 하나로 막은 까닭과 같다
+  // 빈 글자는 모음 주소(/api/todos/)로 간다 — 입구가 {} 를 꼭 하나로 막은 이유와 같다
   if (글자 === '' || 글자 === '.' || 글자 === '..') {
     return { kind: 'fail', message: `${link.to.value.fromSeq}번 단계 응답의 ${link.to.value.jsonPath} 값 「${글자}」 은 주소에 넣을 수 없다` };
   }

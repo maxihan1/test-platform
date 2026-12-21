@@ -11,7 +11,7 @@ import { 세션등록 } from '../auth/session.js';
 
 export interface 받은예약 { id: string; serial: string; start: number; minutes: number; ticket: string; requestedBy?: string; purpose?: string }
 
-/** 접두사 하나로 그 파일만의 fixture 를 만든다 — 앱은 <접두사>, 웹은 <접두사>W, 디바이스는 <접두사>-D1 꼴이다 */
+/** 접두사 하나로 그 파일만의 fixture 를 만든다 — 앱은 <접두사>, 웹은 <접두사>W, 디바이스는 <접두사>-D1 형태다 */
 export function 예약차림(접두사: string) {
   const 계정 = `${접두사.toLowerCase()}-writer`;
   const 팜상태 = {

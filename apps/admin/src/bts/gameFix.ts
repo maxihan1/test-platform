@@ -159,7 +159,7 @@ export async function 게임PR열림(뿌리번호: number, prUrl: string, 요약
   for (const 줄 of 줄들) {
     const 이것 = 끝들 === null ? ({ 끝: 'FIXED' } as const) : 끝나눔(끝.get(줄.tc_id));
     if (이것.끝 === 'FIXED') {
-      // PR 이 바뀌면 앞 PR 의 사람 확인 까닭 · 걸림을 비운다 — 남으면 60초 점검(판정다시)이 까닭이 찬 줄을 건너뛰어 새 PR 을 판정하지 않는다
+      // PR 이 바뀌면 앞 PR 의 사람 확인 이유 · 걸림을 비운다 — 남으면 60초 점검(판정다시)이 이유가 찬 줄을 건너뛰어 새 PR 을 판정하지 않는다
       await pool.query(
         `UPDATE bts_test_fix SET person_why = CASE WHEN pr_url IS DISTINCT FROM $2 THEN '{}' ELSE person_why END, held = CASE WHEN pr_url IS DISTINCT FROM $2 THEN '{}' ELSE held END,
                 pr_url = $2, summary = $3, state = 'WAIT_MERGE', updated_at = now() WHERE id = $1`,

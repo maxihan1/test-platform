@@ -33,7 +33,7 @@ describe('가림이걷힐때까지', () => {
       '/Popup': [[true, undefined], [true, undefined], [false, undefined]],
     });
     await 가림이걷힐때까지(game, ['/LoadingScreen', '/Popup'], 30_000, 안쉼);
-    // 로딩 화면이 두 번 막고, 걷힌 뒤 창이 한 번 더 막았다 — CanvasGroup 이 없는 창은 한 번 더 찾아 켜져 있나 본다
+    // 로딩 화면이 두 번 막고, 없어진 뒤 창이 한 번 더 막았다 — CanvasGroup 이 없는 창은 한 번 더 찾아 켜져 있나 본다
     expect(game.물은).toEqual(['/LoadingScreen', '/LoadingScreen', '/LoadingScreen', '/Popup', '/Popup', '/LoadingScreen', '/Popup']);
   });
 

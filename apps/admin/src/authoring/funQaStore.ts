@@ -107,7 +107,7 @@ export async function 측정리포트읽기(서비스: number, 번호: number, �
   return { ...원래, report: 저장된리포트({ funQa: 원래.report }, 접두사), plans };
 }
 
-/** 실제 플레이만 하는 측정의 에이전트 몫 — 원래 측정의 지금 리포트와 고른 맵 × 인원 칸의 작전(칸 키) */
+/** 실제 플레이만 하는 측정의 에이전트 부분 — 원래 측정의 지금 리포트와 고른 맵 × 인원 칸의 작전(칸 키) */
 export async function 다시플레이자료(서비스: number, 번호: number, 맵들: readonly string[], 인원: number, 접두사: string): Promise<{ report: 펀QA리포트; plans: 펀QA작전 } | null> {
   const 원래 = await 원래측정읽기(서비스, 번호);
   const report = 원래 === null ? null : 저장된리포트({ funQa: 원래.report }, 접두사);
