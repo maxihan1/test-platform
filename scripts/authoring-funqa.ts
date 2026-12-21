@@ -19,7 +19,8 @@ import { 정답지비교, 정답지싱크재기 } from './authoring-funqa-ref.js
 import { 다시플레이흐름 } from './authoring-funqa-replay.js';
 import { 리포트만들기 } from './authoring-funqa-report.js';
 import { 남은맵, 뒤결과지우기, 배움쓰기, 뺀맵알림, 시뮬할맵, 앞배움 } from './authoring-funqa-resume.js';
-import { type 맵결과, 결과파일 } from './authoring-funqa-sim.js';
+import { type 맵결과, 결과파일, 시간파일 } from './authoring-funqa-sim.js';
+import { type 시간기록, 시간글 } from './authoring-funqa-sim-team.js';
 import { 게임자리 } from './authoring-game.js';
 import { 지도읽기 } from './authoring-game-find.js';
 import { 부른다 } from './authoring-io.js';
@@ -108,7 +109,7 @@ export async function 맵나눠실행(자료: string, 맵들: readonly string[],
     for (let 맵 = 남은.shift(); 맵 !== undefined && !신호.aborted; 맵 = 남은.shift()) {
       const r = await 자식실행([이파일('authoring-funqa-sim.ts'), 자료, 맵], 자식, 임시, 신호);
       if (r.코드 !== 0) 틀림.push(`${맵}: 시뮬 프로세스가 ${String(r.코드)} 로 끝났다 — ${r.오류}`);
-      else 알린다(`fun QA 시뮬 — ${맵} 완료`);
+      else 알린다(`fun QA 시뮬 — ${맵} 완료${시간글(읽기<시간기록>(시간파일(자료, 맵)))}`);
     }
   };
   await Promise.all(Array.from({ length: Math.min(동시, 남은.length) }, 일꾼));

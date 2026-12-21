@@ -1,5 +1,5 @@
 // fun QA 시뮬레이션 — 맵 하나에서 선택한 인원마다 캐릭터 조합 전부를 몬테카를로 + hill climbing 으로 찾고, 휴리스틱 작전(1P · 팀)과 몬테카를로로 비교해 클리어율 · 요구 전력 · 로드아웃 순위를 낸다 (도메인/게임-플레이 "fun QA 작성" "시뮬레이션" · 결정 47)
-// CLI(에이전트가 프로세스 4개로 나눠 부른다): npx tsx scripts/authoring-funqa-sim.ts <자료 폴더> <맵 키> → funqa-sim/결과/<맵>.json
+// CLI(에이전트가 프로세스 4개로 나눠 부른다): npx tsx scripts/authoring-funqa-sim.ts <자료 폴더> <맵 키> → funqa-sim/결과/<맵>.json · 탐색 · 몬테카를로에 쓴 초는 그 옆 <맵>.시간.json
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -8,7 +8,7 @@ import { type 걷는거리, type 규칙, type 모델, type 여럿결과, type �
 
 import { type 설계, type 선택, 남의스킬, 모델만들기, 선택파일, 설계파일, 설계폴더, 읽기, 자료안 } from './authoring-funqa-design.js';
 import { type 손표본, 몬테실행, 손표본읽기 } from './authoring-funqa-mc.js';
-import { type 맵결과, type 역할, type 작전, type 칸결과, type 팀결과, 배치, 역할들, 순위, 이웃다시찾기 } from './authoring-funqa-sim-team.js';
+import { type 맵결과, type 시간기록, type 역할, type 작전, type 칸결과, type 팀결과, 배치, 역할들, 순위, 이웃다시찾기 } from './authoring-funqa-sim-team.js';
 import { 격자걷기 } from './authoring-game-sim-run.js';
 
 /** 판 수 · 걸음 수의 정본 — 12-08 CAT 시험(mc-best)과 같은 값. 몬테는 칸의 최선 작전을 도우미 실력 분포로 실행하는 회차 수다(결정 48 · 사람 싱크 도구와 같은 1000) */
@@ -19,7 +19,7 @@ const 휴리씨차 = 1_000_003;
 
 export type { 맵결과, 작전, 칸결과, 팀결과 } from './authoring-funqa-sim-team.js';
 export { 이웃다시찾기, 이웃작전 } from './authoring-funqa-sim-team.js';
-export const 탐색값 = { 무작위: 120, 오를씨앗: 4, 오를최대: 120, 참을걸음: 40, 견고수: 50, 배수씨앗: 3, 비교무작위: 20, 비교걸음: 60, 비교견고: 30, 배수상한: 128, 몬테: 1000, 몬테후보: 3, 휴리거름: 10, 휴리거름회수: 100, 팀휴리틀: 4, 팀휴리거름: 4 } as const;
+export const 탐색값 = { 무작위: 120, 오를씨앗: 4, 오를최대: 120, 참을걸음: 40, 견고수: 50, 배수씨앗: 3, 비교무작위: 20, 비교걸음: 60, 비교견고: 30, 배수상한: 128, 몬테: 1000, 몬테후보: 3, 휴리거름: 20, 휴리거름회수: 100, 팀휴리틀: 4, 팀휴리거름: 4 } as const;
 
 // 아이템 · 회복은 역할과 상관없이 누구나 쓴다 — 빼면 Cats Go! 폭탄을 안 쓰고 클리어율을 낸다(#1472)
 const 역할행동: Record<역할, readonly string[]> = { 공격수: ['아이템', '회복', '공격', '줍기', '이동'], 심기: ['아이템', '회복', '먹이', '놓기', '키우기', '줍기', '이동'], 둘다: ['아이템', '회복', '공격', '먹이', '놓기', '키우기', '줍기', '이동'] };
@@ -145,7 +145,9 @@ export const 몬테씨 = (맵: string, n: number): number => 씨수(`몬테:${�
  * 맵 하나 — 인원마다 팀을 모두 찾는다. 작은 팀이 이긴 조합을 품은 큰 팀을 건너뛰던 것은 뺐다(#16831).
  * 건너뛴 큰 팀은 작전이 없어 칸의 최선 · 몬테카를로 후보에서 빠지고, 약한 팀만 남아 2P 이상 칸의 클리어율이 1P 보다 낮게 나왔다
  */
-export function 맵시뮬(자료: string, 설: 설계, 맵: string, 인원들: readonly number[], 알린다: (글: string) => void = () => undefined, 손판들: 손표본['판들'] = []): 맵결과 {
+export function 맵시뮬(자료: string, 설: 설계, 맵: string, 인원들: readonly number[], 알린다: (글: string) => void = () => undefined, 손판들: 손표본['판들'] = [], 시간?: 시간기록): 맵결과 {
+  const 시작 = performance.now();
+  if (시간 !== undefined) 시간.몬테초 = 0;
   const t = 틀만들기(자료, 설, 맵);
   알린다(`${맵} ${t.걷기글}`);
   // 규칙커버 · 출현은 시뮬 전 검사에만 쓴다 — 적어 넣은 메모가 작전 탐색의 운을 바꾸지 않게 씨앗에서 뺀다
@@ -183,8 +185,9 @@ export function 맵시뮬(자료: string, 설: 설계, 맵: string, 인원들: r
       const o = 오른판들(구성, 씨앗들.map((a) => { const r = s.실행(구성, a); return { a, 점: 점수(r), 이김: r.이김 }; }));
       return 결과만들기(구성, o.상위, 앞.실행수 + 씨앗들.length + o.수, { 무작위승률: 앞.무작위승률, 무작위최고점: 앞.무작위최고점 });
     });
-    칸들.push(칸채우기(t, s, 맵, n, 다시찾은, 손판들));
+    칸들.push(칸채우기(t, s, 맵, n, 다시찾은, 손판들, 시간));
   }
+  if (시간 !== undefined) 시간.탐색초 = (performance.now() - 시작) / 1000 - 시간.몬테초;
   return { 맵, 칸들, 길: Object.entries(t.m.길).map(([이름, 점들]) => ({ 이름, 점들: 점들.map((p) => [p[0], p[1]] as [number, number]) })), 지킬것: { 자리: [t.m.지킬것.자리[0], t.m.지킬것.자리[1]], 체력: t.m.지킬것.체력 } };
 }
 
@@ -228,12 +231,17 @@ export function 팀휴리스틱팀(t: 틀, 팀: 팀결과, 클리어율: (팀: �
 }
 
 /** 인원마다 가장 좋은 팀(1P 는 캐릭터마다)에서 캐릭터 하나씩 설치물 조합을 모두 고정해 다시 찾아 순위를 낸다 · 가장 좋은 팀의 웨이브 · 행동을 다시 실행해 싣는다 */
-function 칸채우기(t: 틀, s: ReturnType<typeof 탐색기>, 맵: string, n: number, 결과들: 팀결과[], 손판들: 손표본['판들']): 칸결과 {
+function 칸채우기(t: 틀, s: ReturnType<typeof 탐색기>, 맵: string, n: number, 결과들: 팀결과[], 손판들: 손표본['판들'], 시간?: 시간기록): 칸결과 {
   let 실제 = 결과들.filter((x) => x.작전 !== undefined).sort(순위);
   // 팀 순위는 흔든 클리어율(손이 완벽하다고 본 값)이고 칸의 클리어율은 도우미 실력 몬테카를로다. 기준이 달라 순위 1등이 몬테카를로로도 1등이라는 보장이 없어
   // 상위 몇 팀에 몬테카를로를 실행해 가장 많이 이긴 팀을 칸의 최선으로 한다(#16831). 팀마다 1000회면 시뮬레이션이 너무 길어져 상위만 본다(결정 48)
-  const 팀몬테 = (팀: 팀결과, 회수: number, 씨 = 몬테씨(맵, n)) => 몬테실행(t.m, 맵, 손판들, 회수, 씨, t.설.캐릭터들[0]!.걷기속도,
-    (m, 배) => 팀.팀.map((c, k) => { const x = 캐릭터작전만들기(t, m, c, 팀.작전![k]!); return { ...x, 걷기속도: x.걷기속도 * 배 }; }), t.걷기);
+  const 팀몬테 = (팀: 팀결과, 회수: number, 씨 = 몬테씨(맵, n)) => {
+    const 시작 = performance.now();
+    const 몬 = 몬테실행(t.m, 맵, 손판들, 회수, 씨, t.설.캐릭터들[0]!.걷기속도,
+      (m, 배) => 팀.팀.map((c, k) => { const x = 캐릭터작전만들기(t, m, c, 팀.작전![k]!); return { ...x, 걷기속도: x.걷기속도 * 배 }; }), t.걷기);
+    if (시간 !== undefined) 시간.몬테초 += (performance.now() - 시작) / 1000;
+    return 몬;
+  };
   const 후보팀 = 손판들.length === 0 ? [] : 실제.slice(0, 탐색값.몬테후보);
   // 1P 는 상위 팀마다 휴리스틱 작전 하나, 2P 이상은 1위 팀에 팀 휴리스틱 작전 하나를 같이 비교한다. 같은 수면 찾은 작전이 앞이라 남는다(FQS-F3-01 · F3-02).
   // 휴리스틱 거름은 보고하는 회차와 다른 씨앗으로 한다 — 같은 회차에서 가장 많이 이긴 후보를 그 회차로 보고하면 클리어율이 부풀려진다.
@@ -284,6 +292,7 @@ function 칸채우기(t: 틀, s: ReturnType<typeof 탐색기>, 맵: string, n: n
 }
 
 export const 결과파일 = (자료: string, 맵: string): string => join(자료, 설계폴더, '결과', `${맵.replace(/[^\p{L}\p{N}_-]+/gu, '_')}-${createHash('sha256').update(맵).digest('hex').slice(0, 8)}.json`);
+export const 시간파일 = (자료: string, 맵: string): string => 결과파일(자료, 맵).replace(/\.json$/, '.시간.json');
 
 if (process.argv[1]?.endsWith('authoring-funqa-sim.ts')) {
   const [자료, 맵] = process.argv.slice(2);
@@ -293,7 +302,9 @@ if (process.argv[1]?.endsWith('authoring-funqa-sim.ts')) {
     console.error('쓰는 법: npx tsx scripts/authoring-funqa-sim.ts <자료 폴더> <맵 키> — funqa-sim/설계.json · 선택.json 이 있어야 한다');
     process.exit(2);
   }
-  const 결과 = 맵시뮬(자료, 설, 맵, 고른.players, (글) => console.log(글), 손표본읽기(자료));
+  const 시간: 시간기록 = { 탐색초: 0, 몬테초: 0 };
+  const 결과 = 맵시뮬(자료, 설, 맵, 고른.players, (글) => console.log(글), 손표본읽기(자료), 시간);
   mkdirSync(join(자료, 설계폴더, '결과'), { recursive: true });
+  writeFileSync(시간파일(자료, 맵), JSON.stringify(시간));
   writeFileSync(결과파일(자료, 맵), JSON.stringify(결과));
 }

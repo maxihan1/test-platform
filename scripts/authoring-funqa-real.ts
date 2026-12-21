@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { chownSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 
-import { type 따라가기덧, type 따라갈, type 따라간기록, type 모델, type 손, type 캐릭터작전, 따라가기, 새기록, 손읽기, 캐릭터모델 } from '@platform/kit/gameplay';
+import { type 따라가기덧, type 따라갈, type 따라간기록, type 모델, type 손, type 캐릭터작전, 따라가기, 새기록, 손읽기, 캐릭터모델, 판나감초 } from '@platform/kit/gameplay';
 
 import { type 맵작전, type 펀QA작전, 작전검사, 작전바이트상한, 칸키 } from '../apps/admin/src/authoring/funQaPlan.js';
 import { type 시뮬실제, 녹화번호 } from '../apps/admin/src/authoring/funQaSim.js';
@@ -33,7 +33,7 @@ export const 기록파일 = (자료: string, 맵: string, 종류: 플레이종�
  * 2P 이상 칸이면 조각들 · hp 는 첫 캐릭터 것이고 동료조각들[k - 1] 이 k 번 캐릭터의 조각들이다(이어 부를 때 그 캐릭터 기록에 잇는다).
  * 녹화는 칸 첫 부르기 때 잡혀 있던 PC 의 VISION 녹화 번호와 잡은 시각(epoch ms)이다. 칸 결과의 영상 위치가 된다. 부르기 사이에 다시 할당돼 녹화 번호가 변경되면 끝때에 그 앞 조각이 끝난 때를 적어 첫 녹화에 남은 구간까지만 가리킨다
  */
-export interface 기록묶음 { 조각들: 따라간기록[]; hp: (number | null)[]; 따라갈해시?: string; 상태들?: 상태줄[]; 동료조각들?: 따라간기록[][]; 녹화?: { 세션: string; 잡은때: number; 끝때?: number } }
+export interface 기록묶음 { 조각들: 따라간기록[]; hp: (number | null)[]; 따라갈해시?: string; 상태들?: 상태줄[]; 동료조각들?: 따라간기록[][]; 동료중단?: { 번호: number; 왜: string }; 녹화?: { 세션: string; 잡은때: number; 끝때?: number } }
 const 해시 = (글: string): string => createHash('sha256').update(글).digest('hex');
 
 export interface 실제할칸 { 맵: string; 인원: number; 팀: 팀결과; 웨이브수: number; 이김: boolean }
@@ -165,6 +165,7 @@ export function 실제프롬프트(폴더: string, 자료: string, 칸들: reado
 const 둥 = (v: number): number => Math.round(v * 10) / 10;
 /** 그 조각에서 플레이가 끝났나 — 이김 · 짐, 판을 나감, 조작 도우미가 멈춤(같은 자리에서 다시 불러도 또 멈춘다) */
 const 끝글 = (x: 따라간기록): string | undefined => x.끝 ?? (x.나감 !== undefined ? '판 나감' : x.멈춤 !== undefined ? `중단: ${x.멈춤}` : undefined);
+const 같이중단글 = '다른 캐릭터가 오류로 중단돼 같이 중단한다';
 const 못들어감인가 = (v: unknown): boolean => typeof v === 'object' && v !== null && '못들어감' in v;
 
 /**
@@ -189,6 +190,7 @@ export function 펀QA준비(자료: string, 키: string, 덧: 따라가기덧 = 
   // 읽은 때(epoch ms)로 모았다가 남길 때 판 시작부터 초로 바꾼다 — 판에 들어가기 전 읽기도 이 함수를 지나 시작때가 아직 없다
   const 읽은: 상태줄[] = [];
   let 지켜봄: 변경기록들 | null = null;
+  let 깨짐: { 번호: number; 이유: unknown } | undefined;
   const 앞들 = 갈들.map((_, k) => (k === 0 ? 묶음.조각들 : (묶음.동료조각들?.[k - 1] ?? [])).at(-1));
   const 앞끝 = 앞들[0] === undefined ? undefined : 끝글(앞들[0]);
   if (앞끝 !== undefined) return `${키} 은 이미 끝까지 플레이했다(${앞끝}) — ${종류 === '확인' ? '목록의 키' : '칸'}마다 한 번이다`;
@@ -217,11 +219,11 @@ export function 펀QA준비(자료: string, 키: string, 덧: 따라가기덧 = 
     if (n === 1) return 끝모으기(await 따라가기({ ...손들[0]!, 상태 }, 갈들[0]!, 기록들[0]!, 덧));
     // 팀읽기는 캐릭터마다 마지막으로 읽은 자리 · 재화를 준다. 다시 읽으면 한 번 계산에 상태 읽기가 n번, 팀 전체로 n²번이 PC 한 대에 몰린다
     const 마지막: (Awaited<ReturnType<NonNullable<손['팀읽기']>>>[number] | undefined)[] = [];
-    let 깨짐: { 이유: unknown } | undefined;
+    깨짐 = undefined as typeof 깨짐; // 클로저에서 채워지는 값이라 undefined 로 좁혀지지 않게 한다
     // 한 캐릭터가 오류로 끝나면 나머지 손도 다음 명령에서 같이 끝낸다. 부르기가 끝난 뒤에도 패드를 누르고 기록을 바꾸지 않게 한다
     const 막은손 = (h: 손, 읽기: 손['상태'], k: number): 손 => {
       const 막음 = <A extends unknown[], R>(f: (...a: A) => Promise<R>) => async (...a: A): Promise<R> => {
-        if (깨짐 !== undefined) throw new Error('다른 캐릭터가 오류로 중단돼 같이 중단한다');
+        if (깨짐 !== undefined) throw new Error(같이중단글);
         return f(...a);
       };
       const 손k = Object.fromEntries(Object.entries(h).map(([이름, f]) => [이름, typeof f === 'function' ? 막음(f as (...a: unknown[]) => Promise<unknown>) : f])) as unknown as 손;
@@ -231,10 +233,10 @@ export function 펀QA준비(자료: string, 키: string, 덧: 따라가기덧 = 
     const 막은들 = 손들.map((h, k) => 막은손(h, k === 0 ? 상태 : h.상태, k));
     const 팀읽기 = () => Promise.all(막은들.map(async (h, k) => 마지막[k] ?? (await h.상태(), 마지막[k]!)));
     const 결과들 = await Promise.allSettled(
-      막은들.map((h, k) => 따라가기({ ...h, 팀읽기 }, 갈들[k]!, 기록들[k]!, { ...덧, 알림: (글) => 알림(`[${k + 1}P] ${글}`) }).catch((e: unknown) => { 깨짐 ??= { 이유: e }; throw e; })),
+      막은들.map((h, k) => 따라가기({ ...h, 팀읽기 }, 갈들[k]!, 기록들[k]!, { ...덧, 알림: (글) => 알림(`[${k + 1}P] ${글}`) }).catch((e: unknown) => { 깨짐 ??= { 번호: k + 1, 이유: e }; throw e; })),
     );
     if (깨짐 !== undefined) throw 깨짐.이유;
-    // ponytail: 결과는 첫 캐릭터 기록으로 읽는다. 다른 캐릭터가 중단된 이유는 리포트에 안 남는다(진행판 LEFT-F1-98)
+    // ponytail: 결과는 첫 캐릭터 기록으로 읽는다. 다른 캐릭터가 중단된 이유는 실패 · 플레이하지 못한 칸의 이유에만 덧붙는다. 클리어한 칸에는 안 보인다(LEFT-F1-98)
     return 끝모으기((결과들[0] as PromiseFulfilledResult<unknown>).value);
   };
   // 게임에 못 들어간 부르기는 남기지 않는다 — 다음 부르기가 처음부터 한다. 돌려주는 글이 있으면 그 칸은 끝이다(이김 · 짐 · 판 나감 · 중단)
@@ -246,6 +248,9 @@ export function 펀QA준비(자료: string, 키: string, 덧: 따라가기덧 = 
     if (묶음.녹화 === undefined) { if (녹화 !== undefined) 묶음.녹화 = 녹화; }
     else if (묶음.녹화.끝때 === undefined && 녹화?.세션 !== 묶음.녹화.세션) 묶음.녹화.끝때 = 조각끝(묶음.조각들.at(-2)) ?? 묶음.녹화.잡은때;
     if (n > 1) 묶음.동료조각들 = 기록들.slice(1).map((x, i) => [...(묶음.동료조각들?.[i] ?? []), x]);
+    // 오류로 끝난 캐릭터의 기록에는 멈춤도 나감도 없어 원래 오류는 여기서만 얻는다. 첫 캐릭터가 낸 오류는 그 기록으로 읽히므로 남기지 않는다
+    if (깨짐 !== undefined && 깨짐.번호 > 1) 묶음.동료중단 = { 번호: 깨짐.번호, 왜: 깨짐.이유 instanceof Error ? 깨짐.이유.message : String(깨짐.이유) };
+    else delete 묶음.동료중단; // 이어 한 부르기가 오류 없이 갔으면 앞 부르기의 오류는 지금 결과의 이유가 아니다
     if (종류 === '확인') {
       // 따라가기의 행동 초와 같은 시계 — 앞 조각들이 쓴 초(시작초)에 이번 부르기가 판에 들어간 때부터 흐른 초를 더한다
       const 앞초 = 기록.시작초 ?? 0;
@@ -268,8 +273,33 @@ export function 묶음읽기(자료: string, 맵: string, 종류: 플레이종�
     && v.조각들.every((x) => typeof x === 'object' && x !== null && Array.isArray(x.행동기록) && (x.걸린초 === undefined || 수(x.걸린초)) && (x.끝 === undefined || x.끝 === '이김' || x.끝 === '짐'))
     && (v.상태들 === undefined || (Array.isArray(v.상태들) && v.상태들.every((x) => Array.isArray(x) && 수(x[0]) && (x[1] === null || 수(x[1])) && (x[2] === null || 수(x[2])))))
     && (v.동료조각들 === undefined || (Array.isArray(v.동료조각들) && v.동료조각들.every(Array.isArray)))
+    && (v.동료중단 === undefined || (typeof v.동료중단 === 'object' && v.동료중단 !== null && Number.isInteger(v.동료중단.번호) && v.동료중단.번호 >= 2 && typeof v.동료중단.왜 === 'string'))
     && (v.녹화 === undefined || (typeof v.녹화?.세션 === 'string' && 녹화번호.test(v.녹화.세션) && 수(v.녹화.잡은때) && (v.녹화.끝때 === undefined || 수(v.녹화.끝때))));
   return 맞음 ? v : null;
+}
+
+/** 조각의 초(판 시작부터 이어진다)를 시각(epoch ms)으로. 캐릭터마다 판에 들어간 때와 앞 조각이 쓴 초가 따로라 초끼리는 비교하지 못한다 */
+const 조각때 = (x: 따라간기록 | undefined, 초: unknown): number =>
+  typeof 초 === 'number' && typeof x?.시작때 === 'number' ? x.시작때 + (초 - (typeof x.시작초 === 'number' ? x.시작초 : 0)) * 1000 : NaN;
+
+/**
+ * 다른 캐릭터(2번 이상)가 중단된 이유를 캐릭터 차례대로 " · k번 캐릭터 중단: 이유" 로 잇는다. 같이 중단한 줄은 원래 오류와 같은 말이라 뺀다.
+ * 캐릭터들은 판 하나를 같이 써 판 밖이 모두에게 같이 온다. 이김 · 짐으로 끝난 캐릭터는 뺀다. 판 나감은 팀이 지거나 판이 끝나도 남으므로,
+ * 첫 캐릭터가 그 뒤에도 판 안에서 행동을 시작했을 때만 혼자 나간 것으로 본다(판 밖을 처음 읽은 때 + 판나감초 보다 늦게 시작한 행동이 있다)
+ */
+function 동료중단글(묶음: 기록묶음): string {
+  const 이유들 = new Map<number, string>();
+  const 첫 = 묶음.조각들.at(-1), 첫행동때 = 조각때(첫, 첫?.행동기록.at(-1)?.시작초);
+  const 글인가 = (v: unknown): v is string => typeof v === 'string' && v !== '' && !v.includes(같이중단글);
+  묶음.동료조각들?.forEach((조각들, i) => {
+    const x = Array.isArray(조각들) ? 조각들.at(-1) : undefined;
+    if (x === undefined || x.끝 !== undefined) return;
+    const 혼자나감 = 첫행동때 > 조각때(x, x.나감?.초) + 판나감초 * 1000;
+    const 왜 = 글인가(x.멈춤) ? x.멈춤 : 혼자나감 ? x.나감?.왜 : undefined;
+    if (글인가(왜)) 이유들.set(i + 2, 왜);
+  });
+  if (묶음.동료중단 !== undefined && 묶음.동료중단.왜 !== '') 이유들.set(묶음.동료중단.번호, 묶음.동료중단.왜);
+  return [...이유들].sort((a, b) => a[0] - b[0]).map(([k, 왜]) => ` · ${k}번 캐릭터 중단: ${왜}`).join('');
 }
 
 /**
@@ -291,10 +321,10 @@ export function 실제읽기(자료: string, 맵: string, 웨이브수: number, 
   if (끝.끝 === '이김') return { result: 'clear', reached: 웨이브수, hp: hp.slice(0, 웨이브수), sec, why: null, ...영상 };
   if (끝.끝 === '짐') {
     const n = Math.max(1, hp.length);
-    return { result: 'fail', reached: n - 1, hp: [...hp.slice(0, n - 1), 0], sec, why: `${n}웨이브에서 실패했습니다(마지막으로 읽은 ${HP이름} ${hp[n - 1] ?? 0})`, ...영상 };
+    return { result: 'fail', reached: n - 1, hp: [...hp.slice(0, n - 1), 0], sec, why: `${n}웨이브에서 실패했습니다(마지막으로 읽은 ${HP이름} ${hp[n - 1] ?? 0})${동료중단글(묶음)}`.slice(0, 이유상한), ...영상 };
   }
   const 왜 = 끝.나감?.왜 ?? 끝.멈춤 ?? '세션이 끝나 플레이를 이어 하지 못했습니다';
-  return { result: 'none', reached: 0, hp: [], sec, why: `${Math.max(1, hp.length)}웨이브 도중 끊겼습니다: ${왜}`.slice(0, 이유상한), ...영상 };
+  return { result: 'none', reached: 0, hp: [], sec, why: `${Math.max(1, hp.length)}웨이브 도중 끊겼습니다: ${왜}${동료중단글(묶음)}`.slice(0, 이유상한), ...영상 };
 }
 
 /** 플레이하지 못한 칸 — PC 가 없거나 Windows 게임이 아닐 때 */
