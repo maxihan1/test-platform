@@ -8,7 +8,7 @@ import { BTS이름 } from './btsName.js';
 import { RunFailFix, RunFailFixing } from './RunFailFix.js';
 import { decideApi } from './decideApi.js';
 import { use말, use언어 } from './i18n.js';
-import { show } from './ItemSteps.js';
+import { 보일값 } from './mask.js';
 import { Modal } from './Modal.js';
 import { prdApi } from './prdApi.js';
 import { 케이스서비스, type 판정 } from './role.js';
@@ -210,7 +210,7 @@ export function RunFailJudge({ c, runId, 권한, on남김, 판정목록 }: Props
             <div className="fc-judge-diff">
               <span>{깨진확인.statement}</span>
               <span>
-                {t('기대 {값}', { 값: show(깨진확인.expected, 언어) })} · {t('지금 화면')} <b>{show(깨진확인.actual, 언어)}</b>
+                {t('기대 {값}', { 값: 보일값(깨진확인.expected, 언어) })} · {t('지금 화면')} <b>{보일값(깨진확인.actual, 언어)}</b>
               </span>
             </div>
           )}

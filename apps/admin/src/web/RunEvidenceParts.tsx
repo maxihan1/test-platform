@@ -5,8 +5,8 @@ import { GAME_TREE_FILE } from '@platform/kit/protocol';
 
 import type { ItemTrace } from './api.js';
 import { use말, use언어 } from './i18n.js';
-import { show } from './ItemSteps.js';
 import { 실패요청 } from './ItemTrace.js';
+import { 보일값 } from './mask.js';
 import { Failed, Loading, useAsync } from './ui.js';
 
 /**
@@ -152,7 +152,7 @@ export function 게임오브젝트({ 대조, 목록주소, 이름 }: { 대조: E
               {대조.map((c, i) => (
                 <tr key={i} className={c.same ? undefined : 'bad'}>
                   <td className="trace-m">{c.key}</td>
-                  <td className="trace-m">{show(c.serverValue, 언어)}</td>
+                  <td className="trace-m">{보일값(c.serverValue, 언어)}</td>
                   <td>{t(c.same ? '같음' : '다름')}</td>
                 </tr>
               ))}
@@ -197,8 +197,8 @@ export function API증거({ step, 탭 }: { step: StepResult | undefined; 탭: 'r
         {다른것.map((a, i) => (
           <tr key={i} className="bad">
             <td>{a.statement}</td>
-            <td className="trace-m">{show(a.expected, 언어)}</td>
-            <td className="trace-m">{show(a.actual, 언어)}</td>
+            <td className="trace-m">{보일값(a.expected, 언어)}</td>
+            <td className="trace-m">{보일값(a.actual, 언어)}</td>
           </tr>
         ))}
       </tbody>

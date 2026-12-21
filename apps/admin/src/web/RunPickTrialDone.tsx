@@ -6,8 +6,8 @@ import { useState } from 'react';
 import type { CaseRow, Platform, TrialResult, 모바일위치 } from './api.js';
 import { 원문보기, 실패이유 } from './FailureWhy.js';
 import { use말, use언어 } from './i18n.js';
+import { 보일값 } from './mask.js';
 import type { 여러건시험 } from './RunPickTrial.js';
-import { show } from './ItemSteps.js';
 import { 걸린글, 결과단계줄들, 시험막힘 } from './trialView.js';
 import { use막힘사유글 } from './proc.js';
 import { PLATFORM_LABEL, STATUS_LABEL, Verdict } from './ui.js';
@@ -117,7 +117,7 @@ function 받은값({ 단계 }: { 단계: TrialResult['steps'][number] | undefine
   const 확인 = 단계?.assertions.find((a) => a.status === 'FAIL');
   if (확인 === undefined || (확인.actual === undefined && 확인.expected === undefined)) return null;
   const 자름 = (값: unknown): string => {
-    const 글 = show(값, 언어);
+    const 글 = 보일값(값, 언어);
     return 글.length > 값최대 ? `${글.slice(0, 값최대)}…` : 글;
   };
   return <span className="got">{t('기대 {기대} · 실제 {실제}', { 기대: 자름(확인.expected), 실제: 자름(확인.actual) })}</span>;
