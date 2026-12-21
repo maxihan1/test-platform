@@ -56,9 +56,9 @@ type 판 = { version: number; items: PrdItem[] };
  * 「비밀번호: 값」 형태를 가리며 읽는다. 글 값만 가린다(키는 그대로).
  * 결과 파일 · 현재 버전 · 앞 결과를 모두 이 손으로 읽는다 — 한쪽만 가리면 문장으로 짝짓는 판 합치기 · 번호 물려받기가 같은 요구를 새 요구로 본다
  */
-const 꼴리바이버 = (_k: string, v: unknown): unknown => (typeof v === 'string' ? 비밀번호형태가리기(v) : v);
-const 가려읽기 = (글: string): unknown => JSON.parse(글, 꼴리바이버);
-const 형태가린 = <T>(값: T): T => JSON.parse(JSON.stringify(값), 꼴리바이버) as T;
+const 가리기리바이버 = (_k: string, v: unknown): unknown => (typeof v === 'string' ? 비밀번호형태가리기(v) : v);
+const 가려읽기 = (글: string): unknown => JSON.parse(글, 가리기리바이버);
+const 형태가린 = <T>(값: T): T => JSON.parse(JSON.stringify(값), 가리기리바이버) as T;
 
 /** 현재 버전과 기준 버전(「반영 안 됨」의 기준 — 반영 요청이 쓴다). 기준 버전 모양이 틀리면 없는 것으로 본다 */
 export async function 지금판읽기(서버: 서버, 서비스: string, 번호: number): Promise<(판 & { base: 판 | null }) | { 까닭: string }> {

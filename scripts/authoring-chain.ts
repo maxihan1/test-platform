@@ -67,7 +67,7 @@ export function 진짜main풀기(낸것: string): string | null {
 /**
  * 요청 하나에 브랜치 하나(`author-<뿌리>`) — 이어서 작성 · 다시 작성은 앞 실행의 커밋을 새 커밋 하나로 갈아 끼운다.
  * 덮어쓰기는 **에이전트가 자기 브랜치에만** 한다(CLAUDE.md §5 예외, 2026-09-29 사용자). 사람이 올린 커밋이 머리에 있으면
- * `덮어쓸수없는이유` 이 먼저 막는다
+ * `덮어쓸수없는이유` 가 먼저 막는다
  */
 export function 푸시인자(번호: number): string[] {
   return ['push', '--force', 'origin', `HEAD:refs/heads/${올릴브랜치(번호)}`];

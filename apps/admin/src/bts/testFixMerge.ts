@@ -105,8 +105,8 @@ export async function 테스트수정병합판정(
 }
 
 /** 게임 줄은 이슈 댓글이 없다 — 사람 확인이 필요한 이유를 그 요청의 병합 기다림 줄에 적는다(같은 글은 한 번) */
-export async function 이유적기(뿌리번호: number, 까닭들: string[]): Promise<void> {
-  for (const 글 of 까닭들) {
+export async function 이유적기(뿌리번호: number, 이유들: string[]): Promise<void> {
+  for (const 글 of 이유들) {
     await (await db()).query(
       `UPDATE bts_test_fix SET person_why = array_append(person_why, $2::text), updated_at = now()
         WHERE request_id = $1 AND issue_key IS NULL AND state = 'WAIT_MERGE' AND NOT ($2::text = ANY(person_why))`,

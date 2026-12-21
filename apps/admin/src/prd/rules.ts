@@ -288,8 +288,8 @@ export function 옮기기판(
     쓸것.push(항목);
   }
   const 보낸번호 = new Set(보낸것.flatMap((x) => (x.reqId === undefined ? [] : [x.reqId])));
-  const 화면몫 = new Set(화면것들.map((x) => x.reqId));
-  const 사람것들 = [...지금것들.values()].filter((x) => x.byPerson === true && !화면몫.has(x.reqId) && !채운번호.has(x.reqId));
+  const 화면요구들 = new Set(화면것들.map((x) => x.reqId));
+  const 사람것들 = [...지금것들.values()].filter((x) => x.byPerson === true && !화면요구들.has(x.reqId) && !채운번호.has(x.reqId));
   for (const x of 사람것들) if (!보낸번호.has(x.reqId) && 받은것들.has(x.reqId) && !화면번호.has(x.reqId)) 남김.add(x.reqId); // 문서에서 빠졌는데 사람이 고친 것
   const 매김 = 새번호주기(쓸것, 지금판?.lastNo ?? 0, 접두사);
   if ('error' in 매김) return 매김;

@@ -103,7 +103,7 @@ const 케이스표 = [
   '| 5 | 정상 | N1 | 로그인 | 탭 길게 선택 | 시트가 노출된다 | MDA-REQ-001 | MDA-FN-TAB-006 | 2026-12-09 |',
   '| 6 | 정상 | N1 | 로그인 | 탭 길게 선택 | 시트 제목이 노출된다 | MDA-REQ-003 | MDA-FN-TAB-006 | 2026-12-09 |',
 ].join('\n');
-const 맞대기 = JSON.stringify({
+const 비교 = JSON.stringify({
   항목: [
     { 요구: 'MDA-REQ-001', 갈래: '다름' },
     { 요구: 'MDA-REQ-002', 갈래: '같음' },
@@ -115,14 +115,14 @@ const 맞대기 = JSON.stringify({
 
 describe('비교다름들 — 기획서 비교 표의 다름 요구사항을 출처 칸으로 케이스에 잇는다', () => {
   it('다름 요구사항만 커버하는 tcId 만 선택한다. 같음 · 기획서에만 요구사항도 커버하는 케이스 · 보류 줄 · 다른 접두사 표는 뺀다', () => {
-    expect(비교다름들(맞대기, (접두사) => (접두사 === 'MDA' ? 케이스표 : null))).toEqual(new Map([['MDA-FN-COMPOSE-071', ['MDA-REQ-001']]]));
+    expect(비교다름들(비교, (접두사) => (접두사 === 'MDA' ? 케이스표 : null))).toEqual(new Map([['MDA-FN-COMPOSE-071', ['MDA-REQ-001']]]));
   });
 
   it('표가 없거나 깨졌거나 다름 항목이 없으면 빈 목록이다', () => {
     expect(비교다름들(null, () => 케이스표)).toEqual(new Map());
     expect(비교다름들('{깨짐', () => 케이스표)).toEqual(new Map());
     expect(비교다름들(JSON.stringify({ 항목: [{ 요구: 'MDA-REQ-001', 갈래: '같음' }] }), () => 케이스표)).toEqual(new Map());
-    expect(비교다름들(맞대기, () => null)).toEqual(new Map());
+    expect(비교다름들(비교, () => null)).toEqual(new Map());
   });
 });
 
@@ -132,7 +132,7 @@ describe('비교다름적기 — 실행 명령이 표시 파일에 적는다', (
     const [결과폴더, 트리, 자료] = ['gate3', 'tree', 'data'].map((d) => join(폴더, d)) as [string, string, string];
     for (const d of [결과폴더, join(트리, 'docs', 'cases'), 자료]) mkdirSync(d, { recursive: true });
     writeFileSync(join(트리, 'docs', 'cases', 'MDA.md'), 케이스표);
-    writeFileSync(join(자료, 'app-compare.json'), 맞대기);
+    writeFileSync(join(자료, 'app-compare.json'), 비교);
     return { 결과폴더, 트리, 자료 };
   };
   const 줄 = (tcId: string, 오류: string) => ({ 파일: 'mda/MDA-TP-001.spec.ts', tcId, 수정: 1, 오류, 실행: 1 });

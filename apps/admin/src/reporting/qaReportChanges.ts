@@ -221,7 +221,7 @@ async function 테스트(pool: Pool, b: 비교할묶음 & { previousBuildNo: str
   const removed = 앞.filter((r) => !이번표.has(r.tc_id) && !살아있는.has(r.tc_id));
   // 프로시저 안 케이스는 두 빌드의 줄에 구간 지문이 다 있을 때만 구간 지문으로 비교한다 — 파일 지문은 한 케이스만 고쳐도 그 프로시저의 케이스가 다 바뀐다.
   // 한쪽이라도 없으면(옛 형태 · 이 칸 전 실행 · 옛 형태에서 다시 써서 프로시저가 된 케이스) 지금처럼 파일 지문이다 (§3.17 「프로시저 안 케이스의 지문 둘」)
-  const 견준 = 이번.flatMap((r) => {
+  const 비교한 = 이번.flatMap((r) => {
     const p = 앞표.get(r.tc_id);
     if (p === undefined) return [];
     const 구간으로 = p.seg_sha256 !== null && r.seg_sha256 !== null;
@@ -230,8 +230,8 @@ async function 테스트(pool: Pool, b: 비교할묶음 & { previousBuildNo: str
     const 앞흐름만 = !file && !expected && 구간으로 && p.flow_sha256 !== r.flow_sha256;
     return file || expected || 앞흐름만 ? [{ r, file, expected, 앞흐름만, segment: 구간으로 }] : [];
   });
-  const modified = 견준.filter((m) => !m.앞흐름만);
-  const flowChanged = 견준.filter((m) => m.앞흐름만).map((m) => m.r);
+  const modified = 비교한.filter((m) => !m.앞흐름만);
+  const flowChanged = 비교한.filter((m) => m.앞흐름만).map((m) => m.r);
   const 이유 = await 이유들(pool, b.serviceId, [...added, ...removed, ...modified.map((m) => m.r), ...flowChanged].map((r) => r.tc_id), 앞마지막, b.lastStartedAt);
   const 줄 = (r: 항목줄): 테스트줄 => ({ tcId: r.tc_id, name: r.tc_name, reason: 이유.get(r.tc_id) ?? null });
   return {

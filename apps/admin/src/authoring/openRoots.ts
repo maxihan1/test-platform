@@ -64,7 +64,7 @@ export async function 케이스쓴열린작성(손: PoolClient, 서비스: numbe
 /**
  * 프로시저 안 케이스를 무엇을 고칠지 정해진 채 쥔 열린 작성 뿌리 — 삭제 작성(`params.procDelete`) · 테스트 수정(`params.testFix`) · 기획서대로 다시 쓰기(`params.specRewrite`). 대기 · 도는 중도 센다.
  * 열림은 `열린작성` 과 같다. 확인과 넣기 사이에 그 요청이 서지 않게 같은 잠금을 잡는다 (도메인/작성 §3.6 「★ 테스트 프로시저 작성」 「겹치는 요청」).
- * `옛형태` 은 프로시저 밖 케이스 — 다시 쓰기만 같은 tcId 로 본다. 테스트 수정이 쥔 옛 형태 케이스는 지금처럼 안 막는다(다시 쓰기는 그 파일을 통째로 다시 쓴다)
+ * `옛형태` 는 프로시저 밖 케이스 — 다시 쓰기만 같은 tcId 로 본다. 테스트 수정이 쥔 옛 형태 케이스는 지금처럼 안 막는다(다시 쓰기는 그 파일을 통째로 다시 쓴다)
  */
 export async function 케이스쥔열린작성(손: PoolClient, 서비스: number, tcIds: string[], 옛형태: string[] = []): Promise<number[]> {
   await 열린작성잠금(손, 서비스);

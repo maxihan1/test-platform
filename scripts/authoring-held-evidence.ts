@@ -4,8 +4,8 @@ import { appendFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { 보류묶음 } from '../apps/admin/src/catalog/heldGroup.js';
-import { 기록형태 as 앱기록꼴 } from './authoring-app-compare.js';
-import { 기록형태 as 게임기록꼴, 환경보류 } from './authoring-check-game-held.js';
+import { 기록형태 as 앱기록형태 } from './authoring-app-compare.js';
+import { 기록형태 as 게임기록형태, 환경보류 } from './authoring-check-game-held.js';
 import { 안전히읽기 } from './authoring-screens-keep-io.js';
 
 /** 결과 폴더 안 등록 기록 — 이어하기도 남긴다(authoring-gate3 기록남기며비우기) */
@@ -54,7 +54,7 @@ function 해볼수없나(held: string, 재료: 판정재료): boolean {
 }
 
 function 기록댐(해본: string, 재료: 판정재료): boolean {
-  return [...해본.matchAll(재료.종류 === '게임' ? 게임기록꼴 : 앱기록꼴)].some((m) => 재료.이번기록.has(m[0]) || 재료.이어받은기록.has(m[0]));
+  return [...해본.matchAll(재료.종류 === '게임' ? 게임기록형태 : 앱기록형태)].some((m) => 재료.이번기록.has(m[0]) || 재료.이어받은기록.has(m[0]));
 }
 
 /** 보류를 받지 않는 이유들. 비면 받는다 */

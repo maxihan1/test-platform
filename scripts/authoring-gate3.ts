@@ -71,7 +71,7 @@ export function 기록남기며비우기(임시: string, 비우기: () => void):
     // 나누기 사건(phone-plan-notes.txt · authoring-phone-plan 사건적기)도 남긴다. 안 남기면 이어하기 전 부름의 한 대 이유 · 계획 틀림이 결과 요약에서 누락된다(AHI-F1-07).
     // 이름을 가져오면 phone-plan → phone-split 을 거쳐 이 파일로 도는 import 가 생겨 글자로 적는다
     // 보류 등록 기록(held-added.jsonl · authoring-held-evidence 등록기록이름)도 남긴다. 안 남기면 이어하기 뒤 빠른 검사가 앞서 등록한 보류를 막는다
-    ...이름들(임시).filter((n) => 돌린기록형태.test(n) || /^gate3-(game|app)-.*\.json$/.test(n) || /^gate3-(game|app|web)-(빨강|차수)\.jsonl$/.test(n) || /^once-.*\.json$/.test(n) || /^summary-[^/]+\.md$/.test(n) || n === 내용때표 || n === 다름이름 || n === 비교다름이름 || n === 'phone-plan-notes.txt' || n === 'held-added.jsonl'), // 게임 · 앱 폰 기록(authoring-run3-game 게임기록꼴 · 앱기록꼴)도
+    ...이름들(임시).filter((n) => 돌린기록형태.test(n) || /^gate3-(game|app)-.*\.json$/.test(n) || /^gate3-(game|app|web)-(빨강|차수)\.jsonl$/.test(n) || /^once-.*\.json$/.test(n) || /^summary-[^/]+\.md$/.test(n) || n === 내용때표 || n === 다름이름 || n === 비교다름이름 || n === 'phone-plan-notes.txt' || n === 'held-added.jsonl'), // 게임 · 앱 폰 기록(authoring-run3-game 게임기록형태 · 앱기록형태)도
     ...이름들(join(임시, 'glossary'))
       .filter((n) => n.endsWith('.md'))
       .map((n) => join('glossary', n)),

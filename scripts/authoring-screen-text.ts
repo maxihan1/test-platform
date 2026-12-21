@@ -85,13 +85,13 @@ export function 글찾기(찾을: string, 화면: readonly 화면글[]): { 상�
 }
 
 // 큰따옴표 글과 [ ] 버튼 · 탭 · 메뉴 · 링크 이름은 화면에 그대로 보이는 글이다. "[프로필] 화면" 은 화면 이름이라 글자로 안 보일 수 있어 뺀다
-const 문장글꼴 = /"([^"]+)"|\[([^\]]+)\](?=\s*(?:버튼|탭|메뉴|링크))/g;
+const 문장글형태 = /"([^"]+)"|\[([^\]]+)\](?=\s*(?:버튼|탭|메뉴|링크))/g;
 /** 값을 못 읽었다 — 없거나 빈 값 */
 export const 빈값인가 = (v: unknown): boolean => v === null || v === undefined || (typeof v === 'string' && v.trim() === '') || (Array.isArray(v) && v.length === 0);
 
 /** 화면에 있었는지 볼 글. 기대가 글이면 그 글, 참 · 거짓만 남았으면 확인 문장의 가장 긴 화면 글이다. 볼 글이 없으면 null */
 export function 찾을글(a: 확인글): string | null {
-  const 들 = typeof a.expected === 'string' ? [a.expected] : typeof a.actual === 'boolean' ? [...String(a.statement ?? '').matchAll(문장글꼴)].map((m) => m[1] ?? m[2]!) : [];
+  const 들 = typeof a.expected === 'string' ? [a.expected] : typeof a.actual === 'boolean' ? [...String(a.statement ?? '').matchAll(문장글형태)].map((m) => m[1] ?? m[2]!) : [];
   const 글 = 들.reduce((가, 나) => (나.length > 가.length ? 나 : 가), '');
   return 뼈(글).length < 2 ? null : 한줄(글);
 }
