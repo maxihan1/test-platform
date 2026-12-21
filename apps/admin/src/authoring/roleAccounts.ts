@@ -3,6 +3,7 @@
 import { 기본역할, type 역할계정 } from '@platform/kit/accounts';
 import type { FastifyInstance } from 'fastify';
 
+import { 동시계정번호 } from '../../../../scripts/authoring-roles.js';
 import { 문서설정읽기 } from '../apidoc/store.js';
 import { 도는집은요청 } from '../prd/agentRoutes.js';
 import { 역할계정읽기 } from '../settings/envs.js';
@@ -14,12 +15,6 @@ import { db } from './store.js';
 type 보낸계정 = { loginId: string; password: string };
 type 더한것 = { role: string; loginId: string };
 type 건너뛴것 = { loginId: string; reason: 'SAME_ID' | 'LIMIT' };
-
-/** scripts/authoring-roles.ts 동시계정번호 와 같은 규칙이다. 에이전트가 이 규칙으로 나눠 돌릴 계정을 찾으므로 어긋나면 등록한 계정을 못 쓴다 */
-function 회원번호(역할: string): number | null {
-  const 번호 = Number(/^\s*일반\s*회원\s*(\d{1,2})\s*$/.exec(역할)?.[1] ?? NaN);
-  return 번호 >= 2 ? 번호 : null;
-}
 
 function 계정들검사(값: unknown): 보낸계정[] | null {
   if (!Array.isArray(값) || 값.length === 0 || 값.length > 역할최대개수) return null;
@@ -43,7 +38,7 @@ function 회원더하기(
   보낸: 보낸계정[],
 ): { 역할들: 역할계정[]; added: 더한것[]; skipped: 건너뛴것[] } {
   const 역할들 = [...있던];
-  const 쓴번호 = new Set(있던.map((a) => 회원번호(a.role)));
+  const 쓴번호 = new Set(있던.map((a) => 동시계정번호(a.role)));
   const 본아이디 = new Set([줄계정, ...있던.map((a) => a.loginId)]);
   const added: 더한것[] = [];
   const skipped: 건너뛴것[] = [];
