@@ -125,7 +125,7 @@ describe.skipIf(연결 === undefined)('대시보드 질의', () => {
     일전: number,
     셈: [number, number, number, number] | null,
     원본: number | null = null,
-    갈래: [number, number] | null = null,
+    분류: [number, number] | null = null,
   ): Promise<number> {
     const r = await pool.query<{ id: string }>(
       `INSERT INTO authoring_request (service_id, kind, source_id, requested_by, requested_by_name, status,
@@ -137,7 +137,7 @@ describe.skipIf(연결 === undefined)('대시보드 질의', () => {
                CASE WHEN $4 = 'STOPPED' THEN 'REJECTED' END, CASE WHEN $4 = 'STOPPED' THEN 'system' END,
                $6, $7, $8, $9, $10, $11)
        RETURNING id`,
-      [서비스, 종류, 원본, 상태, 일전, ...(셈 ?? [null, null, null, null]), ...(갈래 ?? [null, null])],
+      [서비스, 종류, 원본, 상태, 일전, ...(셈 ?? [null, null, null, null]), ...(분류 ?? [null, null])],
     );
     return Number(r.rows[0]!.id);
   }

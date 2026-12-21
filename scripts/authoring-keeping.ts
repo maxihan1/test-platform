@@ -35,7 +35,7 @@ export interface 작업방 {
   /** 처음 사본에 있던 케이스 — 진척의 「새 케이스」를 누적으로 센다 */
   옛케이스: Set<string>;
   /** 넘겨받았으면 앞 실행이 멈춘 이유 — 자식의 이어하기 절에 싣는다 */
-  이어하기?: { 번호: number; 이유: string | null; 까닭: string | null; 앞거절?: readonly string[] };
+  이어하기?: { 번호: number; 이유: string | null; 오류: string | null; 앞거절?: readonly string[] };
   /** 끝날 때(중지 포함) 자식을 거둔 뒤 차례로 한 번씩 부른다. 기획서와 다름 · 보류 근거 · 도우미를 다음 작성에 넘긴다(authoring-diff-carry · held-carry · learn-helpers). 던지지 않는다 */
   넘기기?: (() => void)[];
 }
@@ -92,15 +92,15 @@ async function 사슬읽기(
   토큰: string,
   서비스: string,
   시작: number,
-): Promise<{ 번호: number; 이유: string | null; 까닭: string | null }[]> {
-  const 사슬: { 번호: number; 이유: string | null; 까닭: string | null }[] = [];
+): Promise<{ 번호: number; 이유: string | null; 오류: string | null }[]> {
+  const 사슬: { 번호: number; 이유: string | null; 오류: string | null }[] = [];
   let 번호: number | null = 시작;
   // 사슬이 끝없이 이어질 리 없지만 서버가 틀린 값을 주면 여기서 멈춘다
   while (번호 !== null && 사슬.length < 20) {
     const 답 = await 부른다(주소기지, 토큰, `/authoring/requests/${번호}?service=${encodeURIComponent(서비스)}`);
     if (답.status !== 200) break;
     const 몸 = 답.몸 as { stopReason?: string | null; error?: string | null; resumeFrom?: number | null };
-    사슬.push({ 번호, 이유: 몸.stopReason ?? null, 까닭: 몸.error ?? null });
+    사슬.push({ 번호, 이유: 몸.stopReason ?? null, 오류: 몸.error ?? null });
     번호 = typeof 몸.resumeFrom === 'number' ? 몸.resumeFrom : null;
   }
   return 사슬;
@@ -169,7 +169,7 @@ export async function 작업방준비(
         자리,
         기준,
         옛케이스: new Set(옛케이스),
-        이어하기: { 번호: 멈춘것.번호, 이유: 멈춘것.이유, 까닭: 멈춘것.까닭, ...(앞거절.length > 0 ? { 앞거절 } : {}) },
+        이어하기: { 번호: 멈춘것.번호, 이유: 멈춘것.이유, 오류: 멈춘것.오류, ...(앞거절.length > 0 ? { 앞거절 } : {}) },
       };
     }
     // 다른 기계였거나 7일이 지나 지워졌다. 그 사실을 사람이 보는 단계 글에 남긴다

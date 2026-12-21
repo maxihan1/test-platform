@@ -362,7 +362,7 @@ describe('줄프롬프트 이어하기 절 — 멈춘 자리부터 이어간다'
     const 글 = 줄프롬프트({ id: 12, kind: 'RERUN', specText: '본문' }, 'PAY', [], undefined, undefined, {
       번호: 9,
       이유: 'REJECTED',
-      까닭: '올릴 것에 테스트 계정 비밀번호가 들어 있다 — 올리지 않는다',
+      오류: '올릴 것에 테스트 계정 비밀번호가 들어 있다 — 올리지 않는다',
     });
     expect(글).toContain('--- 이어하기 ---');
     expect(글).toContain('작성 요청 9');
@@ -375,7 +375,7 @@ describe('줄프롬프트 이어하기 절 — 멈춘 자리부터 이어간다'
     const 글 = 줄프롬프트({ id: 12, kind: 'RERUN', specText: '본문' }, 'PAY', [], undefined, undefined, {
       번호: 9,
       이유: 'TIMEOUT',
-      까닭: null,
+      오류: null,
     });
     expect(글).toContain('시간초과');
   });

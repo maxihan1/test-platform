@@ -267,7 +267,7 @@ describe('세션띄우기', () => {
     const 끝 = await 세션띄우기(판(한번));
 
     const 줄 = '탐색 플레이: 목표 2개 — 경로 확보 2 · 진행 불가 0';
-    expect(한번.mock.calls).toEqual([[undefined, { 까지: true }], [{ 번호: 7, 이유: 'EXPLORED', 까닭: null }, { 끝: 줄 }]]);
+    expect(한번.mock.calls).toEqual([[undefined, { 까지: true }], [{ 번호: 7, 이유: 'EXPLORED', 오류: null }, { 끝: 줄 }]]);
     expect(끝).toMatchObject({ 돌린것: { 낸것: '케이스' }, 앞낸것: ['탐색'] });
     expect(끝.거절).toBeUndefined();
     expect(readFileSync(join(자료, 'game-explore.done'), 'utf8')).toBe(줄);
@@ -312,7 +312,7 @@ describe('세션띄우기', () => {
   it('탐색을 이미 지난 폴더로 이어서 작성하면 탐색은 건너뛰되 PRD 로 안 옮긴 줄을 케이스 작성 세션에 넘긴다', async () => {
     쓰기('game-explore.done', '탐색 플레이: 목표 1개 — 경로 확보 1 · 진행 불가 0');
     const 한번 = vi.fn(async () => ({ 돌린것: 결과('케이스'), 크레딧으로: false, 앞낸것: [] }));
-    const 이어하기 = { 번호: 7, 이유: 'STOPPED', 까닭: null };
+    const 이어하기 = { 번호: 7, 이유: 'STOPPED', 오류: null };
     await 세션띄우기({ ...판(한번), 이어하기, 더볼것: () => ['배운 줄 2개를 PRD 로 안 옮겼다 — data:Walker_Level1 · data:Walker_Level2'] });
     await 세션띄우기({ ...판(한번), 이어하기, 더볼것: () => [] });
     expect(한번.mock.calls).toEqual([
@@ -328,7 +328,7 @@ describe('세션띄우기', () => {
     await 세션띄우기({ ...판(한번), 알린다, 갈래: { 지남: 'app-explore.done', 체크포인트: 체크, 이름: '앱 탐색' } });
     expect(체크).toHaveBeenCalledTimes(1);
     expect(알린다).toHaveBeenCalledWith('앱 탐색 체크포인트를 지났다(앱 탐색: 목표 1개) — 케이스 작성은 새 세션으로 띄운다');
-    expect(한번.mock.calls[1]).toEqual([{ 번호: 7, 이유: 'EXPLORED', 까닭: null }, { 끝: '앱 탐색: 목표 1개' }]);
+    expect(한번.mock.calls[1]).toEqual([{ 번호: 7, 이유: 'EXPLORED', 오류: null }, { 끝: '앱 탐색: 목표 1개' }]);
     쓰기('app-explore.done', '앱 탐색: 목표 2개');
     한번.mockClear();
     await 세션띄우기({ ...판(한번), 갈래: { 지남: 'app-explore.done', 체크포인트: 체크, 이름: '앱 탐색' } });
@@ -338,8 +338,8 @@ describe('세션띄우기', () => {
   it('이미 체크포인트를 지난 폴더(이어받음)면 탐색 세션을 건너뛰고 결과 줄을 넘긴다', async () => {
     쓰기('game-explore.done', '탐색 플레이: 목표 1개 — 경로 확보 1 · 진행 불가 0\n');
     const 한번 = vi.fn(async () => ({ 돌린것: 결과('케이스'), 크레딧으로: false, 앞낸것: [] }));
-    await 세션띄우기({ ...판(한번), 이어하기: { 번호: 3, 이유: 'LIMIT', 까닭: null } });
-    expect(한번.mock.calls).toEqual([[{ 번호: 3, 이유: 'LIMIT', 까닭: null }, { 끝: '탐색 플레이: 목표 1개 — 경로 확보 1 · 진행 불가 0' }]]);
+    await 세션띄우기({ ...판(한번), 이어하기: { 번호: 3, 이유: 'LIMIT', 오류: null } });
+    expect(한번.mock.calls).toEqual([[{ 번호: 3, 이유: 'LIMIT', 오류: null }, { 끝: '탐색 플레이: 목표 1개 — 경로 확보 1 · 진행 불가 0' }]]);
   });
 });
 

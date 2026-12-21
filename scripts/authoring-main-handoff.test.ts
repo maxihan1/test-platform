@@ -129,7 +129,7 @@ describe('교대하며', () => {
     const r = await 교대하며(o);
     expect(띄우기).toHaveBeenCalledTimes(2);
     expect(o.거두기).toHaveBeenCalledTimes(1);
-    expect(받은[1]).toMatchObject({ 번호: 16131, 이유: 'CONTEXT', 까닭: null });
+    expect(받은[1]).toMatchObject({ 번호: 16131, 이유: 'CONTEXT', 오류: null });
     const 인수 = 받은[1]!.인수!.join('\n');
     expect(인수).toContain('- 지금 단계: 폰에서 돌려 보기');
     expect(인수).toContain('  > 비밀번호 •••••• 로 들어간다');

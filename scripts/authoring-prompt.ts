@@ -35,7 +35,7 @@ export function 줄프롬프트(
   /** `입구` 는 에이전트가 자식을 띄우기 전에 한 번 고른 종류 입구다 — 없으면 옛 입구다 (§3.6 「종류별 작성 AI」) */
   대상?: { 폴더: string; 서버들: { env: string; baseUrl: string }[]; 입구?: 입구; 프로시저?: boolean },
   역방향?: { 화면만: boolean; 산출물폴더: string; 제외?: readonly string[]; 앱?: boolean; 게임?: boolean },
-  이어하기?: { 번호: number; 이유: string | null; 까닭: string | null; 인수?: readonly string[]; 앞거절?: readonly string[] },
+  이어하기?: { 번호: number; 이유: string | null; 오류: string | null; 인수?: readonly string[]; 앞거절?: readonly string[] },
   원장?: 원장입력,
   이어작성?: 이어작성입력,
   메모경로?: string,
@@ -293,14 +293,14 @@ const 이유말: Record<string, string> = {
 export const 메모지침말 = '메모의 결정(정한 것과 이유)이 지금 지침(스킬 · 참고 파일 · 이 프롬프트)과 어긋나면 지침을 따르고 메모의 그 줄을 고쳐 쓴다 — 메모는 앞 실행 때의 지침으로 정한 것이다.';
 
 /** 이어받은 실행에 붙는 절 (도메인/작성 §7 「이어하기」). 무엇을 어떻게 이어가는지는 스킬 참고 파일이 정본이다 */
-function 이어하기절(이어하기: { 번호: number; 이유: string | null; 까닭: string | null; 인수?: readonly string[]; 앞거절?: readonly string[] }, 메모경로?: string): string[] {
+function 이어하기절(이어하기: { 번호: number; 이유: string | null; 오류: string | null; 인수?: readonly string[]; 앞거절?: readonly string[] }, 메모경로?: string): string[] {
   // 컨텍스트 교대는 멈춘 적이 없다 — "멈춘 자리 · 관문 전부 다시" 절이 인수인계 절("앞 세션은 멈추지 않았다")과 부딪혀 인수인계 절과 진행 메모만 싣는다 (작성 §7 "메인 AI 교대" · AFX-F5-01)
   if (이어하기.이유 === 'CONTEXT') return [...(이어하기.인수 ?? []), ...(메모경로 === undefined ? [] : [`- 진행 메모: \`${메모경로}\`(없을 수 있다). 정한 것과 이유 · 다음 할 일을 읽는다. ${메모지침말}`])];
   const 이유 = 이어하기.이유 === null ? '기록 없음' : (이유말[이어하기.이유] ?? 이어하기.이유);
   return [
     '',
     '--- 이어하기 ---',
-    `이 작업방은 작성 요청 ${이어하기.번호} 이 멈춘 자리다. 멈춘 이유: ${이유}${이어하기.까닭 === null ? '' : ` — ${이어하기.까닭}`}`,
+    `이 작업방은 작성 요청 ${이어하기.번호} 이 멈춘 자리다. 멈춘 이유: ${이유}${이어하기.오류 === null ? '' : ` — ${이어하기.오류}`}`,
     ...(이어하기.앞거절 ?? []),
     '`.claude/skills/tpx-author/references/resume.md` 를 먼저 읽고 따라라. 이미 있는 표·케이스·차이 파일을 버리고 처음부터 하지 마라.',
     ...(메모경로 === undefined

@@ -464,7 +464,7 @@ async function 사본에서(
     // 크레딧 → 구독 이어 띄우기는 새 대화라 감시도 새로. 교대로 뜬 세션이 크레딧을 다 쓰면 인수인계는 낡았다 — 진행 메모로 잇는다
     띄우기: async (이어, 새감시) => {
       const r = await 크레딧먼저(process.env[크레딧키이름] || undefined, (키) => 띄운다(키, 이어, undefined, 탐색, 감(새감시())), 알린다, {
-        멈추라했다: 박동.멈추라했다, 거두기, 띄운다: () => 띄운다(undefined, 이어 === undefined || 이어.이유 === 'EXPLORED' || 이어.이유 === 'CONTEXT' ? { 번호: 것.id, 이유: 'CREDIT', 까닭: null } : 이어, undefined, 탐색, 감(새감시())),
+        멈추라했다: 박동.멈추라했다, 거두기, 띄운다: () => 띄운다(undefined, 이어 === undefined || 이어.이유 === 'EXPLORED' || 이어.이유 === 'CONTEXT' ? { 번호: 것.id, 이유: 'CREDIT', 오류: null } : 이어, undefined, 탐색, 감(새감시())),
       });
       return { ...r, 앞낸것: r.앞낸것 === null ? [] : [r.앞낸것] };
     },

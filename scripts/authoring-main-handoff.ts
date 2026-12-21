@@ -16,7 +16,7 @@ const 결과상한 = 300;
 const 파일상한 = 40;
 const 보류상한 = 20;
 
-export type 이어하기 = { 번호: number; 이유: string | null; 까닭: string | null; 인수?: readonly string[]; 앞거절?: readonly string[] };
+export type 이어하기 = { 번호: number; 이유: string | null; 오류: string | null; 인수?: readonly string[]; 앞거절?: readonly string[] };
 export type 마지막결과 = Partial<Record<'빠른 검사' | '돌려 보기', string>>;
 
 type 쪽 = { type?: string; id?: string; name?: string; input?: { command?: unknown; file_path?: unknown }; tool_use_id?: string; content?: unknown };
@@ -233,6 +233,6 @@ export async function 교대하며<R extends { 돌린것: 돌린결과; 앞낸�
     }
     const 인수 = 인수인계줄({ ...재료, 결과, 쪽지: 쪽지가져오기(o.임시), 차례: 차례 + 1 }).map(o.가리기);
     o.알린다(`메인 AI 컨텍스트가 60% 를 넘어 신규 세션으로 변경한다(${String(차례 + 1)}번째 세션)`);
-    이어 = { 번호: o.번호, 이유: 'CONTEXT', 까닭: null, 인수 };
+    이어 = { 번호: o.번호, 이유: 'CONTEXT', 오류: null, 인수 };
   }
 }
