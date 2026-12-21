@@ -41,7 +41,7 @@ export function 목록부제({
       )}
       {' · '}
       <ScanInfo scan={scan} error={error} />
-      {/* 섞으면 「모두 실행」이 MIXED_KIND 로 거절돼 기능 목록에 넣지 않는다 (도메인/게임 「케이스 꼴」) */}
+      {/* 섞으면 「모두 실행」이 MIXED_KIND 로 거절돼 기능 목록에 넣지 않는다 (도메인/게임 "케이스 형태") */}
       {!UI링크 ? null : (
         <span>
           {' · '}

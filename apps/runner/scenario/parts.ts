@@ -105,7 +105,7 @@ async function 늦어도<T>(일: Promise<T>, ms: number): Promise<T | undefined>
 }
 
 // 케이스 부품 하나를 부품 시험 한도 안에서 돌린다. 넘으면 상태를 찍고 창을 닫는다 — 끝없는 기다림이
-// 시나리오 전체 제한 시간까지 가 판정 없음(TIMEOUT)이 되면 「틀린 건너뛰기는 언제나 빨강」이 깨진다 (SPEC 도메인/시나리오 §3.7 「동시성 · 시간」)
+// 시나리오 전체 제한 시간까지 가 판정 없음(TIMEOUT)이 되면 "틀린 건너뛰기는 언제나 Fail"이 깨진다 (SPEC 도메인/시나리오 §3.7 「동시성 · 시간」)
 async function 한도안에(
   지금: 단계창,
   part: CasePart,

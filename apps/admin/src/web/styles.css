@@ -614,7 +614,7 @@ a {
 }
 
 /* 면은 바탕과 다른 판이다 (DESIGN.md 원칙 2). 2026-09-21 에는 그림자로 띄웠는데, 어두운 바탕에서는
-   그림자가 안 보여 2026-10-07 에 테두리로 바꿨다. 두께 있는 판(--slab)은 2026-10-30 에 뺐다 (DESIGN.md 「걷은 토큰」).
+   그림자가 안 보여 2026-10-07 에 테두리로 바꿨다. 두께 있는 판(--slab)은 2026-10-30 에 뺐다 (DESIGN.md "뺀 토큰").
    행에는 안 준다 — 행마다 카드를 두르면 나열이 객체로 읽힌다 */
 .screen {
   background: var(--panel);
@@ -1515,7 +1515,7 @@ input[type='file']::file-selector-button {
   border-radius: 4px;
   cursor: pointer;
   /* 채운 버튼이 주 버튼이다 — 대표색 자리(화면공통 §8). 나머지는 `.ghost` 로 테두리만 쓴다.
-     아래 두께(--accent-edge)는 2026-10-30 판 두께와 같이 뺐다 (DESIGN.md 「걷은 토큰」) */
+     아래 두께(--accent-edge)는 2026-10-30 판 두께와 같이 뺐다 (DESIGN.md "뺀 토큰") */
   border: 1px solid var(--accent);
   background: var(--accent);
   color: var(--on-accent);

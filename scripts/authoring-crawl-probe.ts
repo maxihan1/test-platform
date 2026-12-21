@@ -187,7 +187,7 @@ async function 넣어보기(쪽: Page, 칸들: 칸[], 기억: 기억): Promise<s
     const 글 = 넣을글(x.최대글자);
     const 칸 = 쪽.locator(`[data-crawl-probe="${x.번호}"]`);
     try {
-      // fill 과 한 글자씩은 남는 길이가 다를 수 있다 — 둘 다 잰다(「★ 테스트 두 갈래」 탐침)
+      // fill 과 한 글자씩은 남는 길이가 다를 수 있다 — 둘 다 잰다("★ 테스트 두 종류" 탐침)
       await 칸.fill(글, { timeout: 3_000 });
       const fill남음 = (await 칸.inputValue()).length;
       await 칸.fill('');

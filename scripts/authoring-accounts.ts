@@ -31,7 +31,7 @@ export function 비밀번호들(것: {
   accounts?: readonly Pick<계정줄, 'loginPassword'>[];
   /** API 애플리케이션의 인증 비밀값도 같은 목록으로 가린다 (도메인/API §3.8 「API 인증」 「작성 에이전트도 받는다」) */
   api?: { 인증들: readonly { clientSecret: string }[] };
-  /** 머리 이름은 비밀이 아니다 — 값만 가린다 (도메인/게임 §3.10 「케이스 꼴」 어드민 키) */
+  /** 머리 이름은 비밀이 아니다 — 값만 가린다 (도메인/게임 §3.10 "케이스 형태" 어드민 키) */
   adminKey?: Pick<어드민키줄, 'value'>;
 }): string[] {
   // 어드민 키가 `Bearer <토큰>` 형태면 토큰만 적어도 걸리게 칸 뒤 마디도 넣는다 (도메인/인증 §7 adminKey)
