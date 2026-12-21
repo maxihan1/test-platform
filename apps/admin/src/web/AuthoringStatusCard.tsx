@@ -53,7 +53,7 @@ function 커버리지글(c: AuthoringCoverage, 상태: AuthoringRow['status'], �
     t('누락 {수}', { 수: c.missing.length }),
     원장밖 > 0 ? t('PRD 밖 자료 {수}', { 수: 원장밖 }) : null,
   ];
-  // 종류 수는 이 칸 전 실행에 없다 — 0 으로 채우면 "그 종류로 덮은 요구 0개"로 읽힌다
+  // 종류 수는 이 칸 전 실행에 없다 — 0 으로 채우면 「그 갈래로 덮은 요구 0개」로 읽힌다
   const 갈래 =
     c.casedFn === undefined || c.casedUi === undefined
       ? null

@@ -127,7 +127,7 @@ async function PC실행(runId: number, 단위들: 실행단위[]): Promise<void>
 
 // 요청을 받은 쪽은 기다리지 않는다. run_id만 돌려주고 실행은 여기서 계속된다 (SPEC §7)
 export async function dispatch(runId: number, items: PendingItem[]): Promise<void> {
-  // 항목을 기다리게 하지 않는다 — 항목은 케이스가 만들어진 판을 DB 에서 읽는다. 끝내기 전에만 기다린다 (도메인/API §3.8 "실행 시작 때 비교")
+  // 항목을 기다리게 하지 않는다 — 항목은 케이스가 만들어진 판을 DB 에서 읽는다. 끝내기 전에만 기다린다 (도메인/API §3.8 「실행 시작 때 견주기」)
   const 견주기 = 실행문서견주기(runId).catch((err: unknown) => {
     console.error(`[execution] 실행 ${runId}의 API 문서를 견주지 못했다: ${err instanceof Error ? err.message : String(err)}`);
   });
