@@ -1,8 +1,9 @@
-// fun QA 싱크 측정용 CAT 빠른 손동작 ② 식물 · 근접 — 빠른 미리보기 심기 · 식물에 닿기 · C 먹이
+// fun QA 싱크 측정용 CAT 빠른 손동작 ② 식물 · 근접 — 빠른 미리보기 심기 · 식물에 닿기 · C 먹이 · 한 대 치기
 import { 고양이, 쉬기, 위치 } from '../../tests/cat/helpers/move.helper.js';
+import { 악마주소들 } from '../../tests/cat/helpers/observe.helper.js';
 import { 고기수 } from '../../tests/cat/helpers/plant.helper.js';
 import type { GameDriver } from '@platform/kit';
-import { type 점, type 식물줄, 방향, type 방향키, 거리, 식물들, 한쪽으로밀기, 카드닫기, 카드열기, 팔방, 키맞추기, 멈춤, 이동, 손상태 } from './fast-move.helper.js';
+import { type 점, type 식물줄, 방향, type 방향키, 수, 거리, 식물들, 한쪽으로밀기, 카드닫기, 카드열기, 팔방, 키맞추기, 멈춤, 이동, 손상태 } from './fast-move.helper.js';
 
 export const 받침대 = "//*[@name='RivalryCeremony']";
 
@@ -139,4 +140,33 @@ export async function C로먹이기(game: GameDriver, 됐나: () => Promise<bool
   } finally {
     await game.keyUp('C');
   }
+}
+
+export async function 가까운악마(game: GameDriver, 자리: 점): Promise<{ 주소: string; 자리: 점 } | undefined> {
+  let 가장: { 주소: string; 자리: 점 } | undefined;
+  for (const 주소 of await 악마주소들(game)) {
+    const p = await 위치(game, 주소).catch(() => null);
+    if (p !== null && (가장 === undefined || 거리(p, 자리) < 거리(가장.자리, 자리))) 가장 = { 주소, 자리: p };
+  }
+  return 가장;
+}
+
+export async function 한대치기(game: GameDriver, 자리: 점): Promise<boolean> {
+  await 카드닫기(game);
+  const 악마 = await 가까운악마(game, 자리);
+  if (악마 === undefined) return false;
+  const 나 = await 위치(game);
+  const dx = 악마.자리[0] - 나[0];
+  const dz = 악마.자리[1] - 나[1];
+  if (Math.hypot(dx, dz) > 2.5) return false;
+  const 키 = Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? 'RightArrow' : 'LeftArrow') : dz > 0 ? 'UpArrow' : 'DownArrow';
+  const 앞 = await 수(game, 악마.주소, 'MonsterNetworkHP.HP.Value');
+  await game.key(키, { duration: 0.04 });
+  await game.key('Z');
+  for (let i = 0; i < 6; i++) {
+    await 쉬기(100);
+    const 뒤 = await 수(game, 악마.주소, 'MonsterNetworkHP.HP.Value');
+    if (!Number.isFinite(뒤) || 뒤 < 앞) return true;
+  }
+  return false;
 }

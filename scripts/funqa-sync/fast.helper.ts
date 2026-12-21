@@ -1,10 +1,12 @@
-// fun QA 싱크 측정용 CAT 빠른 손동작 ③ 판 함수 — 따라가기가 부르는 판손(상태 · 설치물 · 떨어진 · 적 · 걷기 · 놓기 · 키우기 · 먹이 · 줍기 · 공격 · 아이템)
+// fun QA 싱크 측정용 CAT 빠른 손동작 ③ 판 함수 — 따라가기가 부르는 판손(상태 · 설치물 · 떨어진 · 적 · 걷기 · 놓기 · 키우기 · 먹이 · 줍기 · 공격 · 아이템)과 측정용 들어가기
 import { 고양이, 쉬기, 위치, 장면이름 } from '../../tests/cat/helpers/move.helper.js';
 import { 악마주소들 } from '../../tests/cat/helpers/observe.helper.js';
 import { 고기수 } from '../../tests/cat/helpers/plant.helper.js';
 import type { GameDriver } from '@platform/kit';
 import { type 점, 세계수, 출현기, 고기찾기, 방향, 수, 거리, 판인가, 결과읽기, 판열기, 웨이브수, 식물들, 자리들, 카드닫기, 카드열기, 팔방, 기력갱신, 키맞추기, 멈춤, 심기기록, 근접기록, 이동, 손상태, 식물최대체력 } from './fast-move.helper.js';
 import { 받침대, 미리보기거리재기, 빠른미리보기, 다가가기, 가까운식물, 식물에닿기, 멈춰서기, 동작없음, C로먹이기 } from './fast-plant.helper.js';
+
+export const 캐릭터번호표 = { 루미: 0, 보보: 1, 캣피: 2 } as const;
 
 // 걷기에서 방향키를 뗀 뒤 더 미끄러진 거리 — 다음 걷기는 이만큼 일찍 뗀다(고양이마다 따로 실행되는 프로세스라 하나로 충분)
 let 미끄럼 = 0;
@@ -282,4 +284,37 @@ export async function 판손(game: GameDriver, 맵: string, 새판 = true, 캐�
       return true;
     },
   };
+}
+
+export async function 겨울판(game: GameDriver, 새판 = true) {
+  return 판손(game, '소심한 눈사람', 새판);
+}
+
+export async function 겨울들어가기(game: GameDriver) {
+  const 손 = await 판손(game, '소심한 눈사람', true);
+  if ('못들어감' in 손) return 손;
+  return { 상태: await 손.상태(), 장면: await 장면이름(game) };
+}
+
+export async function 맵판(game: GameDriver, 맵: string, 새판 = true) {
+  return 판손(game, 맵, 새판);
+}
+
+export async function 맵들어가보기(game: GameDriver, 맵: string) {
+  const 손 = await 판손(game, 맵, true);
+  if ('못들어감' in 손) return 손;
+  return { 상태: await 손.상태(), 장면: await 장면이름(game) };
+}
+
+export async function 키우기재기(game: GameDriver, 맵 = '가을 밤의 허수아비', 자리: 점 = [38, 44]) {
+  const 손 = await 판손(game, 맵, true);
+  if ('못들어감' in 손) return 손;
+  await 손.걷기(자리);
+  const 놓음 = await 손.놓기('RedFlower', 자리, Date.now() + 8000);
+  const 고기1 = await 고기수(game);
+  const 첫 = await 손.키우기('RedFlower', 자리);
+  const 고기2 = await 고기수(game);
+  const 둘 = await 손.키우기('RedFlower', 자리);
+  const 고기3 = await 고기수(game);
+  return { 놓음, 첫, 둘, 고기: [고기1, 고기2, 고기3], 레벨: (await 식물들(game)).map((p) => p.레벨) };
 }
