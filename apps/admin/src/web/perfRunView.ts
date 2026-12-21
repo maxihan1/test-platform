@@ -2,7 +2,7 @@
 
 import { 서울 } from './seoul.js';
 import type { 판정하기 } from './runJudge.js';
-import type { Target, 실행상태, 실행판정, 중단사유, 초숫자 } from './perfApi.js';
+import type { Target, 실행상태, 실행줄, 실행판정, 중단사유, 초숫자 } from './perfApi.js';
 
 /** 글자를 영어 표로 옮기는 함수. 훅을 못 쓰는 이 파일은 화면에서 받는다 */
 export type 말 = (키: string, 값?: Record<string, string | number>) => string;
@@ -146,4 +146,10 @@ export function 시각글(iso: string | null, 언어: string): string {
 /** 「14:05」 — 실행 로그 줄 앞의 시각 */
 export function 시분(iso: string): string {
   return new Intl.DateTimeFormat('ko-KR', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 서울 }).format(new Date(iso));
+}
+
+/** 쓸 만한 실행 가운데 가장 최근 것. 오류 · 중단으로 끝나 숫자가 없는 실행은 뒤로 미룬다 — 기기 성능과 페이지 성능이 같은 규칙을 쓴다 */
+export function 가장최근번호(줄들: 실행줄[]): number | null {
+  const 쓸만 = 줄들.filter((줄) => 줄.status !== 'ERROR' && 줄.status !== 'STOPPED');
+  return (쓸만.length > 0 ? 쓸만 : 줄들).reduce<number | null>((큰, 줄) => (큰 === null || 줄.id > 큰 ? 줄.id : 큰), null);
 }

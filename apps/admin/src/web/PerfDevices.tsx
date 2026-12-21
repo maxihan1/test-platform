@@ -5,19 +5,13 @@ import { useEffect, useState } from 'react';
 import type { ServiceRow } from './api.js';
 import { use언어 } from './i18n.js';
 import { 주소덮기 } from './leaveGuard.js';
-import { perfApi, type 실행상세, type 실행줄 } from './perfApi.js';
+import { perfApi, type 실행상세 } from './perfApi.js';
 import { PerfDeviceLive } from './PerfDeviceLive.js';
 import { PerfDeviceResult } from './PerfDeviceResult.js';
 import { PerfDeviceStart } from './PerfDeviceStart.js';
 import { 기기설정of } from './perfDeviceView.js';
-import { 도는중인가 } from './perfRunView.js';
+import { 가장최근번호, 도는중인가 } from './perfRunView.js';
 import { Failed, Loading, message } from './ui.js';
-
-/** 쓸 만한 실행 가운데 가장 최근 것. 오류 · 중단으로 끝나 숫자가 없는 실행은 뒤로 미룬다 — 페이지 성능과 같은 규칙이다 */
-function 가장최근번호(줄들: 실행줄[]): number | null {
-  const 쓸만 = 줄들.filter((줄) => 줄.status !== 'ERROR' && 줄.status !== 'STOPPED');
-  return (쓸만.length > 0 ? 쓸만 : 줄들).reduce<number | null>((큰, 줄) => (큰 === null || 줄.id > 큰 ? 줄.id : 큰), null);
-}
 
 export function PerfDevices({ service, run, 쓰나 }: { service: ServiceRow; run?: number; 쓰나: boolean }) {
   const 언어 = use언어();

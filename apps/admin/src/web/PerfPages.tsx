@@ -7,14 +7,14 @@ import { Head } from './Head.js';
 import { use말, use언어 } from './i18n.js';
 import { 고른서버를적는다, 마지막서버 } from './layout.js';
 import { 주소덮기 } from './leaveGuard.js';
-import { perfApi, type 실행상세, type 실행줄 } from './perfApi.js';
+import { perfApi, type 실행상세 } from './perfApi.js';
 import type { Compare, PageRow, 측정페이지, 페이지기기, 페이지망, 페이지추천 } from './perfPageApi.js';
 import { PerfPagesPick } from './PerfPagesPick.js';
 import { PerfPagesStop } from './PerfPagesStop.js';
 import { PerfPagesTable, PerfPagesTiles } from './PerfPagesTable.js';
 import { PerfPagesWaterfall } from './PerfPagesWaterfall.js';
 import { 처음고른 } from './perfPagesView.js';
-import { 도는중인가, 사유이름, 시각글 } from './perfRunView.js';
+import { 가장최근번호, 도는중인가, 사유이름, 시각글 } from './perfRunView.js';
 import { PerfStartConfirm } from './PerfStartConfirm.js';
 import { Loading, message } from './ui.js';
 import { 묻는간격, usePerfJob } from './usePerfJob.js';
@@ -27,12 +27,6 @@ interface 읽은것 {
 
 /** AI 가 고른 것이거나 그 실행에서 가져온 목록이면 「AI」, 사람이 창에서 고쳤거나 메인 하나로 대신했으면 직접 */
 type 출처 = 'AI' | 'MANUAL';
-
-/** 쓸 만한 실행 가운데 가장 최근 것. 오류 · 중단으로 끝난 실행은 보일 숫자가 없어 뒤로 미룬다 */
-function 가장최근번호(줄들: 실행줄[]): number | null {
-  const 쓸만 = 줄들.filter((줄) => 줄.status !== 'ERROR' && 줄.status !== 'STOPPED');
-  return (쓸만.length > 0 ? 쓸만 : 줄들).reduce<number | null>((큰, 줄) => (큰 === null || 줄.id > 큰 ? 줄.id : 큰), null);
-}
 
 async function 읽기(id: number): Promise<읽은것> {
   const [run, 결과] = await Promise.all([perfApi.runOf(id), perfApi.pages(id)]);
