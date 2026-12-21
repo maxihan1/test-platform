@@ -35,7 +35,7 @@ export interface 앱목표 {
   결과: (typeof 결과들)[number];
   까닭?: string;
 }
-/** 계정비우기 — 「함」 또는 「못 함 — <까닭>」(결정 4) */
+/** 계정비우기 — 「함」 또는 "못 함 — <이유>"(결정 4) */
 export interface 앱목표표 { 목표: 앱목표[]; 계정비우기: string }
 
 const 파일상한 = 1_000_000;

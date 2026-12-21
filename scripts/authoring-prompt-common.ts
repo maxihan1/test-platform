@@ -18,7 +18,7 @@ const 뜻머리 = (뜻: string) => 뜻.split(/ \(| — /u)[0]!.trim();
  * 저장소가 붙은 작성 에이전트에서만 부른다 — admin 이미지에는 docs/ 가 없다
  */
 export function 낱말(md = readFileSync(new URL('../docs/WORDS.md', import.meta.url), 'utf8')): string[] {
-  const 절 = md.split(/^## /mu).find((s) => s.startsWith('1. 화면 낱말')) ?? '';
+  const 절 = md.split(/^## /mu).find((s) => s.startsWith('1. 화면 단어')) ?? '';
   const 줄들 = 절.split('\n').flatMap((줄) => {
     const 칸 = 줄.startsWith('|') ? 줄.split(/(?<!\\)\|/u).slice(1, -1).map((c) => c.trim()) : [];
     const [뜻, 쓰는, 안쓰는, 무늬] = 칸;

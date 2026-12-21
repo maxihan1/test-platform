@@ -43,7 +43,7 @@ const 줄들 = 낱말표(readFileSync(정본, 'utf8'));
 const 문구들 = [...new Set([...표들.flatMap((표) => Object.keys(표)), ...대시보드문구])].filter((k) => !예외.has(k));
 const 보이는글 = (k: string) => k.replace(/\{[^}]*\}/gu, '');
 
-describe('화면 낱말 (docs/WORDS.md §1)', () => {
+describe('화면 단어 (docs/WORDS.md §1)', () => {
   it('정본 표를 읽는다', () => {
     expect(줄들.length).toBeGreaterThanOrEqual(10);
   });
