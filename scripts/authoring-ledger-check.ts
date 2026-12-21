@@ -36,7 +36,7 @@ export const 환경한계 = [
 
 /** 출처 칸 하나에 몰아 적을 수 있는 번호 수 — 한 줄에 원장을 통째로 적어 대조를 통과하지 못하게 */
 const 출처상한 = 10;
-const tcId꼴 = /^[A-Z][A-Z0-9]{0,11}-(?:(?:UI|FN|GS)-(?:[A-Z][A-Z0-9]{1,7}-)?)?\d+$/;
+const tcId형태 = /^[A-Z][A-Z0-9]{0,11}-(?:(?:UI|FN|GS)-(?:[A-Z][A-Z0-9]{1,7}-)?)?\d+$/;
 
 export interface 셈 {
   총: number;
@@ -156,7 +156,7 @@ export function 원장대조(
     }
     // 백틱을 벗긴다 — 번호 명령 · 칸 대조와 같은 글로 본다(사람 표는 tcId 를 백틱으로 감싼다)
     const tcId = 백틱벗기기(행['tcId'] ?? '');
-    if (!tcId꼴.test(tcId)) continue;
+    if (!tcId형태.test(tcId)) continue;
     if (선택.있는케이스 !== undefined && !선택.있는케이스.has(tcId)) {
       형식오류.push(`요구 줄의 tcId ${tcId} 케이스 파일이 없다`);
       continue;

@@ -15,7 +15,7 @@ const 이름상한 = 200;
 // 끝내기 본문 상한은 3MiB(`funQaPlan.ts` `끝내기몸상한`)다. 넘으면 400 이 아니라 413 이라 「셈만 빼고 다시」 길을 못 탄다 — 나머지 몸이 들어갈 자리를 남긴다
 const 셈글상한 = 512 * 1024;
 
-const 까닭상한 = 500;
+const 이유상한 = 500;
 
 const 물건인가 = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
@@ -36,7 +36,7 @@ function 자르기(글: string, 상한: number): string {
  */
 export function 커버리지만들기(재료: 셈재료, 보류: Set<string> | null): 커버리지 {
   // 이유에는 못 읽은 자료 이름이 줄지어 붙는다 — 길면 서버 상한에 걸려 셈이 통째로 빠진다
-  if ('없음' in 재료) return { none: 자르기(재료.없음, 까닭상한) };
+  if ('없음' in 재료) return { none: 자르기(재료.없음, 이유상한) };
   const { 대조, 원장 } = 재료;
   const 보류로만 =
     보류 === null ? null : [...대조.덮음.values()].filter((tc) => [...tc].every((t) => 보류.has(t))).length;

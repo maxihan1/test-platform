@@ -12,7 +12,7 @@ import { findItem, findRun } from '../execution/queries.js';
 import { createRun, finishItem } from '../execution/store.js';
 
 import { 케이스판 } from './caseDoc.js';
-import { 실행문서견주기 } from './runCompare.js';
+import { 실행문서비교 } from './runCompare.js';
 import { 판올리기 } from './store.js';
 
 const 연결 = process.env.DATABASE_URL;
@@ -158,7 +158,7 @@ describe.skipIf(연결 === undefined)('응답 모양 확인 — 서버 쪽', { t
   it('기준 서버 실행은 문서가 다르면 버전을 올리고 그 버전 번호를 실행에 박제한다', async () => {
     내줄것 = { 코드: 200, 글: JSON.stringify(문서('2')) };
     const { runId } = await 실행('stg');
-    await 실행문서견주기(runId);
+    await 실행문서비교(runId);
 
     expect(await 실행머리(runId)).toEqual({ api_doc_version: 2, api_doc_note: null });
     expect(await findRun(runId)).toMatchObject({ apiDocVersion: 2, apiDocNote: null });
@@ -169,13 +169,13 @@ describe.skipIf(연결 === undefined)('응답 모양 확인 — 서버 쪽', { t
   it('다른 서버는 판을 안 올리고 다를 때만 DIFFERS 를 남긴다', async () => {
     내줄것 = { 코드: 200, 글: JSON.stringify(문서('3')) };
     const 다름 = await 실행('prod');
-    await 실행문서견주기(다름.runId);
+    await 실행문서비교(다름.runId);
     expect(await 실행머리(다름.runId)).toEqual({ api_doc_version: 2, api_doc_note: 'DIFFERS' });
 
     // 키 차례 · 들여쓰기만 다르면 같은 판이다
     내줄것 = { 코드: 200, 글: JSON.stringify({ paths: 문서('2').paths, info: 문서('2').info, openapi: '3.1.0' }, null, 2) };
     const 같음 = await 실행('prod');
-    await 실행문서견주기(같음.runId);
+    await 실행문서비교(같음.runId);
     expect(await 실행머리(같음.runId)).toEqual({ api_doc_version: 2, api_doc_note: null });
   });
 
@@ -183,7 +183,7 @@ describe.skipIf(연결 === undefined)('응답 모양 확인 — 서버 쪽', { t
     for (const 줄것 of [{ 코드: 500, 글: '' }, { 코드: 200, 글: '{"swagger":"2.0"}' }]) {
       내줄것 = 줄것;
       const { runId } = await 실행('stg');
-      await 실행문서견주기(runId);
+      await 실행문서비교(runId);
       expect(await 실행머리(runId)).toEqual({ api_doc_version: 2, api_doc_note: 'FETCH_FAILED' });
     }
   });
@@ -191,7 +191,7 @@ describe.skipIf(연결 === undefined)('응답 모양 확인 — 서버 쪽', { t
   it('화면 애플리케이션 실행은 비교하지 않는다', async () => {
     await pool.query("INSERT INTO service_env (service_id, env, base_url) SELECT id, 'stg', 'http://127.0.0.1:9' FROM service WHERE prefix = 'XASS'");
     const { runId } = await 실행('stg', 'XASS-FN-001');
-    await 실행문서견주기(runId);
+    await 실행문서비교(runId);
     expect(await 실행머리(runId)).toEqual({ api_doc_version: null, api_doc_note: null });
   });
 });

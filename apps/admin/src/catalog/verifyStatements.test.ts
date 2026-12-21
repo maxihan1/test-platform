@@ -5,11 +5,11 @@ import { describe, expect, it } from 'vitest';
 import { 구간, 절차, 정상본문, 프로시저글 } from './procedure-fixture.js';
 import { 케이스확인문장, 프로시저확인문장 } from './verifyLines.js';
 
-const 옛꼴 = (본문: string): string => `import { test, verify } from '@platform/kit';\nconst spec = {};\ntest(spec, async ({ page }) => {\n${본문}\n});\n`;
+const 옛형태 = (본문: string): string => `import { test, verify } from '@platform/kit';\nconst spec = {};\ntest(spec, async ({ page }) => {\n${본문}\n});\n`;
 
 describe('케이스확인문장 — 옛 형태 파일', () => {
   it('판정 호출 첫 인자를 코드 차례대로 모으고 같은 문장은 한 번만 낸다', () => {
-    const 글 = 옛꼴(`
+    const 글 = 옛형태(`
   await test.step('열기', async () => {
     await verify('하단 「홈」 탭이 보인다', 1, 1);
     await verify.element('공격력이 같다', 'item:a', 1, 1);
@@ -21,7 +21,7 @@ describe('케이스확인문장 — 옛 형태 파일', () => {
   });
 
   it('verify.note 와 글자 리터럴이 아닌 첫 인자와 verify 가 아닌 호출은 건너뛴다', () => {
-    const 글 = 옛꼴(`
+    const 글 = 옛형태(`
   const 문장 = '변수';
   verify.note('참고 기록', 1);
   await verify(문장, 1, 1);
@@ -32,14 +32,14 @@ describe('케이스확인문장 — 옛 형태 파일', () => {
   });
 
   it('test.cleanup 콜백 안의 확인은 뺀다', () => {
-    const 글 = 옛꼴(`
+    const 글 = 옛형태(`
   await test.cleanup('글을 지운다', async () => { await verify('지워졌다', 1, 1); });
   await verify('글이 보인다', 1, 1);`);
     expect(케이스확인문장(글)).toEqual(['글이 보인다']);
   });
 
   it('확인이 하나도 없으면 빈 목록이고 test 호출이 없으면 못 읽은 것이라 null 이다', () => {
-    expect(케이스확인문장(옛꼴(`  await page.goto('/');`))).toEqual([]);
+    expect(케이스확인문장(옛형태(`  await page.goto('/');`))).toEqual([]);
     expect(케이스확인문장(`await verify('밖의 호출', 1, 1);`)).toBeNull();
   });
 });
@@ -64,6 +64,6 @@ describe('프로시저확인문장 — 프로시저 파일', () => {
   it('확인이 없는 케이스는 빈 목록이고 프로시저 파일이 아니면 null 이다', () => {
     const 글 = 프로시저글(구간('본문없음', '하나', '') + 구간('글자수초과', '둘') + 구간('게시확인', '셋'));
     expect(프로시저확인문장(글)).toEqual([[], ['맞다'], ['맞다']]);
-    expect(프로시저확인문장(옛꼴(`  await verify('하나', 1, 1);`))).toBeNull();
+    expect(프로시저확인문장(옛형태(`  await verify('하나', 1, 1);`))).toBeNull();
   });
 });

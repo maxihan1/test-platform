@@ -159,7 +159,7 @@ describe.skipIf(연결 === undefined)('실행 시작 방식', () => {
   });
 
   it('앞뒤 실행은 목록에 건 조건 그대로의 차례다 — 다른 종류 · 한 건 실행은 건너뛰고 끝에서는 null', async () => {
-    const 번호들 = async (거르개: Parameters<typeof 앞뒤실행>[1]) => (await listRuns('XBO', 1, 50, { ...거르개, kind: 'fn' })).items.map((r) => r.runId);
+    const 번호들 = async (필터: Parameters<typeof 앞뒤실행>[1]) => (await listRuns('XBO', 1, 50, { ...필터, kind: 'fn' })).items.map((r) => r.runId);
     const 기대 = (목록: number[], 실행: number) => ({
       prev: 목록.filter((n) => n < 실행).at(0) ?? null,
       next: 목록.filter((n) => n > 실행).at(-1) ?? null,

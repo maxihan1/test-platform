@@ -28,8 +28,8 @@ type 종류 = (typeof 종류들)[number];
 export const 파일상한 = 2_000_000;
 /** 서비스마다 — 넘으면 오래된 것(수정 시각)부터 버린다(첫 값) */
 export const 전체상한 = 100_000_000;
-const 접두사꼴 = /^[A-Za-z0-9_-]{1,40}$/;
-const 이름꼴 = /^[^/\\.][^/\\]{0,200}$/;
+const 접두사형태 = /^[A-Za-z0-9_-]{1,40}$/;
+const 이름형태 = /^[^/\\.][^/\\]{0,200}$/;
 const 빌드파일 = 'build.txt';
 
 export interface 이어받기자리 {
@@ -46,7 +46,7 @@ const 앞빌드 = (o: 이어받기자리): string | undefined => 안전히읽기
  * 접두사 검사는 다른 이어 받기 함수와 같다. 서버가 받는 빌드 이름은 100자까지라 넘으면 안 넘기고 기록만 남긴다
  */
 export function 남긴빌드(o: 이어받기자리): string | undefined {
-  if (!접두사꼴.test(o.접두사)) return undefined;
+  if (!접두사형태.test(o.접두사)) return undefined;
   const 이름 = 앞빌드(o);
   if (이름 !== undefined && 이름.length > 100) {
     console.error(`[작성] 남겨 둔 게임 파일의 빌드 이름이 100자를 넘어 fun QA 빌드를 고정하지 않는다(최신 빌드로 간다): ${이름.slice(0, 40)}…`);
@@ -56,7 +56,7 @@ export function 남긴빌드(o: 이어받기자리): string | undefined {
 }
 /** 둘 다 알 때만 다르다고 본다 — 모르면 빌드 다름을 안 본다(배운 것을 PRD · 테스트로 「빌드」와 같다) */
 const 빌드다름 = (앞: string | undefined, 지금: string | undefined): boolean => 앞 !== undefined && 지금 !== undefined && 앞 !== 지금;
-const 이름들 = (자리: string, k: 종류): string[] => (폴더인가(자리) ? readdirSync(자리).filter((n) => 이름꼴.test(n) && k.꼴.test(n)).sort() : []);
+const 이름들 = (자리: string, k: 종류): string[] => (폴더인가(자리) ? readdirSync(자리).filter((n) => 이름형태.test(n) && k.꼴.test(n)).sort() : []);
 const 셈글 = (셈: Map<string, number>): string[] => [...셈].filter(([, n]) => n > 0).map(([폴더, n]) => `${폴더} ${String(n)}`);
 
 /** 수정 시각을 지켜 옮긴다 — 「이번 세션 판」을 시각으로 가르는 검사(authoring-learn 이번기록인가 · authoring-check-game-held)가 옛 판을 새 판으로 읽지 않게 */
@@ -122,7 +122,7 @@ function 잘라내기(o: 이어받기자리, 상한: number, 지킬: ReadonlySet
  * 비밀번호가 든 파일 · 링크 · 파일상한을 넘는 것은 빼고, 크기 · 수정 시각이 같은 것은 다시 안 쓴다. 남긴 폴더마다 수를 돌려준다
  */
 export function 게임파일남기기(o: 이어받기자리, 비밀: readonly string[], 빌드: string | undefined, 상한 = 전체상한): string[] {
-  if (!접두사꼴.test(o.접두사)) return [];
+  if (!접두사형태.test(o.접두사)) return [];
   const 셈 = new Map<string, number>();
   const 앞 = 앞빌드(o);
   const 바뀜 = 빌드다름(앞, 빌드);
@@ -171,7 +171,7 @@ export function 게임파일남기기(o: 이어받기자리, 비밀: readonly st
  * 학습을 시작해 빌드를 안 뒤에 부른다. 빌드가 다르면 빌드따라 폴더는 안 받는다. 받은 폴더마다 수를 돌려준다
  */
 export function 게임파일가져오기(o: 이어받기자리, 빌드: string | undefined, 자식: { uid: number; gid: number } | null): string[] {
-  if (!접두사꼴.test(o.접두사) || !폴더인가(둘곳(o)) || !폴더인가(o.자료)) return [];
+  if (!접두사형태.test(o.접두사) || !폴더인가(둘곳(o)) || !폴더인가(o.자료)) return [];
   const 바뀜 = 빌드다름(앞빌드(o), 빌드);
   const 셈 = new Map<string, number>();
   for (const k of 종류들.filter((x) => !(x.빌드따라 && 바뀜))) {

@@ -12,7 +12,7 @@ import { 다음이있나 } from './paging.js';
 import { qaReportApi, 쪽크기, type 프로젝트리포트줄 } from './qaReportApi.js';
 import { Failed, Loading, message, useAsync, when, 기다림글자 } from './ui.js';
 
-type 기간꼴 = 'week' | 'month' | 'custom';
+type 기간형태 = 'week' | 'month' | 'custom';
 
 const 시간대 = (): string => 서울;
 /** 한국 시간의 오늘 — sv-SE 형태가 곧 YYYY-MM-DD 다 */
@@ -21,7 +21,7 @@ const 오늘 = (): string => new Intl.DateTimeFormat('sv-SE', { timeZone: 시간
 function 만들기창({ projectId, on닫기 }: { projectId: number; on닫기: () => void }) {
   const t = use말();
   const 언어 = use언어();
-  const [꼴, set꼴] = useState<기간꼴>('week');
+  const [꼴, set꼴] = useState<기간형태>('week');
   const 지금 = 오늘();
   const [직접, set직접] = useState(() => 빠른기간(지금, 'week'));
   const [중, set중] = useState(false);
@@ -33,7 +33,7 @@ function 만들기창({ projectId, on닫기 }: { projectId: number; on닫기: ()
   const 빈날 = 기간.from === '' || 기간.to === '';
   const 시작오류 = 눌렀나 && 기간.from === '' ? t('시작일을 선택해 주세요') : null;
   const 끝오류 = 눌렀나 && 기간.to === '' ? t('종료일을 선택해 주세요') : null;
-  const 고르개: { 값: 기간꼴; 이름: string }[] = [
+  const 고르개: { 값: 기간형태; 이름: string }[] = [
     { 값: 'week', 이름: t('이번 주') },
     { 값: 'month', 이름: t('이번 달') },
     { 값: 'custom', 이름: t('직접 선택') },

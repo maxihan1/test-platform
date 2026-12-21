@@ -60,7 +60,7 @@ export function E2E칸({ 값 }: { 값: 자료 }) {
 }
 
 /** 글이 없는 결정 종류의 한 줄 — 결정 목록 화면의 카드가 그 일을 자세히 보인다 (도메인/작성 §3.6 「★ 결정 목록」) */
-const 갈래글: Record<string, string> = {
+const 종류글: Record<string, string> = {
   APPLY: '작성 결과 반영 확인',
   FIX: '작성 결과 수정 필요',
   PRD_CHANGED: '기획서에서 변경된 요구사항의 테스트를 다시 만들까요?',
@@ -98,7 +98,7 @@ export function 결정칸({ 값, 서비스열기 }: { 값: 자료; 서비스열�
                 {...서비스를열며(서비스열기, x.serviceId)}
               >
                 <span className="dash-lab dash-cut">{그앱?.name ?? ''}</span>
-                <span className="dash-cut">{x.text ?? t(갈래글[x.kind] ?? '결정 필요')}</span>
+                <span className="dash-cut">{x.text ?? t(종류글[x.kind] ?? '결정 필요')}</span>
               </a>
             );
           })}

@@ -11,7 +11,7 @@ export type 근거 = { 글: string; 확인필요: boolean };
 
 // 표준 기획서 번호와 API 애플리케이션의 API 줄 번호("API GET /v1/x 401" · authoring-api.ts API원장항목)
 const 번호식 = /\b[A-Z][A-Z0-9]*-(?:REQ|NEW)-\d+\b|\bAPI (?:GET|POST|PUT|PATCH|DELETE) \S+ [1-5]\d\d\b/g;
-const tcId꼴 = /^[A-Z][A-Z0-9]*-[A-Z]+(?:-[A-Z0-9]+)*-\d+$/;
+const tcId형태 = /^[A-Z][A-Z0-9]*-[A-Z]+(?:-[A-Z0-9]+)*-\d+$/;
 // 기획서가 아닌 곳이 근거인 줄 — 오류 추정 점검 목록 · 화면 검사(R10 ③ · ② · ⑤ · 앱 문구) · 가짜 응답(모킹). 확인 필요 항목을 커버하는 줄은 근거표로 가른다
 const 화면근거표시 = /오류 추정 —|화면 검사 —|모킹 —/;
 // 옛 표 · 기획서는 화면 글을 「」 로 적었다 — 같이 읽는다
@@ -39,7 +39,7 @@ const 같은실행인가 = (대상: string) => 같은실행기준.has(대상) ||
 // 응답 코드 · 오류 코드는 API 정의서(작성 자료 api-doc.json) · 기획서 항목에 적힌 것만 기대 결과다. 회사마다 코드가 달라 관례로 정하지 않는다 (2026-12-09 사용자 "API 정의대로")
 // 숫자를 응답 코드로 보는 것은 같은 줄에 응답 · 코드 말이나 메서드 경로가 있을 때다 — 게임의 "체력이 200 이다" 는 그냥 숫자다
 const 코드문맥식 = /응답|코드|status|HTTP|\b(?:GET|POST|PUT|PATCH|DELETE)\s+\//i;
-const 코드꼴 = /^[1-5]\d\d$/;
+const 코드형태 = /^[1-5]\d\d$/;
 // 응답 말 없이 쓴 코드 — "403 화면" · "409 INSUFFICIENT_GOLD" · "400 「VALIDATION_FAILED」"
 const 코드뒤식 = /^\s*(?:화면|페이지|["\u201c\u300c]?[A-Z]{3,})/;
 // 코드 뒤에 단위가 붙으면 수량이다 — "200원" · "403개"
@@ -56,7 +56,7 @@ export function API응답표만들기(문서: unknown): API응답표 {
   if (typeof 경로들 !== 'object' || 경로들 === null) return [];
   return Object.entries(경로들).flatMap(([경로, 줄]) =>
     Object.entries(줄 ?? {}).flatMap(([메서드, 작업]) => {
-      const 코드들 = Object.keys(작업?.responses ?? {}).filter((c) => 코드꼴.test(c));
+      const 코드들 = Object.keys(작업?.responses ?? {}).filter((c) => 코드형태.test(c));
       const 식 = new RegExp(`^${경로.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\{[^}]+\}/g, '[^/]+')}/?$`);
       return 코드들.length === 0 ? [] : [{ 식, 메서드: 메서드.toUpperCase(), 코드들: new Set(코드들) }];
     }),
@@ -161,7 +161,7 @@ export function 근거없는것들(결과: string, 근거글: string, 줄글: st
     const 뒤 = 몸.slice(m.index + n.length);
     // API 문서가 있는 애플리케이션은 응답 말이 없어도 코드로 본다("200 으로 지급된다"). 근거 숫자로 계산되는 값("150 + 50 = 200")은 숫자다
     const 계산됨 = 숫자들.has(String(Number(n)));
-    if (코드꼴.test(n) && !단위식.test(뒤) && (코드문맥 || 코드뒤식.test(뒤) || (API표.length > 0 && !계산됨))) {
+    if (코드형태.test(n) && !단위식.test(뒤) && (코드문맥 || 코드뒤식.test(뒤) || (API표.length > 0 && !계산됨))) {
       if (!근거코드.has(n) && !문서코드.has(n)) 없음.push(`응답 코드 ${n}(API 문서 · 기획서에 없음)`);
     } else if (n !== '0' && n !== '1' && !계산됨) 없음.push(`숫자 ${n}`);
     본숫자.add(n);
@@ -214,7 +214,7 @@ export function 기대결과근거(표글: string, 근거표: ReadonlyMap<string
     const tcId = 백틱벗기기(줄['tcId'] ?? '');
     const 출처 = 줄['출처'] ?? '';
     const 결과 = (줄['결과'] ?? '').trim();
-    if (!tcId꼴.test(tcId) || 결과 === '' || 화면근거표시.test(출처)) continue;
+    if (!tcId형태.test(tcId) || 결과 === '' || 화면근거표시.test(출처)) continue;
     const 근거들 = [...new Set(출처.match(번호식) ?? [])].flatMap((n) => {
       const g = 근거표.get(n);
       return g === undefined ? [] : [g];

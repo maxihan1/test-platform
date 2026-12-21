@@ -102,12 +102,12 @@ describe('K20 — test.case 는 cases 차례대로 본문 맨 바깥에서 한 �
   });
 
   it('옛 형태 파일에 test.case 를 쓰면 잡는다', () => {
-    const 옛꼴 = `import { defineCase, test, verify } from '@platform/kit';
+    const 옛형태 = `import { defineCase, test, verify } from '@platform/kit';
 export const spec = defineCase({ tcId: 'XQ-001', name: 'x', precondition: [], params: null, expected: null });
 test(spec, async () => {
 ${구간('spec', '하나')}});
 `;
-    expect(위반(옛꼴)).toEqual(['K20 test.case 는 프로시저 파일(test(procedure, …))에서만 쓴다']);
+    expect(위반(옛형태)).toEqual(['K20 test.case 는 프로시저 파일(test(procedure, …))에서만 쓴다']);
   });
 });
 

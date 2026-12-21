@@ -10,10 +10,10 @@ import type { 기준프로시저 } from './authoring-apply-proc.js';
 import { 바뀐것 } from './authoring-base-list.js';
 import { 프로시저값읽기 } from './authoring-proc-pieces.js';
 
-export type 걸린까닭 = 'EXPECTED_CHANGED' | 'VERIFY_FEWER' | 'MUTATION_MISSED' | 'NOT_MEASURED';
+export type 걸린이유 = 'EXPECTED_CHANGED' | 'VERIFY_FEWER' | 'MUTATION_MISSED' | 'NOT_MEASURED';
 
 /** 기대값 칸을 형태만 다르게 쓴 것(줄바꿈 · 주석 · 끝 쉼표)은 같은 값으로 본다 — 단어로 끊어 비교하므로 글자 안의 쉼표 · 빈칸은 그대로다 */
-function 꼴풀기(n: ts.Node, sf: ts.SourceFile): string {
+function 형태풀기(n: ts.Node, sf: ts.SourceFile): string {
   const 훑개 = ts.createScanner(ts.ScriptTarget.Latest, true, ts.LanguageVariant.Standard, n.getText(sf));
   const 낱: string[] = [];
   for (let t = 훑개.scan(); t !== ts.SyntaxKind.EndOfFileToken; t = 훑개.scan()) 낱.push(훑개.getTokenText());
@@ -28,10 +28,10 @@ function 부르기인자인가(n: ts.Node): boolean {
 }
 
 /** 실제 값 칸(둘째 인자) 안에서 비교하는 값 — `합계 === 300` · `slot === 'Weapon'` 처럼 기대값을 실제 값 쪽에 쓴 케이스가 있다 */
-function 견주는값들(n: ts.Node | undefined, sf: ts.SourceFile): string[] {
+function 비교하는값들(n: ts.Node | undefined, sf: ts.SourceFile): string[] {
   const 값: string[] = [];
   const 훑기 = (x: ts.Node): void => {
-    if ((ts.isStringLiteralLike(x) || ts.isNumericLiteral(x)) && !부르기인자인가(x)) 값.push(`값 ${꼴풀기(x, sf)}`);
+    if ((ts.isStringLiteralLike(x) || ts.isNumericLiteral(x)) && !부르기인자인가(x)) 값.push(`값 ${형태풀기(x, sf)}`);
     ts.forEachChild(x, 훑기);
   };
   if (n !== undefined) 훑기(n);
@@ -55,7 +55,7 @@ function 옵션칸(n: ts.Node | undefined, 이름: string): ts.Expression | unde
 function 기다리는값(n: ts.CallExpression, sf: ts.SourceFile): string | undefined {
   const 이름 = 부른이름(n.expression);
   const 값 = 이름 === 'waitFor' ? 옵션칸(n.arguments[1], 'text') : 이름 === 'waitForValue' ? n.arguments[2] : 이름 === 'repeatUntil' ? 옵션칸(n.arguments[1], 'goal') : undefined;
-  return 값 === undefined ? undefined : `기다림 ${이름 ?? ''} ${꼴풀기(값, sf)}`;
+  return 값 === undefined ? undefined : `기다림 ${이름 ?? ''} ${형태풀기(값, sf)}`;
 }
 
 /**
@@ -77,13 +77,13 @@ export function 판정읽기(글: string): { 수: number; 기대값: string[]; e
       const 칸 = ts.isIdentifier(e) && e.text === 'verify' ? [2] : ts.isPropertyAccessExpression(e) && ts.isIdentifier(e.expression) && e.expression.text === 'verify' ? { element: [3], rates: [2, 3], log: [2] }[e.name.text] : undefined;
       if (칸 !== undefined) {
         수 += 1;
-        기대값.push(칸.map((i) => (n.arguments[i] === undefined ? '' : 꼴풀기(n.arguments[i]!, sf))).join(' ⟂ '), ...견주는값들(n.arguments[칸[0]! - 1], sf));
+        기대값.push(칸.map((i) => (n.arguments[i] === undefined ? '' : 형태풀기(n.arguments[i]!, sf))).join(' ⟂ '), ...비교하는값들(n.arguments[칸[0]! - 1], sf));
       }
       if (ts.isIdentifier(e) && e.text === 'defineCase' && n.arguments[0] !== undefined && ts.isObjectLiteralExpression(n.arguments[0])) {
         const 인자 = n.arguments[0];
         const 칸글 = (이름: string): string => {
           const 칸값 = 옵션칸(인자, 이름);
-          return 칸값 === undefined ? '' : 꼴풀기(칸값, sf);
+          return 칸값 === undefined ? '' : 형태풀기(칸값, sf);
         };
         expected.push(칸글('expected'));
         보류.push(칸글('held'));
@@ -115,7 +115,7 @@ export function 확인부르기글(글: string, 문장: string): string[] {
       const e = n.expression;
       const 첫 = n.arguments[0];
       const 확인 = (ts.isIdentifier(e) && e.text === 'verify') || (ts.isPropertyAccessExpression(e) && ts.isIdentifier(e.expression) && e.expression.text === 'verify');
-      if (확인 && 첫 !== undefined && ts.isStringLiteralLike(첫) && 첫.text === 문장) 들.push(꼴풀기(n, sf));
+      if (확인 && 첫 !== undefined && ts.isStringLiteralLike(첫) && 첫.text === 문장) 들.push(형태풀기(n, sf));
     }
     ts.forEachChild(n, 훑기);
   };
@@ -152,7 +152,7 @@ function 보류켬(앞: string, 뒤: string): boolean {
 }
 
 /** 글 둘의 판정을 비교한다 — 고치기 전 기대값이 하나도 빠지거나 바뀌지 않았나(더한 것은 괜찮다) · 확인 문장이 줄지 않았나 · 보류를 켜거나 끄지 않았나 */
-function 판정견주기(앞글: string | null, 뒤글: string | null, 끄기허용: boolean): 걸린까닭[] {
+function 판정비교(앞글: string | null, 뒤글: string | null, 끄기허용: boolean): 걸린이유[] {
   const 앞 = 앞글 === null ? null : 판정읽기(앞글);
   const 뒤 = 뒤글 === null ? null : 판정읽기(뒤글);
   // 보류를 켜면 그 케이스를 건너뛰어 앞을 막던 케이스를 꺼 버릴 수 있다 — 사람이 본다. 끄는 것도 사람이 본 적 없는 케이스를 켜는 일이라 사람이 본다.
@@ -169,7 +169,7 @@ function 판정견주기(앞글: string | null, 뒤글: string | null, 끄기허
 /** 그 케이스의 기대 결과가 변경됐나 — 프로시저 파일은 그 케이스 조각만 본다 */
 export function 기대변경인가(앞글: string | null, 뒤글: string | null, tcId: string): boolean {
   const 조각 = (글: string | null) => (글 === null ? null : (프로시저값읽기(글)?.조각.find((c) => c.tcId === tcId)?.글 ?? 글));
-  return 판정견주기(조각(앞글), 조각(뒤글), true).includes('EXPECTED_CHANGED');
+  return 판정비교(조각(앞글), 조각(뒤글), true).includes('EXPECTED_CHANGED');
 }
 
 /**
@@ -177,13 +177,13 @@ export function 기대변경인가(앞글: string | null, 뒤글: string | null,
  * 파일 전체도 한 번 더 본다 — 어느 케이스 것도 아닌 자리(정리 · 파일 안 도우미 함수)의 확인 · 기다리는 값이다.
  * `cases` 의 케이스나 차례가 바뀌었거나 구간을 못 갈랐으면 「재지 못함」
  */
-function 파일재기(앞글: string | null, 뒤글: string | null, tcId: string, 뗄케이스: ReadonlySet<string>): 걸린까닭[] {
+function 파일재기(앞글: string | null, 뒤글: string | null, tcId: string, 뗄케이스: ReadonlySet<string>): 걸린이유[] {
   const 앞 = 앞글 === null ? null : 프로시저값읽기(앞글);
   const 뒤 = 뒤글 === null ? null : 프로시저값읽기(뒤글);
-  if (앞 === null && 뒤 === null) return 판정견주기(앞글, 뒤글, 뗄케이스.has(tcId));
+  if (앞 === null && 뒤 === null) return 판정비교(앞글, 뒤글, 뗄케이스.has(tcId));
   if (앞 === null || 뒤 === null || 앞.케이스.join() !== 뒤.케이스.join() || [...앞.조각, ...뒤.조각].some((c) => c.프로시저?.갈림 !== true)) return ['NOT_MEASURED'];
   // 맡지 않은 케이스의 held 를 떼면 그 조각에서 걸린다 — 파일 전체는 맡은 케이스가 하나라도 있으면 떼기를 허용한다
-  return [...앞.조각.flatMap((c, i) => 판정견주기(c.글, 뒤.조각[i]!.글, 뗄케이스.has(c.tcId))), ...판정견주기(앞글, 뒤글, 뗄케이스.size > 0)];
+  return [...앞.조각.flatMap((c, i) => 판정비교(c.글, 뒤.조각[i]!.글, 뗄케이스.has(c.tcId))), ...판정비교(앞글, 뒤글, 뗄케이스.size > 0)];
 }
 
 /**
@@ -194,8 +194,8 @@ function 파일재기(앞글: string | null, 뒤글: string | null, tcId: string
  * `보류떼기` 는 남은 Fail 수정만 켠다 — 맡은 케이스의 held 를 떼는 것을 잰다(그 밖의 보류 변경은 여전히 「재지 못함」).
  * `생략들` 은 에이전트가 고장 내 보기를 생략해도 된다고 미리 적은 케이스와 그 확인 문장이다. 생략 줄은 그 문장의 verify 부르기가 그대로일 때만 고장 내 보기를 한 것으로 친다
  */
-export function 자동병합재기(건들: readonly 잴건[], 자식출력: string, 바뀐: readonly string[] | null, 보류떼기 = false, 생략들: ReadonlyMap<string, string> = new Map()): 걸린까닭[] {
-  const 걸림 = new Set<걸린까닭>();
+export function 자동병합재기(건들: readonly 잴건[], 자식출력: string, 바뀐: readonly string[] | null, 보류떼기 = false, 생략들: ReadonlyMap<string, string> = new Map()): 걸린이유[] {
+  const 걸림 = new Set<걸린이유>();
   const 뗄케이스 = new Set(보류떼기 ? 건들.map((건) => 건.tcId) : []);
   const 고친것 = (f: string) => 건들.some((건) => (건.파일 === undefined ? f.endsWith(`/${건.tcId}.spec.ts`) : f === 건.파일));
   if (바뀐 === null || !바뀐.every(고친것)) 걸림.add('NOT_MEASURED');

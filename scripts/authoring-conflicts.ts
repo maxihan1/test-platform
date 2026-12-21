@@ -18,7 +18,7 @@ export interface 케이스글 {
   글: string;
 }
 
-export interface 견줄것 {
+export interface 비교할것 {
   /** 이 요청이 새로 더한 케이스 파일(자식이 끝낸 커밋 기준). 바꾼 케이스는 넣지 않는다 */
   더한: 케이스글[];
   /** 지금 main 의 그 서비스 테스트 폴더 케이스 전부 */
@@ -107,7 +107,7 @@ function 읽기들(케이스들: 케이스글[]): 읽은케이스[] {
 export const 케이스번호들 = (글: string): string[] => 케이스조각들(글).map((c) => c.tcId);
 
 /** 겹침 목록. 한 케이스에 종류가 여럿이면 한 줄에 모은다. 상한을 넘는 뒤쪽은 버린다(끝내기 본문이 커지지 않게) */
-export function 겹침찾기(입력: 견줄것): 겹침[] {
+export function 겹침찾기(입력: 비교할것): 겹침[] {
   const main = 읽기들(입력.main케이스);
   const 새것 = main.filter((c) => 입력.새로들어온.has(c.file));
   const main표id = new Map([...표tcId들(입력.main표)].map((id) => [번호열쇠(id), id]));

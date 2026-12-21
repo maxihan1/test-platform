@@ -25,7 +25,7 @@ async function git자리(뿌리: string): Promise<string | null> {
   }
 }
 
-const 커밋꼴 = /^[0-9a-f]{40}$/;
+const 커밋형태 = /^[0-9a-f]{40}$/;
 
 /**
  * 지금 테스트 폴더의 커밋. git 명령 없이 HEAD · 브랜치 파일 · packed-refs 만 읽는다 — 컨테이너에 붙인 .git 은 다른 uid 것이라 git 이 거절할 수 있고(safe.directory) 파일 몇 개면 된다.
@@ -36,7 +36,7 @@ export async function 테스트커밋(뿌리: string = testsRoot()): Promise<str
   if (자리 === null) return null;
   const 머리 = await 읽기(join(자리, 'HEAD'));
   if (머리 === null) return null;
-  if (커밋꼴.test(머리)) return 머리;
+  if (커밋형태.test(머리)) return 머리;
   const 가리킴 = /^ref:\s*(refs\/\S+)$/.exec(머리)?.[1];
   if (가리킴 === undefined) return null;
   // 작업 폴더는 브랜치를 공통 자리(commondir)에 둔다
@@ -44,12 +44,12 @@ export async function 테스트커밋(뿌리: string = testsRoot()): Promise<str
   const 공통 = 공통이름 === null ? 자리 : resolve(자리, 공통이름);
   for (const 곳 of [자리, 공통]) {
     const 낱 = await 읽기(join(곳, 가리킴));
-    if (낱 !== null && 커밋꼴.test(낱)) return 낱;
+    if (낱 !== null && 커밋형태.test(낱)) return 낱;
   }
   const 묶음 = (await 읽기(join(공통, 'packed-refs'))) ?? '';
   for (const 줄 of 묶음.split('\n')) {
     const [sha, 이름] = 줄.split(' ');
-    if (이름 === 가리킴 && sha !== undefined && 커밋꼴.test(sha)) return sha;
+    if (이름 === 가리킴 && sha !== undefined && 커밋형태.test(sha)) return sha;
   }
   return null;
 }

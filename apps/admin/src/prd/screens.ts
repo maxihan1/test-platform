@@ -26,8 +26,8 @@ type 본화면 = { state: 상태; url: string; name: string; viewport: 화면차
 
 // 기록 200KB 는 디스크 저장본 때의 상한 그대로다. 본 화면 목록은 크롤 100장 상한보다 넉넉히
 const 상한 = { url: 2_000, name: 500, record: 200_000, links: 1_000, via: 500, seen: 5_000 } as const;
-const 지문꼴 = /^[0-9a-f]{1,64}$/;
-const 시각꼴 = /^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,6})?)?(?:Z|[+-]\d{2}:\d{2}))?$/;
+const 지문형태 = /^[0-9a-f]{1,64}$/;
+const 시각형태 = /^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,6})?)?(?:Z|[+-]\d{2}:\d{2}))?$/;
 
 const 틀림 = (detail: string): 오류 => ({ error: 'BAD_SCREEN', detail });
 const 칸들 = (v: unknown): Record<string, unknown> => (typeof v === 'object' && v !== null ? (v as Record<string, unknown>) : {});
@@ -40,10 +40,10 @@ export function 화면검사(몸: unknown): { 화면: 화면; links: 링크[]; a
   if (!상태인가(b.state)) return 틀림('state');
   if (!글인가(b.url, 상한.url)) return 틀림('url');
   if (!글인가(b.name, 상한.name, true)) return 틀림('name');
-  if (typeof b.textFp !== 'string' || !지문꼴.test(b.textFp)) return 틀림('textFp');
-  if (typeof b.structFp !== 'string' || !지문꼴.test(b.structFp)) return 틀림('structFp');
+  if (typeof b.textFp !== 'string' || !지문형태.test(b.textFp)) return 틀림('textFp');
+  if (typeof b.structFp !== 'string' || !지문형태.test(b.structFp)) return 틀림('structFp');
   if (!글인가(b.record, 상한.record)) return 틀림('record');
-  if (typeof b.crawledAt !== 'string' || !시각꼴.test(b.crawledAt) || !Number.isFinite(Date.parse(b.crawledAt))) return 틀림('crawledAt');
+  if (typeof b.crawledAt !== 'string' || !시각형태.test(b.crawledAt) || !Number.isFinite(Date.parse(b.crawledAt))) return 틀림('crawledAt');
   const 연결 = b.links ?? [];
   if (!Array.isArray(연결) || 연결.length > 상한.links) return 틀림('links');
   const links: 링크[] = [];

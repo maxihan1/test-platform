@@ -228,8 +228,8 @@ describe('보류반영 — 값 채우기 · 제거', () => {
     if ('사유' in r) throw new Error(r.사유);
     expect(r.지움).toBe(false);
     expect(r.글).not.toContain('글자수초과');
-    const 옛꼴 = `import { defineCase, test } from '@platform/kit';\nexport const spec = defineCase({ tcId: 'XQ-FN-201' });\n`;
-    expect(보류반영(옛꼴, 'XQ-FN-201', { removed: true })).toEqual({ 글: 옛꼴, 지움: true });
+    const 옛형태 = `import { defineCase, test } from '@platform/kit';\nexport const spec = defineCase({ tcId: 'XQ-FN-201' });\n`;
+    expect(보류반영(옛형태, 'XQ-FN-201', { removed: true })).toEqual({ 글: 옛형태, 지움: true });
   });
 });
 

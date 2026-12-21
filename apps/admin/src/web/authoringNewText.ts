@@ -15,7 +15,7 @@ export const 자료상한 = 20;
 
 
 /** 가이드를 처음 적는 단계에서 단추 하나가 꺼진 이유(말 키). 적은 글이 있으면 「건너뛰기」가, 없으면 「저장 후 다음」이 꺼진다 (DESIGN.md 「가이드 단계」) */
-export function 가이드까닭(대기: boolean, 적었나: boolean): string {
+export function 가이드이유(대기: boolean, 적었나: boolean): string {
   if (대기) return '불러오는 중입니다';
   return 적었나 ? '적은 내용이 있어 건너뛸 수 없습니다. 저장하거나 칸을 비워 주세요' : '적은 내용이 없어 저장할 수 없습니다. 건너뛸 수 있습니다';
 }

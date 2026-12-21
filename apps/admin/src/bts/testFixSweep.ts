@@ -21,7 +21,7 @@ async function db(): Promise<Pool> {
 }
 
 /** 고침 작성이 PR 없이 끝났거나 실패 · 멈춤 · 폐기됐으면 그 이유. 아직 돌거나 PR 을 열었으면 null */
-async function 작성끝까닭(줄: 줄): Promise<string | null> {
+async function 작성끝이유(줄: 줄): Promise<string | null> {
   if (줄.request_id === null) return '테스트 수정 작성이 삭제됐어요';
   const r = (
     await (await db()).query<{ discarded: boolean; kind: string; status: string; stop_reason: string | null; pr_url: string | null }>(
@@ -103,7 +103,7 @@ async function 남은묶음정리(부르기: 부르기함수): Promise<void> {
 /** 고침 작성이 PR 없이 끝났거나 실패 · 중단 · 삭제됐으면 되돌리거나 케이스 끝대로 끝내고, 묶음이 다 끝났으면 정리한다 */
 async function 작성끝살피기(줄: 줄, 부르기: 부르기함수): Promise<boolean> {
   if (줄.issue_key === null) return 게임작성끝살피기(줄);
-  const 까닭 = await 작성끝까닭(줄);
+  const 까닭 = await 작성끝이유(줄);
   if (까닭 === null) return false;
   if (까닭 === 고칠곳없음 && 줄.request_id !== null) await PR없이끝(줄.request_id);
   else if (await 이어가나(줄, 부르기)) await 되돌리기(줄, 까닭);

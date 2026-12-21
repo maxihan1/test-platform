@@ -22,7 +22,7 @@ async function db(): Promise<Pool> {
  * **`state` 는 `test_run.status` 가 아니다.** `failed` 는 「실패 항목이 하나라도 있는 실행」이라
  * 집계에서 나오고, 그래서 `HAVING` 으로 걸린다. 칸 하나를 보는 것이 아니다.
  */
-export interface 실행거르개 {
+export interface 실행필터 {
   q?: string;
   state?: 'running' | 'failed';
   env?: string;
@@ -46,7 +46,7 @@ const 시나리오미확정 = `(SELECT ${미확정SQL('p')} FROM scenario_run_pa
  * **목록 질의와 집계 질의가 같은 함수를 쓴다.** 두 벌이면 필터를 걸었을 때
  * 「보이는 것」과 「세는 것」이 갈려, 3줄만 보이는 화면이 「42회」라고 말하게 된다.
  */
-export function 거르는조건(거르개: 실행거르개, 시작번호: number): { where: string; having: string; 값: unknown[] } {
+export function 거르는조건(거르개: 실행필터, 시작번호: number): { where: string; having: string; 값: unknown[] } {
   // 시나리오 실행은 run_item 이 없어 항목 0건인 케이스 실행처럼 섞인다. 목록·집계 모두 여기를 타므로 한 곳에 건다 (도메인/시나리오 §3.7 결정 10)
   const 시나리오 = 거르개.kind === 'scenario';
   // 한 건 실행은 실행으로 서지 않는다 — 목록 · 집계 · 필터 어디에도 없다 (도메인/실행 §3.2)
@@ -113,7 +113,7 @@ export interface 실행집계 {
  * 한 실행이 「모두 통과」인지는 항목 집계에서 나오므로 실행마다 한 번 접고 그것을 다시 센다.
  * 미확정 항목도 센다 — 미확정만 돌린 실행도 통과가 있으면 성공이다 (SPEC 실행 §3.2)
  */
-export async function runSummary(service: string, 거르개: 실행거르개): Promise<실행집계> {
+export async function runSummary(service: string, 거르개: 실행필터): Promise<실행집계> {
   const pool = await db();
   const 조건 = 거르는조건(거르개, 2);
   // 시나리오는 접은 판정 하나를 바깥 셈의 네 칸 모양으로 옮긴다 — 바깥 all_pass·has_fail 식을 두 벌로 두지 않는다.

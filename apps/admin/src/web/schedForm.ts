@@ -53,7 +53,7 @@ export const 섞인E2E있나 = (items: readonly 담은줄[], 후: 후보 | null)
   items.some((x) => x.kind === 'E2E' && (후?.scenarios.find((s) => s.id === x.scenarioId)?.path ?? []).some((p) => p !== x.service));
 
 /** 기준 세트의 형태 — 한 애플리케이션의 기능 · UI 줄만 · 매일 또는 요일 (§3.16 "기준 세트의 형태"). 맞으면 그 접두사 */
-export function 기준꼴(items: readonly Pick<담은줄, 'kind' | 'service'>[], days: readonly number[] | null): string | null {
+export function 기준형태(items: readonly Pick<담은줄, 'kind' | 'service'>[], days: readonly number[] | null): string | null {
   const 앱들 = new Set(items.map((x) => x.service));
   if (days === null || items.length === 0 || 앱들.size !== 1 || items.some((x) => x.kind !== 'FN' && x.kind !== 'UI')) return null;
   return items[0]!.service;
@@ -61,7 +61,7 @@ export function 기준꼴(items: readonly Pick<담은줄, 'kind' | 'service'>[],
 
 /** 이 애플리케이션에 다른 기준 세트가 이미 있나 — 있으면 「안정화 지표에 사용」이 서지 않는다 (§7 baseable) */
 export const 다른기준있나 = (세트들: readonly 세트[], 앱: string, 내번호: number | null) =>
-  세트들.some((s) => s.isBase && s.id !== 내번호 && 기준꼴(s.items, s.days) === 앱);
+  세트들.some((s) => s.isBase && s.id !== 내번호 && 기준형태(s.items, s.days) === 앱);
 
 export const 보낼days = (v: 마법사값): number[] | null => (v.반복 === 'once' ? null : v.반복 === 'daily' ? [0, 1, 2, 3, 4, 5, 6] : [...v.days].sort((a, b) => a - b));
 

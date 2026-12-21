@@ -12,7 +12,7 @@ import { Head } from './Head.js';
 import { use말, use언어 } from './i18n.js';
 import { Failed, Loading, message, useAsync, when } from './ui.js';
 
-const 거르개들: 거르개[] = ['미판정 먼저', '결함 확정', '전체'];
+const 필터들: 거르개[] = ['미판정 먼저', '결함 확정', '전체'];
 
 /** 그 자리로 부드럽게 내려간다. 고른 카드가 그려질 때까지 한 프레임 기다린다 */
 const 내려가기 = (id: string) => requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
@@ -112,7 +112,7 @@ export function CompatResult({ runId, service, 쓰나 }: { runId: number; servic
         {data.cards.length === 0 ? null : (
           <>
             <div className="chip-group cr-filters" role="group" aria-label={t('카드 필터')}>
-              {거르개들.map((g) => (
+              {필터들.map((g) => (
                 <button key={g} type="button" className="chip" aria-pressed={거름 === g} onClick={() => set거름(g)}>
                   {t(g)} <span className="mono">{카드수[g]}</span>
                 </button>

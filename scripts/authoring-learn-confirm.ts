@@ -1,12 +1,12 @@
 // 게임 지도 「확인」 줄의 대봄 — 판 기록 · 값 파일로 값을 대조하고 본 횟수를 센다. 정적 줄은 값 파일 한 번이 둘 · 동작 줄은 조건이 다른 두 판 · 돌려준 값만으로는 확인 못 줌 · 곳마다 판 기록 가르기 (도메인/작성 §3.6 「지도 확인 기준」 · 도메인/게임 §3.10 「지도 검증」)
 // authoring-learn-check 가 300줄을 넘어 떼어 냈다(AIM-F6-01)
 import { 요소종류 } from '../apps/admin/src/prd/gameKinds.js';
-import { type 값자리, type 판기록, 값찾기, 같나, 랜덤꼴, 수로 } from './authoring-learn-check.js';
+import { type 값자리, type 판기록, 값찾기, 같나, 랜덤형태, 수로 } from './authoring-learn-check.js';
 
 const 객체 = (v: unknown): Record<string, unknown> => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
 const 글인가 = (v: unknown): v is string => typeof v === 'string' && v.trim() !== '';
 const 수인가 = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
-const 자리꼴 = (v: unknown): v is { 주소: string; 칸?: string } => 글인가(객체(v).주소) && (객체(v).칸 === undefined || 글인가(객체(v).칸));
+const 자리형태 = (v: unknown): v is { 주소: string; 칸?: string } => 글인가(객체(v).주소) && (객체(v).칸 === undefined || 글인가(객체(v).칸));
 
 /** 정해진 값을 기계가 한 번 정확히 읽은 값 파일은 두 번 본 것으로 센다 — 고정 문턱(2)은 채우고 랜덤 문턱(10)은 못 채운다. 「두 번 본다」는 동작을 볼 때의 규칙이다(2026-11-29 사용자).
  * 정적 줄에만 쓴다 — 동작 줄(RULE · CALC …)에서는 값 파일도 한 번이다(2026-11-30 사용자 「고정 값만 한 번 유지」 · 작성-앱-배우기.md §3.6 「지도 확인 기준」 1 · 2) */
@@ -36,14 +36,14 @@ export function 곳가르기(줄들: readonly 곳줄[]): (r: 판기록, 곳: str
   };
 }
 /** 지도 줄 하나의 볼법 — 곳은 지도마다 한 번 지은 곳가르기 */
-export const 줄볼법 = (줄: Pick<곳줄, 'kind' | 'learned'>, 곳: 볼법['곳']): 볼법 => ({ 종류: 줄.kind, 랜덤: 랜덤꼴.has(줄.learned?.shape ?? ''), ...(곳 === undefined ? {} : { 곳 }) });
+export const 줄볼법 = (줄: Pick<곳줄, 'kind' | 'learned'>, 곳: 볼법['곳']): 볼법 => ({ 종류: 줄.kind, 랜덤: 랜덤형태.has(줄.learned?.shape ?? ''), ...(곳 === undefined ? {} : { 곳 }) });
 
 /** 다른 계획(TRIAL)으로 해 본 판 수 — 같은 계획을 다시 한 판은 하나로 센다. 계획 없이 부른 판 · 값 파일은 조건을 몰라 안 센다 */
 const 계획수 = (들: readonly 판기록[]): number => new Set(들.flatMap((r) => (r.값기록 === undefined ? [] : [r.값기록.계획]))).size;
 /** 같은 조건을 몇 번 다시 봐도 한 번이다 — 동작 줄(정적 · 랜덤 아님)만 */
 const 조건따짐 = (법: 볼법): boolean => !정적종류인가(법.종류) && 법.랜덤 !== true;
 
-const 자리읽기 = (v: unknown): 값자리 | null => (글인가(객체(v).값파일) && 글인가(객체(v).칸) ? { 값파일: 객체(v).값파일 as string, 칸: 객체(v).칸 as string } : 글인가(객체(v).돌려준) ? { 돌려준: 객체(v).돌려준 as string } : 자리꼴(v) ? { 주소: v.주소, ...(v.칸 === undefined ? {} : { 칸: v.칸 }) } : null);
+const 자리읽기 = (v: unknown): 값자리 | null => (글인가(객체(v).값파일) && 글인가(객체(v).칸) ? { 값파일: 객체(v).값파일 as string, 칸: 객체(v).칸 as string } : 글인가(객체(v).돌려준) ? { 돌려준: 객체(v).돌려준 as string } : 자리형태(v) ? { 주소: v.주소, ...(v.칸 === undefined ? {} : { 칸: v.칸 }) } : null);
 const 자리글 = (z: 값자리): string => ('값파일' in z ? `값 파일 ${z.값파일} ${z.칸}` : '돌려준' in z ? `돌려준 ${z.돌려준}` : `${z.주소}${z.칸 === undefined ? '' : ` ${z.칸}`}`);
 type 기대값 = string | number | { 아님: string | number };
 const 기대값인가 = (v: unknown): v is 기대값 => typeof v === 'string' || 수인가(v) || (객체(v).아님 !== undefined && (typeof 객체(v).아님 === 'string' || 수인가(객체(v).아님)));

@@ -83,7 +83,7 @@ const 처음 = (들: readonly string[]): string => `${들.slice(0, 10).join(' ·
 const 숫자있음 = (o: unknown, 수: number): boolean => (typeof o === 'number' ? Math.abs(o - 수) < 1e-6 : o !== null && typeof o === 'object' && Object.values(o).some((v) => 숫자있음(v, 수)));
 
 /** 칸 하나의 근거가 틀린 이유 — 맞으면 null */
-function 근거틀린까닭(근거: string, 값: number, 판단: 근거판단): string | null {
+function 근거틀린이유(근거: string, 값: number, 판단: 근거판단): string | null {
   if (근거.startsWith(값파일머리)) {
     const 칸 = 판단.값파일값(근거.slice(값파일머리.length).trim());
     return 칸 === undefined ? '그 값 파일이 없다' : 숫자있음(칸, 값) ? null : `그 값 파일에 ${값} 이 없다`;
@@ -115,7 +115,7 @@ export function 값근거보기(입력: Record<string, unknown>, m: 모델, 판�
   const 틀린 = 칸값들.flatMap(([p, 값]) => {
     if (찾기(p, 맞추기) !== undefined) return [];
     const 근거 = (찾기(p, 근거들) as string).trim();
-    const 까닭 = 근거틀린까닭(근거, 값, 판단);
+    const 까닭 = 근거틀린이유(근거, 값, 판단);
     return 까닭 === null ? [] : [`${p}: ${근거} — ${까닭}`];
   });
   if (틀린.length > 0) return { 틀림: `근거가 틀렸다 — ${처음(틀린)}` };

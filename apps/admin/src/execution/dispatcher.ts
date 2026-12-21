@@ -4,7 +4,7 @@
 
 import { PC항목인가 } from '@platform/kit';
 
-import { 실행문서견주기 } from '../apidoc/runCompare.js';
+import { 실행문서비교 } from '../apidoc/runCompare.js';
 import { 배포실행뒤 } from '../bts/deployFlow.js';
 import { 실패등록 } from '../bts/failReport.js';
 import { 게임자동수정실행뒤 } from '../bts/gameFix.js';
@@ -128,7 +128,7 @@ async function PC실행(runId: number, 단위들: 실행단위[]): Promise<void>
 // 요청을 받은 쪽은 기다리지 않는다. run_id만 돌려주고 실행은 여기서 계속된다 (SPEC §7)
 export async function dispatch(runId: number, items: PendingItem[]): Promise<void> {
   // 항목을 기다리게 하지 않는다 — 항목은 케이스가 만들어진 판을 DB 에서 읽는다. 끝내기 전에만 기다린다 (도메인/API §3.8 "실행 시작 때 비교")
-  const 견주기 = 실행문서견주기(runId).catch((err: unknown) => {
+  const 비교하기 = 실행문서비교(runId).catch((err: unknown) => {
     console.error(`[execution] 실행 ${runId}의 API 문서를 비교하지 못했다: ${err instanceof Error ? err.message : String(err)}`);
   });
   // 같은 케이스 항목(반복 회차 · PC · 모바일)은 하나씩 돈다. 나란히 돌면 같은 데이터를 두고 부딪힌다 —
@@ -177,7 +177,7 @@ export async function dispatch(runId: number, items: PendingItem[]): Promise<voi
   // 멈춘 실행은 ABORTED 로 이미 닫혔다. finishRun 은 RUNNING 만 건드리므로 그대로 둬도 되지만,
   // 표시를 남겨 두면 다음 실행의 같은 번호에서 오판할 수 있어 여기서 치운다
   멈춘실행.delete(runId);
-  await 견주기;
+  await 비교하기;
   await finishRun(runId);
   // 정기 실행이면 안정화 지표에 집계한다. trace 풀기를 길게(2시간까지) 기다려 안 기다린다 — 깨져도 줄이 로그만 남긴다 (도메인/안정화 §3.15 「집계」)
   void 안정화집계를맡긴다(runId);

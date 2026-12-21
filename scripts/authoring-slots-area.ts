@@ -36,7 +36,7 @@ export function 영역번호매기기(
   정하기: (d: 덩이, tcId: string) => void,
   잡힌: ReadonlySet<string>,
   재료: Pick<칸재료, '접두사' | '요구영역'>,
-  tcId갈래: (tcId: string) => 갈래,
+  tcId종류: (tcId: string) => 갈래,
   어긋남: string[],
   알림: string[],
 ): void {
@@ -50,7 +50,7 @@ export function 영역번호매기기(
       .map((줄) => 줄.tcId)
       .find((tcId) => {
         const 열 = 번호열머리(tcId);
-        return 열 !== null && 열.머리 === 접두사 && 열.영역 === 영역 && 열.꼴 !== '옛' && tcId갈래(tcId) === d.갈래 && !잡힌.has(tcId);
+        return 열 !== null && 열.머리 === 접두사 && 열.영역 === 영역 && 열.꼴 !== '옛' && tcId종류(tcId) === d.갈래 && !잡힌.has(tcId);
       });
     if (둘것 !== undefined) 정하기(d, 둘것);
   }

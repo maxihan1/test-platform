@@ -11,7 +11,7 @@ const 객체 = (v: unknown): Record<string, unknown> => (typeof v === 'object' &
 const 글인가 = (v: unknown): v is string => typeof v === 'string' && v.trim() !== '';
 const 칸 = (x: 줄 | undefined): Record<string, unknown> => 객체(x?.learned?.data);
 
-const 맵꼴 = `data.맵 은 { ${맵종류.join(' · ')} } 이고 종류마다 { 주소, 칸?, 값, 본때 } 나 { 없음: <이유> } 다 — 주소는 다시 읽을 자리, 값은 게임 좌표(점 목록 · 사각형 · 선), 본때는 그것을 본 판 기록 이름`;
+const 맵형태 = `data.맵 은 { ${맵종류.join(' · ')} } 이고 종류마다 { 주소, 칸?, 값, 본때 } 나 { 없음: <이유> } 다 — 주소는 다시 읽을 자리, 값은 게임 좌표(점 목록 · 사각형 · 선), 본때는 그것을 본 판 기록 이름`;
 
 /** 살아 있는 곳 줄 — 뒤집힌 줄은 뺀다 */
 export const 곳줄들 = <T extends 줄>(줄들: readonly T[]): T[] => 줄들.filter((x) => x.kind === 'STAGE' && x.learned !== null && x.learned.belief !== 'OVERTURNED');
@@ -29,12 +29,12 @@ export function 맵검사(data: unknown, 기록들: readonly 판기록[]): strin
   const 이장면 = (r: 판기록): boolean => r.장면들?.includes(장면) === true;
   if (!기록들.some(이장면)) return `장면 ${장면} 에서 조작 도우미를 부른 판 기록이 없다 — 가 본 장면의 맵만 적는다`;
   const 모름 = Object.keys(맵).filter((k) => !(맵종류 as readonly string[]).includes(k));
-  if (모름.length > 0) return `data.맵 에 모르는 종류 ${모름.join(' · ')} — ${맵꼴}`;
+  if (모름.length > 0) return `data.맵 에 모르는 종류 ${모름.join(' · ')} — ${맵형태}`;
   for (const k of 맵종류) {
     const x = 맵[k];
     if (x === undefined || 글인가(객체(x).없음)) continue;
     const y = 객체(x);
-    if (!글인가(y.주소) || (y.칸 !== undefined && !글인가(y.칸)) || y.값 === undefined || y.값 === null || !글인가(y.본때)) return `data.맵.${k} 가 틀렸다 — ${맵꼴}`;
+    if (!글인가(y.주소) || (y.칸 !== undefined && !글인가(y.칸)) || y.값 === undefined || y.값 === null || !글인가(y.본때)) return `data.맵.${k} 가 틀렸다 — ${맵형태}`;
     const 본 = 기록들.find((r) => r.이름 === y.본때);
     if (본 === undefined || !이장면(본)) return `data.맵.${k}.본때 ${y.본때} 가 장면 ${장면} 에서 부른 판 기록이 아니다 — 그 종류를 읽은 판의 기록 이름을 적는다`;
   }
@@ -108,14 +108,14 @@ type 결과조건 = string | { 이상: number } | { 이하: number };
 export interface 결과 { 주소: string; 칸?: string; 깸: 결과조건; 짐: 결과조건 }
 
 const 조건인가 = (v: unknown): v is 결과조건 => 글인가(v) || (Object.keys(객체(v)).length === 1 && (typeof 객체(v).이상 === 'number' || typeof 객체(v).이하 === 'number'));
-const 결과꼴 = 'data.결과 는 { 주소, 칸?, 깸, 짐 } 이다 — 깸 · 짐은 판이 끝난 순간 그 자리의 글(「승 리」) 이나 { 이상: <수> } · { 이하: <수> }. 칸이 없으면 화면 글자를 읽는다';
+const 결과형태 = 'data.결과 는 { 주소, 칸?, 깸, 짐 } 이다 — 깸 · 짐은 판이 끝난 순간 그 자리의 글(「승 리」) 이나 { 이상: <수> } · { 이하: <수> }. 칸이 없으면 화면 글자를 읽는다';
 
 /** 곳 줄의 결과 칸 — 없으면 null(깰 곳이 아니다 · 메뉴 · 랭킹 창), 형태가 틀리면 이유 글 */
 export function 결과읽기(data: unknown): 결과 | null | string {
   const r = 객체(data).결과;
   if (r === undefined) return null;
   const x = 객체(r);
-  if (!글인가(x.주소) || (x.칸 !== undefined && !글인가(x.칸)) || !조건인가(x.깸) || !조건인가(x.짐)) return 결과꼴;
+  if (!글인가(x.주소) || (x.칸 !== undefined && !글인가(x.칸)) || !조건인가(x.깸) || !조건인가(x.짐)) return 결과형태;
   return { 주소: x.주소, ...(x.칸 === undefined ? {} : { 칸: x.칸 as string }), 깸: x.깸, 짐: x.짐 };
 }
 

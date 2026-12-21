@@ -19,7 +19,7 @@ import {
   바뀐요구펴기,
   요약이름들,
   화면지문,
-  확인갈래,
+  확인종류,
   type 결정목록,
   type 결정항목,
   type 고르기,
@@ -137,7 +137,7 @@ function 확인묶음(판: PrdItem[], 누구: 부른이, 케이스: Map<string, 
   };
   return 판
     .filter((x) => x.status === 'NEEDS_CHECK')
-    .map((x) => ({ x, ...확인갈래(x, 누구.실행읽기) }))
+    .map((x) => ({ x, ...확인종류(x, 누구.실행읽기) }))
     .sort(
       (a, b) =>
         나중(a.x.reqId) - 나중(b.x.reqId) || 차례[a.basis] - 차례[b.basis] || (a.x.checkSince ?? '￿').localeCompare(b.x.checkSince ?? '￿') || a.x.reqId.localeCompare(b.x.reqId),

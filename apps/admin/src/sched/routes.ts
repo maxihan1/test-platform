@@ -13,7 +13,7 @@ import { 정수 } from '../routeParams.js';
 import { type 재료, type 줄, 기준앱, 빠진셈, 저장문제, 줄앱, 줄이름 } from './check.js';
 import { 지난결과들, 회차들, 후보들 } from './calendar.js';
 import { 충돌쿼리, 충돌읽기 } from './deviceBusy.js';
-import { 예약맞추기, 예약실패들, type 예약까닭 } from './reserve.js';
+import { 예약맞추기, 예약실패들, type 예약이유 } from './reserve.js';
 import { 예약칸문제, 예약하는세트인가 } from './reserveCheck.js';
 import { 팜못닿음 } from './reserveFarm.js';
 import { type 세트, type 세트몸, 세트들읽기, 세트바꾸기, 세트쓰기, 재료읽기, 지났나 } from './store.js';
@@ -56,7 +56,7 @@ const 모양오류 = (e: z.ZodError) =>
   e.issues.map((i) => `${i.path.map((p, n) => (n === 1 && i.path[0] === 'items' && typeof p === 'number' ? p + 1 : String(p))).join('.')}: ${i.message}`).join(' · ');
 const 없음 = (reply: FastifyReply) => reply.code(404).send({ error: 'NOT_FOUND' });
 /** 디바이스 예약이 저장을 막았다 — 다른 예약 400 DEVICE_RESERVED(conflicts) · 닿지 못함 502 (§7 POST) */
-const 예약막힘답 = (reply: FastifyReply, 까닭: 예약까닭) => {
+const 예약막힘답 = (reply: FastifyReply, 까닭: 예약이유) => {
   if (까닭 === 'FARM_UNREACHABLE') return reply.code(502).send({ error: 'FARM_UNREACHABLE' });
   if ('conflicts' in 까닭) return reply.code(400).send({ error: 'INVALID_REQUEST', detail: 'DEVICE_RESERVED', conflicts: 까닭.conflicts });
   return 잘못(reply, `devices: ${까닭.거절.serial} 를 Device VISION 이 예약하지 않았습니다 (${까닭.거절.말})`);

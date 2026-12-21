@@ -20,7 +20,7 @@ export async function 지도찾기(사람: 사용자, service: string, 찾을것
   // 지운(is_active 아닌) 케이스는 빼고 센다 — 케이스지도(prd_search)와 같은 기준. 상한은 살아 있는 케이스에 건다
   let 케이스들: string[];
   // 빈 결과의 이유 — 없는 것과 아직 덮는 케이스가 없는 것을 AI 가 가려 다음 일을 고르게 한다
-  let 빈까닭 = '';
+  let 빈이유 = '';
   if (찾을것.tcId !== undefined) {
     // 다른 애플리케이션 케이스 번호를 이 애플리케이션 권한으로 읽지 못하게 머리를 맞춘다
     if (케이스의서비스(찾을것.tcId) !== service) return 막힘(찾을것.tcId);
@@ -40,7 +40,7 @@ export async function 지도찾기(사람: 사용자, service: string, 찾을것
       [번호, 찾을것.reqId, 최대줄 + 1, page * 최대줄],
     );
     케이스들 = r.rows.map((x) => x.tc_id);
-    if (케이스들.length === 0) 빈까닭 = page > 0 ? `page ${String(page)} 에는 더 없다` : `${찾을것.reqId} 를 덮는 살아 있는 케이스가 아직 없다`;
+    if (케이스들.length === 0) 빈이유 = page > 0 ? `page ${String(page)} 에는 더 없다` : `${찾을것.reqId} 를 덮는 살아 있는 케이스가 아직 없다`;
   } else if (찾을것.url !== undefined) {
     // 파일 안에서 열리는 화면(open_urls — 「/board/:n/edit」 같은)도 찾는다
     const r = await pool.query<{ tc_id: string }>(
@@ -50,7 +50,7 @@ export async function 지도찾기(사람: 사용자, service: string, 찾을것
       [`${service}-%`, 찾을것.url, 최대줄 + 1, page * 최대줄],
     );
     케이스들 = r.rows.map((x) => x.tc_id);
-    if (케이스들.length === 0) 빈까닭 = page > 0 ? `page ${String(page)} 에는 더 없다` : `「${찾을것.url}」 를 거치는 살아 있는 케이스가 없다`;
+    if (케이스들.length === 0) 빈이유 = page > 0 ? `page ${String(page)} 에는 더 없다` : `「${찾을것.url}」 를 거치는 살아 있는 케이스가 없다`;
   } else {
     return { ok: false, error: 'BAD_INPUT', detail: 'reqId · tcId · url 중 하나' };
   }
@@ -97,7 +97,7 @@ export async function 지도찾기(사람: 사용자, service: string, 찾을것
         };
       }),
       ...(잘림 && { truncated: true }),
-      ...(빈까닭 !== '' && { empty: 빈까닭 }),
+      ...(빈이유 !== '' && { empty: 빈이유 }),
     },
   };
 }

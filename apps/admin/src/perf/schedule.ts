@@ -56,7 +56,7 @@ export async function 돌때가된시나리오(지금: Date | null = null, db?: 
   return r.rows.map((x) => ({ id: Number(x.id), serviceId: Number(x.service_id), name: x.name, env: x.env }));
 }
 
-function 까닭글(거절: Extract<만들기결과, { error: string }>, env: string): string {
+function 이유글(거절: Extract<만들기결과, { error: string }>, env: string): string {
   if (거절.error === 'PROD_ENV_BLOCKED') return `대상 서버 ${env} 가 실서비스 서버가 되었습니다`;
   if (거절.대상서버문제 === true) return `대상 서버 ${env} 가 삭제되었습니다`;
   if (거절.error === 'NO_AGENT') return '연결된 부하 발생 에이전트가 없습니다';
@@ -109,7 +109,7 @@ async function 한시나리오(줄: 돌때된줄, 보내기: (웹훅: string, �
     }
     const r = await 실행세우기(재료.input, { origin: 'SCHEDULED', triggeredBy: 'schedule', triggeredByName: '스케줄러' });
     if ('runId' in r) return { scenarioId: 줄.id, runId: r.runId };
-    const 까닭 = 까닭글(r, 줄.env);
+    const 까닭 = 이유글(r, 줄.env);
     if (r.대상서버문제 === true) {
       await (await 표.풀()).query('UPDATE perf_scenario SET schedule_at = NULL, schedule_tz = NULL, schedule_env = NULL WHERE id = $1', [줄.id]);
       await 알림(`${까닭}. 정기 실행을 껐습니다`);

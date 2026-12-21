@@ -25,7 +25,7 @@ describe('성능프롬프트', () => {
     ['SUGGEST_FLOWS', 'candidates', '재료에 없는 번호를 지어내지 않는다'],
     ['STAB_SUMMARY', 'verified', '배포 · 출시를 판단하는 말을 쓰지 않는다'],
     ['REPORT_RISK', 'nonFunctional', 'btsLinked 가 false 면 bts_search 를 부르지 않는다'],
-  ])('%s 는 역할 · 결과가 보이는 곳 · 공통 블록 · 규칙 · 내는 모양 · 끝내기 전 점검 · 재료 JSON 을 담는다', (kind, 모양낱말, 규칙낱말) => {
+  ])('%s 는 역할 · 결과가 보이는 곳 · 공통 블록 · 규칙 · 내는 모양 · 끝내기 전 점검 · 재료 JSON 을 담는다', (kind, 모양단어, 규칙단어) => {
     const 글 = 성능프롬프트(kind, 재료)!;
     const 역할 = { SUGGEST_FLOWS: 'E2E 마법사', STAB_SUMMARY: '안정화 지표 화면', REPORT_RISK: 'QA 리포트' }[kind] ?? '성능 테스트 화면';
     expect(글.split('\n')[0]).toContain(`너는 Test Commander ${역할} 뒤에서 도는 도우미다`);
@@ -36,8 +36,8 @@ describe('성능프롬프트', () => {
     expect(글).toContain('"~합니다" · "~입니다"로 쓰고 문장 끝에 마침표를 붙이지 않는다');
     expect(글).toContain('■ 끝내기 전 점검');
     expect(글).not.toMatch(/QA Hub 성능|QA Hub E2E/);
-    expect(글).toContain(모양낱말);
-    expect(글).toContain(규칙낱말);
+    expect(글).toContain(모양단어);
+    expect(글).toContain(규칙단어);
     expect(글.endsWith(JSON.stringify(재료))).toBe(true);
   });
 

@@ -98,11 +98,11 @@ export function 늘어난도우미줄(낸것: string): number {
 /** 돌려 보기 기록을 못 읽어 받아들이는 기준을 못 봤을 때 PR 머리에 싣는 줄 */
 export const 돌려보기못읽음줄 = (까닭: string): string => `⚠️ 돌려 보기 기록을 못 읽어 받아들이는 기준을 안 봤다 — ${까닭}`;
 
-const 삼킴꼴들 = [/\bcatch\s*(?:\([^)]*\))?\s*\{\s*\}/g, /\.catch\(\s*(?:\(\s*[^)]*\)|\w+)\s*=>\s*(?:\{\s*\}|undefined|null)\s*\)/g];
+const 삼킴형태들 = [/\bcatch\s*(?:\([^)]*\))?\s*\{\s*\}/g, /\.catch\(\s*(?:\(\s*[^)]*\)|\w+)\s*=>\s*(?:\{\s*\}|undefined|null)\s*\)/g];
 
 /** 빈 catch 블록과 `.catch(() => {})` 류 — 오류를 삼키는 자리. 정규식으로 센 어림값이다 */
 export function 오류삼킨수(글들: readonly string[]): number {
-  return 글들.reduce((합, 글) => 합 + 삼킴꼴들.reduce((n, 꼴) => n + (글.match(꼴)?.length ?? 0), 0), 0);
+  return 글들.reduce((합, 글) => 합 + 삼킴형태들.reduce((n, 꼴) => n + (글.match(꼴)?.length ?? 0), 0), 0);
 }
 
 const 모름 = '알 수 없음';

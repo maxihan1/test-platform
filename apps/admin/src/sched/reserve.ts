@@ -14,9 +14,9 @@ type 로그 = (말: string) => void;
 
 export type 충돌 = { serial: string; from: string; to: string };
 /** 저장을 막은 이유 — 다른 예약(400 DEVICE_RESERVED) · 그 밖의 VISION 거절(모르는 디바이스 · 지난 시각 같은 것 · 400) · 닿지 못함(502) */
-export type 예약까닭 = { conflicts: 충돌[] } | { 거절: { serial: string; 말: string } } | 'FARM_UNREACHABLE';
+export type 예약이유 = { conflicts: 충돌[] } | { 거절: { serial: string; 말: string } } | 'FARM_UNREACHABLE';
 export interface 예약막힘 {
-  까닭: 예약까닭;
+  까닭: 예약이유;
   /** 저장을 되돌린(ROLLBACK) 뒤 부른다 — 먼저 취소한 옛 예약을 다시 예약한다. 던지지 않는다 */
   되돌리기: () => Promise<void>;
 }
@@ -113,7 +113,7 @@ export async function 예약맞추기(c: 질의, setId: number, 방식: '저장'
   const 만든: string[] = [];
   const 먼저취소한: 예약줄[] = [];
   const conflicts: 충돌[] = [];
-  let 까닭: 예약까닭 | null = null;
+  let 까닭: 예약이유 | null = null;
   try {
     for (const d of 원함) {
       const r = 있는.get(열쇠(d.on, d.serial));

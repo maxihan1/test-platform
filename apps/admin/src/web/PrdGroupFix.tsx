@@ -9,7 +9,7 @@ import { use말 } from './i18n.js';
 import type { 이름문제 } from './prdView.js';
 
 /** 목차 줄과 이 서랍이 같이 보이는 이유 글. 문제가 없으면 null */
-export function 정리까닭(t: (키: string) => string, 문제: 이름문제 | null): string | null {
+export function 정리이유(t: (키: string) => string, 문제: 이름문제 | null): string | null {
   if (문제 === null) return null;
   return 문제 === 'long' ? t('이름이 30자를 넘습니다') : 문제 === 'sentence' ? t('이름이 문장 형태입니다') : t('기획서 제목에 없는 이름입니다');
 }

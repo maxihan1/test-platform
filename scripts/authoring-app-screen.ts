@@ -8,7 +8,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { 표시본문 } from '../apps/admin/src/execution/farm.js';
 import { 기록번호표, 기록읽기, 번호표요청, 번호표파일, 번호형태아님, 잡기_수명_ms, 잡은기록들 } from './authoring-app-hold.js';
 import { 부른다, 인증헤더 } from './authoring-io.js';
-import { 비밀번호꼴가리기 } from './authoring-prd.js';
+import { 비밀번호형태가리기 } from './authoring-prd.js';
 import { 거절말고 } from './authoring-prd-io.js';
 import type { 받은저장소 } from './authoring-code-repos.js';
 
@@ -23,7 +23,7 @@ export type 앱탐색 = { url: string; app: string; token?: string };
 export type 앱화면 = ({ 글: string } | { 못읽음: string }) & { 탐색?: 앱탐색; 게임?: true; 문구?: string; PC?: { 패드: readonly string[] }; 코드?: 받은저장소[] };
 
 /** 서버가 PC 게임에 주는 이유 — 이 이유인데 탐색이 없으면 팜이 안 붙은 것이다(빌드가 없으면 서버가 다른 이유를 준다) */
-const PC까닭 = 'PC 게임은 작성 AI 가 PC 에서 읽는다';
+const PC이유 = 'PC 게임은 작성 AI 가 PC 에서 읽는다';
 
 /**
  * PC 게임인데 PC 를 잡을 팜 주소나 깔 zip 링크가 없으면 자식을 띄우기 전에 멈출 이유 — 폰 게임처럼 화면 없이 가면 AI 가 읽을 것이 없다.
@@ -31,7 +31,7 @@ const PC까닭 = 'PC 게임은 작성 AI 가 PC 에서 읽는다';
  */
 export function PC게임못함(앱: 앱화면 | undefined): string | null {
   if (앱?.PC === undefined || 앱.탐색 !== undefined) return null;
-  const 까닭 = '못읽음' in 앱 && 앱.못읽음 !== PC까닭 ? 앱.못읽음 : 'Device VISION 이 연결되어 있지 않아 PC 를 잡을 수 없다';
+  const 까닭 = '못읽음' in 앱 && 앱.못읽음 !== PC이유 ? 앱.못읽음 : 'Device VISION 이 연결되어 있지 않아 PC 를 잡을 수 없다';
   return `PC 게임 작성을 시작하지 못한다 — ${까닭}`;
 }
 
@@ -128,7 +128,7 @@ async function 화면받기(서버: { 주소기지: string; 토큰: string }, �
     if (탐색.탐색?.token !== undefined) 토큰쓰기(번호, 자료, 탐색.탐색.token);
     if (typeof 몸?.screen === 'string') {
       // 로그인 직전 화면이라 계정 값은 없다. 그래도 「비밀번호: 값」 형태는 가린다 — 서비스 가이드와 같은 손
-      writeFileSync(join(자료, 곳.파일), 비밀번호꼴가리기(몸.screen), { mode: 0o644 });
+      writeFileSync(join(자료, 곳.파일), 비밀번호형태가리기(몸.screen), { mode: 0o644 });
       return { 글: join(자료, 곳.파일), ...탐색 };
     }
     if (몸?.screen === null && 몸.reason === null) return undefined;

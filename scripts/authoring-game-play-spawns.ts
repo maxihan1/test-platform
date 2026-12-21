@@ -137,7 +137,7 @@ export function 세기시작(게임: 셀게임, 간격ms: number, 시작: number
   let 허용 = true;
   let 실패 = 0;
   let 이어 = 0;
-  let 첫까닭: string | undefined;
+  let 첫이유: string | undefined;
   let 깨운다: (() => void) | undefined;
   const 묻는다 = async <T,>(일: () => Promise<T>): Promise<T> => {
     if (!허용) throw new 그침();
@@ -220,7 +220,7 @@ export function 세기시작(게임: 셀게임, 간격ms: number, 시작: number
       if (e instanceof 그침) return;
       실패 += 1;
       이어 += 1;
-      첫까닭 ??= 까닭(e);
+      첫이유 ??= 까닭(e);
     }
   };
   let 바퀴 = 0;
@@ -276,7 +276,7 @@ export function 세기시작(게임: 셀게임, 간격ms: number, 시작: number
         await 해본다(false);
         허용 = false;
       }
-      return { 나온: 처음경로 === null ? null : structuredClone(나온), 못함: 실패 === 0 ? null : `오브젝트 세기 ${실패}번 못 함: ${첫까닭}` };
+      return { 나온: 처음경로 === null ? null : structuredClone(나온), 못함: 실패 === 0 ? null : `오브젝트 세기 ${실패}번 못 함: ${첫이유}` };
     },
   };
 }

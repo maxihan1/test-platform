@@ -14,20 +14,20 @@ import { 멈춘읽기 } from './authoring-run3-stop.js';
 import { type 끊긴판 } from './authoring-proc-run.js';
 import { type 폰갈래 } from './authoring-run3-env.js';
 /** 종류마다 기록 · 잡은 폰 파일 · CLI 세션 이름이 갈린다 */
-export const 갈래들 = {
+export const 종류들 = {
   게임: { 기록: 'gate3-game', 도구: 'control-cli', 세션: 'g' },
   앱: { 기록: 'gate3-app', 도구: 'appium-cli', 세션: 'probe' },
 } as const;
 
 /** 폰 돌려 보기 기록 — 웹 3번 판정(`gate3-final` · `gate3-part-`)에 안 섞인다. 이어하기가 넘기는 형태는 authoring-gate3 `기록남기며비우기` 에 따로 적혀 있다(그쪽이 이 파일을 못 부른다) */
-export const 기록꼴 = (갈래: 폰갈래) => new RegExp(`^${갈래들[갈래].기록}-.*\\.json$`);
+export const 기록형태 = (갈래: 폰갈래) => new RegExp(`^${종류들[갈래].기록}-.*\\.json$`);
 /**
  * Playwright 한 번의 전체 상한 — 정식 실행과 같은 케이스 한도(앱 · 게임 2분 · 윈도우 PC 10분 — admin scenario/procStep)를 케이스 수만큼, 띄우고 닫는 할당분을 더한다.
  * 케이스마다 끊는 것은 프로젝트 한도 · kit 이 한다. 이 값은 어디서 굳어도 끝나게 하는 안전판이다(명령은 뒤에서 돈다 — authoring-run3-bg)
  */
 export const 돌림상한 = (케이스수: number, pc: boolean): number => 케이스수 * (pc ? PC케이스한도 : 케이스한도) + 5 * 60_000;
 /** 팜이 잡지 않은 폰 · PC 의 명령을 거절한 오류 — kit 게임 명령(「디바이스 팜이 게임 명령을 …」) · PC 명령(「<주소> 이 … 답했습니다」) 둘 다. 「아니다」는 control_cli 가짜 팜 문구 */
-export const 잡기풀림꼴 = /HTTP 409 로 (?:답했|거절했)습니다: 잡은 (?:폰이|기기가) (?:아닙니다|아니다)/;
+export const 잡기풀림형태 = /HTTP 409 로 (?:답했|거절했)습니다: 잡은 (?:폰이|기기가) (?:아닙니다|아니다)/;
 
 /**
  * 케이스 파일이 데이터 남기기를 골랐나 — 본문(`test(`) 앞의 선언만 글자로 본다(kit 을 불러 읽으면 케이스마다 수 초가 든다).
@@ -59,7 +59,7 @@ export const 멈춘것읽기 = (결과폴더: string, 기록머리: string, 대�
  * 자식이 쓴 파일이지만 이 명령도 자식이 돌린다 — 링크만 따라가지 않는다(에이전트의 잡은폰놓기와 같은 검사).
  * 30분 넘은 기록은 지우고 null — VISION 이 이미 푼 할당을 늘리거나 AI 의 release 가 반납하지 않게 한다(AFX-F10-01 3-1)
  */
-export const 잡은폰 = (트리: string, 갈래: 폰갈래 = '게임'): string | null => 살아있는기록(join(트리, `.${갈래들[갈래].도구}`, 'held'));
+export const 잡은폰 = (트리: string, 갈래: 폰갈래 = '게임'): string | null => 살아있는기록(join(트리, `.${종류들[갈래].도구}`, 'held'));
 
 /**
  * 폰 기록을 파일마다 — 깨진 기록은 빼고 본다(그 파일을 다시 돌리면 된다).
@@ -70,7 +70,7 @@ export function 폰판들(결과폴더: string, 갈래: 폰갈래 = '게임'): M
 }
 
 /** 폰 기록의 판과 끊긴 판(전체 상한에 걸리거나 도중에 꺼져 끝까지 못 돈 것)을 파일마다. `꼴` 을 주면 그 이름의 기록만 읽는다(프로시저 하나가 끝날 때) */
-export function 폰기록(결과폴더: string, 갈래: 폰갈래 = '게임', 꼴: { test: (이름: string) => boolean } = 기록꼴(갈래)): { 판들: Map<string, 돌린판[]>; 끊김: Map<string, 끊긴판[]> } {
+export function 폰기록(결과폴더: string, 갈래: 폰갈래 = '게임', 꼴: { test: (이름: string) => boolean } = 기록형태(갈래)): { 판들: Map<string, 돌린판[]>; 끊김: Map<string, 끊긴판[]> } {
   const 읽음 = 판들읽기(돌린기록들(결과폴더, 꼴), true);
   const 파일로 = <T>(판들: Map<string, T[]> | undefined): Map<string, T[]> => {
     const 모음 = new Map<string, T[]>();

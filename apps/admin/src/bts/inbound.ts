@@ -27,7 +27,7 @@ export const BTS규칙틀 = '/api/bts/rules';
 
 // 알림 몸은 이슈 키 하나만 쓴다(나머지는 다시 읽는다). 크게 받을 이유가 없다
 const 몸상한 = 64 * 1024;
-const 서명꼴 = /^sha256=[0-9a-f]{64}$/;
+const 서명형태 = /^sha256=[0-9a-f]{64}$/;
 
 /** 서명은 재직렬화하지 않은 몸 그대로에 건다(BTS WebhookSigner — `sha256=<hex>`). 길이가 같을 때만 시간 차 없이 비교한다 */
 export function 서명맞나(비밀: string, 몸: Buffer, 서명: string): boolean {
@@ -153,7 +153,7 @@ declare module 'fastify' {
 /** 몸을 읽기 전에 서명 헤더 형태부터 본다 — 없거나 형태가 틀리면 몸을 받지 않고 돌려보낸다 */
 async function 서명문(req: FastifyRequest, reply: FastifyReply): Promise<void> {
   const 서명 = req.headers['x-bts-signature'];
-  if (typeof 서명 !== 'string' || !서명꼴.test(서명)) await reply.code(401).send({ error: 'BAD_SIGNATURE' });
+  if (typeof 서명 !== 'string' || !서명형태.test(서명)) await reply.code(401).send({ error: 'BAD_SIGNATURE' });
 }
 
 /** 토큰 해시로 그 프로젝트를 찾는다. 만든 admin 이 꺼졌으면 토큰도 못 쓴다(CI 토큰과 같다) */

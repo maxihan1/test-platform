@@ -10,7 +10,7 @@ export interface 앱오류 {
 }
 
 // threadtime 형태 `11-12 10:00:03.123  4321  4321 E AndroidRuntime: FATAL EXCEPTION: main` — 날짜 · 시각 · pid · tid · 수준 · 태그 · 글
-const 줄꼴 = /^\d\d-\d\d \d\d:\d\d:\d\d\.\d+\s+(\d+)\s+(\d+)\s+[VDIWEFA]\s+([^:]*?)\s*: ?(.*)$/;
+const 줄형태 = /^\d\d-\d\d \d\d:\d\d:\d\d\.\d+\s+(\d+)\s+(\d+)\s+[VDIWEFA]\s+([^:]*?)\s*: ?(.*)$/;
 const 프로세스줄 = /^Process: ([^,\s]+), PID:/;
 // `ANR in com.x (com.x/.MainActivity)` — 괄호 안 화면은 없을 수 있다
 const ANR줄 = /^ANR in (\S+)(?: \(([^)]+)\))?/;
@@ -23,7 +23,7 @@ interface 줄 { pid: string; tid: string; 태그: string; 글: string; 원문: s
 
 const 쪼갠다 = (글: string): 줄[] =>
   글.split('\n').flatMap((원문) => {
-    const m = 줄꼴.exec(원문.trimEnd());
+    const m = 줄형태.exec(원문.trimEnd());
     return m === null ? [] : [{ pid: m[1]!, tid: m[2]!, 태그: m[3]!, 글: m[4]!, 원문: 원문.trimEnd() }];
   });
 

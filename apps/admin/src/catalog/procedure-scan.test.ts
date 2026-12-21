@@ -22,7 +22,7 @@ const 본문 =
   절차('사진을 고른다') +
   구간('글자수초과', '본문에 501자를 넣는다') +
   구간('게시확인', '타임라인을 연다');
-const 옛꼴 = (tcId: string, platforms: string): string => `import { defineCase, test, verify } from '@platform/kit';
+const 옛형태 = (tcId: string, platforms: string): string => `import { defineCase, test, verify } from '@platform/kit';
 export const spec = defineCase({ tcId: '${tcId}', name: '옛 형태', platforms: ${platforms}, precondition: [], params: null, expected: null });
 test(spec, async () => {
   await test.step('연다', async () => { await verify('맞다', true, true); });
@@ -41,9 +41,9 @@ describe('프로시저 파일 스캔', () => {
     await mkdir(join(뿌리, 'xq', 'pages'), { recursive: true });
     await writeFile(join(뿌리, 'xq', 'pages', 'compose.page.ts'), "export class 글쓰기화면 {\n  static readonly 주소 = 'app:compose';\n  constructor(readonly driver: unknown) {}\n}\n");
     await writeFile(join(뿌리, 'xq', 'XQ-TP-001.spec.ts'), 프로시저글(본문, { 가져오기, 선언들 }));
-    await writeFile(join(뿌리, 'xq', 'XQ-001.spec.ts'), 옛꼴('XQ-001', "['android']"));
-    await writeFile(join(뿌리, 'xq', 'XQ-002.spec.ts'), 옛꼴('XQ-002', "['android', 'desktop']"));
-    await writeFile(join(뿌리, 'xq', 'XQ-003.spec.ts'), `${옛꼴('XQ-003', "['android']")}export const 남의번호 = { tcId: 'XQ-FN-999' };\n`);
+    await writeFile(join(뿌리, 'xq', 'XQ-001.spec.ts'), 옛형태('XQ-001', "['android']"));
+    await writeFile(join(뿌리, 'xq', 'XQ-002.spec.ts'), 옛형태('XQ-002', "['android', 'desktop']"));
+    await writeFile(join(뿌리, 'xq', 'XQ-003.spec.ts'), `${옛형태('XQ-003', "['android']")}export const 남의번호 = { tcId: 'XQ-FN-999' };\n`);
     const 한건 = 구간('본문없음', '하나');
     await writeFile(join(뿌리, 'xq', 'XQ-TP-002.spec.ts'), 프로시저글(한건, { procId: 'XQ-TP-002', 선언들: 선언('본문없음', 'XQ-FN-201', '\n  keepAppData: true,'), cases: '[본문없음]' }));
     await writeFile(join(뿌리, 'xq', 'XQ-TP-003.spec.ts'), 프로시저글(한건, { procId: 'XQ-TP-003', 선언들: 선언('본문없음', 'XQ-FN-301').replace("['android']", "['windows']"), cases: '[본문없음]' }));

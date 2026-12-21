@@ -19,7 +19,7 @@ type 자료 = 대시보드응답;
 type 실패줄 = 자료['newFailures'][number];
 
 // 앞 실행은 창 밖에 있을 수 있어 흐름 길이로는 못 가른다 — 서버가 실제로 비교했는지를 준다
-function 견줄앞실행있나(서비스들: 자료['byService']): boolean {
+function 비교할앞실행있나(서비스들: 자료['byService']): boolean {
   return 서비스들.some((서비스) => 서비스.compared);
 }
 
@@ -57,7 +57,7 @@ export function 신규실패표({ 값, 이동 }: { 값: 자료; 이동: 이동�
       </div>
 
       {묶음.length === 0 ? (
-        견줄앞실행있나(값.byService) ? (
+        비교할앞실행있나(값.byService) ? (
           <p className="dash-calm good">{t('회귀 실패가 없습니다')}</p>
         ) : (
           <p className="dash-calm">{t('비교할 앞 실행이 없습니다')}</p>

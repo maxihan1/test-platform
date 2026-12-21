@@ -41,7 +41,7 @@ try {
 }
 const 항목들 = Array.isArray(원본) ? 원본 : (원본 as { items?: unknown } | null)?.items;
 // 채점이 읽는 칸만 본다 — 손으로 저장한 파일도 받으므로 서버 검사에 기대지 않는다
-const 항목꼴 = (x: unknown) => {
+const 항목형태 = (x: unknown) => {
   const 항목 = x as Partial<PrdItem> | null;
   return (
     typeof 항목?.reqId === 'string' &&
@@ -49,7 +49,7 @@ const 항목꼴 = (x: unknown) => {
     항목.basis.every((b) => typeof b?.quote === 'string' && (b.ref === undefined || typeof b.ref === 'string'))
   );
 };
-if (!Array.isArray(항목들) || !항목들.every(항목꼴)) 멈추기(`PRD 항목 배열이 아닙니다 — ${prd경로}`);
+if (!Array.isArray(항목들) || !항목들.every(항목형태)) 멈추기(`PRD 항목 배열이 아닙니다 — ${prd경로}`);
 
 const 채점 = 채점하기(
   항목들 as PrdItem[],

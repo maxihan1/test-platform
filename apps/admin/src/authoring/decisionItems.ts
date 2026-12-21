@@ -90,14 +90,14 @@ export interface 결정목록 {
  * DOCS 는 [문구 선택]이 고른 출처의 원문을 그대로 요구 문장으로 쓰고, 그 밖은 카드의 출처 줄에 보이기만 한다 (작성-결정 "출처 줄" · 2026-12-18).
  * 실행(RUN)에서 온 현재 동작은 실행을 못 보는 사람에게 싣지 않는다 — 실패 판정을 거르는 것과 같은 이유(도메인/인증 §7 「결정 목록 보기」)
  */
-export function 확인갈래(x: PrdItem, 실행읽기: boolean): { basis: 'SCREEN' | 'DOCS' | 'OBSERVED' | 'OTHER'; options: { asset: string; quote: string }[]; observed: PrdObserved | null } {
+export function 확인종류(x: PrdItem, 실행읽기: boolean): { basis: 'SCREEN' | 'DOCS' | 'OBSERVED' | 'OTHER'; options: { asset: string; quote: string }[]; observed: PrdObserved | null } {
   const 본것 = x.observed !== undefined && (typeof x.observed.where !== 'number' || 실행읽기) ? x.observed : null;
   const options = x.basis.map((b) => ({ asset: b.from, quote: b.quote }));
   if (본것 !== null) return { basis: 'OBSERVED', options, observed: 본것 };
-  return { basis: 확인갈래몸(x), options, observed: null };
+  return { basis: 확인종류몸(x), options, observed: null };
 }
 
-function 확인갈래몸(x: PrdItem): 'SCREEN' | 'DOCS' | 'OTHER' {
+function 확인종류몸(x: PrdItem): 'SCREEN' | 'DOCS' | 'OTHER' {
   if (x.basis.every((b) => b.from === 화면에서)) return 'SCREEN';
   const 자료 = new Set(x.basis.map((b) => b.from));
   const 원문 = new Set(x.basis.map((b) => b.quote));

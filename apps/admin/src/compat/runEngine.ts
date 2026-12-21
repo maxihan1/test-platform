@@ -23,7 +23,7 @@ import { db } from '../settings/store.js';
 import type { 호환성플랫폼 } from './devices.js';
 import { type 팜곳, 글, 설정, 점검기다리기 } from './runCheck.js';
 import { type 상태폰, 상태놓기, 상태번호표, 상태재료, 잡아보기 } from './runHold.js';
-import { 단계꼴, 단위로, 연결칸, 프로시저돌기, 호환성번호표 } from './runProc.js';
+import { 단계형태, 단위로, 연결칸, 프로시저돌기, 호환성번호표 } from './runProc.js';
 import { type 실행케이스, 상태들읽기, 실행머리읽기, 케이스들읽기 } from './runRead.js';
 import {
   기기채우기, 빈점검닫기, 상태놓음, 상태닫기, 상태잡음, 실행끝내기, 실행멈추기, 안끝난케이스닫기, 케이스끝, 케이스시작, 호환성정리,
@@ -130,7 +130,7 @@ async function 재료읽기(runId: number): Promise<실행재료 | { 까닭: str
   // 화면 파일 글은 앱 locator · 게임 대상 이름을 찾는 데만 쓴다 — 못 읽으면 빈 글이라 그 화면은 「화면 모름」이 된다
   const 글들 = new Map<string, string>();
   await Promise.all([...new Set(화면.rows.map((r) => r.file))].map(async (f) => 글들.set(f, await readFile(join(testsRoot(), f.replace(/^tests\//, '')), 'utf8').catch(() => ''))));
-  const 파일꼴 = (r: { file: string; screen_url: string }): 화면파일[] => { const key = 주소틀(r.screen_url); return key === null ? [] : [{ file: r.file, key, 글: 글들.get(r.file) ?? '' }]; };
+  const 파일형태 = (r: { file: string; screen_url: string }): 화면파일[] => { const key = 주소틀(r.screen_url); return key === null ? [] : [{ file: r.file, key, 글: 글들.get(r.file) ?? '' }]; };
   const 케이스 = new Map<string, 케이스재료>();
   for (const c of 채움) {
     const 줄 = 행.rows.find((r) => r.tc_id === c.tcId);
@@ -139,11 +139,11 @@ async function 재료읽기(runId: number): Promise<실행재료 | { 까닭: str
       ...(줄?.proc_id != null && { procId: 줄.proc_id }),
       params: c.params,
       expected: c.expected,
-      파일들: 화면.rows.filter((r) => r.tc_id === c.tcId).flatMap(파일꼴),
+      파일들: 화면.rows.filter((r) => r.tc_id === c.tcId).flatMap(파일형태),
     });
   }
   // 같은 파일에 화면 주소가 둘이면(다시 훑기 사이) 질의 차례(파일 · tc_id)에서 처음 것이다 — 실행마다 같은 열쇠가 나오게
-  const 앱파일들 = [...new Map(화면.rows.flatMap(파일꼴).reverse().map((f) => [f.file, f])).values()];
+  const 앱파일들 = [...new Map(화면.rows.flatMap(파일형태).reverse().map((f) => [f.file, f])).values()];
   return { runId, 팜, 토큰, baseUrl: 줄.baseUrl, app: 줄.appPath, serviceKind: 머리.serviceKind, adminKey: 줄.adminKey, onePerModel: 머리.onePerModel, 플랫폼: 머리.platform, ...(PC빌드 !== undefined && { PC빌드 }), 빌드: 머리.platform === 'windows' ? null : await 최신빌드(pool, 머리.serviceId, 머리.env), 표시: await 실행표시(runId), 시작: 머리.startedAt, 예약: await 회차예약들(runId), 케이스, 앱파일들 };
 }
 
@@ -260,7 +260,7 @@ async function 케이스돌기(재: 실행재료, s: 도는실행, seq: number, 
   await 케이스끝(c.id, {
     status: 결과.status,
     failedStep: 결과.steps.find((x) => x.status === 'FAIL')?.seq ?? null,
-    steps: 단계꼴(결과.steps),
+    steps: 단계형태(결과.steps),
     error: 결과.error ?? null,
     checkState: 점검받나 ? 'checking' : null,
   });

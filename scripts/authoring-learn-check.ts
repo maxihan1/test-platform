@@ -7,7 +7,7 @@ import { 게임자리 } from './authoring-game.js';
 import type { 시간표 } from './authoring-game-play-time.js';
 
 /** 값이 늘 같지 않은 형태 — 한 번 빗나갔다고 내리지 않고, 같은 조건을 되풀이한 판이 표본이다 */
-export const 랜덤꼴: ReadonlySet<string> = new Set(['RANGE', 'RATE', 'LIST', 'DEPENDS']);
+export const 랜덤형태: ReadonlySet<string> = new Set(['RANGE', 'RATE', 'LIST', 'DEPENDS']);
 
 /** 해 보는 동안 2초마다 읽는 값 — 칸이 있으면 오브젝트 값(`get`), 없으면 그 자리의 화면 글자(`text`). 화면은 같은 값을 보여 주는 글자 자리 */
 export interface 볼값 { 이름: string; 주소: string; 칸?: string; 화면?: string }
@@ -26,7 +26,7 @@ export const 결과이름 = '결과';
 export const 회고머리 = 'play:';
 /** 전략 계산 줄(CALC)의 열쇠 머리 — `authoring-game-calc.ts` 가 이 열쇠로 줄 초안을 낸다 */
 export const 계산머리 = 'calc:';
-const 기록이름꼴 = /^\d{17}-[^/\\]+$/;
+const 기록이름형태 = /^\d{17}-[^/\\]+$/;
 export const 까닭들 = ['손', '믿은것', '몰랐던것', '됨'] as const;
 const 비교들: readonly string[] = ['>=', '<=', '==', '>', '<'];
 const 볼값상한 = 10;
@@ -47,11 +47,11 @@ export function 수로(v: unknown): number | null {
   return m === null ? null : Number(m[0]);
 }
 
-const 자리꼴 = (v: unknown): v is { 주소: string; 칸?: string } => 글인가(객체(v).주소) && (객체(v).칸 === undefined || 글인가(객체(v).칸));
+const 자리형태 = (v: unknown): v is { 주소: string; 칸?: string } => 글인가(객체(v).주소) && (객체(v).칸 === undefined || 글인가(객체(v).칸));
 
 /** 나아감 줄의 읽을 자리 — 없으면 null */
 export function 나아감자리(data: unknown): 볼값 | null {
-  return 자리꼴(data) ? { 이름: 나아감, 주소: data.주소, ...(data.칸 === undefined ? {} : { 칸: data.칸 }) } : null;
+  return 자리형태(data) ? { 이름: 나아감, 주소: data.주소, ...(data.칸 === undefined ? {} : { 칸: data.칸 }) } : null;
 }
 
 /** 계획(TRIAL) 줄의 data 에서 읽을 값 · 기대 · 목표 — 틀리면 이유 글 */
@@ -62,7 +62,7 @@ export function 계획읽기(data: unknown): 계획 | string {
   const 이름들 = new Set<string>([나아감, 결과이름]);
   for (const b of 볼) {
     const x = 객체(b);
-    if (!글인가(x.이름) || !자리꼴(b) || (x.화면 !== undefined && !글인가(x.화면))) return 'data.볼값 은 [{ 이름, 주소, 칸?, 화면? }] 이다 — 칸이 있으면 오브젝트 값, 없으면 그 자리의 화면 글자를 읽는다';
+    if (!글인가(x.이름) || !자리형태(b) || (x.화면 !== undefined && !글인가(x.화면))) return 'data.볼값 은 [{ 이름, 주소, 칸?, 화면? }] 이다 — 칸이 있으면 오브젝트 값, 없으면 그 자리의 화면 글자를 읽는다';
     if (이름들.has(x.이름)) return `data.볼값 이름 「${x.이름}」 이 겹친다(「${나아감}」 · 「${결과이름}」 은 에이전트가 쓴다)`;
     이름들.add(x.이름);
   }
@@ -78,7 +78,7 @@ export function 계획읽기(data: unknown): 계획 | string {
   if (!있나(목표.값) || !수인가(목표.기준)) return 'data.목표 에 이번에 닿으려는 수를 { 값: <볼값 이름>, 기준: <수> } 로 적는다';
   if (d.곳 !== undefined && !글인가(d.곳)) return 'data.곳 에 이 계획으로 해 볼 곳(STAGE 줄 열쇠)을 적는다';
   if (d.쓸것 !== undefined && (!Array.isArray(d.쓸것) || !d.쓸것.every(글인가))) return 'data.쓸것 은 이 계획이 믿고 쓰는 지도 줄 열쇠 목록이다(곳의 맵 종류는 「<곳 열쇠>#<종류>」)';
-  if (d.위치 !== undefined && !(자리꼴(d.위치) && 글인가(객체(d.위치).칸))) return 'data.위치 는 캐릭터 위치를 읽는 { 주소, 칸 } 이다 — 서 있던 비율을 재는 데 쓴다';
+  if (d.위치 !== undefined && !(자리형태(d.위치) && 글인가(객체(d.위치).칸))) return 'data.위치 는 캐릭터 위치를 읽는 { 주소, 칸 } 이다 — 서 있던 비율을 재는 데 쓴다';
   return { 볼값: 볼 as 볼값[], 기대: 기대들 as 기대[], 목표: { 값: 목표.값 as string, 기준: 목표.기준 as number }, ...(d.곳 === undefined ? {} : { 곳: d.곳 as string }), ...(d.쓸것 === undefined ? {} : { 쓸것: d.쓸것 as string[] }), ...(d.위치 === undefined ? {} : { 위치: d.위치 as { 주소: string; 칸: string } }) };
 }
 
@@ -126,7 +126,7 @@ export function 판기록들(자료: string): 판기록[] {
   const 폴더 = join(자료, 게임자리.조작기록);
   let 이름들: string[];
   try {
-    이름들 = readdirSync(폴더).filter((x) => x.endsWith('.json') && 기록이름꼴.test(x.slice(0, -5)) && !/^\d{17}-지켜보기/.test(x)).sort();
+    이름들 = readdirSync(폴더).filter((x) => x.endsWith('.json') && 기록이름형태.test(x.slice(0, -5)) && !/^\d{17}-지켜보기/.test(x)).sort();
   } catch {
     return [];
   }
@@ -216,7 +216,7 @@ export function 값찾기(기록: 판기록, 자리: 값자리): unknown {
 export const 같나 = (본: unknown, 적은: string | number): boolean => (typeof 적은 === 'number' ? 수로(본) === 적은 : 태그뺌(String(본)).trim() === 태그뺌(적은).trim());
 
 /** 회고 줄 열쇠의 판 기록 이름 — 쪽지 같은 다른 PLAY 줄이면 null */
-export const 회고기록이름 = (열쇠: string): string | null => (열쇠.startsWith(회고머리) && 기록이름꼴.test(열쇠.slice(회고머리.length)) ? 열쇠.slice(회고머리.length) : null);
+export const 회고기록이름 = (열쇠: string): string | null => (열쇠.startsWith(회고머리) && 기록이름형태.test(열쇠.slice(회고머리.length)) ? 열쇠.slice(회고머리.length) : null);
 
 /** 그 볼값이 해 보는 동안 닿은 가장 큰 수 */
 export const 가장큰 = (기: 값기록, 이름: string): number | null => 기.때.reduce<number | null>((m, t) => ((t.값[이름] ?? null) === null ? m : m === null ? t.값[이름]! : Math.max(m, t.값[이름]!)), null);

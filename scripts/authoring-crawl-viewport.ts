@@ -43,7 +43,7 @@ const 주소만 = (주소: string): string => {
  * 물음표 뒤는 빼고 비교한다 — 열 때마다 바뀌는 세션 · 난수 값 화면 하나가 서비스 전체를 적응형으로 만들지 않게(2026-10-16 코드 검토)
  * 다른 출처(m.example.com)로 갔으면 그 쪽은 안 읽어 넘침 · 선언 · 이름 칸이 비어 온다
  */
-export function 화면견주기(pc: 화면본, 모바일: 화면본, 틀: (주소: string) => string): 화면차이 {
+export function 화면비교(pc: 화면본, 모바일: 화면본, 틀: (주소: string) => string): 화면차이 {
   const 다른출처 = new URL(pc.최종).origin !== new URL(모바일.최종).origin;
   const 다른주소 = 다른출처 || 틀(주소만(pc.최종)) !== 틀(주소만(모바일.최종));
   const 한쪽만 = (가: string[], 나: string[]): string[] => {

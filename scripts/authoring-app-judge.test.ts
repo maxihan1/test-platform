@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import type { PrdItem } from '@platform/kit/types';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { type 맞대기재료, 맞대기검사 } from './authoring-app-compare.js';
+import { type 비교재료, 비교검사 } from './authoring-app-compare.js';
 import type { 앱배운줄 } from './authoring-app-learned.js';
 import { 기록대조, 기획서문구들, 대조틀림, 마지막화면글, 실행, 항목대조 } from './authoring-app-judge.js';
 import type { 해본기록 } from './authoring-app-try.js';
@@ -79,27 +79,27 @@ describe('항목대조', () => {
 });
 
 const 이름 = '20261209000000000-가입.json';
-const 재료 = (더: Partial<맞대기재료>): 맞대기재료 => ({ 표: { 항목: [], 앱에만: [] }, 줄들: [], 빌드: '59', 결과: null, 지금판: [항목('MDA-REQ-089', '"이 사용자명은 이미 사용 중입니다." 안내가 뜬다')], 이번: new Set([이름]), 범위: {}, 기록읽기: () => 기록(화면('이 사용자 이미 사용 중입니다.')), ...더 });
+const 재료 = (더: Partial<비교재료>): 비교재료 => ({ 표: { 항목: [], 앱에만: [] }, 줄들: [], 빌드: '59', 결과: null, 지금판: [항목('MDA-REQ-089', '"이 사용자명은 이미 사용 중입니다." 안내가 뜬다')], 이번: new Set([이름]), 범위: {}, 기록읽기: () => 기록(화면('이 사용자 이미 사용 중입니다.')), ...더 });
 const 다름근거 = { 기록: 이름, 판정: '다름' as const, 화면: [{ 기획서: '이 사용자명은 이미 사용 중입니다.', 화면: '이 사용자 이미 사용 중입니다.' }] };
 
 describe('비교 표 검사 — 대조틀림', () => {
   it('AI 가 근거 없이 적은 같음 · 다름은 막는다', () => {
-    expect(맞대기검사(재료({ 표: { 항목: [{ 요구: 'MDA-REQ-089', 갈래: '다름', 배운줄: [], 해본것: [이름] }], 앱에만: [] } }))).toEqual([expect.stringMatching(/판정 명령/)]);
+    expect(비교검사(재료({ 표: { 항목: [{ 요구: 'MDA-REQ-089', 갈래: '다름', 배운줄: [], 해본것: [이름] }], 앱에만: [] } }))).toEqual([expect.stringMatching(/판정 명령/)]);
   });
   it('기록 대조로 다름인데 기획서에만으로 두면 판정 명령을 부르라고 막는다', () => {
-    expect(맞대기검사(재료({ 표: { 항목: [{ 요구: 'MDA-REQ-089', 갈래: '기획서에만', 배운줄: [], 해본것: [이름] }], 앱에만: [] } }))).toEqual([expect.stringMatching(/기록 대조로 다름/)]);
+    expect(비교검사(재료({ 표: { 항목: [{ 요구: 'MDA-REQ-089', 갈래: '기획서에만', 배운줄: [], 해본것: [이름] }], 앱에만: [] } }))).toEqual([expect.stringMatching(/기록 대조로 다름/)]);
   });
   it('도구가 적은 대조 근거와 갈래가 기록과 맞으면 지난다', () => {
-    expect(맞대기검사(재료({ 표: { 항목: [{ 요구: 'MDA-REQ-089', 갈래: '다름', 배운줄: [], 해본것: [이름], 대조: 다름근거 }], 앱에만: [] } }))).toEqual([]);
+    expect(비교검사(재료({ 표: { 항목: [{ 요구: 'MDA-REQ-089', 갈래: '다름', 배운줄: [], 해본것: [이름], 대조: 다름근거 }], 앱에만: [] } }))).toEqual([]);
   });
   it('확인 줄로 같음인데 기록이 다름이면 다름으로 둔다(근거 둘)', () => {
     const 줄: 앱배운줄 = { kind: 'SIGNAL', key: 'signal:중복', name: '중복', screen: 'app:.A/가입', learned: { text: '중복 안내', belief: 'CONFIRMED', seen: 2, build: '59' } };
     const x = { 요구: 'MDA-REQ-089', 배운줄: ['signal:중복'], 해본것: [이름] };
     expect(대조틀림({ ...x, 갈래: '같음', 대조: 다름근거 }, 재료({}).지금판[0]!.text, 재료({}))).toEqual([expect.stringMatching(/다름으로 둔다/)]);
-    expect(맞대기검사(재료({ 줄들: [줄], 표: { 항목: [{ ...x, 갈래: '다름', 대조: 다름근거 }], 앱에만: [] } }))).toEqual([]);
+    expect(비교검사(재료({ 줄들: [줄], 표: { 항목: [{ ...x, 갈래: '다름', 대조: 다름근거 }], 앱에만: [] } }))).toEqual([]);
   });
   it('기록을 다시 읽어 판정이 바뀌었으면 막는다', () => {
-    expect(맞대기검사(재료({ 기록읽기: () => 기록(화면('이 사용자명은 이미 사용 중입니다.')), 표: { 항목: [{ 요구: 'MDA-REQ-089', 갈래: '다름', 배운줄: [], 해본것: [이름], 대조: 다름근거 }], 앱에만: [] } }))).toEqual([expect.stringMatching(/기록과 안 맞는다/)]);
+    expect(비교검사(재료({ 기록읽기: () => 기록(화면('이 사용자명은 이미 사용 중입니다.')), 표: { 항목: [{ 요구: 'MDA-REQ-089', 갈래: '다름', 배운줄: [], 해본것: [이름], 대조: 다름근거 }], 앱에만: [] } }))).toEqual([expect.stringMatching(/기록과 안 맞는다/)]);
   });
 });
 

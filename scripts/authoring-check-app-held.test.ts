@@ -5,7 +5,7 @@ import { join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { 앱맞대기자리 } from './authoring-app-compare.js';
+import { 앱비교자리 } from './authoring-app-compare.js';
 import { 안해본진행불가, 앱안해본보류 } from './authoring-check-app-held.js';
 import { 넘긴근거이름 } from './authoring-held-carried.js';
 
@@ -18,8 +18,8 @@ const 기록 = (이름: string, 해봄: boolean, 시각: number) => {
 const 표 = (...출처: string[]) => ['## 요구사항', '', '| 요구 | tcId | 출처 |', '|---|---|---|', ...출처.map((x, i) => `| MTA-REQ-00${String(i + 1)} | \`TC-MTA-00${String(i + 1)}\` | ${x} |`)].join('\n');
 beforeEach(() => {
   자료 = mkdtempSync(join(tmpdir(), 'app-held-'));
-  writeFileSync(join(자료, 앱맞대기자리.케이스시작), '{}');
-  utimesSync(join(자료, 앱맞대기자리.케이스시작), 1000, 1000);
+  writeFileSync(join(자료, 앱비교자리.케이스시작), '{}');
+  utimesSync(join(자료, 앱비교자리.케이스시작), 1000, 1000);
   기록('20261126000000000-앞.json', true, 500);
   기록('20261126000000001-봄.json', false, 2000);
   기록('20261126000000002-눌러봄.json', true, 2000);
@@ -55,7 +55,7 @@ describe('앱안해본보류', () => {
     writeFileSync(join(자료, 넘긴근거이름), JSON.stringify([{ 요구: ['MTA-REQ-001'], 기록: ['20261126000000000-앞.json'], 사유: '글이 안 뜬다' }]));
     const 줄들 = 표('MTA-REQ-001 · 보류 — 글이 안 뜬다(해 본 것: 20261126000000000-앞.json)', 'MTA-REQ-002 · 보류 — 글이 안 뜬다(해 본 것: 20261126000000000-앞.json)');
     expect(앱안해본보류(줄들, 자료)).toEqual([expect.stringMatching(/^요구 MTA-REQ-002\(TC-MTA-002\)/)]);
-    rmSync(join(자료, 앱맞대기자리.케이스시작));
+    rmSync(join(자료, 앱비교자리.케이스시작));
     expect(앱안해본보류(줄들, 자료)).toEqual([expect.stringMatching(/^요구 MTA-REQ-002\(TC-MTA-002\)/)]);
   });
 });

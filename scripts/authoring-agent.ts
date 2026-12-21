@@ -20,7 +20,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { type 설정, type 설정자리, admin주소, 기다렸다다시인가, 선행검사, 주소안전한가, 집은것인가 } from './authoring-rules.js';
 import { 보관훑기 } from './authoring-keeping.js';
-import { 계정들, 동시상한, 바탕거부사유, 챗봇상한, 펀QA몫읽기, 호스트환경 } from './authoring-copy.js';
+import { 계정들, 동시상한, 바탕거부사유, 챗봇상한, 펀QA담당읽기, 호스트환경 } from './authoring-copy.js';
 import { 남은챗봇폴더치우기, 도는질문수, 챗봇자리돌기 } from './authoring-chat.js';
 import { 거절처리, 멈춤, 보고손만들기, 부른다, 자리들, 친다, 판정기만들기 } from './authoring-io.js';
 import { 모델설정, 버전뽑기, 업데이트인자, 업데이트할까, 점검통과 } from './authoring-model.js';
@@ -71,7 +71,7 @@ const 쉬는시간 = 5000;
 export function 켤때검사(env: NodeJS.ProcessEnv) {
   const 상한 = 동시상한(env);
   if (typeof 상한 !== 'number') return 상한;
-  const 몫 = 펀QA몫읽기(env);
+  const 몫 = 펀QA담당읽기(env);
   if (typeof 몫 !== 'string') return 몫;
   // Scout 는 fun QA 를 뺀 에이전트가 맡는다 — 두 곳에서 받으면 메모리 상한 밖의 claude 가 더 뜬다
   const 챗봇 = 몫 === 'only' ? 0 : 챗봇상한(env);

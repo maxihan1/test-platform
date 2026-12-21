@@ -4,14 +4,14 @@ import { existsSync, lstatSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { 앱확인횟수 } from '../apps/admin/src/prd/gameKinds.js';
-import { 앱맞대기자리 } from './authoring-app-compare.js';
+import { 앱비교자리 } from './authoring-app-compare.js';
 import { type 앱배운줄, type 적은앱줄, 앱배움자리 } from './authoring-app-learned.js';
 import { 해보는줄인가 } from './authoring-app-try.js';
 import { 안전히읽기 } from './authoring-screens-keep-io.js';
 
 /** 정적 줄은 SCREEN 뿐이다 — 한 번 봐도 확인이다. 나머지 요구 종류는 「이러면 이렇게 된다」를 말하는 동작 줄이다 */
 export const 동작종류: ReadonlySet<string> = new Set(['RULE', 'INPUT', 'STATE', 'FLOW', 'ROLE', 'SIGNAL']);
-const 기록이름꼴 = /^\d{17}-[\p{L}\p{N}_-]{1,60}\.json$/u;
+const 기록이름형태 = /^\d{17}-[\p{L}\p{N}_-]{1,60}\.json$/u;
 /** 확인 근거를 대는 칸 — 이 칸이 달라져도 같은 사실에 번호만 단 다시 적기다 */
 const 덧단칸 = new Set(['요구', '안옮김', '해본것', '어디서']);
 
@@ -22,11 +22,11 @@ const 한칸 = (글: unknown): string => (typeof 글 === 'string' ? 글.replace(
  * 기획서를 본 세션인가 — 기획서 비교 시작 표시(app-compare.start)가 있으면 그 뒤다.
  * 케이스 세션도 PRD 를 봐서 같다. 표시가 없으면(배우기 세션) 아니다
  */
-export const 기획서본세션인가 = (자료: string): boolean => lstatSync(join(자료, 앱맞대기자리.시작), { throwIfNoEntry: false })?.isFile() === true;
+export const 기획서본세션인가 = (자료: string): boolean => lstatSync(join(자료, 앱비교자리.시작), { throwIfNoEntry: false })?.isFile() === true;
 
 /** 해 본 기록 하나가 가리키는 조건 — 누르기 · 적기 · 밀기 · 딥링크 · 도우미 부르기 줄만 이어 붙인 것. 같은 줄 묶음을 다시 돌린 기록은 같은 조건이다 */
 export function 기록조건(자료: string, 이름: string): string | null {
-  if (!기록이름꼴.test(이름) || !existsSync(join(자료, 앱배움자리.기록, 이름))) return null;
+  if (!기록이름형태.test(이름) || !existsSync(join(자료, 앱배움자리.기록, 이름))) return null;
   try {
     const 몸 = JSON.parse(안전히읽기(join(자료, 앱배움자리.기록), 이름, 1024 * 1024) ?? 'null') as { 해봄?: unknown; 명령?: unknown } | null;
     if (몸?.해봄 !== true || !Array.isArray(몸.명령)) return null;

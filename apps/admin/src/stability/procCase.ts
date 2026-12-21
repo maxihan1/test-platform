@@ -1,6 +1,6 @@
 // 프로시저 실행 단위에 한 벌 남은 오류를 그 단위의 케이스 하나에 붙인다 — logcat 은 처음 깨진 케이스에, 게임 Exception 은 시각으로 (도메인/안정화 §3.15 「테스트 프로시저」)
 
-import { 판정아닌까닭을가른다 } from '../execution/notVerdict.js';
+import { 판정아닌이유를가른다 } from '../execution/notVerdict.js';
 
 export interface 단위케이스 {
   status: string;
@@ -17,7 +17,7 @@ export interface 단위케이스 {
  */
 export function 깨진케이스<T extends 단위케이스>(시작한: readonly [T, ...T[]]): T {
   const 깨졌나 = (c: T): boolean => {
-    const 까닭 = 판정아닌까닭을가른다(c.status, c.message);
+    const 까닭 = 판정아닌이유를가른다(c.status, c.message);
     return (c.status === 'FAIL' && c.message !== null) || 까닭 === 'TIMEOUT' || 까닭 === 'BLOCKED';
   };
   return 시작한.find(깨졌나) ?? 시작한[0];

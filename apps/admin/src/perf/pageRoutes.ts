@@ -4,7 +4,7 @@ import type { FastifyInstance } from 'fastify';
 
 import { 정수 } from '../routeParams.js';
 import { 한번돌기 } from './engine.js';
-import { 견줄것, 측정본문, 측정세우기, 페이지줄읽기 } from './pages.js';
+import { 비교할것, 측정본문, 측정세우기, 페이지줄읽기 } from './pages.js';
 import * as 표 from './store.js';
 import type { PageRunConfig } from './types.js';
 
@@ -24,6 +24,6 @@ export default async function perfPageRoutes(app: FastifyInstance): Promise<void
     const run = await 표.실행하나(id);
     if (run === null) return reply.code(404).send({ error: 'NOT_FOUND' });
     const pages = run.kind === 'PAGE' ? (run.config as unknown as PageRunConfig).pages : (run.config.pages?.pages ?? []);
-    return { pages: await 페이지줄읽기(id, pages), compare: await 견줄것(run) };
+    return { pages: await 페이지줄읽기(id, pages), compare: await 비교할것(run) };
   });
 }

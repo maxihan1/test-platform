@@ -4,8 +4,8 @@ import { appendFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { 보류묶음 } from '../apps/admin/src/catalog/heldGroup.js';
-import { 기록꼴 as 앱기록꼴 } from './authoring-app-compare.js';
-import { 기록꼴 as 게임기록꼴, 환경보류 } from './authoring-check-game-held.js';
+import { 기록형태 as 앱기록꼴 } from './authoring-app-compare.js';
+import { 기록형태 as 게임기록꼴, 환경보류 } from './authoring-check-game-held.js';
 import { 안전히읽기 } from './authoring-screens-keep-io.js';
 
 /** 결과 폴더 안 등록 기록 — 이어하기도 남긴다(authoring-gate3 기록남기며비우기) */
@@ -34,10 +34,10 @@ export interface 근거 {
 }
 
 const 실행명령보류 = /^보류 — (?:실행 못 함\(|서버 오류|끊김)/;
-const 남은Fail꼴 = /^보류 — (?:남은|\d+번|최종 확인 \d+번째) Fail\(/;
-const 판정불가꼴 = /^판정 불가 — /;
+const 남은Fail형태 = /^보류 — (?:남은|\d+번|최종 확인 \d+번째) Fail\(/;
+const 판정불가형태 = /^판정 불가 — /;
 /** 결함으로 보이는 동작은 보류하지 않는다(2026-12-20 사용자 · 점검 D8). 보류는 Fail 판정이 없어 [결함 판정]에 오지 않아 사람이 결함이 맞다고 답할 수 없었다. 버그로 보임은 그 전 작성이 단 헤더고, 결함으로 보임은 단어 목록을 따라 다르게 쓴 것이다 */
-const 결함보류꼴 = /^판정 불가 — (?:버그로|결함으로) 보임/;
+const 결함보류형태 = /^판정 불가 — (?:버그로|결함으로) 보임/;
 const 결함보류안내 =
   '결함으로 보이는 동작은 보류하지 않는다. 그 요구사항을 표준 기획서 확인 필요 항목으로 두고 문장은 정상이라면 어때야 하나로 쓰며, 확인 필요 이유는 "결함으로 보임: <본 동작>" 으로 시작한다. 케이스는 그 문장을 기대 결과로 써서 Fail 인 채 두고 기획서와 다름으로 표시한다(spec-differs*.txt). 결함인지는 사람이 [결함 판정]에서 정한다(tpx-cases 2-requirements.md "깨지면 무엇을 겪나")';
 /** 앱 · 웹 · API 에서 해 볼 수 없는 보류. 게임은 빠른 검사의 게임 보류 목록이다 */
@@ -61,11 +61,11 @@ function 기록댐(해본: string, 재료: 판정재료): boolean {
 export function 근거거절(held: string, 근거: 근거, 재료: 판정재료): string[] {
   if (/[\r\n]/.test(held) || !/^(?:보류|판정 불가) — \S/.test(held)) return ['held 사유는 "보류 — " 나 "판정 불가 — " 로 시작하는 한 줄이다'];
   if (실행명령보류.test(held)) return [];
-  if (결함보류꼴.test(held)) return [결함보류안내];
+  if (결함보류형태.test(held)) return [결함보류안내];
   if (재료.다름표시) return ['기획서와 다름으로 표시한 케이스다(spec-differs*.txt). 보류하지 않고 Fail 인 채 [결함 판정]에 싣는다'];
   const 이유: string[] = [];
-  const 남은Fail = 남은Fail꼴.test(held);
-  const 해볼것 = !남은Fail && !판정불가꼴.test(held) && !해볼수없나(held, 재료);
+  const 남은Fail = 남은Fail형태.test(held);
+  const 해볼것 = !남은Fail && !판정불가형태.test(held) && !해볼수없나(held, 재료);
   // 앱 · 게임은 표에 쓰는 보류를 빠른 검사가 해 본 기록으로 본다. 확인 문장 Fail 이어도 기록 없이 받으면 다음 빠른 검사에서 막힌다
   let 해본: '없음' | '글' | '기록' = 재료.종류 !== '웹' && (남은Fail || 해볼것) ? '기록' : '없음';
   if (재료.확인문장Fail) {
@@ -102,7 +102,7 @@ export function 할일붙인held(held: string, 할일: string | undefined): stri
 
 /** 요구사항 표 출처 칸에 쓰는 보류 — `보류 — ` 로 시작하는 보류(표를 쓸 때 정하는 보류 · 해 보고 다는 보류 · 앱 · 게임의 남은 Fail 보류). 웹 · API 의 남은 Fail 과 실행 명령이 정한 보류 · 판정 불가는 케이스 통째로 보류라 표를 그대로 둔다 */
 export const 표에쓰나 = (held: string, 종류: 보류종류): boolean =>
-  held.startsWith('보류 — ') && !실행명령보류.test(held) && (종류 !== '웹' || !남은Fail꼴.test(held));
+  held.startsWith('보류 — ') && !실행명령보류.test(held) && (종류 !== '웹' || !남은Fail형태.test(held));
 
 /** 출처 칸에 쓰는 글 — held 사유 뒤 괄호에 근거를 한 줄로 */
 export function 출처글(held: string, 근거: 근거): string {

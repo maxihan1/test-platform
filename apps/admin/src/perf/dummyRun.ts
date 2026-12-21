@@ -19,7 +19,7 @@ export async function 더미읽기(id: number): Promise<더미 | null> {
 }
 
 /** 합이 total 이 되게 weights 비율로 나눈다(최대 나머지 방식 — 같으면 앞 에이전트가 먼저 받는다). 할당분이 0 인 에이전트도 생긴다 */
-export function 몫나누기(total: number, weights: number[]): number[] {
+export function 할당나누기(total: number, weights: number[]): number[] {
   const sum = weights.reduce((a, b) => a + b, 0);
   const base = weights.map((w) => Math.floor((total * w) / sum));
   const order = weights.map((w, i) => ({ i, rem: (total * w) % sum })).sort((a, b) => b.rem - a.rem || a.i - b.i);
@@ -35,7 +35,7 @@ export function 몫나누기(total: number, weights: number[]): number[] {
 /** 단계마다 목표를 에이전트 할당분(users) 비율로 나눈다 — 단계마다 할당분 나누기라 에이전트 합이 늘 그 단계 목표와 같다. 돌려주는 것은 에이전트마다의 단계 목록이다 */
 export function 단계나누기(stages: Stage[], users: number[]): Stage[][] {
   const sum = users.reduce((a, b) => a + b, 0);
-  const 단계별 = stages.map((s) => (sum === 0 ? users.map(() => 0) : 몫나누기(s.target, users)));
+  const 단계별 = stages.map((s) => (sum === 0 ? users.map(() => 0) : 할당나누기(s.target, users)));
   return users.map((_, i) => stages.map((s, k) => ({ durationSec: s.durationSec, target: 단계별[k]?.[i] ?? 0 })));
 }
 

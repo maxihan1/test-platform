@@ -13,7 +13,7 @@ import { qaReportApi, 리포트이름, 쪽크기, type 리포트줄 } from './qa
 import { Failed, Loading, 빈화면, useAsync, when } from './ui.js';
 
 type 말 = ReturnType<typeof use말>;
-type 승인거르개 = '' | 'false' | 'true';
+type 승인필터 = '' | 'false' | 'true';
 
 
 function 줄하나({ 줄, t, 언어 }: { 줄: 리포트줄; t: 말; 언어: 언어 }) {
@@ -55,7 +55,7 @@ function 애플리케이션탭({ service, t }: { service: ServiceRow; t: 말 }) 
     const 값 = 처음.get('env') ?? '';
     return 서버고르나 && service.envs.some((e) => e.env === 값) ? 값 : '';
   });
-  const [승인, set승인] = useState<승인거르개>(() => {
+  const [승인, set승인] = useState<승인필터>(() => {
     const 값 = 처음.get('approved');
     return 값 === 'true' || 값 === 'false' ? 값 : '';
   });
@@ -66,7 +66,7 @@ function 애플리케이션탭({ service, t }: { service: ServiceRow; t: 말 }) 
     () => qaReportApi.list(service.prefix, { ...(env === '' ? {} : { env }), ...(승인 === '' ? {} : { approved: 승인 === 'true' }), page }),
     [service.prefix, env, 승인, page],
   );
-  const 승인고르개: { 값: 승인거르개; 이름: string }[] = [
+  const 승인고르개: { 값: 승인필터; 이름: string }[] = [
     { 값: '', 이름: t('전체') },
     { 값: 'false', 이름: t('승인 전') },
     { 값: 'true', 이름: t('승인됨') },

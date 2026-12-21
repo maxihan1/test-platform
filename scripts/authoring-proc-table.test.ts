@@ -47,7 +47,7 @@ describe('절검사', () => {
   const 파일 = (글: string, 기준에있었나: boolean | null = false, 길 = 경로) => ({ 경로: 길, 글, 기준에있었나 });
   const 정상 = 프로시저글(구간('본문없음', '비운다') + 구간('글자수초과', '넘긴다') + 구간('게시확인', '누른다'));
   const 요구 = 요구표([['XQ-REQ-001', 'XQ-FN-101'], ['XQ-REQ-002', 'XQ-FN-102'], ['XQ-REQ-003', 'XQ-FN-103']]);
-  const 옛꼴 = (tcId: string) => `import { defineCase, test, verify } from '@platform/kit';
+  const 옛형태 = (tcId: string) => `import { defineCase, test, verify } from '@platform/kit';
 export const spec = defineCase({ tcId: '${tcId}', name: '옛', platforms: ['android'], precondition: [], params: null, expected: null });
 test(spec, async () => { await verify('옛', true, true); });
 `;
@@ -57,7 +57,7 @@ test(spec, async () => { await verify('옛', true, true); });
   });
 
   it('스위치가 꺼졌으면 프로시저 파일을 쓴 것만 짚는다', () => {
-    expect(절검사(요구, [파일(정상), 파일(옛꼴('XQ-FN-201'), false, 'tests/xq/XQ-FN-201.spec.ts')], false)).toEqual([
+    expect(절검사(요구, [파일(정상), 파일(옛형태('XQ-FN-201'), false, 'tests/xq/XQ-FN-201.spec.ts')], false)).toEqual([
       `${경로} — 「프로시저 작성」이 꺼진 애플리케이션인데 프로시저 파일을 썼다. 케이스 하나를 파일 하나로 쓴다`,
     ]);
   });
@@ -74,7 +74,7 @@ test(spec, async () => { await verify('옛', true, true); });
   it('① 절에 없거나 두 줄에 든 케이스 · 새로 쓴 옛 형태 케이스를 짚는다 — 기준에 있던 옛 형태 · 게임 미션 · 모르는 기준은 뺀다', () => {
     const 틀림 = 절검사(
       `${요구}\n\n${절([['XQ-TP-001', 'XQ-FN-101 → XQ-FN-102'], ['XQ-TP-002', 'XQ-FN-102']])}`,
-      [파일(정상), 파일(옛꼴('XQ-FN-201'), false, 'a.spec.ts'), 파일(옛꼴('XQ-FN-202'), true, 'b.spec.ts'), 파일(옛꼴('XQ-GS-001'), false, 'c.spec.ts'), 파일(옛꼴('XQ-FN-203'), null, 'd.spec.ts')],
+      [파일(정상), 파일(옛형태('XQ-FN-201'), false, 'a.spec.ts'), 파일(옛형태('XQ-FN-202'), true, 'b.spec.ts'), 파일(옛형태('XQ-GS-001'), false, 'c.spec.ts'), 파일(옛형태('XQ-FN-203'), null, 'd.spec.ts')],
       true,
     );
     expect(틀림).toContain('XQ-FN-201 — 새로 쓴 케이스를 옛 형태 파일(a.spec.ts)로 썼다. 프로시저 파일에 넣고 절에 적는다');

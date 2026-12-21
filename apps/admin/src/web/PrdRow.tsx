@@ -10,7 +10,7 @@ import { use나이글 } from './prdWords.js';
 
 export const prd줄아이디 = (reqId: string) => `prd-item-${reqId}`;
 
-const 판정꼴 = { PASS: ['Pass', 'verdict v-pass'], FAIL: ['Fail', 'verdict v-fail'], NA: ['Not tested', 'verdict v-na'] } as const;
+const 판정형태 = { PASS: ['Pass', 'verdict v-pass'], FAIL: ['Fail', 'verdict v-fail'], NA: ['Not tested', 'verdict v-na'] } as const;
 
 /** 줄 끝과 서랍 머리의 결과 꼬리표. 테스트가 있는데 결과를 못 읽었으면 꼬리표가 없다 */
 export function 결과꼬리(t: ReturnType<typeof use말>, 추적: 추적, 보류: 줄보류 | null): { 글: string; 꼴: string } | null {
@@ -19,7 +19,7 @@ export function 결과꼬리(t: ReturnType<typeof use말>, 추적: 추적, 보�
   const 판정 = 요구판정(추적.결과);
   // 케이스가 있는데 판정이 null 이면 전부 못 읽은 것이다 — 확인을 못 해 커버로 세지 않는다
   if (판정 === null) return { 글: t('미커버(못 읽음)'), 꼴: 'case-tag prd-uncovered' };
-  const [글, 꼴] = 판정꼴[판정];
+  const [글, 꼴] = 판정형태[판정];
   // 못 읽음만으로 Not tested 가 됐으면 Not tested 를 붙이지 않는다
   if (판정 === 'NA' && 추적.결과.미실행 === 0) return { 글: t('못 읽음 {건수}', { 건수: 추적.결과.못읽음 }), 꼴 };
   return { 글: 추적.결과.못읽음 > 0 ? [t(글), t('못 읽음 {건수}', { 건수: 추적.결과.못읽음 })].join(' · ') : t(글), 꼴 };

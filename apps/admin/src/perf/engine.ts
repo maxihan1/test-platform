@@ -6,10 +6,10 @@ import { 대상줄읽기 } from '../authoring/reverse.js';
 import { 기기실행시작, 기기실행중인가 } from './deviceRun.js';
 import { 끝내기, 끝내기배경 } from './finish.js';
 import { generateScript, segments, splitRows } from './generator.js';
-import { 단계나누기, 더미일칸, 몫나누기, 스모크단계, 스모크초 } from './dummyRun.js';
+import { 단계나누기, 더미일칸, 할당나누기, 스모크단계, 스모크초 } from './dummyRun.js';
 import { emptyHist } from './hist.js';
 import { AGENT_LOST_SEC, autoStop, type SecRow } from './judge.js';
-import { 단독스크립트, 브라우저몫 } from './pageScript.js';
+import { 단독스크립트, 브라우저할당 } from './pageScript.js';
 import { 부하중쓰기, 빈에이전트 } from './pages.js';
 import type { 페이지표본 } from './pageStats.js';
 import { 재료, 파일칸 } from './runMaterial.js';
@@ -91,14 +91,14 @@ async function 본테스트(live: 도는실행): Promise<void> {
   const startAt = Date.now() + 시작틈초 * 1000;
   live.phase = 'RUNNING';
   live.startAt = startAt;
-  if (cfg.pageCheck) 브라우저몫(weights).forEach((n, i) => live.browserVus.set(cfg.agentIds[i] as number, n));
+  if (cfg.pageCheck) 브라우저할당(weights).forEach((n, i) => live.browserVus.set(cfg.agentIds[i] as number, n));
   live.durationSec = cfg.durationSec;
   live.done.clear();
   live.heard.clear();
   live.pending.clear();
   // 더미 클라이언트는 가장 큰 목표(최대 동시 사용자)를 에이전트 최대 가상 사용자 비율로 나눠 띄운다
   const peak = Math.max(...cfg.load.stages.map((x) => x.target));
-  const users = 몫나누기(peak, weights);
+  const users = 할당나누기(peak, weights);
   const 나눈단계 = 단계나누기(cfg.load.stages, users);
   cfg.agentIds.forEach((id, i) => {
     const 공통 = { runId: run.id, kind: 'LOAD' as const, startAt: 시각(startAt), allowedHosts: cfg.allowedHosts };

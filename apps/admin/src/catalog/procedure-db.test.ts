@@ -16,7 +16,7 @@ const 프로시저 = 프로시저글(절차('글쓰기 화면을 연다', ` awai
   procId: 'XTS-TP-001',
   선언들: 선언('본문없음', 'XTS-FN-101') + 선언('글자수초과', 'XTS-FN-102') + 선언('게시확인', 'XTS-FN-103'),
 });
-const 옛꼴 = `import { defineCase, test, verify } from '@platform/kit';
+const 옛형태 = `import { defineCase, test, verify } from '@platform/kit';
 export const spec = defineCase({ tcId: 'XTS-001', name: '옛 형태', platforms: ['android'], precondition: [], params: null, expected: null });
 test(spec, async () => {
   await test.step('연다', async () => { await verify('맞다', true, true); });
@@ -50,7 +50,7 @@ describe.skipIf(연결 === undefined)('프로시저 파일 스캔과 저장', ()
     process.env.PLATFORM_TESTS_DIR = 뿌리;
     await mkdir(join(뿌리, 'xts'));
     await writeFile(join(뿌리, 'xts', 'XTS-TP-001.spec.ts'), 프로시저);
-    await writeFile(join(뿌리, 'xts', 'XTS-001.spec.ts'), 옛꼴);
+    await writeFile(join(뿌리, 'xts', 'XTS-001.spec.ts'), 옛형태);
   });
 
   afterAll(async () => {

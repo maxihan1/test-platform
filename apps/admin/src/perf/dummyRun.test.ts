@@ -6,20 +6,20 @@ import { pipeline } from 'node:stream/promises';
 import { describe, expect, it } from 'vitest';
 
 import { 올리기막기 } from './dummy.js';
-import { 단계나누기, 대상칸, 몫나누기 } from './dummyRun.js';
+import { 단계나누기, 대상칸, 할당나누기 } from './dummyRun.js';
 
-describe('몫나누기', () => {
+describe('할당나누기', () => {
   it('합이 항상 최대 동시 사용자와 같다', () => {
     for (const [total, weights] of [[10, [500, 500]], [7, [300, 100, 100]], [1, [500, 500, 500]], [100, [1, 1, 1]], [2, [3, 1]]] as const) {
-      expect(몫나누기(total, [...weights]).reduce((a, b) => a + b, 0)).toBe(total);
+      expect(할당나누기(total, [...weights]).reduce((a, b) => a + b, 0)).toBe(total);
     }
   });
 
   it('남는 사용자는 나머지가 큰 에이전트부터, 같으면 앞 에이전트부터 받고 할당이 0 인 에이전트도 생긴다', () => {
-    expect(몫나누기(2, [3, 1])).toEqual([2, 0]);
-    expect(몫나누기(1, [500, 500, 500])).toEqual([1, 0, 0]);
-    expect(몫나누기(10, [1, 1, 1])).toEqual([4, 3, 3]);
-    expect(몫나누기(7, [300, 100, 100])).toEqual([4, 2, 1]);
+    expect(할당나누기(2, [3, 1])).toEqual([2, 0]);
+    expect(할당나누기(1, [500, 500, 500])).toEqual([1, 0, 0]);
+    expect(할당나누기(10, [1, 1, 1])).toEqual([4, 3, 3]);
+    expect(할당나누기(7, [300, 100, 100])).toEqual([4, 2, 1]);
   });
 });
 

@@ -46,7 +46,7 @@ const 케이스플랫폼 = { android: ['android', 'mobile'], windows: ['windows'
  */
 export async function 재료읽기(serviceId: number, prefix: string, platform: 호환성플랫폼): Promise<재료> {
   const 행 = await 재료행읽기(serviceId, prefix, platform);
-  return 재료셈(행, await 찍힌몫읽기(serviceId, platform, 행.케이스.map((r) => r.tc_id)));
+  return 재료셈(행, await 찍힌화면읽기(serviceId, platform, 행.케이스.map((r) => r.tc_id)));
 }
 
 // 결정 19 의 연결 규칙(보이는 창만 단서) 전에 받은 PC 실행은 숨긴 창에 붙은 그림(EndingUI · SettingPanel)이 화면 키로 남아 있어 찍힌 부분에서 뺀다.
@@ -59,7 +59,7 @@ export const PC찍힌경계 = '2026-12-08T09:14:10.986Z';
  * "화면 모름" 은 뺀다. 화면 줄 status · 케이스 Pass 여부는 가리지 않는다(찍힌 그림은 실제로 지난 화면이다). 플랫폼은 애플리케이션 종류로 정해져 애플리케이션이 같으면 같다.
  * 앞선실행을 주면 그보다 앞 실행만 본다 — 결과가 자기 그림을 기대한 화면으로 세면 미점검이 생길 수 없다
  */
-export async function 찍힌몫읽기(serviceId: number, platform: 호환성플랫폼, tcIds: readonly string[], 앞선실행?: number): Promise<Map<string, string[]>> {
+export async function 찍힌화면읽기(serviceId: number, platform: 호환성플랫폼, tcIds: readonly string[], 앞선실행?: number): Promise<Map<string, string[]>> {
   if (tcIds.length === 0) return new Map();
   const r = await (await db()).query<{ tc_id: string; keys: string[] }>(
     `WITH latest AS (

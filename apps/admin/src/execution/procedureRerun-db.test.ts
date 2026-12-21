@@ -120,8 +120,8 @@ describe.skipIf(연결 === undefined)('프로시저가 든 실행의 한 건 · 
     await 닫는다(전부.runId);
 
     // 옛 형태 케이스의 한 건 제목은 번호 + 케이스 이름 그대로다
-    const 옛꼴 = await 건다(['XPN-FN-201']);
-    expect(await 줄(옛꼴.runId)).toMatchObject({ origin: 'SINGLE', title: 'XPN-FN-201 XPN-FN-201 이름' });
+    const 옛형태 = await 건다(['XPN-FN-201']);
+    expect(await 줄(옛형태.runId)).toMatchObject({ origin: 'SINGLE', title: 'XPN-FN-201 XPN-FN-201 이름' });
   });
 
   it('옛 형태 케이스가 섞이거나 반복이 2 이상이면 한 건이 아니다', async () => {

@@ -6,9 +6,9 @@
 import { existsSync, renameSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import { 다름기준밖이유, 다름읽기, 다름파일, 또Fail적기, 맞대기다름적기, 배운값만번호들, 출처읽개 } from './authoring-app-differs.js';
+import { 다름기준밖이유, 다름읽기, 다름파일, 또Fail적기, 비교다름적기, 배운값만번호들, 출처읽개 } from './authoring-app-differs.js';
 import { 사라진문구말 } from './authoring-vanishing.js';
-import { Fail이유, Fail찾기, 가이드접두사, 같이말, 같이찾기, 다시볼판, 이유말, 준비명령꼴 } from './authoring-fail-why.js';
+import { Fail이유, Fail찾기, 가이드접두사, 같이말, 같이찾기, 다시볼판, 이유말, 준비명령형태 } from './authoring-fail-why.js';
 import { 앱자료환경 } from './authoring-check-app-held.js';
 import { 닿은판정, 디바이스나누기 } from './authoring-device-runs.js';
 import { 보류글들 } from './authoring-held-apply.js';
@@ -23,7 +23,7 @@ import { type 멈춘케이스, 끝남은것들, 끝머리, 남은Fail안내, 멈
 import { 전제칸들 } from './authoring-check-match.js';
 import { 차수거르기, 차수상한, 차수읽기, 차수표시, 회귀들, 회귀말 } from './authoring-rounds.js';
 import { type 폰갈래, 패드자리이름, 폰판정들 } from './authoring-run3-env.js';
-import { 갈래들, 멈춘것읽기, 보류번호들, 파일글, 폰기록 } from './authoring-run3-phone-base.js';
+import { 종류들, 멈춘것읽기, 보류번호들, 파일글, 폰기록 } from './authoring-run3-phone-base.js';
 import { type 돈묶음, 묶음돌리기 } from './authoring-run3-phone-batch.js';
 import { type 폰계획됨, 폰계획, 폰확인 } from './authoring-run3-phone-prep.js';
 import { 실행전준비 } from './authoring-run3-prep-hold.js';
@@ -45,10 +45,10 @@ export function 폰끝검사(결과폴더: string, 트리: string, 폴더: strin
     const 판들 = 기록.판들;
     const 프로시저인가 = (f: string) => 셈.목록(f) !== null;
     const 못끝냄 = 끊긴프로시저들(대상, 판들, 기록.끊김, 프로시저인가).못끝냄;
-    const { 멈춘, 다름, 멈춤 } = 멈춘것읽기(결과폴더, 갈래들[갈래].기록, 대상, 트리, 판들, 셈.목록);
+    const { 멈춘, 다름, 멈춤 } = 멈춘것읽기(결과폴더, 종류들[갈래].기록, 대상, 트리, 판들, 셈.목록);
     // 테스트 수정 묶음은 최종 확인을 하지 않아 그 경고를 싣지 않는다 (도메인/BTS §3.12 "테스트 수정 묶음" 4)
-    const 끝안돈 = 테스트수정 ? [] : 끝남은것들(대상, 판들, 갈래들[갈래].기록, 프로시저인가, 못끝냄, 멈춤);
-    const 상한뒤 = 테스트수정 ? [] : 상한뒤수정것들(대상, 판들, 갈래들[갈래].기록, 프로시저인가, 못끝냄, 멈춤);
+    const 끝안돈 = 테스트수정 ? [] : 끝남은것들(대상, 판들, 종류들[갈래].기록, 프로시저인가, 못끝냄, 멈춤);
+    const 상한뒤 = 테스트수정 ? [] : 상한뒤수정것들(대상, 판들, 종류들[갈래].기록, 프로시저인가, 못끝냄, 멈춤);
     // 케이스로 센다 — 프로시저는 케이스마다 한 줄이고, 앞 케이스에 막힌 케이스는 폰에서 안 돈 쪽에 든다 (작성 §3.6 「★ 테스트 프로시저 작성」 「돌려 보기」)
     const 판정들 = 케이스줄들(줄들);
     const 모음 = (...상태들: 케이스판정['상태'][]) => 판정들.filter(([, p]) => 상태들.includes(p.상태));
@@ -59,7 +59,7 @@ export function 폰끝검사(결과폴더: string, 트리: string, 폴더: strin
     // 실행하지 못해 held 를 단 케이스는 안 돈 줄에서 빼 따로 알린다 — 받아들임 기준(authoring-accept)이 거절하지 않는 대신 반영을 막는다
     const 실행못함 = new Set(디바이스나누기(갈래, 줄들, (f) => 보류글들(파일글(트리, f))).실행못함);
     const 안돈줄 = 안돈.filter(([f]) => !실행못함.has(f));
-    const 최종멈춘 = 최종멈춘고르기(최종상한멈춘것들(대상, 판들, 갈래들[갈래].기록, 셈.목록, (f) => 보류번호들(트리, f)), new Set(모음('빨강').map(([이름]) => 이름)), 멈춘, 다름);
+    const 최종멈춘 = 최종멈춘고르기(최종상한멈춘것들(대상, 판들, 종류들[갈래].기록, 셈.목록, (f) => 보류번호들(트리, f)), new Set(모음('빨강').map(([이름]) => 이름)), 멈춘, 다름);
     const 프로시저수 = [...Object.keys(대상), ...뺀기존].filter((f) => 셈.목록(f) !== null).length;
     return [
       // 폰에서 안 돈 수는 굵게 맨 앞에 — 이 케이스들은 정식 실행에서 처음 돈다 (도메인/작성 §3.6 「앱 화면」 끝 검사)
@@ -76,7 +76,7 @@ export function 폰끝검사(결과폴더: string, 트리: string, 폴더: strin
       ...줄('폰마다 계정(「일반 회원 N」)으로만 Fail 한', 모음('계정차이'), (p) => (p.상태 === '계정차이' ? `(일반 회원 ${p.계정})` : '')).map((l) => `${l} — 케이스 탓이 아니라 그 계정에 시드가 없을 수 있다(준비 주소를 본다)`),
       // 프로시저 줄은 "파일 케이스번호" 라 파일로 맞춘다. 최종 확인 줄은 가장 늦은 최종 확인과 첫 바퀴의 디바이스가 지금도 같은 파일만이다
       ...나누기사건줄(결과폴더, 갈래, new Set(안돈.map(([f]) => f.split(' ')[0]!)), 판정들.length, (f) => {
-        const 끝바퀴 = (끝: boolean) => 늦은판((판들.get(f) ?? []).filter((p) => p.기록.startsWith(`${끝머리(갈래들[갈래].기록)}-`) === 끝));
+        const 끝바퀴 = (끝: boolean) => 늦은판((판들.get(f) ?? []).filter((p) => p.기록.startsWith(`${끝머리(종류들[갈래].기록)}-`) === 끝));
         const [끝판, 첫판] = [끝바퀴(true), 끝바퀴(false)];
         return 끝판 !== undefined && 첫판 !== undefined && 기록자리(끝판.기록).폰 === 기록자리(첫판.기록).폰;
       }),
@@ -142,9 +142,9 @@ function 폰결과(c: 폰계획됨 & 돈묶음 & { 고장: boolean }): number {
   // 순서 확인 판은 뺀다. 같은 실행 안에서는 마지막 판정이 그 실행의 판정이라, 그 Pass 가 같은 묶음 앞 케이스 탓 Fail 을 Pass 로 덮는다.
   // Fail 누적 줄은 묶음돌리기가 프로시저가 끝날 때마다 남겼다(도중에 꺼져도 끝난 프로시저의 Fail 이 빠지지 않게)
   const 순서뺀판들 = new Map([...그때.판들].map(([f, 들]) => [f, 들.filter((p) => !기록종류(p.기록).순서)]));
-  const 명령 = 갈래 === '게임' ? 준비명령꼴(파일글(트리, `../docs/cases/${가이드접두사(순서뺀판들, 폴더)}.guide.md`)) : null;
+  const 명령 = 갈래 === '게임' ? 준비명령형태(파일글(트리, `../docs/cases/${가이드접두사(순서뺀판들, 폴더)}.guide.md`)) : null;
   // 이번 실행에서 확인 문장으로 Fail 한 비교 표 다름 케이스를 바로 표시한다. 아래 검증 실패 안내가 그 케이스를 AI 에게 다시 가르라고 하지 않게
-  const 새다름 = 맞대기다름적기(결과폴더, 트리, env[앱자료환경]);
+  const 새다름 = 비교다름적기(결과폴더, 트리, env[앱자료환경]);
   if (새다름.length > 0) console.log(`${머리} 기획서 비교 표에서 다름인 요구사항만 커버하는 케이스 ${새다름.length}건이 확인 문장으로 Fail 해 기획서와 다름으로 표시했다. 수정하지 않고 다음 실행부터 다시 실행하지 않는다: ${새다름.slice(0, 10).join(' · ')}${새다름.length > 10 ? ` · 외 ${새다름.length - 10}건` : ''}`);
   // 수정한 뒤 같은 확인 문장이 또 Fail 한 케이스도 명령이 표시한다. 더 수정하지 않고 사용자에게 묻는다 (작성-앱-배우기.md "네 가지 확인" · 2026-12-18 사용자 답 ②)
   const 자료 = env[갈래 === '게임' ? 게임자료환경 : 앱자료환경];

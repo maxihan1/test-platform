@@ -122,9 +122,9 @@ describe.skipIf(연결 === undefined)('test_run 의 kind 거르기', () => {
     await app.register(reportingRoutes, { prefix: '/api' });
     await app.ready();
     try {
-      const 견주기 = await app.inject({ method: 'GET', url: `/api/runs/${S}/insights` });
-      expect(견주기.statusCode).toBe(404);
-      expect(견주기.json().error).toBe('RUN_NOT_FOUND');
+      const 비교하기 = await app.inject({ method: 'GET', url: `/api/runs/${S}/insights` });
+      expect(비교하기.statusCode).toBe(404);
+      expect(비교하기.json().error).toBe('RUN_NOT_FOUND');
 
       expect((await app.inject({ method: 'GET', url: `/api/runs/${케이스실행}/insights` })).statusCode).toBe(200);
     } finally {

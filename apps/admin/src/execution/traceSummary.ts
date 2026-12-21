@@ -26,7 +26,7 @@ const 가림 = '********';
 // 가린 뒤에 자른다 — 먼저 자르면 잘린 자리에 걸친 비밀값 조각이 가림 무늬에 안 걸린다
 const 줄상한 = 500;
 
-function 깨짐까닭(오류: string): string {
+function 깨짐이유(오류: string): string {
   if (/strict mode violation/i.test(오류)) return '같은 이름 요소가 여럿';
   if (시간초과.test(오류)) return '기다리다 시간 초과';
   if (/not found|resolved to 0|no element|not attached/i.test(오류)) return '요소를 못 찾음';
@@ -79,7 +79,7 @@ export function 가르기(풀림: 풀린trace, 단계들: readonly 단계줄[]):
   if (오류 !== null) {
     const 넣은 = [...앞조작].reverse().find((a) => 넣기.test(a.title) && a.value !== null && a.value !== 가림);
     const 한도의심 = 시간초과.test(오류) && 넣은 !== undefined ? { target: 넣은.target ?? 넣은.title, 길이: 넣은.value!.length } : null;
-    return { ...머리, 가름: '깨짐', 까닭: 깨짐까닭(오류), 한도의심 };
+    return { ...머리, 가름: '깨짐', 까닭: 깨짐이유(오류), 한도의심 };
   }
   return { ...머리, 가름: '모름', 까닭: '단계가 실패했는데 오류 · 판정이 없다' };
 }

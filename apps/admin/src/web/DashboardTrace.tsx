@@ -152,7 +152,7 @@ export function 케이스칸({ 요약 }: { 요약: 요약 }) {
   const 기능 = 요약.apps.reduce((n, a) => n + a.cases.fn, 0);
   const UI = 요약.apps.reduce((n, a) => n + a.cases.ui, 0);
   const 전체 = 기능 + UI;
-  const 기능몫 = 전체 === 0 ? 0 : (기능 * 100) / 전체;
+  const 기능비율 = 전체 === 0 ? 0 : (기능 * 100) / 전체;
   const 축 = { normal: 0, error: 0, ui: 0, boundary: 0 };
   for (const a of 요약.apps) for (const [k] of 축들) 축[k] += a.prd?.axis[k] ?? 0;
   const 최대 = Math.max(1, ...Object.values(축));
@@ -169,8 +169,8 @@ export function 케이스칸({ 요약 }: { 요약: 요약 }) {
             <circle cx="66" cy="66" r="54" fill="none" stroke="var(--well)" strokeWidth="16" />
             {전체 === 0 ? null : (
               <>
-                <circle className="dash-ring" pathLength={100} cx="66" cy="66" r="54" fill="none" stroke="var(--blue-1)" strokeWidth="16" transform="rotate(-90 66 66)" style={{ strokeDashoffset: 100 - 기능몫 }} />
-                <circle className="dash-ring" pathLength={100} cx="66" cy="66" r="54" fill="none" stroke="var(--blue-2)" strokeWidth="16" transform={`rotate(${-90 + 기능몫 * 3.6} 66 66)`} style={{ strokeDashoffset: 기능몫 }} />
+                <circle className="dash-ring" pathLength={100} cx="66" cy="66" r="54" fill="none" stroke="var(--blue-1)" strokeWidth="16" transform="rotate(-90 66 66)" style={{ strokeDashoffset: 100 - 기능비율 }} />
+                <circle className="dash-ring" pathLength={100} cx="66" cy="66" r="54" fill="none" stroke="var(--blue-2)" strokeWidth="16" transform={`rotate(${-90 + 기능비율 * 3.6} 66 66)`} style={{ strokeDashoffset: 기능비율 }} />
               </>
             )}
           </svg>

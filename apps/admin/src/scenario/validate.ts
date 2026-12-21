@@ -8,7 +8,7 @@ import { z } from 'zod';
 import { tcId종류, 게임시나리오인가 } from '../catalog/rules.js';
 
 import { type 앱종류, 단계디바이스, 앱단계인가, 섞였나, 케이스접두사 } from './mixed.js';
-import { type 프로시저정보, type 프로시저케이스수, 프로시저몫 } from './procStep.js';
+import { type 프로시저정보, type 프로시저케이스수, 프로시저할당 } from './procStep.js';
 
 // 러너 입구(apps/runner/src/routes.ts scenarioLink · responseRef)와 맞춘다 — 여기서 통과한 것을 러너가 400 으로 돌려보내면 저장만 되고 영영 못 돈다.
 // 바꿔 보내기 경로 규칙과 {} 개수는 사람 말 사유로 알려 주려고 조립검사가 본다
@@ -91,8 +91,8 @@ export type 카탈로그 = Map<
 export const 프로시저수 = (재료: 카탈로그): 프로시저케이스수 =>
   new Map([...재료].flatMap(([tcId, c]) => (c.proc === undefined ? [] : [[tcId, c.proc.cases.length] as const])));
 
-const 케이스몫 = 300000;
-const API몫 = 30000;
+const 케이스할당 = 300000;
+const API할당 = 30000;
 const 대기상한 = 60000;
 const 바닥 = 60000;
 const 제한시간상한 = 3600000;
@@ -101,8 +101,8 @@ const 크기상한 = 100000;
 // 케이스수를 안 주면 프로시저 단계도 케이스 부품 할당분으로 센다 — 프로시저를 모르는 곳(재료 없이 크기만 보는 곳)이 지금처럼 돈다
 function 부품시간합(parts: ScenarioPart[], 케이스수?: 프로시저케이스수): number {
   return parts.reduce((합, p) => {
-    if (p.kind === 'case') return 합 + (케이스수?.has(p.tcId) === true ? 프로시저몫(케이스수.get(p.tcId)!) : 케이스몫);
-    return 합 + (p.kind === 'api' ? API몫 : p.kind === 'wait' ? p.ms : 0);
+    if (p.kind === 'case') return 합 + (케이스수?.has(p.tcId) === true ? 프로시저할당(케이스수.get(p.tcId)!) : 케이스할당);
+    return 합 + (p.kind === 'api' ? API할당 : p.kind === 'wait' ? p.ms : 0);
   }, 0);
 }
 
@@ -123,7 +123,7 @@ function 제한시간사유(parts: ScenarioPart[], 케이스수?: 프로시저�
   // 마법사 · 조립 화면에 그대로 뜬다 — ms 숫자 대신 분으로, 줄일 것까지 말한다 (2026-11-08 E2E-F3-05 시험 문제 18).
   // API 호출 · 대기도 합에 들어서 케이스만 줄이라고 하지 않는다
   return 합 > 제한시간상한
-    ? `단계가 많아 제한 시간 합이 ${Math.ceil(합 / 60000)}분으로 한도 ${제한시간상한 / 60000}분을 넘습니다 — 케이스 단계(하나에 ${케이스몫 / 60000}분)${프로시저말(parts, 케이스수)}나 API 호출 · 대기를 줄여 주세요`
+    ? `단계가 많아 제한 시간 합이 ${Math.ceil(합 / 60000)}분으로 한도 ${제한시간상한 / 60000}분을 넘습니다 — 케이스 단계(하나에 ${케이스할당 / 60000}분)${프로시저말(parts, 케이스수)}나 API 호출 · 대기를 줄여 주세요`
     : null;
 }
 

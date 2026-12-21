@@ -11,7 +11,7 @@ import { jsonb에맞춘다 } from '../jsonbText.js';
 import { QA리포트를맡긴다 } from '../reporting/qaReport.js';
 
 import { 게임결과를넣는다 } from './gameResult.js';
-import { 판정아닌까닭을가른다 } from './notVerdict.js';
+import { 판정아닌이유를가른다 } from './notVerdict.js';
 
 // DATABASE_URL이 없으면 db/index.ts가 import 시점에 던진다. 풀은 실제로 쓸 때 가져온다 (catalog/store.ts와 같은 방식)
 async function db(): Promise<Pool> {
@@ -124,7 +124,7 @@ export async function 케이스줄을닫는다(client: PoolClient, historyId: nu
       대조칸(result.elementChecks),
       FPS칸(result.fps),
       // 막은 케이스는 Blocked 줄에만 적는다 (공통/4 「테스트 프로시저 표」 run_item.blocked_by)
-      판정아닌까닭을가른다(result.status, result.error?.message) === 'BLOCKED' ? (result.blockedBy ?? null) : null,
+      판정아닌이유를가른다(result.status, result.error?.message) === 'BLOCKED' ? (result.blockedBy ?? null) : null,
       시각(result.startedAt),
       시각(result.finishedAt),
       // 멀티 디바이스 케이스의 둘째 디바이스 (공통/4 "멀티 디바이스 칸")

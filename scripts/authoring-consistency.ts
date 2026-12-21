@@ -160,7 +160,7 @@ function 칸겹침(a: NonNullable<실행['칸줄']>, b: NonNullable<실행['칸�
   return 자카드(거름(가), 거름(나));
 }
 
-export function 견주기(a: 실행, b: 실행): 견줌 {
+export function 비교하기(a: 실행, b: 실행): 견줌 {
   const 바탕 = {
     케이스: [a.케이스.size, b.케이스.size] as [number, number],
     문장겹침: 자카드(모두(a.케이스), 모두(b.케이스)),
@@ -195,7 +195,7 @@ const 제외글 = (셈: Map<string, number> | null) =>
   셈 === null ? ' — 표 없음' : 셈.size === 0 ? ' 0' : ` ${[...셈].map(([종류, 수]) => `${종류} ${String(수)}`).join(' · ')}`;
 
 /** 두 실행을 비교한 한 줄 — 명령이 짝마다 찍는다 */
-export function 견줌줄(g: 견줌): string {
+export function 비교줄(g: 견줌): string {
   const 원장 =
     typeof g.원장 === 'string'
       ? [`원장 숫자 ${g.원장}`]

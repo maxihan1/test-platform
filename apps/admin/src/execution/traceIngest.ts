@@ -14,7 +14,7 @@ import { 케이스지도를넣는다, 지도줄들 } from '../prd/apiMap.js';
 import { 가려야하나 } from '../web/mask.js';
 import { 가린다, 경로비밀, 항목비밀 } from './trial.js';
 import { trace를푼다, type 풀린trace } from './traceParse.js';
-import { trace없는까닭 } from './traceReason.js';
+import { trace없는이유 } from './traceReason.js';
 
 async function db(): Promise<Pool> {
   const { pool } = await import('../db/index.js');
@@ -175,7 +175,7 @@ export async function trace를적재한다(historyId: number): Promise<상태 | 
 
   // 앱 · 윈도우 PC 게임은 브라우저를 열지 않아 trace 가 없다 — 「파일을 남기지 않았다」로 적으면 테스트 실행기 탓으로 읽힌다
   if (row.platform === 'android' || PC항목인가(row.platform)) {
-    await 상태를남긴다(pool, historyId, 'NONE', row.platform === 'android' ? trace없는까닭.앱 : trace없는까닭.PC);
+    await 상태를남긴다(pool, historyId, 'NONE', row.platform === 'android' ? trace없는이유.앱 : trace없는이유.PC);
     return 'NONE';
   }
   const 경로 = trace경로(Number(row.run_id), historyId);
@@ -186,7 +186,7 @@ export async function trace를적재한다(historyId: number): Promise<상태 | 
   } catch (err) {
     if ((err as NodeJS.ErrnoException).code !== 'ENOENT') throw err;
     // 러너가 자식을 끊으면 리포터가 옮길 틈이 없다. 그 밖은 다른 기계의 러너(공유 폴더 없음)이거나 리포터가 옮기다 실패한 것이다 (실행 §3.2 「trace」)
-    const 사유 = 끊김 ? trace없는까닭.끊김 : trace없는까닭.파일없음;
+    const 사유 = 끊김 ? trace없는이유.끊김 : trace없는이유.파일없음;
     await 상태를남긴다(pool, historyId, 'NONE', 사유);
     return 'NONE';
   }

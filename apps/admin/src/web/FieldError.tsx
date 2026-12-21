@@ -2,20 +2,20 @@
 
 import { useEffect, useRef, useState } from 'react';
 
-type 사유꼴 = string | null | undefined;
+type 사유형태 = string | null | undefined;
 
 /** 칸에 펴 넣는다. 칸에 들어서면 틀렸다는 것과 사유를 같이 읽는다 */
-export function 오류속성(id: string, 사유: 사유꼴): { 'aria-invalid'?: true; 'aria-describedby'?: string } {
+export function 오류속성(id: string, 사유: 사유형태): { 'aria-invalid'?: true; 'aria-describedby'?: string } {
   return 사유 === null || 사유 === undefined ? {} : { 'aria-invalid': true, 'aria-describedby': id };
 }
 
 /** 칸이 여럿인 묶음(체크칸 목록 · 표)에 펴 넣는다. 안에 누를 것이 없으면 묶음이 포커스를 받는다 */
-export function 오류묶음(id: string, 사유: 사유꼴): { 'data-err'?: ''; 'aria-describedby'?: string; tabIndex?: -1 } {
+export function 오류묶음(id: string, 사유: 사유형태): { 'data-err'?: ''; 'aria-describedby'?: string; tabIndex?: -1 } {
   return 사유 === null || 사유 === undefined ? {} : { 'data-err': '', 'aria-describedby': id, tabIndex: -1 };
 }
 
 /** label 안에 넣지 않는다 — 사유가 칸 이름에 섞인다 */
-export function 칸오류({ id, 사유 }: { id: string; 사유: 사유꼴 }) {
+export function 칸오류({ id, 사유 }: { id: string; 사유: 사유형태 }) {
   return 사유 === null || 사유 === undefined ? null : (
     <div className="err" id={id} role="alert">
       {사유}

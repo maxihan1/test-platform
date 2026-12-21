@@ -7,7 +7,7 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { 견주기, 견줌줄, 번호표읽기, 실행요약 } from './authoring-consistency.js';
+import { 비교하기, 비교줄, 번호표읽기, 실행요약 } from './authoring-consistency.js';
 
 const 사용법 = '비교할 케이스 폴더를 둘 이상 주세요 — 예: npx tsx scripts/case-consistency.ts /abs/run1/tests/mkt,/abs/run1/MKT.md /abs/run2/tests/mkt';
 function 멈추기(글: string): never {
@@ -37,5 +37,5 @@ const 실행들 = 인자들.map((인자) => {
   }
 });
 for (const [i, a] of 실행들.entries()) {
-  for (const b of 실행들.slice(i + 1)) console.log(`${a.이름}\n  ↔ ${b.이름}\n  ${견줌줄(견주기(a.실행, b.실행))}`);
+  for (const b of 실행들.slice(i + 1)) console.log(`${a.이름}\n  ↔ ${b.이름}\n  ${비교줄(비교하기(a.실행, b.실행))}`);
 }

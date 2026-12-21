@@ -56,7 +56,7 @@ export function 줄판정of(g: CaseGroup, columns: readonly Platform[]): 줄판�
   return { status, blocked: status === 'NA' && 것.some(막힌항목), 도는중: 것.some((i) => i.finishedAt === null) };
 }
 
-export interface 거르개 {
+export interface 필터 {
   판정: ItemStatus | 'ALL';
   columns: readonly Platform[];
   /** 요약 한 줄의 「회귀 실패」 · 「기존 실패」를 눌러 건 것 — 비교 응답의 케이스로 거른다 */
@@ -64,7 +64,7 @@ export interface 거르개 {
 }
 
 /** 그 판정의 항목이 하나라도 있는 줄이다 — 칩의 수가 항목 수라 회차 요약으로 거르면 수와 줄이 어긋난다 */
-function 보이나(g: CaseGroup, { 판정, columns, 변화 }: 거르개): boolean {
+function 보이나(g: CaseGroup, { 판정, columns, 변화 }: 필터): boolean {
   const 것 = columns.flatMap((p) => g.byPlatform[p] ?? []);
   if (것.length === 0) return false;
   if (판정 !== 'ALL' && !것.some((i) => i.status === 판정)) return false;
@@ -80,7 +80,7 @@ export interface 보이는묶음 extends 흐름묶음 {
  * 실패가 있는 덩어리가 위로 온다 — 이전 버전의 「실패 카드 먼저」가 지키던 것이다. 그 안의 차례는 그대로다.
  * 줄이 하나도 안 남은 덩어리는 뺀다
  */
-export function 거른흐름(묶음들: 흐름묶음[], 거르기: 거르개): 보이는묶음[] {
+export function 거른흐름(묶음들: 흐름묶음[], 거르기: 필터): 보이는묶음[] {
   const 깨졌나 = (b: 흐름묶음) => b.줄들.some((g) => 줄판정of(g, 거르기.columns).status === 'FAIL');
   return [...묶음들.filter(깨졌나), ...묶음들.filter((b) => !깨졌나(b))]
     .map((b) => ({ ...b, 보이는: b.줄들.filter((g) => 보이나(g, 거르기)) }))

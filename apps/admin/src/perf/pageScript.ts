@@ -153,7 +153,7 @@ export default async function () {
  * 실행 구간과 같은 비율로 나눈다
  */
 // ponytail: k6 는 줄무늬 순서로 VU 를 나눠 이 셈과 에이전트 할당분이 하나 어긋날 수 있다(합은 같다). 에이전트가 브라우저 수를 직접 알리면 정확해진다
-export function 브라우저몫(weights: number[]): number[] {
+export function 브라우저할당(weights: number[]): number[] {
   const total = weights.reduce((a, b) => a + b, 0);
   let 앞 = 0;
   return weights.map((w) => {

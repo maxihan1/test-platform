@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import type { ScenarioPartResult } from '@platform/kit';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { trace없는까닭 } from '../execution/traceReason.js';
+import { trace없는이유 } from '../execution/traceReason.js';
 import { 부품비밀, 실패부품trace, trace를지운다 } from './runTrace.js';
 
 const 부품 = (seq: number, status: ScenarioPartResult['status'], 단계: number[] = []): ScenarioPartResult => ({
@@ -31,7 +31,7 @@ describe('실패부품trace', () => {
     const 기록 = await 실패부품trace(join(폴더, 'trace.zip'), { parts: [부품(1, 'PASS', [1]), 부품(2, 'FAIL'), 부품(3, 'FAIL', [2, 3])] }, []);
 
     expect([...기록.keys()]).toEqual([3]);
-    expect(기록.get(3)).toEqual({ status: 'NONE', reason: trace없는까닭.파일없음, network: [], actions: [], console: [] });
+    expect(기록.get(3)).toEqual({ status: 'NONE', reason: trace없는이유.파일없음, network: [], actions: [], console: [] });
   });
 
   it('깨진 zip 은 FAILED 다', async () => {
@@ -48,13 +48,13 @@ describe('실패부품trace', () => {
   it('제한 시간에 끊긴 실행은 「끊김」 사유다', async () => {
     const 기록 = await 실패부품trace(join(폴더, 'trace.zip'), { parts: [부품(1, 'FAIL', [1])], error: { message: 'TIMEOUT' } }, []);
 
-    expect(기록.get(1)?.reason).toBe(trace없는까닭.끊김);
+    expect(기록.get(1)?.reason).toBe(trace없는이유.끊김);
   });
 
   it('사람이 끊은 실행(ABORTED)도 「끊김」 사유다', async () => {
     const 기록 = await 실패부품trace(join(폴더, 'trace.zip'), { parts: [부품(1, 'FAIL', [1])], error: { message: 'ABORTED' } }, []);
 
-    expect(기록.get(1)?.reason).toBe(trace없는까닭.끊김);
+    expect(기록.get(1)?.reason).toBe(trace없는이유.끊김);
   });
 
   it('실패 부품이 없으면 zip 을 읽지 않는다', async () => {

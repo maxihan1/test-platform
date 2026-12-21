@@ -28,7 +28,7 @@ import { trace기록을읽는다, 밀린trace를푼다 } from './traceIngest.js'
 import { 빠진집계를한다 } from '../stability/aggregate.js';
 import { 팜영상경로, 팜증적경로, 항목팜증적 } from './farmEvidence.js';
 import { 목록종류읽기 } from './runKind.js';
-import { 시작방식거르개 } from './runOrigin.js';
+import { 시작방식필터 } from './runOrigin.js';
 import { runBody, 팜을본다 } from './location.js';
 import { 사진경로 } from './screenshotRoute.js';
 
@@ -186,7 +186,7 @@ export default async function executionRoutes(app: FastifyInstance): Promise<voi
         ...(req.query.q === undefined ? {} : { q: req.query.q }),
         ...(state === undefined ? {} : { state }),
         ...(req.query.env === undefined ? {} : { env: req.query.env }),
-        ...시작방식거르개(req.query.origin, req.query.days),
+        ...시작방식필터(req.query.origin, req.query.days),
         // 모르는 kind 는 state 처럼 조용히 case 로 본다 (SPEC 시나리오 §7 「실행 목록의 E2E 탭」)
         kind: 목록종류읽기(req.query.kind),
       });

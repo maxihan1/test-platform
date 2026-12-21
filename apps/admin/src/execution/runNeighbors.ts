@@ -6,8 +6,8 @@ import { 자동수정실행빼기 } from '../bts/testFixView.js';
 import { 정수 } from '../routeParams.js';
 
 import type { 목록종류 } from './runKind.js';
-import { 시작방식거르개 } from './runOrigin.js';
-import { 거르는조건, type 실행거르개 } from './runSummary.js';
+import { 시작방식필터 } from './runOrigin.js';
+import { 거르는조건, type 실행필터 } from './runSummary.js';
 import { 지금항목 } from './single.js';
 
 const 목록종류로: Record<string, 목록종류> = { UI: 'ui', FN: 'fn', SCENARIO: 'scenario', COMPAT: 'compat' };
@@ -16,12 +16,12 @@ const 목록종류로: Record<string, 목록종류> = { UI: 'ui', FN: 'fn', SCEN
  * 그 실행과 같은 애플리케이션 · 같은 종류에서 조건에 맞는 바로 앞(prev — 번호가 작은 옛 실행) · 바로 뒤(next) 실행 번호. 없는 실행이면 null.
  * **목록과 같은 조건 함수(`거르는조건`)를 쓴다** — 두 벌이면 목록에 안 보이는 실행으로 넘어간다
  */
-export async function 앞뒤실행(runId: number, 거르개: Omit<실행거르개, 'kind'>): Promise<{ prev: number | null; next: number | null } | null> {
+export async function 앞뒤실행(runId: number, 필터: Omit<실행필터, 'kind'>): Promise<{ prev: number | null; next: number | null } | null> {
   const { pool } = await import('../db/index.js');
   const 실행 = await pool.query<{ service_id: string; kind: string }>('SELECT service_id, kind FROM test_run WHERE run_id = $1', [runId]);
   const 줄 = 실행.rows[0];
   if (줄 === undefined) return null;
-  const 조건 = 거르는조건({ ...거르개, kind: 목록종류로[줄.kind] ?? 'case' }, 3);
+  const 조건 = 거르는조건({ ...필터, kind: 목록종류로[줄.kind] ?? 'case' }, 3);
   // 한쪽 끝에서 한 줄만 집는다 — 번호 차례로 훑다 처음 맞는 실행에서 멈춘다. 「Fail 있음」(HAVING)이 걸려도 애플리케이션의 실행을 다 세지 않는다
   const 옆 = async (비교: '<' | '>', 차례: 'DESC' | 'ASC'): Promise<number | null> => {
     const r = await pool.query<{ run_id: string }>(
@@ -53,7 +53,7 @@ export async function 앞뒤경로(app: FastifyInstance): Promise<void> {
         ...(req.query.q === undefined ? {} : { q: req.query.q }),
         ...(state === undefined ? {} : { state }),
         ...(req.query.env === undefined ? {} : { env: req.query.env }),
-        ...시작방식거르개(req.query.origin, req.query.days),
+        ...시작방식필터(req.query.origin, req.query.days),
       });
       return 앞뒤 ?? reply.code(404).send({ error: 'RUN_NOT_FOUND', detail: req.params.runId });
     },

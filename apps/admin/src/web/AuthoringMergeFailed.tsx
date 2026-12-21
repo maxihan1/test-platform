@@ -13,9 +13,9 @@ import { message, 기다림글자 } from './ui.js';
  * 모르는 글은 그 밖(OTHER)이다. 다시 반영을 먼저 권하고 같은 자료로 다시 작성을 옆에 둔다.
  * 이전 버전은 모르는 글을 모두 다시 작성으로 안내했는데, 운영에서 그렇게 안내한 반영 실패 13건 중 12건이 다시 반영으로 풀렸다 (2026-12-19 AHI-F2-08)
  */
-export type 반영실패까닭 = 'CONFLICT' | 'CHECK' | 'BLIP' | 'CLASH' | 'OTHER';
+export type 반영실패이유 = 'CONFLICT' | 'CHECK' | 'BLIP' | 'CLASH' | 'OTHER';
 
-export function 반영실패까닭of(error: string | null): 반영실패까닭 {
+export function 반영실패이유of(error: string | null): 반영실패이유 {
   const 첫줄 = (error ?? '').split('\n')[0] ?? '';
   // 고를 것이 남은 글만 — "중복 케이스의 번호나 이름 형태가 …" · "중복 케이스 파일이 …" 은 다시 작성할 일이다
   if (/^(?:겹치는|중복) 케이스 \d+건/u.test(첫줄)) return 'CONFLICT';
@@ -76,9 +76,9 @@ export function AuthoringMergeFailed({ service, 실행, 원본, 권한, 반영�
       .finally(() => set보내는중(false));
   }
 
-  const 읽은까닭 = 반영실패까닭of(실행.error);
+  const 읽은이유 = 반영실패이유of(실행.error);
   // 겹침 목록이 안 실렸으면(옛 · 거절된 끝내기) 내려갈 표가 없다
-  const 까닭 = 읽은까닭 === 'CONFLICT' && 겹침수 === 0 ? 'CLASH' : 읽은까닭;
+  const 까닭 = 읽은이유 === 'CONFLICT' && 겹침수 === 0 ? 'CLASH' : 읽은이유;
   const 글 = 실행.error === null ? null : 실패글(실행.error, 언어, 운영자);
   const 주소 = 까닭 === 'CHECK' ? 검사주소(실행.error) : null;
   const 다시작성단추 =

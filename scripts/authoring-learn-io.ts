@@ -134,7 +134,7 @@ export function 계획남기기(자료: string, 새: readonly 적은줄[]): void
   새로쓰기(join(자료, 게임자리.계획글), JSON.stringify({ elements: [...합.values()] }));
 }
 
-const 요구번호꼴 = /^[A-Z][A-Z0-9]*-REQ-\d{3}$/;
+const 요구번호형태 = /^[A-Z][A-Z0-9]*-REQ-\d{3}$/;
 
 /**
  * 표준 기획서를 올린 뒤(임시 번호가 받은 번호로 바뀐 뒤) 옮김 표의 번호를 배운 줄에 단다 — 안 달면 다음 반영이 이미 배운 요구를 30분 다시 배우고, 화면만이 같은 줄을 또 옮긴다.
@@ -155,7 +155,7 @@ export async function 번호달기(통로: 화면통로, 자료: string, 접두�
   const 지금 = 계획얹기(자료, 지도읽기(글));
   const 이을 = 이을번호(자료, 접두사, 지금, 표);
   const elements = 지금.줄들.flatMap((x): { kind: string; key: string; name: string; learned: 배운것; reqIds?: string[] }[] => {
-    const 번호들 = (이을.get(x.key) ?? []).filter((n) => 요구번호꼴.test(n));
+    const 번호들 = (이을.get(x.key) ?? []).filter((n) => 요구번호형태.test(n));
     // 대조 · 첫 작성의 이유(기획서 밖 기능)를 남기면 화면만이 그 줄을 영영 안 옮긴다
     const 까닭 = 화면만 ? 표.안옮김.get(x.key) : undefined;
     if (x.learned === null || x.kind === 'KIND' || 바뀜(x) !== null || (번호들.length === 0 && 까닭 === undefined)) return [];

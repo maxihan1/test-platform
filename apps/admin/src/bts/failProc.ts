@@ -3,7 +3,7 @@
 
 import type { Pool } from 'pg';
 
-import { 판정아닌까닭을가른다 } from '../execution/notVerdict.js';
+import { 판정아닌이유를가른다 } from '../execution/notVerdict.js';
 import type { 프로시저재료 } from './failBody.js';
 
 const 판정글: Record<string, string> = { PASS: 'Pass', FAIL: 'Fail', NA: 'Not tested' };
@@ -43,12 +43,12 @@ export async function 프로시저재료읽기(pool: Pool, historyId: number): P
       앞케이스: 앞.map((r) => ({
         tcId: r.tc_id,
         tcName: r.tc_name,
-        판정: 판정아닌까닭을가른다(r.status, r.message) === 'BLOCKED' ? 'Blocked' : (판정글[r.status] ?? r.status),
+        판정: 판정아닌이유를가른다(r.status, r.message) === 'BLOCKED' ? 'Blocked' : (판정글[r.status] ?? r.status),
         steps: 절차.filter((s) => s.history_id === r.history_id).map((s) => s.title),
       })),
       앞실패: 앞.filter((r) => r.status === 'FAIL').map((r) => r.tc_id),
       // 이 케이스에 막힌 줄 — Blocked 는 미실행이라 판정을 가르는 한 곳을 거친다
-      후속: 줄들.filter((r) => r.blocked_by === 나.tc_id && 판정아닌까닭을가른다(r.status, r.message) === 'BLOCKED').map((r) => ({ tcId: r.tc_id, tcName: r.tc_name })),
+      후속: 줄들.filter((r) => r.blocked_by === 나.tc_id && 판정아닌이유를가른다(r.status, r.message) === 'BLOCKED').map((r) => ({ tcId: r.tc_id, tcName: r.tc_name })),
     },
   };
 }

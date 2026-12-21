@@ -1,6 +1,6 @@
 // 호환성 결과의 순수 셈 — 칸(화면 × 점검 상태) · 머리 숫자 · 카드 · 미점검 이유 (도메인/호환성 §3.13 「결과 · 판정」)
 
-import { 판정아닌까닭을가른다 } from '../execution/notVerdict.js';
+import { 판정아닌이유를가른다 } from '../execution/notVerdict.js';
 import { 막힘사유, 시간초과글 } from '../reporting/collectProc.js';
 import type { 의심 } from './uiCheck.js';
 
@@ -79,7 +79,7 @@ export interface 결과재료 {
   두번째?: ReadonlyMap<number, number>;
 }
 
-const 점검까닭: Record<string, string> = {
+const 점검이유: Record<string, string> = {
   limit: 'AI 사용 한도 초과로 점검 중단',
   failed: 'AI 점검이 실패했습니다',
   missing: 'AI 점검 결과를 받지 못했습니다',
@@ -105,7 +105,7 @@ function 칸(재: 결과재료, 상태: 상태줄, key: string, 화면: 저장�
   const 막힌 = 지난케이스.find((c) => c.blockedBy !== null);
   if (막힌?.blockedBy != null) {
     const 막은 = 재.케이스들.find((c) => c.seq === 상태.seq && c.tcId === 막힌.blockedBy);
-    const 시간초과 = 막은 !== undefined && 판정아닌까닭을가른다(막은.status, 막은.까닭) === 'TIMEOUT';
+    const 시간초과 = 막은 !== undefined && 판정아닌이유를가른다(막은.status, 막은.까닭) === 'TIMEOUT';
     return { value: 'UNCHECKED', reason: `${막힌.tcId} Blocked · ${막힘사유(막힌.blockedBy, 막은 === undefined ? undefined : { status: 막은.status, notRunReason: 시간초과 ? 시간초과글 : null })}` };
   }
   // 프로시저 안 케이스는 못 간 줄도 그 프로시저의 점검 상태를 같이 든다 — 미실행이면 점검 이유보다 못 돈 이유가 먼저다
@@ -113,7 +113,7 @@ function 칸(재: 결과재료, 상태: 상태줄, key: string, 화면: 저장�
   if (못돈 !== undefined) return { value: 'UNCHECKED', reason: (못돈.started ? 못돈.까닭 : null) ?? 상태.skipReason ?? 못돈.까닭 ?? '케이스를 실행하지 못했습니다' };
   // 여러 케이스가 지나면 limit → failed → missing 차례로 앞엣것 하나다
   const 점검 = (['limit', 'failed', 'missing'] as const).find((v) => 지난케이스.some((c) => c.checkState === v));
-  if (점검 !== undefined) return { value: 'UNCHECKED', reason: 점검까닭[점검]! };
+  if (점검 !== undefined) return { value: 'UNCHECKED', reason: 점검이유[점검]! };
   // 걸린 케이스의 화면은 걸린 때보다 앞 단계의 것도 이 이유다 — 걸린 단계는 남기지 않는다
   const 한도 = 재.케이스들.find((k) => k.checkCap !== null && 지난케이스.some((c) => c.id === k.id || (c.execId !== null && c.execId === k.execId && c.id > k.id)));
   if (한도 !== undefined) return { value: 'UNCHECKED', reason: `AI 점검 화면 수 한도(${String(한도.checkCap)}장) 초과` };

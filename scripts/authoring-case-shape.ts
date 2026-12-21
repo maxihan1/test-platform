@@ -7,9 +7,9 @@ import ts from 'typescript';
 
 import { 낱말표, 정본 } from '../apps/admin/src/wordTable.fixture.js';
 
-export type 모양갈래 = '기다림' | '화면 요소' | '문구';
+export type 모양종류 = '기다림' | '화면 요소' | '문구';
 export interface 모양지적 {
-  갈래: 모양갈래;
+  갈래: 모양종류;
   줄: number;
   글: string;
 }

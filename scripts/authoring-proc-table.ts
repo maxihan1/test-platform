@@ -27,7 +27,7 @@ export function 절줄들(표글: string): 절줄[] {
   return 표읽기(표글, 절제목).map((행, 차례) => ({ 차례, 프로시저: 백틱벗기기(행['프로시저'] ?? ''), 흐름: (행['흐름'] ?? '').trim(), 케이스: 케이스번호들(행['케이스'] ?? '') }));
 }
 
-const 번호꼴 = (접두사: string) => new RegExp(`^${접두사}-TP-(\\d{3})$`);
+const 번호형태 = (접두사: string) => new RegExp(`^${접두사}-TP-(\\d{3})$`);
 
 /**
  * 프로시저 칸이 빈 줄에만 절 차례대로 `<접두사>-TP-<3자리>` 를 채운다. 이미 적힌 줄은 건드리지 않는다.
@@ -35,7 +35,7 @@ const 번호꼴 = (접두사: string) => new RegExp(`^${접두사}-TP-(\\d{3})$`
  * 세 자리를 넘는 줄은 비워 두고 어긋남으로 낸다
  */
 export function 프로시저번호채우기(표글: string, 접두사: string, 쓰인: Iterable<string>): { 글: string; 매김: string[]; 어긋남: string[] } {
-  const 꼴 = 번호꼴(접두사);
+  const 꼴 = 번호형태(접두사);
   const 줄들 = 절줄들(표글);
   const 큰 = Math.max(0, ...[...쓰인, ...줄들.map((줄) => 줄.프로시저)].map((n) => Number(꼴.exec(n)?.[1] ?? 0)));
   const 기대 = new Map<number, string>();

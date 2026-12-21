@@ -7,7 +7,7 @@ import { join } from 'node:path';
 
 import ts from 'typescript';
 
-import { type 맞대기표, 맞대기표읽기, 앱맞대기자리, 환경까닭 } from './authoring-app-compare.js';
+import { type 비교표, 비교표읽기, 앱비교자리, 환경이유 } from './authoring-app-compare.js';
 import { 다름읽기 } from './authoring-app-differs.js';
 import { type 해본기록, 결과본기록인가, 해본기록읽기 } from './authoring-app-try.js';
 import { API도우미들 } from './authoring-check-app-helpers.js';
@@ -147,10 +147,10 @@ export function 문구근거없음(케이스파일들: readonly 파일글[], API
  * 기획서에만 항목(배운 줄 없음)을 보류 없이 쓴 케이스 가운데 결과를 본 해 본 기록이 없는 것. 디바이스에서 이미 Pass 한 케이스는 그것이 근거라 뺀다.
  * 해 본 기록이 실패로 멈췄거나 조건을 못 만든 채로 케이스를 써서 영영 Fail · NA 였다(MDA TP-201 · 207 · 234 · 244)
  */
-export function 기획서에만근거없음(표글: string, 표: 맞대기표, 기록읽기: (이름: string) => 해본기록 | null, 볼?: ReadonlySet<string>, 통과?: ReadonlySet<string>): string[] {
+export function 기획서에만근거없음(표글: string, 표: 비교표, 기록읽기: (이름: string) => 해본기록 | null, 볼?: ReadonlySet<string>, 통과?: ReadonlySet<string>): string[] {
   const 줄들 = 표읽기(표글, '요구사항');
   return 표.항목.flatMap((x) => {
-    if (x.갈래 !== '기획서에만' || (x.까닭 !== undefined && 환경까닭.test(x.까닭))) return [];
+    if (x.갈래 !== '기획서에만' || (x.까닭 !== undefined && 환경이유.test(x.까닭))) return [];
     if (x.해본것.some((이름) => { const r = 기록읽기(이름); return r !== null && 결과본기록인가(r); })) return [];
     return 줄들.flatMap((줄) => {
       const 출처 = 줄['출처'] ?? '';
@@ -246,10 +246,10 @@ export function 앱지침결과(트리: string, 표: string, 폴더: string, 바
   const 앞것 = 문구.filter((줄) => !이번것(줄));
   if (앞것.length > 0) 결과들.push({ 이름: '사라지는 문구 근거(앞 작성 케이스)', ok: true, 경고: true, 줄들: 앞것 });
 
-  const 맞대기 = 맞대기표읽기(안전히읽기(자료, 앱맞대기자리.표, 1_000_000));
-  if (typeof 맞대기 !== 'string' && existsSync(join(트리, 표))) {
+  const 비교 = 비교표읽기(안전히읽기(자료, 앱비교자리.표, 1_000_000));
+  if (typeof 비교 !== 'string' && existsSync(join(트리, 표))) {
     const 통과 = new Set(케이스들.filter((f) => 통과파일.has(f.경로)).flatMap((f) => 케이스조각들(f.글).map((c) => c.tcId)));
-    const 없음 = 기획서에만근거없음(readFileSync(join(트리, 표), 'utf8'), 맞대기, 해본기록읽기(자료), 볼, 통과);
+    const 없음 = 기획서에만근거없음(readFileSync(join(트리, 표), 'utf8'), 비교, 해본기록읽기(자료), 볼, 통과);
     const 못좁힘 = 볼 === undefined;
     결과들.push({ 이름: '기획서에만 항목의 해 본 기록', ok: 못좁힘 || 없음.length === 0, 줄들: 없음, ...(못좁힘 && 없음.length > 0 ? { 경고: true, 머리: '변경 목록을 못 읽어 앞 작성 케이스까지 섞여 경고로만 낸다' } : {}) });
   }

@@ -3,7 +3,7 @@
 // **셸 문자열이 아니라 인자 배열이다.** 요약·제목에 따옴표나 `$` 가 섞여도 해석될 자리가 없다.
 
 import { 펀QA인가 } from '../apps/admin/src/authoring/funQa.js';
-import type { 펀QA몫 } from './authoring-copy.js';
+import type { 펀QA담당 } from './authoring-copy.js';
 import { main만적용거슬러, merge커밋인가 } from './authoring-main-only.js';
 
 export interface 명령 {
@@ -67,7 +67,7 @@ export function 진짜main풀기(낸것: string): string | null {
 /**
  * 요청 하나에 브랜치 하나(`author-<뿌리>`) — 이어서 작성 · 다시 작성은 앞 실행의 커밋을 새 커밋 하나로 갈아 끼운다.
  * 덮어쓰기는 **에이전트가 자기 브랜치에만** 한다(CLAUDE.md §5 예외, 2026-09-29 사용자). 사람이 올린 커밋이 머리에 있으면
- * `덮어쓸수없는까닭` 이 먼저 막는다
+ * `덮어쓸수없는이유` 이 먼저 막는다
  */
 export function 푸시인자(번호: number): string[] {
   return ['push', '--force', 'origin', `HEAD:refs/heads/${올릴브랜치(번호)}`];
@@ -79,7 +79,7 @@ type 치기 = (명령: string, 인자: string[]) => { ok: boolean; 낸것: strin
  * 덮어써도 되나 — 원격 머리 커밋이 **이 요청 번호로** 에이전트가 올린 모양(`커밋메시지`)일 때만 (2026-09-29 계획 검토 · 검사).
  * `그만` 은 다시 해도 같은 것(사람 커밋 · 이상한 머리) — 못 읽은 것은 네트워크일 수 있어 `다시하며` 가 다시 해 본다
  */
-export function 덮어쓸수없는까닭(친다: 치기, 번호: number): { 까닭: string; 그만: boolean } | null {
+export function 덮어쓸수없는이유(친다: 치기, 번호: number): { 까닭: string; 그만: boolean } | null {
   const 브랜치 = 올릴브랜치(번호);
   const 원격 = 친다('git', ['ls-remote', 'origin', `refs/heads/${브랜치}`]);
   if (!원격.ok) return { 까닭: `원격 ${브랜치} 를 못 읽었다: ${원격.까닭 ?? ''}`, 그만: false };
@@ -114,7 +114,7 @@ export function 커밋메시지(번호: number, 서비스: string): string {
 
 /**
  * PR 제목 — 「테스트 수정」 고침(params.testFix)이면 이슈 키(게임 자동 수정은 실행 번호) · 고친 tcId 가 보이게 (도메인/BTS 「테스트 수정 바퀴」 2). 그 밖은 커밋 메시지와 같다.
- * 커밋 메시지는 덮어써도 되나 판정(덮어쓸수없는까닭)이 읽어 그대로 둔다
+ * 커밋 메시지는 덮어써도 되나 판정(덮어쓸수없는이유)이 읽어 그대로 둔다
  */
 export function PR제목(번호: number, 서비스: string, params: unknown): string {
   const 고침 = (params as { testFix?: { issueKey?: unknown; issues?: unknown; auto?: unknown; held?: unknown; cases?: unknown } } | null | undefined)?.testFix;
@@ -263,12 +263,12 @@ export function 차단됐나(까닭: string): boolean {
 /** push 실패를 `다시하며` 의 한 번 결과로. 시간 초과는 원격에 이미 닿았을 수 있어 다시 하면 겹친다 */
 export function push실패(r: { 시간초과: boolean; 까닭: string; 오류: string }): { 까닭: string; 그만: boolean } {
   if (r.시간초과) return { 까닭: `${r.까닭} — 원격에 닿았을 수 있다 — PR 목록을 확인하라`, 그만: true };
-  const 까닭 = 실패까닭(r.오류) || r.까닭;
+  const 까닭 = 실패이유(r.오류) || r.까닭;
   return { 까닭, 그만: 차단됐나(까닭) };
 }
 
 /** push 가 왜 실패했나. 첫 줄은 훅의 머리말이라 쓸모없다 — 훅의 `[차단]` 줄이 먼저, 없으면 git 의 마지막 두 줄 */
-export function 실패까닭(stderr: string): string {
+export function 실패이유(stderr: string): string {
   const 줄들 = stderr.split('\n').filter((줄) => 줄.trim() !== '');
   const 차단 = 줄들.filter((줄) => 줄.includes('[차단]'));
   return (차단.length > 0 ? 차단 : 줄들.slice(-2)).join(' / ');
@@ -282,7 +282,7 @@ export function 실패까닭(stderr: string): string {
 export function 닫을RUNNING(
   목록: { id: number; status: string; claimedBy?: string | null; kind?: string; stopRequestedAt?: string | null; params?: { edits?: unknown; funQa?: unknown } | null }[],
   나: string,
-  몫: 펀QA몫 = '',
+  몫: 펀QA담당 = '',
 ): { id: number; 몸: Record<string, unknown> }[] {
   return 목록
     .filter((r) => r.status === 'RUNNING' && r.claimedBy === 나 && (몫 === '' || 펀QA인가(r.params) === (몫 === 'only')))

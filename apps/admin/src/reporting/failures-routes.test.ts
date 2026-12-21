@@ -237,10 +237,10 @@ describe.skipIf(연결 === undefined)('실패 카드 통로', () => {
   it('그 실행의 서비스에 실행 read 가 없으면 insights 와 같은 403 이고 실행 read 면 200 이다', async () => {
     const 못봄 = await 출입증('xfcr-noruns');
     const 카드 = await 문앱.inject({ method: 'GET', url: 주소(실행.끝남!), cookies: 못봄 });
-    const 견주기 = await 문앱.inject({ method: 'GET', url: `/api/runs/${String(실행.끝남)}/insights`, cookies: 못봄 });
+    const 비교하기 = await 문앱.inject({ method: 'GET', url: `/api/runs/${String(실행.끝남)}/insights`, cookies: 못봄 });
     expect(카드.statusCode).toBe(403);
     expect(카드.json()).toEqual({ error: 'FORBIDDEN', need: 'runs:read' });
-    expect(카드.json()).toEqual(견주기.json());
+    expect(카드.json()).toEqual(비교하기.json());
 
     const 봄 = await 출입증('xfcr-reader');
     const res = await 문앱.inject({ method: 'GET', url: 주소(실행.끝남!), cookies: 봄 });

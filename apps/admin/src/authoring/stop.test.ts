@@ -360,9 +360,9 @@ describe.skipIf(연결 === undefined)('중단 · 폐기 · 진척 통로', () =>
     expect((await 끝(끊김, { status: 'STOPPED', stopReason: 'CRASH', error: '끊겼다' })).statusCode).toBe(200);
     expect(await 읽기(끊김)).toMatchObject({ stop_reason: 'CRASH', stopped_by: 'system' });
 
-    const 까닭없음 = await 넣기({ status: 'RUNNING' });
-    expect((await 끝(까닭없음, { status: 'STOPPED', stopReason: 'REJECTED' })).json()).toEqual({ error: 'BAD_STOP' });
-    expect((await 끝(까닭없음, { status: 'STOPPED', stopReason: 'REJECTED', error: '' })).json()).toEqual({ error: 'BAD_STOP' });
+    const 이유없음 = await 넣기({ status: 'RUNNING' });
+    expect((await 끝(이유없음, { status: 'STOPPED', stopReason: 'REJECTED' })).json()).toEqual({ error: 'BAD_STOP' });
+    expect((await 끝(이유없음, { status: 'STOPPED', stopReason: 'REJECTED', error: '' })).json()).toEqual({ error: 'BAD_STOP' });
 
     const 거절 = await 넣기({ status: 'RUNNING' });
     expect(

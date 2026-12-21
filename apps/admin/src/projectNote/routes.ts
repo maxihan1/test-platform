@@ -14,7 +14,7 @@ async function db(): Promise<Pool> {
 }
 
 // 길이 상한은 여기서 안 본다 — 노트겹치기가 NOTE_TOO_LONG 으로 이름 붙여 거절해야 AI 가 무엇을 나눌지 안다
-const 몸꼴 = z.object({
+const 몸형태 = z.object({
   docs: z.array(z.object({ name: z.string(), summary: z.string(), body: z.string() }).strict()),
   remove: z.array(z.string()).optional(),
 }).strict();
@@ -46,7 +46,7 @@ export default async function projectNoteRoutes(app: FastifyInstance): Promise<v
     // 프로젝트 칸은 NOTE 와 그 RERUN 에만 찬다(authoring_request_project_kind_check)
     const projectId = 행.projectId;
     if (projectId === null || 행.status !== 'RUNNING') return reply.code(409).send({ error: 'NOT_RUNNING', detail: 행.status });
-    const 꼴 = 몸꼴.safeParse(req.body);
+    const 꼴 = 몸형태.safeParse(req.body);
     if (!꼴.success) return reply.code(400).send({ error: 'BAD_NOTE', detail: 꼴.error.issues[0]?.path.join('.') ?? '' });
 
     const 손 = await (await db()).connect();

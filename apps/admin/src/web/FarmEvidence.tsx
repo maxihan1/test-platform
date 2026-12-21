@@ -56,7 +56,7 @@ export function 통과영상({ runId, historyId }: { runId: number; historyId: n
   const [열림, set열림] = useState(false);
   const [까닭, set까닭] = useState<string | null>(null);
   const 주소 = api.farmVideo(runId, historyId);
-  const 까닭을읽는다 = (): void => {
+  const 이유를읽는다 = (): void => {
     // 200 이면 영상 몸통(100MB 넘게)이라 읽지 않고 끊는다 — 이유 글은 404 에만 있다
     void fetch(주소)
       .then(async (res) => {
@@ -76,7 +76,7 @@ export function 통과영상({ runId, historyId }: { runId: number; historyId: n
         {까닭 !== null ? (
           <span className="hint">{까닭}</span>
         ) : 열림 ? (
-          <video className="farm-ev-video" controls autoPlay src={주소} aria-label={t('화면 영상')} onError={까닭을읽는다} />
+          <video className="farm-ev-video" controls autoPlay src={주소} aria-label={t('화면 영상')} onError={이유를읽는다} />
         ) : (
           <button type="button" className="btn ghost" onClick={() => set열림(true)}>
             {t('영상 보기')}

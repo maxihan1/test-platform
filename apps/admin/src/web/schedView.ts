@@ -42,10 +42,10 @@ export function 시간대로(시각: Date, tz: string): { 날: string; 분: numb
 
 export const 도는날인가 = (세트: Pick<세트, 'days' | 'onceOn'>, 날: string) => (세트.onceOn !== null ? 세트.onceOn === 날 : (세트.days ?? []).includes(요일(날)));
 
-type 반복꼴 = Pick<세트, 'isOn' | 'tz' | 'at' | 'days' | 'onceOn'>;
+type 반복형태 = Pick<세트, 'isOn' | 'tz' | 'at' | 'days' | 'onceOn'>;
 
 /** 앞으로 돌 날 수개. 꺼졌거나 「한 번만」이 지났으면 빈 목록. 오늘 시각이 이미 지났으면 다음 날부터다 (§3.16 「저장한 그날」) */
-export function 다음날들(세트: 반복꼴, 지금: Date, 수: number): string[] {
+export function 다음날들(세트: 반복형태, 지금: Date, 수: number): string[] {
   if (!세트.isOn) return [];
   const 오늘 = 시간대로(지금, 세트.tz);
   const 날들: string[] = [];
@@ -55,7 +55,7 @@ export function 다음날들(세트: 반복꼴, 지금: Date, 수: number): stri
   }
   return 날들;
 }
-export const 다음날 = (세트: 반복꼴, 지금: Date): string | null => 다음날들(세트, 지금, 1)[0] ?? null;
+export const 다음날 = (세트: 반복형태, 지금: Date): string | null => 다음날들(세트, 지금, 1)[0] ?? null;
 
 export type 칩상태 = 'pass' | 'fail' | 'none' | 'running' | 'plan' | 'report';
 

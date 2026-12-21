@@ -12,7 +12,7 @@ import { type 본화면, type 인자, type 판, API머리줄, API상한, 로그�
 import { 덮은틀읽기, 덮음인가, 케이스지도읽기, 크롤역할들, 목록고르기, 빼는주소인가, 뺄경로읽기, 연결모으기, 틀케이스 } from './authoring-crawl-rules.js';
 import { 판정줄 } from './authoring-crawl-viewport.js';
 import { 기본역할 } from '@platform/kit/accounts';
-import { 견주기, type 상태, 저장본모양, type 저장본 } from './authoring-screens-keep.js';
+import { 비교하기, type 상태, 저장본모양, type 저장본 } from './authoring-screens-keep.js';
 
 const 장상한 = 100;
 const 분상한 = 10;
@@ -100,7 +100,7 @@ const 풀림말 = (판: 판): string =>
 
 function 남기기(a: 인자, 판: 판, 시작: number, 돈: { 상태들: string[]; 예외: boolean; 못돈: string[] }): void {
   const 고른 = 목록고르기(판.본.filter((x) => !x.로그인풀림)) as 본화면[];
-  const 견줌 = a.저장본 === null ? null : 견주기(고른, a.저장본, new Date().toISOString().slice(0, 10));
+  const 견줌 = a.저장본 === null ? null : 비교하기(고른, a.저장본, new Date().toISOString().slice(0, 10));
   const 목록 = 고른.map((본) => {
     const 표시 = 견줌?.표시.get(`${본.상태} ${본.주소}`);
     // 저장본과 달라진 화면만 — 자식이 훑기 뒤 그 케이스를 돌려 본다 (PRD-F6-04)
@@ -137,9 +137,9 @@ function 남기기(a: 인자, 판: 판, 시작: number, 돈: { 상태들: string
     }
   }
   // 화면 크기 — 모바일로 연 화면 가운데 PC 와 이름 · 주소가 갈린 것만. 자식이 반응형 케이스의 모바일 길을 여기서 본다(tpx-cases two-kinds.md 「화면 크기 판정」 · PRD-F10-07)
-  const 견준 = 판.본.filter((x) => !x.로그인풀림 && x.모바일 !== undefined);
-  const 차이들 = 견준.flatMap((x) => (x.모바일 ? [x.모바일] : []));
-  const 갈린 = 견준.flatMap((x) => (x.모바일 && (x.모바일.모바일주소 !== undefined || x.모바일.PC만.length + x.모바일.모바일만.length > 0) ? [{ 상태: x.상태, 틀: x.틀, 주소: x.주소, ...x.모바일 }] : []));
+  const 비교한 = 판.본.filter((x) => !x.로그인풀림 && x.모바일 !== undefined);
+  const 차이들 = 비교한.flatMap((x) => (x.모바일 ? [x.모바일] : []));
+  const 갈린 = 비교한.flatMap((x) => (x.모바일 && (x.모바일.모바일주소 !== undefined || x.모바일.PC만.length + x.모바일.모바일만.length > 0) ? [{ 상태: x.상태, 틀: x.틀, 주소: x.주소, ...x.모바일 }] : []));
   writeFileSync(join(a.출력, 'viewport.json'), JSON.stringify(갈린, null, 1));
   // 로그인 상태 → 그 역할의 상태 파일 — 보조가 그 역할 화면을 열 때 이것을 state-load 한다 (PRD-F9-30)
   writeFileSync(join(a.출력, 'states.json'), JSON.stringify(Object.fromEntries(a.역할상태)));
@@ -157,7 +157,7 @@ function 남기기(a: 인자, 판: 판, 시작: number, 돈: { 상태들: string
         : ` · 저장본 같음 ${목록.filter((x) => x.저장본 === '같음').length} · 바뀜 ${목록.filter((x) => x.저장본 === '바뀜').length} · 새 화면 ${목록.filter((x) => x.저장본 === '새 화면').length}` +
           ` · 저장본에 있는데 못 본 화면 ${견줌.못본.length}${견줌.가장오래된 === null ? '' : ` · 가장 오래된 것 ${견줌.가장오래된}일`}` +
           (a.케이스지도 === null ? '' : ` · 바뀐 화면 중 케이스가 쓰는 것 ${목록.filter((x) => x.케이스 !== undefined).length}장(케이스 ${new Set(목록.flatMap((x) => x.케이스 ?? [])).size}건)`)) +
-      ` · ${판정줄(차이들, 견준.length - 차이들.length)}` +
+      ` · ${판정줄(차이들, 비교한.length - 차이들.length)}` +
       ` · 로그인 풀림 ${풀림말(판)}` +
       ` · 멈춘 이유 ${판.멈춘까닭 ?? '다 봄'} · ${Math.round((Date.now() - 시작) / 1000)}초 · ${relative(process.cwd(), join(a.출력, 'list.json'))}`,
   );

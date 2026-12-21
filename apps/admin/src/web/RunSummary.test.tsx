@@ -48,9 +48,9 @@ function 그린다(
   insights: RunInsights | null = null,
   판정: ItemStatus | 'ALL' = 'ALL',
   on판정: (v: ItemStatus | 'ALL') => void = () => undefined,
-  거르개: { 변화?: 변화칸 | null; on변화?: (v: 변화칸 | null) => void; 항목들?: RunItemSummary[] } = {},
+  필터: { 변화?: 변화칸 | null; on변화?: (v: 변화칸 | null) => void; 항목들?: RunItemSummary[] } = {},
 ) {
-  return render(<RunSummary counts={counts} insights={insights} 판정={판정} on판정={on판정} {...거르개} />);
+  return render(<RunSummary counts={counts} insights={insights} 판정={판정} on판정={on판정} {...필터} />);
 }
 
 describe('요약 한 줄 — 통과율과 숫자', () => {

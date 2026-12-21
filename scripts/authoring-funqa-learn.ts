@@ -7,7 +7,7 @@ import { type 따라간기록, type 행동 } from '@platform/kit/gameplay';
 import type { 펀QA작전 } from '../apps/admin/src/authoring/funQaPlan.js';
 import type { 시뮬배움 } from '../apps/admin/src/authoring/funQaSim.js';
 import { 규칙확인값 } from './authoring-funqa-check.js';
-import { 게임코드읽기, 코드근거꼴, 코드메서드 } from './authoring-funqa-code.js';
+import { 게임코드읽기, 코드근거형태, 코드메서드 } from './authoring-funqa-code.js';
 import { type 손표본, 손파일, 측정폴더 } from './authoring-funqa-mc.js';
 import { type 설계, type 선택, 선택파일, 설계파일, 설계폴더, 읽기 } from './authoring-funqa-design.js';
 import { 맵이름, 묶음읽기, 작전만들기 } from './authoring-funqa-real.js';
@@ -31,7 +31,7 @@ const 글 = (v: unknown): v is string => typeof v === 'string' && v.trim() !== '
 
 /** 상태 code 줄의 근거가 게임 코드 글에 실제로 있나 — 없는 함수를 지어내 code 로 적지 않게. 틀린 이유 글이나 null */
 function 코드근거걸림(자료: string, 근거: string, 코드: ReturnType<typeof 게임코드읽기>): string | null {
-  if (!코드근거꼴.test(근거)) return '상태 code 의 근거는 "게임 코드:<dll>:<타입>::<메서드>" 다 — 빌드 데이터 · 지도만 근거면 assumed 로 쓴다';
+  if (!코드근거형태.test(근거)) return '상태 code 의 근거는 "게임 코드:<dll>:<타입>::<메서드>" 다 — 빌드 데이터 · 지도만 근거면 assumed 로 쓴다';
   const r = 코드메서드(자료, 근거, 코드);
   return '왜' in r ? `${r.왜}. 게임 코드가 없는 빌드(IL2CPP)면 assumed 로 쓴다` : null;
 }

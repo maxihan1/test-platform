@@ -31,7 +31,7 @@ export interface 깃발들 {
 export const 부름글 = (x: 부름): string => `${x.주소}|${x.메서드}${x.인자 === undefined ? '' : `|${x.인자.join(',')}`}`;
 
 // 메서드 이름은 글자로 시작한다 — 「1.5」 같은 인자가 메서드로 읽히지 않게
-const 메서드꼴 = /^[\p{L}_$][\p{L}\p{N}_$]*(?:\.[\p{L}_$][\p{L}\p{N}_$]*)+$/u;
+const 메서드형태 = /^[\p{L}_$][\p{L}\p{N}_$]*(?:\.[\p{L}_$][\p{L}\p{N}_$]*)+$/u;
 
 /**
  * `--call '<주소>|<컴포넌트.메서드>[|<인자1>,<인자2>]'` — 주소 안에 `|` 가 있을 수 있어 뒤에서부터 가른다.
@@ -46,13 +46,13 @@ export function 부름읽기(글: string): 부름 | null {
   if (앞자리 >= 1) {
     const 주소 = 글.slice(0, 앞자리).trim();
     const 메서드 = 글.slice(앞자리 + 1, 끝자리).trim();
-    if (주소 !== '' && 메서드꼴.test(메서드)) {
+    if (주소 !== '' && 메서드형태.test(메서드)) {
       const 인자 = 끝 === '' ? [] : 끝.split(',').map((x) => x.trim().replace(/^(["'])(.*)\1$/, '$2'));
       return { 주소, 메서드, ...(인자.length === 0 ? {} : { 인자 }) };
     }
   }
   const 주소 = 글.slice(0, 끝자리).trim();
-  return 메서드꼴.test(끝) && 주소 !== '' ? { 주소, 메서드: 끝 } : null;
+  return 메서드형태.test(끝) && 주소 !== '' ? { 주소, 메서드: 끝 } : null;
 }
 
 /** `'<주소>|<컴포넌트.칸>'` — 주소 안에 `|` 가 있을 수 있어 뒤에서 가른다. 칸은 점 경로(`Spawner.CurWave.Value`) */
@@ -60,7 +60,7 @@ export function 자리읽기(글: string): 자리 | null {
   const 끝자리 = 글.lastIndexOf('|');
   const 주소 = 글.slice(0, Math.max(끝자리, 0)).trim();
   const 칸 = 글.slice(끝자리 + 1).trim();
-  return 끝자리 >= 1 && 주소 !== '' && 메서드꼴.test(칸) ? { 주소, 칸 } : null;
+  return 끝자리 >= 1 && 주소 !== '' && 메서드형태.test(칸) ? { 주소, 칸 } : null;
 }
 
 /** 인자를 읽는다 — 틀리면 이유 글 */

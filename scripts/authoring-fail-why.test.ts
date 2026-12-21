@@ -7,7 +7,7 @@ import { UNREAD } from '@platform/kit/protocol';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { type 확인글 } from './authoring-fail-step.js';
-import { type Fail판, Fail이유, Fail찾기, 가이드접두사, 같이찾기, 다시볼이유, 연결이유들, 이유말, 준비명령꼴, 지금까지Fail말 } from './authoring-fail-why.js';
+import { type Fail판, Fail이유, Fail찾기, 가이드접두사, 같이찾기, 다시볼이유, 연결이유들, 이유말, 준비명령형태, 지금까지Fail말 } from './authoring-fail-why.js';
 import type { 돌린판 } from './authoring-gate3.js';
 import { 폰실행 } from './authoring-run3-game.js';
 
@@ -45,7 +45,7 @@ describe('Fail이유 — 앱', () => {
 });
 
 describe('Fail이유 — 게임', () => {
-  const 명령 = 준비명령꼴('체력은 `/gm stat` 으로 본다. 주소는 http://1.2.3.4/test/lobby 다. `/gm killall` 은 다 쓰러뜨린다');
+  const 명령 = 준비명령형태('체력은 `/gm stat` 으로 본다. 주소는 http://1.2.3.4/test/lobby 다. `/gm killall` 은 다 쓰러뜨린다');
 
   it.each<[string, Fail판]>([
     ['값을 못 읽음', f('못 읽음: 골드가 보인다')],
@@ -74,7 +74,7 @@ describe('Fail이유 — 게임', () => {
   it('준비 명령은 가이드에 적힌 앞말로 안다. 주소의 경로는 명령이 아니고, 적힌 명령이 없으면 그 이유를 안 쓴다', () => {
     expect(명령?.test('[GM] 골드 100 지급')).toBe(true);
     expect(명령?.test('/test/lobby 를 불렀다')).toBe(false);
-    expect(준비명령꼴('시험 주소 http://1.2.3.4/test/lobby')).toBeNull();
+    expect(준비명령형태('시험 주소 http://1.2.3.4/test/lobby')).toBeNull();
     expect(Fail이유('게임', 검증('채팅에 "안녕" 이 보인다', '안녕', '[GM] 골드 100 지급'))).toBe('값이 다름');
   });
 

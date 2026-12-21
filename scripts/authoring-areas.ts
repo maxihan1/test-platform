@@ -5,7 +5,7 @@ import { join } from 'node:path';
 
 import { 지문얻기, type 검사원장항목 } from './authoring-design-ai-check.js';
 import { 얼린파일경로, 얼린파일읽기 } from './authoring-design-ai-io.js';
-import { 영역금지, 영역꼴, type 얼린설계 } from './authoring-design-ai-types.js';
+import { 영역금지, 영역형태, type 얼린설계 } from './authoring-design-ai-types.js';
 import { 테스트고침읽기, 화면이맞음읽기 } from './authoring-apply.js';
 import type { 보고손 } from './authoring-io.js';
 import { 안전히읽기 } from './authoring-old-table.js';
@@ -31,7 +31,7 @@ export function 영역목록읽기(원문: unknown): { 목록: 영역줄[]; 오�
   for (const x of 원문) {
     const { code, name } = (typeof x === 'object' && x !== null ? x : {}) as { code?: unknown; name?: unknown };
     const 이름 = typeof name === 'string' ? name.trim() : '';
-    if (typeof code !== 'string' || !영역꼴.test(code) || (영역금지 as readonly string[]).includes(code)) {
+    if (typeof code !== 'string' || !영역형태.test(code) || (영역금지 as readonly string[]).includes(code)) {
       오류.push(`영역 코드 「${String(code)}」 는 영문 대문자 · 숫자 2~8자이고 ${영역금지.join(' · ')} 는 못 쓴다`);
     } else if (본.has(code)) 오류.push(`영역 코드 ${code} 가 겹친다`);
     else if (이름.length < 1 || 이름.length > 40) 오류.push(`영역 ${code} 의 이름은 1~40자다`);

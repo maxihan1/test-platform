@@ -8,11 +8,11 @@ import { 파일프로시저번호 } from '../apps/admin/src/authoring/procFile.j
 import { 백틱벗기기, 칸채우기, 표읽기 } from './authoring-md-table.js';
 import { 절번호들, 절제목, 절줄들 } from './authoring-proc-table.js';
 
-const 번호꼴 = /^(.+)-TP-(\d{3})$/;
+const 번호형태 = /^(.+)-TP-(\d{3})$/;
 
 /** 같은 머리의 가장 큰 프로시저 번호 다음. 999 를 넘으면 null — 파일 이름 규칙이 세 자리다 */
 export function 다음프로시저번호(쓴: ReadonlySet<string>, 머리: string): string | null {
-  const 큰 = Math.max(0, ...[...쓴].map((n) => { const m = 번호꼴.exec(n); return m?.[1] === 머리 ? Number(m[2]) : 0; }));
+  const 큰 = Math.max(0, ...[...쓴].map((n) => { const m = 번호형태.exec(n); return m?.[1] === 머리 ? Number(m[2]) : 0; }));
   return 큰 >= 999 ? null : `${머리}-TP-${String(큰 + 1).padStart(3, '0')}`;
 }
 

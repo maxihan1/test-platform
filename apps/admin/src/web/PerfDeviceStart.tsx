@@ -108,7 +108,7 @@ export function PerfDeviceStart({
   });
   const 골라보냄 = 쓸기기.map((d) => ({ serial: d.serial, where: d.where }));
 
-  function 막는까닭(): { 칸: 시작칸; 글: string } | null {
+  function 막는이유(): { 칸: 시작칸; 글: string } | null {
     if (env === '') return { 칸: 'env', 글: t('대상 서버를 선택해 주세요') };
     if (!PC && !앱이름.test(앱)) return { 칸: 'package', 글: t('앱 패키지 이름을 com.example.app 형태로 적어 주세요') };
     // 목록을 못 읽었으면 무엇이 자동 포함되는지 몰라 확인 창이 덜 적는다
@@ -121,7 +121,7 @@ export function PerfDeviceStart({
   }
 
   // 고친 칸의 사유는 바로 뺀다. 다음 칸의 사유는 다시 누를 때 뜬다
-  const 막은것 = 막는까닭();
+  const 막은것 = 막는이유();
   const 틀린 = (칸: 시작칸) => (걸린칸 === 칸 && 막은것?.칸 === 칸 ? 막은것.글 : null);
 
   function 시작누름() {

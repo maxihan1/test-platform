@@ -192,7 +192,7 @@ export interface 판변화 {
  * 두 판의 같은 API 를 비교해 사람 말 한 줄씩과 깨는 변경인지 낸다 (도메인/API §3.8 「바뀐 API 만 다시 작성」).
  * 문구는 화면 「API 문서」에 그대로 뜬다 — 저장소 말(칸 · 형) 대신 화면 말(필드 · 타입 · 추가 · 삭제)로 적는다 (2026-10-21 사용자)
  */
-function 견주기(전: 작업, 후: 작업): { notes: string[]; breaking: boolean } {
+function 비교하기(전: 작업, 후: 작업): { notes: string[]; breaking: boolean } {
   const notes: string[] = [];
   let breaking = false;
   const 깸 = (글: string) => {
@@ -241,7 +241,7 @@ export function 판비교(전문서: 객체, 후문서: 객체): 판변화[] {
     } else if (a !== undefined && b === undefined) {
       결과.push({ method: a.method, path: a.path, change: 'REMOVED', breaking: true, notes: ['API 삭제'] });
     } else if (a !== undefined && b !== undefined && 지문(a) !== 지문(b)) {
-      결과.push({ method: b.method, path: b.path, change: 'CHANGED', ...견주기(a, b) });
+      결과.push({ method: b.method, path: b.path, change: 'CHANGED', ...비교하기(a, b) });
     }
   }
   return 결과;

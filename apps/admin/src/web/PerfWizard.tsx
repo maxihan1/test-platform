@@ -17,8 +17,8 @@ import { PerfStepLoad, 유형글자 } from './PerfStepLoad.js';
 import { PerfStepRun } from './PerfStepRun.js';
 import { PerfStepScenario, type 일단계값 } from './PerfStepScenario.js';
 import { PerfStepTargets } from './PerfStepTargets.js';
-import { 저장꼴 } from './PerfTxDetail.js';
-import { 넘길까닭, 최대목표, type 넘길칸 } from './perfView.js';
+import { 저장형태 } from './PerfTxDetail.js';
+import { 넘길이유, 최대목표, type 넘길칸 } from './perfView.js';
 import { 처음값 } from './perfWizardInit.js';
 import { 조건붙인주소, 떠나기로했다, 떠나기상자, 주소고치기, 주소조건 } from './leaveGuard.js';
 import { 할수있나 } from './role.js';
@@ -84,7 +84,7 @@ function 마법사({ 시나리오, service, user }: { 시나리오: PerfScenario
   const 페이지칸 = 웹 && !더미;
   const 넘길재료 = { name: 일.name, txCount: 일.transactions.length, dummy: 더미, dummyPicked: 일.더미번호 !== null, stages: 이.stages, env: 사.env, agentCount: 사.agentIds.length };
   // 고친 칸의 사유는 바로 뺀다. 다음 칸의 사유는 다시 누를 때 뜬다
-  const 막은것 = 넘길까닭(지금, 넘길재료, 언어);
+  const 막은것 = 넘길이유(지금, 넘길재료, 언어);
   const 틀림 = 막은것?.칸 === 걸린칸 ? 막은것 : null;
   // 뒤로 가기 · 앞으로 가기 · 손으로 고친 주소도 다음 버튼과 같은 검사를 지난다 — 앞으로는 통과하는 데까지만 간다.
   // 처음 저장해 적은 번호(id=)도 이 마법사가 들고 있다 — 앞 단계 칸으로 뒤로 가도 같은 화면이라 쓴 값이 남고 다시 저장해도 둘이 안 생긴다
@@ -93,7 +93,7 @@ function 마법사({ 시나리오, service, user }: { 시나리오: PerfScenario
     (i) => {
       let 갈곳 = Math.min(4, Math.max(1, i));
       for (let s = 지금; s < 갈곳; s++) {
-        if (넘길까닭(s as 1 | 2 | 3, 넘길재료, 언어) !== null) {
+        if (넘길이유(s as 1 | 2 | 3, 넘길재료, 언어) !== null) {
           갈곳 = s;
           break;
         }
@@ -120,7 +120,7 @@ function 마법사({ 시나리오, service, user }: { 시나리오: PerfScenario
   };
 
   const 본문 = (): ScenarioBody => ({
-    ...(더미 && 일.더미번호 !== null ? { dummyClient: 일.더미번호 } : { transactions: 일.transactions.map(저장꼴) }),
+    ...(더미 && 일.더미번호 !== null ? { dummyClient: 일.더미번호 } : { transactions: 일.transactions.map(저장형태) }),
     load: { basis: 이.basis, stages: 이.stages, testType: 이.testType },
     targets: 삼.targets,
     run: { env: 사.env, agentIds: 사.agentIds, monitorIds: 사.monitorIds, ...이.칸, degradeAlert: 삼.degradeAlert, pageCheck: 페이지칸 && 사.pageCheck },
@@ -128,7 +128,7 @@ function 마법사({ 시나리오, service, user }: { 시나리오: PerfScenario
 
   /** 그 단계 칸이 덜 됐으면 거기로 보내고 참 */
   function 막힘(단계: 단계): boolean {
-    const 까닭 = 넘길까닭(단계, 넘길재료, 언어);
+    const 까닭 = 넘길이유(단계, 넘길재료, 언어);
     if (까닭 === null) return false;
     스스로(단계);
     set지금(단계);

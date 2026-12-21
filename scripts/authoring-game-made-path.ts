@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { 게임자리 } from './authoring-game.js';
 import { 안전히읽기 } from './authoring-screens-keep-io.js';
 
-const 기록이름꼴 = /^\d{17}-[^/\\]+\.json$/;
+const 기록이름형태 = /^\d{17}-[^/\\]+\.json$/;
 /** 거슬러 읽을 판 기록 수 — 한 판이 이보다 길면 앞쪽(장면 들어오기)이 잘린다. ponytail: 잘리면 생략만 적는다 */
 const 거슬러상한 = 80;
 const 인자글상한 = 160;
@@ -37,7 +37,7 @@ export function 만든길(자료: string, 장면: string | null, 지금부름?: 
   const 폴더 = join(자료, 게임자리.조작기록);
   let 이름들: string[];
   try {
-    이름들 = readdirSync(폴더).filter((x) => 기록이름꼴.test(x) && !/^\d{17}-지켜보기/.test(x)).sort();
+    이름들 = readdirSync(폴더).filter((x) => 기록이름형태.test(x) && !/^\d{17}-지켜보기/.test(x)).sort();
   } catch {
     return 끝;
   }

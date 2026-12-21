@@ -6,7 +6,7 @@ import { join } from 'node:path';
 
 import type { 집은것 } from './authoring-rules.js';
 import { 비밀번호들 } from './authoring-accounts.js';
-import { PR만들기인자, PR찾기인자, PR본문고치기인자, 덮어쓸수없는까닭, 한줄, 비밀섞였나, push실패, 커밋메시지, PR제목, 커밋뒤거부사유, 커밋수인자, 올린파일인자, 푸시거부사유, 푸시인자 } from './authoring-chain.js';
+import { PR만들기인자, PR찾기인자, PR본문고치기인자, 덮어쓸수없는이유, 한줄, 비밀섞였나, push실패, 커밋메시지, PR제목, 커밋뒤거부사유, 커밋수인자, 올린파일인자, 푸시거부사유, 푸시인자 } from './authoring-chain.js';
 import { 바뀐파일들, 지운말, 치울새파일들 } from './authoring-status.js';
 import { 끝검사 } from './authoring-gate3.js';
 import { 디바이스실행셈 } from './authoring-device-runs.js';
@@ -242,7 +242,7 @@ export async function 올리기(
   // 훅은 안 돈다(사본환경) — 트리의 훅은 자식이 쓴 것이다. 같은 검사(타입·K 규칙)는 CI 의 가벼운 길이 한다
   // 요청 하나에 브랜치 하나(author-<뿌리>) — 사람이 올린 커밋이 머리에 있으면 덮어쓰지 않는다 (§7 「실행 기록」)
   const 올림 = await 다시하며('push', () => {
-    const 남의것 = 덮어쓸수없는까닭(트리에서, 자료출처(것));
+    const 남의것 = 덮어쓸수없는이유(트리에서, 자료출처(것));
     if (남의것 !== null) return 남의것;
     const r = 트리에서('git', 푸시인자(자료출처(것)));
     return r.ok ? { 값: true } : push실패(r);

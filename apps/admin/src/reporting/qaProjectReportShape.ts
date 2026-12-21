@@ -146,14 +146,14 @@ export interface 프로젝트리포트응답 {
 /** 'YYYY-MM-DD' → 「11/14」 — 문서와 화면이 같이 쓴다 */
 export const 짧은날 = (d: string): string => `${String(Number(d.slice(5, 7)))}/${String(Number(d.slice(8, 10)))}`;
 
-const 날짜꼴 = /^\d{4}-\d{2}-\d{2}$/;
-const 날짜인가 = (d: string): boolean => 날짜꼴.test(d) && 날짜더하기(d, 0) === d;
+const 날짜형태 = /^\d{4}-\d{2}-\d{2}$/;
+const 날짜인가 = (d: string): boolean => 날짜형태.test(d) && 날짜더하기(d, 0) === d;
 
 /** 양 끝을 넣은 날 수 */
 export const 날수 = (from: string, to: string): number => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000) + 1;
 
 /** 기간이 받을 만한가 — 틀렸으면 이유(400 detail) */
-export function 기간까닭(from: string, to: string, 오늘: string): string | null {
+export function 기간이유(from: string, to: string, 오늘: string): string | null {
   if (!날짜인가(from) || !날짜인가(to)) return '기간은 YYYY-MM-DD 날짜입니다';
   if (from > to) return '시작일이 종료일보다 늦습니다';
   if (to > 오늘) return '종료일은 오늘까지입니다';

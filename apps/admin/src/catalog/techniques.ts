@@ -7,7 +7,7 @@ import type { Technique } from '@platform/kit/types';
 
 import { type BadTag, defineCase인자들, isTagKey } from './tags.js';
 
-const 낱말들: ReadonlySet<string> = new Set(TECHNIQUES);
+const 단어들: ReadonlySet<string> = new Set(TECHNIQUES);
 // 따옴표 키·리터럴 계산 키도 실행하면 같은 칸이다
 const isKey = (name: ts.PropertyName | undefined): boolean => isTagKey(name, 'techniques');
 
@@ -23,7 +23,7 @@ export function badTechniques(literal: ts.ObjectLiteralExpression): BadTag[] {
   const seen = new Set<string>();
   for (const e of p.initializer.elements) {
     if (!ts.isStringLiteralLike(e)) out.push({ node: e, what: 'techniques 원소가 문자열 리터럴이 아니다' });
-    else if (!낱말들.has(e.text)) out.push({ node: e, what: `techniques 원소 「${e.text}」은 목록에 없다` });
+    else if (!단어들.has(e.text)) out.push({ node: e, what: `techniques 원소 「${e.text}」은 목록에 없다` });
     else if (seen.has(e.text)) out.push({ node: e, what: `techniques 에 「${e.text}」가 두 번 있다` });
     else seen.add(e.text);
   }
@@ -43,6 +43,6 @@ export function 케이스기법(글: string): Technique[] | null {
   if (!ts.isPropertyAssignment(p) || !ts.isArrayLiteralExpression(p.initializer)) return null;
   const 글자 = p.initializer.elements.filter(ts.isStringLiteralLike).map((e) => e.text);
   // 목록 밖 단어도 K14 가 맡는다 — 버리고 비교하면 적힌 단어를 「없음」으로 안내한다
-  if (글자.length !== p.initializer.elements.length || 글자.some((t) => !낱말들.has(t))) return null;
+  if (글자.length !== p.initializer.elements.length || 글자.some((t) => !단어들.has(t))) return null;
   return TECHNIQUES.filter((t) => 글자.includes(t));
 }

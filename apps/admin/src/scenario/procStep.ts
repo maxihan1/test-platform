@@ -15,7 +15,7 @@ export const PC케이스한도 = 600000;
 const 단계여유 = 180000;
 
 /** 프로시저 단계의 제한 시간 할당분. 케이스가 하나면 300000 으로 케이스 부품 할당분과 같다 */
-export const 프로시저몫 = (케이스수: number): number => 케이스수 * 케이스한도 + 단계여유;
+export const 프로시저할당 = (케이스수: number): number => 케이스수 * 케이스한도 + 단계여유;
 
 /** 조립 케이스 번호 → 그 프로시저의 케이스 수. 제한 시간 합이 프로시저 단계를 케이스 수로 세는 재료다 */
 export type 프로시저케이스수 = ReadonlyMap<string, number>;

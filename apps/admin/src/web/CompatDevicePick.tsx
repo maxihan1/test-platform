@@ -79,7 +79,7 @@ export function CompatDevicePick({
   const 같은 = 모델별 ? 같은모델들(목록, 고른칸) : new Set<string>();
   const 막힘 = (d: CompatDevice) => 지금 && 예약막힘(d, Date.now(), 내예약허용);
   const 고를수 = (d: CompatDevice) => !잠겼나(d) && !같은.has(d.serial) && !막힘(d);
-  const 낱말 = 찾기.trim().toLowerCase();
+  const 단어 = 찾기.trim().toLowerCase();
   const 보일것 = 목록.filter(
     (d) =>
       // 고른 디바이스는 [사용 가능만] 에서도 남긴다. 다시 실행 창이 미리 고른 예약 디바이스를 뺄 수 있어야 한다
@@ -89,7 +89,7 @@ export function CompatDevicePick({
       (윈버전 === null || d.os === 윈버전) &&
       (해상 === null || d.resolution === 해상) &&
       (형 === null || 형태로(d) === 형) &&
-      (낱말 === '' || `${d.marketName ?? ''} ${d.model}`.toLowerCase().includes(낱말)),
+      (단어 === '' || `${d.marketName ?? ''} ${d.model}`.toLowerCase().includes(단어)),
   );
   const 고를것 = 보일것.filter(고를수);
   const 다골랐나 = 고를것.length > 0 && 고를것.every((d) => 고른칸.has(d.serial));

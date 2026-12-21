@@ -36,7 +36,7 @@ export function 찍기시작(게임: Pick<Game, 'screenshot'>, 간격ms: number,
   let 닫힘 = false;
   let 실패 = 0;
   let 이어 = 0;
-  let 첫까닭: string | undefined;
+  let 첫이유: string | undefined;
   let 깨운다: (() => void) | undefined;
   const 고리 = (async (): Promise<void> => {
     while (서있다 && 장들.length < 상한장 && 이어 < 이어실패한도) {
@@ -57,7 +57,7 @@ export function 찍기시작(게임: Pick<Game, 'screenshot'>, 간격ms: number,
       } catch (e) {
         실패 += 1;
         이어 += 1;
-        첫까닭 ??= 까닭(e);
+        첫이유 ??= 까닭(e);
       }
     }
   })();
@@ -74,7 +74,7 @@ export function 찍기시작(게임: Pick<Game, 'screenshot'>, 간격ms: number,
       await Promise.race([고리, new Promise<void>((다음) => (시계 = setTimeout(다음, 끝기다림ms)))]);
       clearTimeout(시계);
       닫힘 = true;
-      return 실패 === 0 ? null : `도중 화면 ${실패}번 못 찍음: ${첫까닭}`;
+      return 실패 === 0 ? null : `도중 화면 ${실패}번 못 찍음: ${첫이유}`;
     },
   };
 }

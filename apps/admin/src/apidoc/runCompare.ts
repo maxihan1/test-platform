@@ -21,7 +21,7 @@ interface 실행줄 {
 }
 
 /** API 애플리케이션 케이스 실행이 아니거나 문서 경로가 없으면 아무것도 안 한다. 끝나면 test_run 의 두 칸을 채운다 */
-export async function 실행문서견주기(runId: number): Promise<void> {
+export async function 실행문서비교(runId: number): Promise<void> {
   const pool = await db();
   const 줄 = (
     await pool.query<실행줄>(

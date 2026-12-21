@@ -14,8 +14,8 @@ import { 통들짜기, 통피할 } from './authoring-phone-plan.js';
 import { 폰고르기 } from './authoring-phone-pick.js';
 import { type 일, 그때로, 기록자리, 끈묶음읽기, 옛판으로, 초록유지말, 표본말, 혼자도나 } from './authoring-phone-split.js';
 import { 나누기준비, 늦은판 } from './authoring-run3-plan.js';
-import { 다름표시거르기, 맞대기다름적기 } from './authoring-app-differs.js';
-import { 가이드접두사, 다시볼판, 준비명령꼴 } from './authoring-fail-why.js';
+import { 다름표시거르기, 비교다름적기 } from './authoring-app-differs.js';
+import { 가이드접두사, 다시볼판, 준비명령형태 } from './authoring-fail-why.js';
 import { 앱자료환경 } from './authoring-check-app-held.js';
 import { 테스트수정환경 } from './authoring-check-test-fix.js';
 import { 다름알림 } from './authoring-run3-stop.js';
@@ -23,13 +23,13 @@ import { 끊긴프로시저들, 케이스세기 } from './authoring-proc-run.js'
 import { 끝남은것들, 끝머리 } from './authoring-proc-rerun.js';
 import { type 차수판단, 차수거르기, 차수읽기, 차수정하기, 최종시작했나 } from './authoring-rounds.js';
 import { type 폰갈래, 고칠케이스더하기, 고칠케이스환경, 앱줄주소, 윈도우값들, 폰판정들 } from './authoring-run3-env.js';
-import { 갈래들, 멈춘것읽기, 보류번호들, 잡은폰, 파일글, 폰기록, 폰앱링크, 폰판들 } from './authoring-run3-phone-base.js';
+import { 종류들, 멈춘것읽기, 보류번호들, 잡은폰, 파일글, 폰기록, 폰앱링크, 폰판들 } from './authoring-run3-phone-base.js';
 
 /** 1단계 — 못 돌리면 끝 코드(0 돌릴 것 없음 · 2 돌릴 수 없음)를, 돌릴 수 있으면 다음 단계가 쓸 값을 돌려준다 */
 export function 폰확인(갈래: 폰갈래, 폴더: string | undefined, 트리: string, env: NodeJS.ProcessEnv, 지정: readonly string[] = []) {
   const 결과폴더 = env.AUTHORING_GATE3_DIR;
   const 머리 = `[${갈래} 돌려 보기]`;
-  const { 기록, 도구, 세션 } = 갈래들[갈래];
+  const { 기록, 도구, 세션 } = 종류들[갈래];
   // 테스트 수정 묶음은 파일마다 수정 전 1번 · 수정 후 1번만 실행한다 — 다시 보기 · 3차 · 최종 확인을 열지 않는다 (도메인/BTS §3.12 "테스트 수정 묶음" 4)
   const 묶음 = env[테스트수정환경] === '1';
   if (폴더 === undefined || !/^[A-Za-z0-9._-]+$/.test(폴더) || !결과폴더) {
@@ -128,7 +128,7 @@ export async function 폰계획(c: 폰확인됨, 부르기: typeof fetch) {
   const 끊긴 = 끊긴프로시저들(대상, 앞판들, 앞기록.끊김, 프로시저인가);
   // Fail 이 누적 3번인 케이스 · 기획서와 다름 표시 케이스만 남은 파일은 도중에 다시 돌지 않는다. 최종 확인만 남는다
   // 앱 기획서 비교 표의 다름 케이스는 명령이 기획서와 다름으로 표시한다. 표의 종류를 고쳤을 수 있어 부를 때마다 새로 적는다
-  맞대기다름적기(결과폴더, 트리, env[앱자료환경]);
+  비교다름적기(결과폴더, 트리, env[앱자료환경]);
   // AI 가 적은 표시 가운데 확인 문장 Fail 이 아니거나 오류 추정 · 보류 · 모킹 줄은 뺀다. 다시 실행해 Fail 로 센다 (6-gates.md "Fail 을 가르는 순서" 3)
   // 화면 값을 못 읽은 Fail 과 출처가 화면에서 배운 값뿐인 케이스도 뺀다. 기획서와 비교할 수 없다 (작성-앱-배우기.md "네 가지 확인")
   const 뺀표시 = 다름표시거르기(결과폴더, 트리, 기록, env[갈래 === '게임' ? 게임자료환경 : 앱자료환경]);
@@ -147,7 +147,7 @@ export async function 폰계획(c: 폰확인됨, 부르기: typeof fetch) {
   const 일고르기 = (판들: Map<string, 돌린판[]>, 있는폰들: readonly string[]): { 일들: 일[]; 끝: boolean; 차수: 차수판단 } => {
     const 성질 = (파일: string) => ({ 혼자: 혼자맵.get(파일)!, 멀티: 멀티맵.get(파일)! });
     // Fail 한 케이스는 Fail 이유가 다시 볼 이유일 때만 다른 디바이스 · 계정으로 다시 본다 (작성-기획서.md "Fail 한 케이스는 이유에 따라 한 번 다시 본다")
-    const 명령 = 갈래 === '게임' ? 준비명령꼴(파일글(트리, `../docs/cases/${가이드접두사(판들, 폴더)}.guide.md`)) : null;
+    const 명령 = 갈래 === '게임' ? 준비명령형태(파일글(트리, `../docs/cases/${가이드접두사(판들, 폴더)}.guide.md`)) : null;
     const 그때 = 옛판으로(대상, 판들, 옛);
     const 전체중간 = 폰판정들(그때.대상, 그때.판들, 있는폰들, 판정계정들, PC값들, 셈.목록, (f) => 보류번호들(트리, f), 다시볼판(갈래, 명령)).flatMap(([파일, p]): 일[] =>
       끊긴.못끝냄.has(파일) || 멈춤.has(파일) || 못돌림.has(파일) ? [] : p.상태 === '안돎' ? [{ 파일, 계정: null, 뺄폰: null, ...성질(파일) }] : p.상태 === '다시' ? [{ 파일, 계정: p.계정, 뺄폰: p.뺄폰, ...(p.쓸폰 === undefined ? {} : { 쓸폰: p.쓸폰 }), ...성질(파일) }] : [],

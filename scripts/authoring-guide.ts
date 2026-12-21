@@ -8,7 +8,7 @@ import { 자료계획 } from './authoring-assets.js';
 import { 인증헤더, 한번더건다, 부른다 } from './authoring-io.js';
 import { 파일가리기 } from './authoring-masking.js';
 import { 거절말고 } from './authoring-prd-io.js';
-import { 비밀번호꼴가리기 } from './authoring-prd.js';
+import { 비밀번호형태가리기 } from './authoring-prd.js';
 
 export interface 가이드 {
   version: number;
@@ -110,10 +110,10 @@ export async function 가이드받기(
         }
       }
       // 링크 · 하드링크 · 울타리 밖 · 큰 파일은 건너뛴다 — 글자본은 자식 uid 가 쓴 것이고 에이전트는 root 다
-      파일가리기(c.읽을자리, 울타리, 비밀번호꼴가리기);
+      파일가리기(c.읽을자리, 울타리, 비밀번호형태가리기);
       첨부.push({ 구획, 이름: c.name, 자리: c.읽을자리 });
     }
-    writeFileSync(join(폴더, 'guide.md'), 비밀번호꼴가리기(가이드글(g, 첨부)), { mode: 0o644, flag: 'wx' });
+    writeFileSync(join(폴더, 'guide.md'), 비밀번호형태가리기(가이드글(g, 첨부)), { mode: 0o644, flag: 'wx' });
     return g.version;
   } catch (err) {
     const 까닭 = 거절말고(err);

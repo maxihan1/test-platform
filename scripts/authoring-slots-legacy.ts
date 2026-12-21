@@ -20,7 +20,7 @@ export function 옛번호매기기(
   정하기: (d: 덩이, tcId: string) => void,
   잡힌: ReadonlySet<string>,
   재료: { 접두사: string; 원장: readonly 원장자리[]; 기능: ReturnType<typeof 기능자리들>; 끝: Record<갈래, number> },
-  tcId갈래: (tcId: string) => 갈래,
+  tcId종류: (tcId: string) => 갈래,
   어긋남: string[],
 ): void {
   const { 접두사, 원장, 기능, 끝 } = 재료;
@@ -47,7 +47,7 @@ export function 옛번호매기기(
   const 둘만한가 = (d: 덩이, tcId: string) => {
     const 열 = 번호열머리(tcId);
     // 옛 형태(종류 글자 없음)는 안 둔다 — 새 번호는 -UI- · -FN- 을 단다(R17)
-    if (!TCID.test(tcId) || 열?.머리 !== 접두사 || 열.꼴 === '옛' || tcId갈래(tcId) !== d.갈래) return false;
+    if (!TCID.test(tcId) || 열?.머리 !== 접두사 || 열.꼴 === '옛' || tcId종류(tcId) !== d.갈래) return false;
     // 미션 번호는 고정 자리가 없다 — 쓴 번호가 안 겹치면 둔다
     if (d.갈래 === 'GS') return !잡힌.has(번호열쇠(tcId));
     return (열.번호 > 끝[d.갈래] || !요구자리[d.갈래].has(열.번호)) && !잡힌.has(번호열쇠(tcId));

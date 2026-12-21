@@ -61,7 +61,7 @@ export const 폰이름 = (목록: readonly 팜폰[] | null, 폰: string): string
   return p?.marketName ?? p?.model ?? 폰;
 };
 
-export const 폰번호꼴 = /^[A-Za-z0-9._:-]{1,64}$/;
+export const 폰번호형태 = /^[A-Za-z0-9._:-]{1,64}$/;
 
 /**
  * 더 할당한 디바이스의 기록. 번호표를 먼저 쓰고 그다음 디바이스 번호를 쓴다. held-<번호> 가 있으면 ticket-<번호> 도 있다.
@@ -112,12 +112,12 @@ export async function 덤폰잡기(팜: 팜, 몇: number, 앱: string | undefine
       break;
     }
     try {
-      if (!폰번호꼴.test(폰)) throw new Error('디바이스 번호 형태가 아니다');
+      if (!폰번호형태.test(폰)) throw new Error('디바이스 번호 형태가 아니다');
       덤기록쓰기(폴더, 폰, 번호표);
       잡은.push(폰);
     } catch {
       await 팜부르기(팜, 'DELETE', `/api/devices/${encodeURIComponent(폰)}/hold`, { ticket: 번호표 }).catch(() => undefined);
-      if (폰번호꼴.test(폰)) 덤기록삭제(폴더, 폰);
+      if (폰번호형태.test(폰)) 덤기록삭제(폴더, 폰);
       break;
     }
   }
@@ -133,7 +133,7 @@ export async function 고른폰잡기(팜: 팜, 후보: readonly string[], 몇: 
   const 잡은: string[] = [];
   for (const 폰 of 후보) {
     if (잡은.length >= 몇) break;
-    if (!폰번호꼴.test(폰)) continue;
+    if (!폰번호형태.test(폰)) continue;
     const 번호표 = randomUUID();
     try {
       await 팜부르기(팜, 'POST', `/api/devices/${encodeURIComponent(폰)}/hold`, { minutes: 30, exclusive: true, ticket: 번호표, ...팜.표시 });
@@ -192,7 +192,7 @@ export async function 주디바이스(
 }
 
 /** 작성에 쓸 디바이스 목록 — 에이전트가 쉼표로 넘긴 값. 디바이스 번호 형태만 받는다. 안 골랐으면 빈 목록(팜의 아무 빈 디바이스나 쓴다) */
-export const 고른폰들 = (값: string | undefined): string[] => [...new Set((값 ?? '').split(',').map((x) => x.trim()).filter((x) => 폰번호꼴.test(x)))];
+export const 고른폰들 = (값: string | undefined): string[] => [...new Set((값 ?? '').split(',').map((x) => x.trim()).filter((x) => 폰번호형태.test(x)))];
 
 /** 그 디바이스 할당이 끝나기까지 남은 ms — VISION 목록의 할당 끝(session.until)에서 VISION 시계(now)를 뺀다. 할당이 없거나 못 읽으면 null */
 export async function 남은할당ms(팜: 팜, 폰: string): Promise<number | null> {

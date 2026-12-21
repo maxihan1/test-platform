@@ -34,9 +34,9 @@ export interface 자료원장 {
 
 // 앞뒤 경계는 [A-Za-z0-9.-] 가 아닌 글자 — 조사 · 괄호 · 표 칸은 잡고 긴 번호 속 짧은 번호는 안 잡는다.
 // 뒤쪽 마침표는 숫자가 이어질 때만 번호다(FR-1.2). 문장 끝 마침표는 번호가 아니다
-const 번호꼴 = String.raw`[A-Z][A-Z0-9]*(?:-[A-Z][A-Z0-9]*)*-\d+(?:\.\d+)*`;
-const 번호식 = new RegExp(String.raw`(?<![A-Za-z0-9.\-])(${번호꼴})(?![A-Za-z0-9\-]|\.\d)`, 'g');
-const 범위뒤식 = new RegExp(String.raw`^\s*[~～]\s*(?:(${번호꼴})|(\d+))(?![A-Za-z0-9\-]|\.\d)`);
+const 번호형태 = String.raw`[A-Z][A-Z0-9]*(?:-[A-Z][A-Z0-9]*)*-\d+(?:\.\d+)*`;
+const 번호식 = new RegExp(String.raw`(?<![A-Za-z0-9.\-])(${번호형태})(?![A-Za-z0-9\-]|\.\d)`, 'g');
+const 범위뒤식 = new RegExp(String.raw`^\s*[~～]\s*(?:(${번호형태})|(\d+))(?![A-Za-z0-9\-]|\.\d)`);
 const 범위상한 = 200;
 
 // API 애플리케이션 원장 줄 — `API POST /v1/pushes 201` (도메인/API §3.8 「작성」 「원장」). 경로에 빈칸 · 표 칸 · 백틱이 없다

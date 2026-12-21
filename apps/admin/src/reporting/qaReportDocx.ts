@@ -37,11 +37,11 @@ function 표(d: Extract<덩이, { 꼴: '표' }>): string {
         return `<w:tr><w:tc><w:tcPr><w:tcW w:w="${글폭}" w:type="dxa"/><w:gridSpan w:val="${수}"/><w:shd w:val="clear" w:color="auto" w:fill="${묶음바탕}"/></w:tcPr>${문단(z.칸[0] ?? '', { 꾸밈: '<w:b/>' })}</w:tc></w:tr>`;
       const 바탕 = z.결 === '강조' ? 강조바탕 : undefined;
       // 호환성 격자 — 의심 칸은 노랑 바탕, 판정한 결함은 굵게 (HTML 과 같은 규칙)
-      const 격자칸꼴 = (c: string, i: number) =>
+      const 격자칸형태 = (c: string, i: number) =>
         d.격자 === true && i > 0 && c === 격자칸.PENDING ? 칸(폭[i]!, 문단(c, { 꾸밈: `<w:b/><w:color w:val="${강조글색}"/>` }), 강조바탕)
         : d.격자 === true && i > 0 && c === 격자칸.CONFIRMED ? 칸(폭[i]!, 문단(c, { 꾸밈: `<w:b/><w:color w:val="${실패글색}"/>` }), 바탕)
         : 칸(폭[i]!, 문단(c), 바탕);
-      return `<w:tr>${z.칸.map(격자칸꼴).join('')}</w:tr>`;
+      return `<w:tr>${z.칸.map(격자칸형태).join('')}</w:tr>`;
     })
     .join('');
   return (

@@ -16,7 +16,7 @@ import { type 기준표, 기준결정만들기, 옛표줄들, 표번호바꾸기
 import { 앱문구읽기, 빈칸목록읽기, 빈칸알림줄들, 채운사람문장줄 } from './authoring-prd-blanks.js';
 import { 제목밖묶음 } from './authoring-prd-feature.js';
 import { 설계잃음사유 } from './authoring-prd-numbers.js';
-import { type 옮긴것, 대조줄들, 보낼항목, 비밀번호꼴가리기, 새번호맞추기, 옛번호지도, 옮긴것읽기, 옮기기대조, 판줄들, 판합치기, 표준원장 } from './authoring-prd.js';
+import { type 옮긴것, 대조줄들, 보낼항목, 비밀번호형태가리기, 새번호맞추기, 옛번호지도, 옮긴것읽기, 옮기기대조, 판줄들, 판합치기, 표준원장 } from './authoring-prd.js';
 import { 계정섞였나, 글모두, 비밀가리기 } from './authoring-reverse.js';
 import { 게임자리 } from './authoring-game.js';
 import { 안전히읽기, 지도받기 } from './authoring-screens-keep-io.js';
@@ -56,17 +56,17 @@ type 판 = { version: number; items: PrdItem[] };
  * 「비밀번호: 값」 형태를 가리며 읽는다. 글 값만 가린다(키는 그대로).
  * 결과 파일 · 현재 버전 · 앞 결과를 모두 이 손으로 읽는다 — 한쪽만 가리면 문장으로 짝짓는 판 합치기 · 번호 물려받기가 같은 요구를 새 요구로 본다
  */
-const 꼴리바이버 = (_k: string, v: unknown): unknown => (typeof v === 'string' ? 비밀번호꼴가리기(v) : v);
+const 꼴리바이버 = (_k: string, v: unknown): unknown => (typeof v === 'string' ? 비밀번호형태가리기(v) : v);
 const 가려읽기 = (글: string): unknown => JSON.parse(글, 꼴리바이버);
-const 꼴가린 = <T>(값: T): T => JSON.parse(JSON.stringify(값), 꼴리바이버) as T;
+const 형태가린 = <T>(값: T): T => JSON.parse(JSON.stringify(값), 꼴리바이버) as T;
 
 /** 현재 버전과 기준 버전(「반영 안 됨」의 기준 — 반영 요청이 쓴다). 기준 버전 모양이 틀리면 없는 것으로 본다 */
 export async function 지금판읽기(서버: 서버, 서비스: string, 번호: number): Promise<(판 & { base: 판 | null }) | { 까닭: string }> {
   const 답 = await 부른다(서버.주소기지, 서버.토큰, 통로(번호, 서비스));
   const 몸 = 답.몸 as { version?: unknown; items?: unknown; base?: { version?: unknown; items?: unknown } | null } | null;
   if (답.status !== 200 || typeof 몸?.version !== 'number' || !Array.isArray(몸.items)) return { 까닭: String(답.status) };
-  const base = typeof 몸.base?.version === 'number' && Array.isArray(몸.base.items) ? { version: 몸.base.version, items: 꼴가린(몸.base.items as PrdItem[]) } : null;
-  return { version: 몸.version, items: 꼴가린(몸.items as PrdItem[]), base };
+  const base = typeof 몸.base?.version === 'number' && Array.isArray(몸.base.items) ? { version: 몸.base.version, items: 형태가린(몸.base.items as PrdItem[]) } : null;
+  return { version: 몸.version, items: 형태가린(몸.items as PrdItem[]), base };
 }
 
 /**

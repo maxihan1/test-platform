@@ -9,7 +9,7 @@ import { use주소조건, 주소조건 } from './leaveGuard.js';
 import { perfApi, type 측정수치 } from './perfApi.js';
 import { 메모리글자, 한자리 } from './perfDeviceView.js';
 import { 실행상태글자 } from './PerfScenarioList.js';
-import { type 말, 명글자, 분초, 시각글, 사유이름, 초글자, 측정자리, 퍼센트글자, 판정꼴, 판정이름, 판정종류 } from './perfRunView.js';
+import { type 말, 명글자, 분초, 시각글, 사유이름, 초글자, 측정자리, 퍼센트글자, 판정형태, 판정이름, 판정종류 } from './perfRunView.js';
 import { 유형글자 } from './PerfStepLoad.js';
 import { Failed, Loading, 빈화면, useAsync } from './ui.js';
 
@@ -27,7 +27,7 @@ function 수치글(kind: string, 게임: boolean, m: 측정수치 | null, t: 말
   return 글 === '' ? '-' : 글;
 }
 
-const 거르개들: { 값: 판정종류 | ''; 이름: string }[] = [
+const 필터들: { 값: 판정종류 | ''; 이름: string }[] = [
   { 값: '', 이름: '전체' },
   { 값: 'PASS', 이름: 'Pass' },
   { 값: 'FAIL', 이름: 'Fail' },
@@ -47,7 +47,7 @@ export function PerfRunList({ serviceId }: { serviceId: number }) {
   });
   const [판정, set판정] = useState<판정종류 | ''>(() => {
     const 값 = 주소조건().get('verdict');
-    return 거르개들.some((g) => g.값 === 값 && 값 !== '') ? (값 as 판정종류) : '';
+    return 필터들.some((g) => g.값 === 값 && 값 !== '') ? (값 as 판정종류) : '';
   });
   use주소조건('#/perf/runs', { ...(시나리오 === undefined ? {} : { scenario: String(시나리오) }), ...(판정 === '' ? {} : { verdict: 판정 }) });
   const 시나리오들 = useAsync(() => perfApi.scenarios(serviceId), [serviceId]);
@@ -81,7 +81,7 @@ export function PerfRunList({ serviceId }: { serviceId: number }) {
             <label className="perf-field perf-inline">
               {t('판정')}
               <select value={판정} onChange={(e) => set판정(e.target.value as 판정종류 | '')}>
-                {거르개들.map((g) => (
+                {필터들.map((g) => (
                   <option key={g.값} value={g.값}>
                     {t(g.이름)}
                   </option>
@@ -181,7 +181,7 @@ export function PerfRunList({ serviceId }: { serviceId: number }) {
                             </>
                           ) : (
                             <>
-                              <span className={`verdict ${판정꼴[꼴]}`}>{판정이름(꼴, t)}</span>
+                              <span className={`verdict ${판정형태[꼴]}`}>{판정이름(꼴, t)}</span>
                               {꼴 === 'STOP' && 줄.stopReason !== null ? <div className="perf-faint">{사유이름(줄.stopReason, t, 줄.kind)}</div> : null}
                             </>
                           )}

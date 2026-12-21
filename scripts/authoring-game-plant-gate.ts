@@ -4,7 +4,7 @@
 import { Game, type Link } from 'control-cli';
 
 import { 지금지도 } from './authoring-game-find.js';
-import { 심기지도읽기, 지도명령, 지도없음까닭 } from './authoring-game-nav-file.js';
+import { 심기지도읽기, 지도명령, 지도없음이유 } from './authoring-game-nav-file.js';
 import { 곳줄들 } from './authoring-learn-play.js';
 import { 배우는중인가 } from './authoring-learn-retro.js';
 
@@ -31,7 +31,7 @@ export function 심기지도검사(자료: string, 장면: string, 곳?: string)
     const 이유 = 객체(x.learned?.data)[못만듦키];
     return 글인가(이유) ? [{ 곳: x.key, 이유: 이유.trim() }] : [];
   });
-  const 모자람 = 볼곳.filter((x) => !못만듦.some((y) => y.곳 === x.key)).map((x) => ({ 곳: x.key, 까닭: 지도없음까닭(자료, x.key) ?? (심기지도읽기(자료, x.key) === null ? '맵 훑기와 심기 지도가 없다' : null) }));
+  const 모자람 = 볼곳.filter((x) => !못만듦.some((y) => y.곳 === x.key)).map((x) => ({ 곳: x.key, 까닭: 지도없음이유(자료, x.key) ?? (심기지도읽기(자료, x.key) === null ? '맵 훑기와 심기 지도가 없다' : null) }));
   // 지도가 있어도 앞 기록 자리 · 들어간 자리에 그대로 심다 세 번 졌다(16136). 막지 않고 자리 구하는 명령을 알린다(한 장면을 여러 곳이 쓰면 곳마다)
   const 다됨 = 모자람.filter((x) => x.까닭 === null);
   const 안내 = 다됨.length === 0 ? undefined : `[조작 도우미] 심을 자리는 ${다됨.map((x) => `\`npx tsx scripts/authoring-game-plant-spot.ts ${자료} "${x.곳}" <가로,세로>\``).join(' · ')} 로 심기 지도에서 구하고(지금 캐릭터 자리를 --출발 로 준다), 찍힌 거쳐 갈 점으로 걸어간 뒤 미리보기를 띄우고 좌표 대신 --지금 을 주어 실제 미리보기 자리를 보고 누른다. 미리보기는 캐릭터 앞에 떠서 서는 자리와 심기는 자리가 다르다. 앞 기록 자리나 들어간 자리에 그대로 심지 않는다`;

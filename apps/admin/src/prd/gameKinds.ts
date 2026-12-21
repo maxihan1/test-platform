@@ -18,14 +18,14 @@ export const 기획서종류: ReadonlySet<string> = new Set(['DATA', 'WORLD', 'S
 // in 은 toString 같은 물려받은 이름도 통과시킨다
 export const 기본종류인가 = (v: string): v is 기본종류 => Object.hasOwn(요소종류, v);
 
-const 만든종류꼴 = /^[A-Z][A-Z_]{0,29}$/;
+const 만든종류형태 = /^[A-Z][A-Z_]{0,29}$/;
 // 뜻이 정해진 앞머리 — 경로 검색(state: · zone: · game:)과 서버 값 대조(item: 등)가 이 글자로 가른다
 const 뜻있는앞머리 = new Set(['item', 'monster', 'skill', 'shop', 'drop', 'rate', 'zone', 'spawn', 'npc', 'state', 'move', 'flow', 'game', 'kind']);
 
 /** `kind:WEATHER` 에서 `WEATHER` — 기본 종류 이름이나 뜻이 정해진 앞머리와 겹치면 null */
 export function 만든종류이름(열쇠: string): string | null {
   const 이름 = 열쇠.startsWith('kind:') ? 열쇠.slice('kind:'.length) : '';
-  return 만든종류꼴.test(이름) && !기본종류인가(이름) && !뜻있는앞머리.has(이름.toLowerCase()) ? 이름 : null;
+  return 만든종류형태.test(이름) && !기본종류인가(이름) && !뜻있는앞머리.has(이름.toLowerCase()) ? 이름 : null;
 }
 
 export const 믿음 = { GUESS: '추측', SEEN: '덜 봄', CONFIRMED: '확인', GAME_TEXT: '게임 글', OVERTURNED: '뒤집힘' } as const;
@@ -60,7 +60,7 @@ export const 앱확인횟수 = 2;
 // JSON 글에서 이스케이프된 NUL · 짝 없는 surrogate(짝이 맞으면 이스케이프되지 않는다). 글자 그대로의 역슬래시(\\\\u0000)는 지나친다
 const 못담는글자 = /(?<!\\)(?:\\\\)*\\u(?:0000|d[89a-f][0-9a-f]{2})/;
 // 열쇠는 「item:sword_short」 「move:성향 선량→보라」 형태 — 앞머리 뒤에 무엇이든 온다
-export const 열쇠꼴 = /^[a-z_]+:\S/;
+export const 열쇠형태 = /^[a-z_]+:\S/;
 
 const 글인가 = (v: unknown, 최대: number): v is string => typeof v === 'string' && v.trim() !== '' && v.length <= 최대;
 const 하나인가 = (v: unknown, 목록: object): boolean => typeof v === 'string' && Object.hasOwn(목록, v);
@@ -104,7 +104,7 @@ export function 배운것틀림(v: unknown, 종류: string, 갈래: '게임' | '
   if (l.shape !== undefined && !하나인가(l.shape, 꼴)) return 'shape';
   if (l.marks !== undefined && !(Array.isArray(l.marks) && new Set(l.marks).size === l.marks.length && l.marks.every((m) => 하나인가(m, 표시)))) return 'marks';
   if (l.env !== undefined && !환경인가(l.env)) return 'env';
-  if (l.related !== undefined && !(Array.isArray(l.related) && l.related.length <= 상한.관련 && l.related.every((k) => 글인가(k, 상한.열쇠) && 열쇠꼴.test(k)))) return 'related';
+  if (l.related !== undefined && !(Array.isArray(l.related) && l.related.length <= 상한.관련 && l.related.every((k) => 글인가(k, 상한.열쇠) && 열쇠형태.test(k)))) return 'related';
   const 글 = JSON.stringify(l);
   // jsonb 는 NUL 과 짝 없는 surrogate 를 못 담는다 — 그대로 넣으면 500 이 난다
   return 글.length > 상한.전체 || 못담는글자.test(글) ? '' : null;

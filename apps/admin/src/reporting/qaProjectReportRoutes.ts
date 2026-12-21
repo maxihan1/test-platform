@@ -10,7 +10,7 @@ import { 틀린시간대, 시간대확인 } from './dashboardResults.js';
 import { PDF로 } from './generate.js';
 import { 프로젝트리포트만들기, 프로젝트리포트목록, 프로젝트리포트읽기, 프로젝트리스크고치기, 리포트프로젝트 } from './qaProjectReport.js';
 import { renderProjectReportDocx, renderProjectReportHtml } from './qaProjectReportDoc.js';
-import { 기간까닭 } from './qaProjectReportShape.js';
+import { 기간이유 } from './qaProjectReportShape.js';
 import { 리스크일닫기 } from './qaReportAi.js';
 import { 리포트문서CSP } from './qaReportHtml.js';
 
@@ -67,7 +67,7 @@ export default async function qaProjectReportRoutes(app: FastifyInstance): Promi
     }
     // 오늘은 만든 사람 시간대로 — 그 사람 달력의 오늘까지 고를 수 있다
     const 오늘 = (await pool.query<{ d: string }>(`SELECT to_char((now() AT TIME ZONE $1::text)::date, 'YYYY-MM-DD') AS d`, [tz])).rows[0]!.d;
-    const 까닭 = 기간까닭(from, to, 오늘);
+    const 까닭 = 기간이유(from, to, 오늘);
     if (까닭 !== null) return 잘못(reply, 까닭);
     const 나 = req.user!;
     const id = await 프로젝트리포트만들기(projectId, { from, to, tz }, 'MANUAL', 나.displayName || 나.username);

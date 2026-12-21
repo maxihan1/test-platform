@@ -5,7 +5,7 @@ import type { FastifyInstance } from 'fastify';
 import type { PoolClient } from 'pg';
 
 import { 게임수정요청자, 기획서변경읽기 } from '../bts/gameFixShared.js';
-import { 걸린까닭읽기 } from '../bts/testFix.js';
+import { 걸린이유읽기 } from '../bts/testFix.js';
 import { 보류묶음 } from '../catalog/heldGroup.js';
 import { type 보류입력, 보류들 } from './held.js';
 import { 남은Fail고침인가, 남은Fail고침틀, 테스트수정사유 } from './heldFixShared.js';
@@ -130,7 +130,7 @@ async function 세우기(서비스: number, 누가: string, 이름: string): Pro
  * 못 지켰거나 반영을 못 세우면 아무것도 안 한다 — 사람이 작성 목록에서 [반영]한다. Issue Bunker 로 보내는 것이 없다
  */
 export async function 남은Fail병합판정(요청번호: number, 서비스: number, 뿌리번호: number, 결과: unknown): Promise<'AUTO' | null> {
-  if (걸린까닭읽기(결과).length > 0 || 기획서변경읽기(결과).length > 0) return null;
+  if (걸린이유읽기(결과).length > 0 || 기획서변경읽기(결과).length > 0) return null;
   return 뿌리잠그고(뿌리번호, async (손) => {
     const 행 = await 한건(요청번호, 손);
     if (행 === null) return null;

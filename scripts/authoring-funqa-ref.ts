@@ -32,7 +32,7 @@ export function 맵장면(지도글: string, 맵: string): { 장면: string; hp:
 }
 
 /** 사람 기록(real.ts 출력)이 재현에 쓸 형태인가 — 행동기록 · 변화가 목록이고 시작이 수다 */
-const 기록꼴 = (v: unknown): v is 측정기록 =>
+const 기록형태 = (v: unknown): v is 측정기록 =>
   객체(v) && typeof v['시작'] === 'number' && 객체(v['기록']) && Array.isArray(v['기록']['행동기록']) && Array.isArray(v['변화']);
 
 /**
@@ -49,7 +49,7 @@ export function 정답지싱크재기(자료: string): string[] {
   const 결과: Record<string, number> = {};
   for (const 맵 of 고른.maps) {
     const 곳 = 맵장면(지도글, 맵);
-    const 기록들 = 곳 === null || 곳.hp === null ? [] : 정답.plays.filter((p) => p.scene === 곳.장면).map((p) => p.data).filter(기록꼴).map(서버시계로);
+    const 기록들 = 곳 === null || 곳.hp === null ? [] : 정답.plays.filter((p) => p.scene === 곳.장면).map((p) => p.data).filter(기록형태).map(서버시계로);
     if (기록들.length === 0) continue;
     const { m, 걷기 } = 틀만들기(자료, 설, 맵);
     // 사람 기록(real.ts)의 변화 시각은 게임 PC 시계라 행동 시각(측정 서버)과 같은 시계로 옮긴 뒤 재현한다(sync.ts 와 같은 값이 나오게)

@@ -36,7 +36,7 @@ function 글자(값: unknown, 최대: number): string | null {
   return typeof 값 === 'string' && 값.trim() !== '' && 값.length <= 최대 ? 값 : null;
 }
 
-function 번호꼴(접두사: string): RegExp {
+function 번호형태(접두사: string): RegExp {
   return new RegExp(`^${접두사}-REQ-(\\d{3})$`);
 }
 
@@ -48,7 +48,7 @@ export function 번호수(reqId: string): number {
 export function 항목검사(값: unknown, 접두사: string): { items: 들어온항목[] } | 판짓기오류 {
   if (!Array.isArray(값)) return { error: 'BAD_PRD', detail: 'items' };
   if (값.length > 상한.항목) return { error: 'PRD_FULL', detail: String(값.length) };
-  const 꼴 = 번호꼴(접두사);
+  const 꼴 = 번호형태(접두사);
   const 본번호 = new Set<string>();
   const items: 들어온항목[] = [];
   for (const [i, 항목] of 값.entries()) {

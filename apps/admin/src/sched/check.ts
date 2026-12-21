@@ -42,7 +42,7 @@ export interface 재료 {
 /** 서비스 번호 → 고른 대상 서버 이름 */
 export type 서버고름 = Map<number, string>;
 
-export type 빠진까닭 =
+export type 빠진이유 =
   | 'SCENARIO_ARCHIVED'
   | 'COMPAT_SET_ARCHIVED'
   | 'SERVICE_MOVED'
@@ -83,7 +83,7 @@ export function 디바이스줄인가(x: 줄, 재: 재료): boolean {
 }
 
 /** 섞인 E2E 가 지나가는 다른 애플리케이션은 시작 애플리케이션 서버와 같은 이름의 줄로 간다 (시나리오 §3.7 「대상 서버는 이름으로 짝짓는다」) */
-function 지나가는서버까닭(x: 줄, 시작: 앱, env: string, 재: 재료): 빠진까닭 | null {
+function 지나가는서버이유(x: 줄, 시작: 앱, env: string, 재: 재료): 빠진이유 | null {
   for (const p of 쓰는접두사(재.시나리오.get(x.scenarioId!)!.parts, 시작.prefix)) {
     if (p === 시작.prefix) continue;
     const a = 앱찾기(재, p);
@@ -96,7 +96,7 @@ function 지나가는서버까닭(x: 줄, 시작: 앱, env: string, 재: 재료)
 }
 
 /** 지금 돌면 이 줄이 통째로 빠지는 이유. 빠지지 않으면 null (§3.16 「돌 때 빠지는 줄」) */
-export function 빠진까닭(x: 줄, 고름: 서버고름, 재: 재료): 빠진까닭 | null {
+export function 빠진이유(x: 줄, 고름: 서버고름, 재: 재료): 빠진이유 | null {
   if (x.kind === 'E2E' && 재.시나리오.get(x.scenarioId!)?.isActive !== true) return 'SCENARIO_ARCHIVED';
   if (x.kind === 'COMPAT' && 재.호환성.get(x.compatSetId!)?.isActive !== true) return 'COMPAT_SET_ARCHIVED';
   const a = 줄앱(x, 재);
@@ -109,15 +109,15 @@ export function 빠진까닭(x: 줄, 고름: 서버고름, 재: 재료): 빠진�
   const 실서비스 = env === undefined ? undefined : 재.서버들.get(a.id)?.get(env);
   if (실서비스 === undefined) return 'ENV_GONE';
   if (실서비스) return 'ENV_PROD';
-  return x.kind === 'E2E' ? 지나가는서버까닭(x, a, env!, 재) : null;
+  return x.kind === 'E2E' ? 지나가는서버이유(x, a, env!, 재) : null;
 }
 
 /** 세트 카드의 「빠진 케이스 N건」 · 「빠진 테스트 N개」. 통째로 빠진 줄은 테스트로 세고, 고른 케이스 일부만 빠지면 케이스로 센다 */
 export function 빠진셈(줄들: readonly 줄[], 고름: 서버고름, 재: 재료) {
-  const skipped: { seq: number; reason: 빠진까닭 }[] = [];
+  const skipped: { seq: number; reason: 빠진이유 }[] = [];
   let cases = 0;
   줄들.forEach((x, i) => {
-    const reason = 빠진까닭(x, 고름, 재);
+    const reason = 빠진이유(x, 고름, 재);
     if (reason !== null) skipped.push({ seq: i + 1, reason });
     if (x.tcIds !== null && (reason === null || reason === 'CASES_GONE')) cases += x.tcIds.filter((t) => !재.살아있는케이스.has(t)).length;
   });
@@ -173,7 +173,7 @@ export function 저장문제(새줄: readonly 줄[], 새고름: 서버고름, �
     const env = a === undefined ? undefined : 새고름.get(a.id);
     if (a === undefined || env === undefined || a.projectId !== 재.projectId) continue;
     if (옛?.줄들.some((o) => 같은줄(o, x)) === true && 옛.고름.get(a.id) === env) continue;
-    const 까닭 = 지나가는서버까닭(x, a, env, 재);
+    const 까닭 = 지나가는서버이유(x, a, env, 재);
     if (까닭 === 'PATH_ENV_GONE') return 줄글(i + 1, `지나가는 애플리케이션에 ${env} 대상 서버가 없습니다`);
     if (까닭 === 'PATH_ENV_PROD') return 줄글(i + 1, `지나가는 애플리케이션의 ${env} 는 실서비스 서버입니다`);
   }

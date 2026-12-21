@@ -147,8 +147,8 @@ describe('증적 문서 HTML', () => {
     );
 
     // 화면을 보던 사람이 문서를 받았을 때 다시 배울 것이 없어야 한다 (docs/DESIGN.md)
-    for (const 낱말 of ['Pass', 'Fail', 'Not tested']) {
-      expect(html).toContain(낱말);
+    for (const 단어 of ['Pass', 'Fail', 'Not tested']) {
+      expect(html).toContain(단어);
     }
     for (const 영문 of ['>PASS<', '>FAIL<', '>NA<', '>NOT_RUN<']) {
       expect(html).not.toContain(영문);

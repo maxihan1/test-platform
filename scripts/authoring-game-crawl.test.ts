@@ -1,7 +1,7 @@
 // 게임 창 훑기 결과를 화면 기록 형태로 — 장면이 붙은 키 · 버튼으로 이어진 창 연결 · 저장본과 비교(같음 · 바뀜 · 새 창 · 30일)
 import { describe, expect, it } from 'vitest';
 
-import { 견주기, 구역꼴, 저장목록, 창목록 } from './authoring-game-crawl.js';
+import { 비교하기, 구역형태, 저장목록, 창목록 } from './authoring-game-crawl.js';
 
 const 훑음 = [
   { 주소: 'scene:Login', 이름: 'Login', 틀: 'scene:Login', 파일: '001.yml', 지문: 'aa01', 글자지문: 'bb01', 연곳: null },
@@ -17,7 +17,7 @@ describe('창목록', () => {
   it('구역을 주면 시작 화면이 장소 기록 열쇠가 되고 창 열쇠는 그대로다 — 순간이동해 찍은 자리', () => {
     expect(창목록(훑음, 'Town').map((c) => c.키)).toEqual(['game:Login/zone:Town', 'game:Login/Canvas/SignupPanel', 'game:Login/Canvas/SignupPanel/Terms']);
     expect(창목록(훑음, 'Town')[0]?.연결.map((l) => l.toUrl)).toEqual(['game:Login/Canvas/SignupPanel']);
-    expect([구역꼴.test('마을'), 구역꼴.test('Town_2'), 구역꼴.test('a/b'), 구역꼴.test('')]).toEqual([true, true, false, false]);
+    expect([구역형태.test('마을'), 구역형태.test('Town_2'), 구역형태.test('a/b'), 구역형태.test('')]).toEqual([true, true, false, false]);
   });
 
   it('창을 연 버튼을 앞 창의 연결로 단다 — 글자가 있으면 「」 로 붙인다', () => {
@@ -50,7 +50,7 @@ describe('창목록', () => {
   });
 });
 
-describe('견주기', () => {
+describe('비교하기', () => {
   const 창들 = 창목록(훑음);
   const 저장 = [
     { 상태: '로그아웃' as const, 키: 'game:Login', 지문: 'aa01', 글자지문: 'bb01', 훑은날: '2026-10-20' },
@@ -58,15 +58,15 @@ describe('견주기', () => {
   ];
 
   it('지문 둘이 같고 30일 안이면 같음, 하나라도 다르면 바뀜, 없으면 새 창', () => {
-    expect(견주기(창들, '로그아웃', 저장, '2026-10-23').map((c) => c.저장본)).toEqual(['같음', '바뀜', '새 창']);
+    expect(비교하기(창들, '로그아웃', 저장, '2026-10-23').map((c) => c.저장본)).toEqual(['같음', '바뀜', '새 창']);
   });
 
   it('30일이 지나면 지문이 같아도 바뀜이다 — 지문이 못 잡는 변화를 언젠가는 본다', () => {
-    expect(견주기(창들, '로그아웃', 저장, '2026-11-20')[0]!.저장본).toBe('바뀜');
+    expect(비교하기(창들, '로그아웃', 저장, '2026-11-20')[0]!.저장본).toBe('바뀜');
   });
 
   it('다른 상태에서 본 같은 창은 비교하지 않는다', () => {
-    expect(견주기(창들, '로그인:일반 회원', 저장, '2026-10-23').map((c) => c.저장본)).toEqual(['새 창', '새 창', '새 창']);
+    expect(비교하기(창들, '로그인:일반 회원', 저장, '2026-10-23').map((c) => c.저장본)).toEqual(['새 창', '새 창', '새 창']);
   });
 });
 

@@ -165,7 +165,7 @@ describe('원장만들기 — 자료 여럿 · 원장 없음', () => {
   });
 });
 
-const 서버꼴 = readFileSync(new URL('./fixtures/ledger/demomarket-pandoc.txt', import.meta.url), 'utf8');
+const 서버형태 = readFileSync(new URL('./fixtures/ledger/demomarket-pandoc.txt', import.meta.url), 'utf8');
 const 지문표 = (글: string) => new Map(원장뽑기(글, '기획.docx').항목.map((h) => [h.번호, h.지문]));
 const 바뀐번호 = (앞: string, 뒤: string) => {
   const [가, 나] = [지문표(앞), 지문표(뒤)];
@@ -174,26 +174,26 @@ const 바뀐번호 = (앞: string, 뒤: string) => {
 
 describe('요구 지문 (2026-10-04 게이트 0 · 1 — 기획서 버전이 바뀌면 더함 · 바뀜 · 지움을 기계로)', () => {
   it('원장 항목마다 16자 지문이 있고 같은 글이면 같다 — 맥 형태 · 서버 형태 둘 다', () => {
-    for (const 글 of [데모마켓, 서버꼴]) {
+    for (const 글 of [데모마켓, 서버형태]) {
       expect(원장뽑기(글, '기획.docx').항목.every((h) => /^[0-9a-f]{16}$/.test(h.지문 ?? ''))).toBe(true);
       expect(바뀐번호(글, 글)).toEqual([]);
     }
   });
 
   it('빈칸만 바뀌면 지문이 같다 — 서버 형태는 칸 너비가 바뀌면 모든 줄의 빈칸과 테두리 길이가 달라진다', () => {
-    expect(바뀐번호(서버꼴, 서버꼴.replace(/ {3,}/g, '      ').replace(/-{10,}/g, '----------'))).toEqual([]);
+    expect(바뀐번호(서버형태, 서버형태.replace(/ {3,}/g, '      ').replace(/-{10,}/g, '----------'))).toEqual([]);
   });
 
   it('요구 한 줄을 고치면 그 번호 하나만 바뀐다 — 서버 형태(한 줄) · 맥 형태(번호 · 글 · 구분이 줄 셋)', () => {
-    for (const 글 of [데모마켓, 서버꼴]) expect(바뀐번호(글, 글.replace('자동 넘김이 멈추고', '자동 넘김이 잠깐 멈추고'))).toEqual(['REQ-HOME-002']);
+    for (const 글 of [데모마켓, 서버형태]) expect(바뀐번호(글, 글.replace('자동 넘김이 멈추고', '자동 넘김이 잠깐 멈추고'))).toEqual(['REQ-HOME-002']);
   });
 
   it('장 제목을 고쳐도 앞 장 마지막 요구가 안 바뀐다 — 제목 뒤 표 머리 칸도 어디에도 안 붙는다', () => {
-    for (const 글 of [데모마켓, 서버꼴]) expect(바뀐번호(글, 글.replace('3. 홈 (HOME)', '3. 홈 화면 (HOME)'))).toEqual([]);
+    for (const 글 of [데모마켓, 서버형태]) expect(바뀐번호(글, 글.replace('3. 홈 (HOME)', '3. 홈 화면 (HOME)'))).toEqual([]);
   });
 
   it('줄 첫머리의 원장 번호가 주인이다 — 줄 가운데서 언급한 번호(REQ-ADM-003)는 자기 줄이 따로 있다', () => {
-    for (const 글 of [데모마켓, 서버꼴]) {
+    for (const 글 of [데모마켓, 서버형태]) {
       expect(바뀐번호(글, 글.replace('관리자 배너 관리(REQ-ADM-003)를 따른다', '관리자 배너 관리(REQ-ADM-003)를 그대로 따른다'))).toEqual(['REQ-HOME-004']);
     }
   });
@@ -292,7 +292,7 @@ describe('설계 (#157 — 요구마다 테스트 설계 기법으로 코드가 
 
   it('데모마켓 맥 형태(앞 61 요구 발췌)와 서버 형태(전체 172)의 설계가 번호마다 같고 경계 · 예외 요구 수가 정해져 있다', () => {
     const 셈 = (항목: 원장항목[]) => [항목.filter((h) => (h.설계?.경계.length ?? 0) > 0).length, 항목.filter((h) => (h.설계?.예외.length ?? 0) > 0).length];
-    const [맥, 서버] = [원장뽑기(데모마켓, '기획.docx').항목, 원장뽑기(서버꼴, '기획.docx').항목];
+    const [맥, 서버] = [원장뽑기(데모마켓, '기획.docx').항목, 원장뽑기(서버형태, '기획.docx').항목];
     const 서버설계 = new Map(서버.map((h) => [h.번호, h.설계]));
     for (const h of 맥) expect([h.번호, 서버설계.get(h.번호)]).toEqual([h.번호, h.설계]);
     expect([셈(맥), 셈(서버)]).toEqual([[11, 15], [32, 64]]);

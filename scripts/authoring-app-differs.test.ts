@@ -6,7 +6,7 @@ import { dirname, join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import type { 돌린판 } from './authoring-gate3.js';
-import { 다름말, 다름읽기, 다름케이스들, 다름파일, 다름표시거르기, 또Fail다름이름, 또Fail읽기, 또Fail적기, 맞대기다름들, 맞대기다름이름, 맞대기다름적기, 이어받은다름파일 } from './authoring-app-differs.js';
+import { 다름말, 다름읽기, 다름케이스들, 다름파일, 다름표시거르기, 또Fail다름이름, 또Fail읽기, 또Fail적기, 비교다름들, 비교다름이름, 비교다름적기, 이어받은다름파일 } from './authoring-app-differs.js';
 import { 빨강줄적기 } from './authoring-proc-rerun.js';
 
 let 폴더 = '';
@@ -113,20 +113,20 @@ const 맞대기 = JSON.stringify({
   앱에만: [],
 });
 
-describe('맞대기다름들 — 기획서 비교 표의 다름 요구사항을 출처 칸으로 케이스에 잇는다', () => {
+describe('비교다름들 — 기획서 비교 표의 다름 요구사항을 출처 칸으로 케이스에 잇는다', () => {
   it('다름 요구사항만 커버하는 tcId 만 선택한다. 같음 · 기획서에만 요구사항도 커버하는 케이스 · 보류 줄 · 다른 접두사 표는 뺀다', () => {
-    expect(맞대기다름들(맞대기, (접두사) => (접두사 === 'MDA' ? 케이스표 : null))).toEqual(new Map([['MDA-FN-COMPOSE-071', ['MDA-REQ-001']]]));
+    expect(비교다름들(맞대기, (접두사) => (접두사 === 'MDA' ? 케이스표 : null))).toEqual(new Map([['MDA-FN-COMPOSE-071', ['MDA-REQ-001']]]));
   });
 
   it('표가 없거나 깨졌거나 다름 항목이 없으면 빈 목록이다', () => {
-    expect(맞대기다름들(null, () => 케이스표)).toEqual(new Map());
-    expect(맞대기다름들('{깨짐', () => 케이스표)).toEqual(new Map());
-    expect(맞대기다름들(JSON.stringify({ 항목: [{ 요구: 'MDA-REQ-001', 갈래: '같음' }] }), () => 케이스표)).toEqual(new Map());
-    expect(맞대기다름들(맞대기, () => null)).toEqual(new Map());
+    expect(비교다름들(null, () => 케이스표)).toEqual(new Map());
+    expect(비교다름들('{깨짐', () => 케이스표)).toEqual(new Map());
+    expect(비교다름들(JSON.stringify({ 항목: [{ 요구: 'MDA-REQ-001', 갈래: '같음' }] }), () => 케이스표)).toEqual(new Map());
+    expect(비교다름들(맞대기, () => null)).toEqual(new Map());
   });
 });
 
-describe('맞대기다름적기 — 실행 명령이 표시 파일에 적는다', () => {
+describe('비교다름적기 — 실행 명령이 표시 파일에 적는다', () => {
   const 준비 = () => {
     폴더 = mkdtempSync(join(tmpdir(), 'app-differs-compare-'));
     const [결과폴더, 트리, 자료] = ['gate3', 'tree', 'data'].map((d) => join(폴더, d)) as [string, string, string];
@@ -139,20 +139,20 @@ describe('맞대기다름적기 — 실행 명령이 표시 파일에 적는다'
 
   it('확인 문장으로 Fail 한 다름 케이스만 적고 신규로 적은 것을 돌려준다. 다름읽기가 AI 의 표시와 합쳐 읽는다', () => {
     const { 결과폴더, 트리, 자료 } = 준비();
-    expect(맞대기다름적기(결과폴더, 트리, 자료)).toEqual([]);
+    expect(비교다름적기(결과폴더, 트리, 자료)).toEqual([]);
     빨강줄적기(결과폴더, 'gate3-app', [줄('MDA-FN-COMPOSE-071', '검증 실패: 문구가 노출된다 (기대 "a" · 화면 "b")')]);
     writeFileSync(다름파일(결과폴더), 'MDA-FN-TAB-001\n');
-    expect(맞대기다름적기(결과폴더, 트리, 자료)).toEqual(['MDA-FN-COMPOSE-071']);
-    expect(readFileSync(join(결과폴더, 맞대기다름이름), 'utf8')).toBe('MDA-FN-COMPOSE-071 기획서 비교 표에서 다름: MDA-REQ-001\n');
+    expect(비교다름적기(결과폴더, 트리, 자료)).toEqual(['MDA-FN-COMPOSE-071']);
+    expect(readFileSync(join(결과폴더, 비교다름이름), 'utf8')).toBe('MDA-FN-COMPOSE-071 기획서 비교 표에서 다름: MDA-REQ-001\n');
     expect(다름읽기(결과폴더)).toEqual(new Set(['MDA-FN-TAB-001', 'MDA-FN-COMPOSE-071']));
-    expect(맞대기다름적기(결과폴더, 트리, 자료)).toEqual([]);
+    expect(비교다름적기(결과폴더, 트리, 자료)).toEqual([]);
   });
 
   it('시간 초과 · 참/거짓 · 화면 값을 못 읽은 확인 문장 Fail 은 안 적는다. 주소가 틀린 케이스를 가리지 않게', () => {
     const { 결과폴더, 트리, 자료 } = 준비();
     for (const 오류 of ['TimeoutError: element not found', '검증 실패: 문구가 노출된다 (기대 true · 화면 false)', '검증 실패: 문구가 노출된다 (기대 "a" · 화면 null)', '검증 실패: 문구가 노출된다']) {
       빨강줄적기(결과폴더, 'gate3-app', [줄('MDA-FN-COMPOSE-071', 오류)]);
-      expect(맞대기다름적기(결과폴더, 트리, 자료)).toEqual([]);
+      expect(비교다름적기(결과폴더, 트리, 자료)).toEqual([]);
     }
     expect(다름읽기(결과폴더)).toEqual(new Set());
   });
@@ -160,20 +160,20 @@ describe('맞대기다름적기 — 실행 명령이 표시 파일에 적는다'
   it('가장 늦은 판정만 본다. 수정해 Pass 하면 옛 Fail 줄이 있어도 빠진다', () => {
     const { 결과폴더, 트리, 자료 } = 준비();
     빨강줄적기(결과폴더, 'gate3-app', [줄('MDA-FN-COMPOSE-071', '검증 실패: 문구가 노출된다 (기대 "a" · 화면 "b")')]);
-    expect(맞대기다름적기(결과폴더, 트리, 자료)).toEqual(['MDA-FN-COMPOSE-071']);
+    expect(비교다름적기(결과폴더, 트리, 자료)).toEqual(['MDA-FN-COMPOSE-071']);
     빨강줄적기(결과폴더, 'gate3-app', [{ ...줄('MDA-FN-COMPOSE-071', ''), 오류: null, 실행: 2 }]);
-    expect(맞대기다름적기(결과폴더, 트리, 자료)).toEqual([]);
+    expect(비교다름적기(결과폴더, 트리, 자료)).toEqual([]);
     expect(다름읽기(결과폴더)).toEqual(new Set());
   });
 
   it('표의 갈래를 수정하면 다음 부름에서 빠진다. 자료 폴더가 없으면(게임 · 웹) 파일을 안 건드린다', () => {
     const { 결과폴더, 트리, 자료 } = 준비();
     빨강줄적기(결과폴더, 'gate3-app', [줄('MDA-FN-COMPOSE-071', '검증 실패: 문구가 노출된다 (기대 3 · 화면 2)')]);
-    맞대기다름적기(결과폴더, 트리, 자료);
+    비교다름적기(결과폴더, 트리, 자료);
     writeFileSync(join(자료, 'app-compare.json'), JSON.stringify({ 항목: [{ 요구: 'MDA-REQ-001', 갈래: '같음' }] }));
-    expect(맞대기다름적기(결과폴더, 트리, undefined)).toEqual([]);
+    expect(비교다름적기(결과폴더, 트리, undefined)).toEqual([]);
     expect(다름읽기(결과폴더)).toEqual(new Set(['MDA-FN-COMPOSE-071']));
-    맞대기다름적기(결과폴더, 트리, 자료);
+    비교다름적기(결과폴더, 트리, 자료);
     expect(다름읽기(결과폴더)).toEqual(new Set());
   });
 });
@@ -419,7 +419,7 @@ describe('또Fail적기 — 수정한 뒤 같은 확인 문장이 또 Fail 하�
     const { 결과폴더, 트리 } = 자리(케이스들);
     빨강줄적기(결과폴더, 'gate3-app', 케이스들.flatMap((t) => [줄(t, 1, 값다름('저장')), 줄(t, 2, 값다름('저장 중'))]));
     writeFileSync(다름파일(결과폴더), 'MDA-FN-A\n');
-    writeFileSync(join(결과폴더, 맞대기다름이름), 'MDA-FN-B\n');
+    writeFileSync(join(결과폴더, 비교다름이름), 'MDA-FN-B\n');
     writeFileSync(이어받은다름파일(결과폴더), 'MDA-FN-C\n');
     expect(또Fail적기(결과폴더, 트리, 'gate3-app', undefined)).toEqual(['MDA-FN-D']);
     writeFileSync(다름파일(결과폴더), 'MDA-FN-A\nMDA-FN-D\n');

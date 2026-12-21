@@ -99,7 +99,7 @@ export async function 다시실행사유(
 const 주소값: Record<string, 시작방식> = { manual: 'MANUAL', scheduled: 'SCHEDULED', rerun: 'RERUN', build: 'BUILD' };
 
 /** 실행 목록의 `?origin=&days=`. 모르는 값 · 범위 밖은 state 처럼 조용히 버린다 — 필터는 권한이 아니다 (SPEC 실행 §7) */
-export function 시작방식거르개(origin: string | undefined, days: string | undefined): { origin?: 시작방식; days?: number } {
+export function 시작방식필터(origin: string | undefined, days: string | undefined): { origin?: 시작방식; days?: number } {
   const 방식 = origin !== undefined && Object.hasOwn(주소값, origin) ? 주소값[origin] : undefined;
   const 일 = days !== undefined && /^\d{1,3}$/.test(days) ? Number(days) : 0;
   return { ...(방식 === undefined ? {} : { origin: 방식 }), ...(일 >= 1 && 일 <= 366 ? { days: 일 } : {}) };
