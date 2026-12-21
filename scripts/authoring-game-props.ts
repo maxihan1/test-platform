@@ -164,8 +164,6 @@ export async function 펼쳐읽기(game: Game, 주소: string, 이름 = 주소.s
   return { 글: 펼친글(주소, 이름, 들, 컴포넌트.filter((x) => 엔진것(x.type)).map((x) => x.name), 읽은), 값, 목록칸, 칸없음: 들.every((c) => 볼칸들(c).length === 0) };
 }
 
-export const 펼친다 = async (game: Game, 주소: string, 이름?: string, 표?: 종류표): Promise<string[]> => (await 펼쳐읽기(game, 주소, 이름, 표)).글;
-
 /** 환경의 계정 비밀번호를 값 파일에서 가린다 — 환경 값이 틀려 못 읽으면 가릴 것이 없는 것으로 */
 function 비밀가리개(): (글: string) => string {
   let 비밀들: string[] = [];

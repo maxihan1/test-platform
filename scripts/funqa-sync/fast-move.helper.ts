@@ -100,38 +100,6 @@ export async function 자리들(game: GameDriver, 주소들: string[]): Promise<
   return 줄;
 }
 
-export async function 눌러가기(game: GameDriver, 목표: 점, 가까이: number, 한도ms: number): Promise<boolean> {
-  const 끝 = Date.now() + 한도ms;
-  let 눌린: string[] = [];
-  const 바꾸기 = async (새: string[]): Promise<void> => {
-    for (const k of 눌린) if (!새.includes(k)) await game.keyUp(k);
-    for (const k of 새) if (!눌린.includes(k)) await game.keyDown(k);
-    눌린 = 새;
-  };
-  let 앞 = await 위치(game);
-  let 움직인때 = Date.now();
-  try {
-    while (Date.now() < 끝) {
-      const 자 = await 위치(game);
-      const dx = 목표[0] - 자[0];
-      const dz = 목표[1] - 자[1];
-      if (Math.hypot(dx, dz) <= 가까이) return true;
-      if (거리(자, 앞) > 0.05) { 앞 = 자; 움직인때 = Date.now(); }
-      if (Date.now() - 움직인때 > 1000) return false;
-      const 문턱 = Math.max(0.12, Math.hypot(dx, dz) * 0.35);
-      const 키: string[] = [];
-      if (dx > 문턱) 키.push('RightArrow');
-      if (dx < -문턱) 키.push('LeftArrow');
-      if (dz > 문턱) 키.push('UpArrow');
-      if (dz < -문턱) 키.push('DownArrow');
-      await 바꾸기(키);
-    }
-    return false;
-  } finally {
-    await 바꾸기([]);
-  }
-}
-
 export async function 한쪽으로밀기(game: GameDriver, 키: 방향키, 목표: 점, 한도ms = 2500, 남김 = 0.15): Promise<boolean> {
   const [ux, uz] = 방향[키];
   const 끝 = Date.now() + 한도ms;

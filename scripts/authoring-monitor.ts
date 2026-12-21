@@ -196,4 +196,3 @@ export function 모니터(o: { 가리기: (글: string) => string; 지금?: () =
     },
   };
 }
-export type 모니터손 = ReturnType<typeof 모니터>;

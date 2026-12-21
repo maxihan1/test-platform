@@ -11,7 +11,6 @@ import {
   MCP설정글,
   보고간격,
   집은것인가,
-  머지할수있나,
   선행검사,
   클로드인자,
   줄프롬프트,
@@ -71,11 +70,6 @@ describe('줄에서 집어 일한다', () => {
     expect(글).toMatch(/^\/tpx-author /);
     expect(글).toMatch(/tpx-author 스킬을 따라라/);
     expect(글).not.toMatch(/\/tpx\s/);
-  });
-
-  it('머지 요청은 집으면 PR 주소가 있어야 한다. 없으면 실패로 끝낸다', () => {
-    expect(머지할수있나({ kind: 'MERGE', prUrl: null })).toBe(false);
-    expect(머지할수있나({ kind: 'MERGE', prUrl: 'https://github.com/x/y/pull/3' })).toBe(true);
   });
 });
 
