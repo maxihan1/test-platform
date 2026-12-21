@@ -149,7 +149,7 @@ Phase 0 전에 정해야 했던 5건은 2026-09-16에 결정돼 SPEC에 들어�
 **나중에 정할 것**
 - **검수처 고유 양식**에 맞춘 엑셀 — 검수처 양식을 받을 때 (§1.1 L4).
   가공용 평평한 엑셀은 2026-09-18 에 범위 안으로 들어왔다 (§8.4)
-- 브랜치 전략 — 갈래별 브랜치로 갈지 한 브랜치에서 갈지. Phase 1 시작 전까지
+- 브랜치 전략 — 영역별 브랜치로 갈지 한 브랜치에서 갈지. Phase 1 시작 전까지
 
 ---
 
@@ -357,7 +357,7 @@ npm run authoring-agent
 ### 피그마 토큰 — 설정 화면의 서비스 칸에 넣는다
 
 **피그마 주소를 넣은 요청은 그 서비스에 피그마 토큰이 있어야 돈다.** 토큰이 없으면 새 요청 폼의 피그마 칸이 잠기고,
-토큰이 틀렸거나 만료됐거나 읽기 권한이 모자라거나 그 파일을 볼 권한이 없으면 「테스트 작성 시작」을 누를 때 서버가 파일을 열어 보고 줄에 세우지 않은 채 까닭을 보인다.
+토큰이 틀렸거나 만료됐거나 읽기 권한이 모자라거나 그 파일을 볼 권한이 없으면 「테스트 작성 시작」을 누를 때 서버가 파일을 열어 보고 줄에 세우지 않은 채 이유를 보인다.
 (요청을 만든 뒤 토큰을 지우면 에이전트가 claude 를 부르지 않고 그 요청을 실패로 끝낸다 — 사유에 「설정 화면에 피그마 토큰을 넣어라」가 뜬다.)
 토큰은 **맥에 두지 않는다.** 서버의 서비스 설정에 한 번 넣으면 에이전트가 요청을 집을 때 받아 간다.
 
@@ -479,10 +479,10 @@ macOS (약 15분, 관리자 비밀번호가 필요하다):
 **병합을 정하는 것은 사람이다.** 끝나면 초안 PR 을 열어 **요구사항 표를 눈으로 훑고**, 괜찮으면 화면의 **머지** 버튼을 누른다
 (운영 `admin` 등급만 보인다). 그다음은 맥이 한다.
 
-- 맥이 초안을 풀고 **CI 가 초록이 될 때까지 기다렸다가** 병합한다. **최대 약 17분** 기다린다
+- 맥이 초안을 풀고 **CI 가 Pass 할 때까지 기다렸다가** 병합한다. **최대 약 17분** 기다린다
 - 케이스 파일만 바뀐 PR 은 CI 가 가벼운 길로 돈다 — 케이스를 실행하지 않고 형식만 본다.
   실행 결과는 맥이 PR 본문에 싣는 **3회 실행 기록**이 근거다 (정본 `docs/HOOKS.md` 「CI 와 병합 차단」)
-- **CI 가 빨갛거나 시간 안에 안 끝나면 병합하지 않고 실패로 끝낸다.** 실패 사유에 **CI 실행 주소**가 뜬다 — 눌러서 무엇이 빨간지 본다
+- **CI 가 Fail 이거나 시간 안에 안 끝나면 병합하지 않고 실패로 끝낸다.** 실패 사유에 **CI 실행 주소**가 뜬다 — 눌러서 무엇이 Fail 인지 본다
 - **머지를 다시 누르면 CI 를 다시 돌리고 다시 기다린다.** 외부 사이트가 잠깐 죽었던 것처럼 남의 사정이면 다시 누르면 된다
 
 ### 거부당하면 — 아래 표 중 하나다
@@ -652,7 +652,7 @@ Android 앱 · 게임 케이스의 「시험 실행」도 정식 실행처럼 �
 
 ## 11. 클라우드 세션에서 DB 검사 돌리기 (2026-09-30)
 
-DB 검사는 `DATABASE_URL` 이 없으면 **조용히 건너뛴다**(초록으로 보인다). 클라우드 세션(Claude Code on the web)에도 postgres 16 이 깔려 있어 띄우면 돌릴 수 있다.
+DB 검사는 `DATABASE_URL` 이 없으면 **조용히 건너뛴다**(Pass 로 보인다). 클라우드 세션(Claude Code on the web)에도 postgres 16 이 깔려 있어 띄우면 돌릴 수 있다.
 두 번 죽었다 — ① 데이터 폴더를 세션 임시 폴더(`/tmp/claude-0/…`)에 두면 하네스가 권한을 되돌려 몇 분 뒤 죽는다 ② 도구 셸 아래 `pg_ctl` 로 띄우면 그 셸이 거둬질 때 같이 죽는다(`ECONNREFUSED`).
 그래서 **하네스가 안 만지는 폴더**에 두고 **셸에서 떼어**(`setsid nohup`) 띄운다.
 
@@ -682,7 +682,7 @@ export DATABASE_URL=postgres://platform:platform@127.0.0.1:5434/platform
 3. **확인** — 실행 기록이 비어 있으면 정상이다. 케이스를 실행하면 새로 쌓인다
 
 **처음엔 빈 화면이 여럿이다 — 버그가 아니다.** 케이스 목록의 「마지막 결과」 · 판정 흐름 막대 · 케이스 이력 · 케이스 엑셀의 마지막 결과 칸 · Grafana 30일 그래프 ·
-종류별 첫 실행의 견주기(비교할 직전 실행이 없다)가 비어 나온다. 실행이 쌓이면 찬다.
+종류별 첫 실행의 비교(비교할 직전 실행이 없다)가 비어 나온다. 실행이 쌓이면 찬다.
 
 **되돌린 뒤 다시 올리지 않는다.** 이 마이그레이션을 되돌리면(`rollback`) 새 UI · 기능 실행이 `CASE` 로 바뀌고, 다시 올리면 **그것까지 지워진다.**
 되돌려야 하면 다시 올리기 전에 남길 실행이 없는지 본다.
@@ -696,7 +696,7 @@ export DATABASE_URL=postgres://platform:platform@127.0.0.1:5434/platform
 
 **push 때는 pre-push 가 아래를 저절로 한다** (2026-10-09 — `docs/HOOKS.md` 「pre-push」). 손으로 칠 일은 push 전에 미리 돌려 보고 싶을 때뿐이다.
 
-새 마이그레이션이 든 브랜치의 DB 검사를 **평소 쓰는 `platform` DB 에 걸지 않는다.** 걸면 병합 전까지 다른 작업방의 검사(칸을 순서대로 대조하는 `*-columns.test.ts`)가 남의 파일에서 빨개지고,
+새 마이그레이션이 든 브랜치의 DB 검사를 **평소 쓰는 `platform` DB 에 걸지 않는다.** 걸면 병합 전까지 다른 작업방의 검사(칸을 순서대로 대조하는 `*-columns.test.ts`)가 남의 파일에서 Fail 하고,
 마이그레이션을 고쳐도 dbmate 는 이미 걸린 번호를 다시 안 돌려 옛 모양이 남는다. 지우는 마이그레이션이면 내 실행 기록이 지워진다(2026-10-02 PR #131).
 **같은 postgres 에 임시 DB 를 하나 만들어** 거기에 건다. 고치면 지우고 다시 만든다.
 
@@ -732,7 +732,7 @@ curl -s -X POST -H 'content-type: application/json' --data @<요청.json> http:/
 
 - 요청은 `apps/runner/scenario/e2e.test.ts` 의 조립과 같게 쓴다 — `baseUrl` 은 `http://host.docker.internal:4098`, 케이스 부품 `filePath` 는 `/tests` 기준 상대 경로(`XSF-004.case.ts`)
 - **실측 서버는 글 번호를 812 부터 매긴다.** 글을 만드는 조립을 연달아 보내면 번호가 밀린다 — 조립마다 서버를 다시 띄운다
-- 응답 `parts` 의 판정 · `bound` · `cleanup`(절대 주소 · 응답 코드)과 서버가 찍은 순서(미룬 `DELETE` 가 맨 끝 · 로그인한 채)를 브라우저 실측과 견준다
+- 응답 `parts` 의 판정 · `bound` · `cleanup`(절대 주소 · 응답 코드)과 서버가 찍은 순서(미룬 `DELETE` 가 맨 끝 · 로그인한 채)를 브라우저 실측과 비교한다
 - **Linux 도커(서버 · 클라우드 세션)** — `docker run` 에 `--add-host=host.docker.internal:host-gateway` 를 붙이고, 실측 서버를 `0.0.0.0` 에 연다(`… e2e-server.ts 4098 0.0.0.0`). **리눅스에서는 아직 돌려 보지 않았다** — 2026-10-06 한 바퀴는 맥 Docker Desktop 이다. `host.docker.internal` 이 리눅스에서 안 풀린 일은 §13 에서 겪었고, 127.0.0.1 전용 서버에 컨테이너가 못 닿을 수 있다는 것은 §10 이 적었다
 - 다 쓰면 `docker stop tp-runner-check` · 서버 창은 Ctrl+C
 
@@ -855,7 +855,7 @@ Android 앱 케이스의 「실행」(결과가 실행 기록 · 증적에 남�
 - 「이 서버에는 Android 앱을 돌릴 디바이스 팜이 연결되어 있지 않습니다」 — 2 · 3번이 안 된 것이다.
 - 항목이 「Device VISION 에 빈 디바이스가 없습니다」로 끝나면 팜 화면에서 폰을 누가 잡았는지 본다. 사람이 「쓰기」로 잡은 폰은 건드리지 않는다 — 놓을 때까지 기다린다.
 - 「Device VISION 이 디바이스를 할당하지 않았습니다: …」 뒤의 문장은 팜이 준 거절 사유다. 뜻은 팜 안내서 7절 표에 있다.
-- 증적의 앱 판이 「판 모름」이면 먼저 팜이 이전 버전인지 본다 — 폰에 앱 판을 묻는 옵션(`adb_shell`)은 팜 저장소가 연다(2026-10-22 결정). 팜 저장소를 받아 팜을 `kill -INT` 로 끈 뒤 다시 켠다. 그래도 그러면 SPEC 러너 §5.2 「앱 실행」 「기기 정보」의 다른 까닭을 본다.
+- 증적의 앱 판이 「판 모름」이면 먼저 팜이 이전 버전인지 본다 — 폰에 앱 판을 묻는 옵션(`adb_shell`)은 팜 저장소가 연다(2026-10-22 결정). 팜 저장소를 받아 팜을 `kill -INT` 로 끈 뒤 다시 켠다. 그래도 그러면 SPEC 러너 §5.2 「앱 실행」 「기기 정보」의 다른 이유를 본다.
 - 「시험 실행」도 2026-11-03 TMO-F3-02 부터 정식 실행처럼 팜이다 — 누른 사람 이름(Auth 대신 PAT)으로 빈 폰을 잡고 끝나면 놓는다. 쓰이는 중이면 409 `DEVICE_BUSY`, 팜이 없으면 409 `FARM_OFF` 다. 러너를 직접 불러 돌릴 때(§15)만 같은 맥이면 팜 화면에서 폰을 「쓰기」로 먼저 잡는다.
   팜이 인증을 켰으면 러너를 직접 불러 돌릴 수 없다 — 연결을 열려면 폰을 잡은 사람의 PAT 가 있어야 하는데, 사람은 PAT 를 만들지 않는다(2026-11-04 Auth_platform `docs/token-policy.md` §2). 화면의 「시험 실행」으로 돌린다.
 
@@ -934,7 +934,7 @@ docker run -d --init --restart unless-stopped --network host --name qahub-monito
    ```bash
    docker compose exec admin sh -c 'find /artifacts/perf-dummy -maxdepth 1 -type f -name "*.zip" -exec cp -n {} /perf-dummy/ \;'
    ```
-3. 두 자리를 견준다 — `docker compose exec admin ls -l /artifacts/perf-dummy /perf-dummy` 에서 옛 자리의 zip 번호 · 크기가 새 자리에 다 있어야 한다
+3. 두 자리를 비교한다 — `docker compose exec admin ls -l /artifacts/perf-dummy /perf-dummy` 에서 옛 자리의 zip 번호 · 크기가 새 자리에 다 있어야 한다
 4. 다 있으면 옛 자리를 지운다. 하나라도 빠졌으면 지우지 말고 2번을 다시 한다
    ```bash
    docker compose exec admin rm -rf /artifacts/perf-dummy
@@ -977,7 +977,7 @@ docker run -d --init --restart unless-stopped --network host --name qahub-monito
    ```
    - **`DEVICE_FARM_RUN_AS` 는 사람이 안 누른 일(정기 · 빌드 실행 · 작성 AI · 기기 성능 · 기기 목록)이 팜에서 토큰 주인이 될 전용 Auth 계정 이름(username)이다 — 운영은 `qahub-runner`** (2026-11-04 토큰 정책 · 이전 버전은 `maxi`). admin 이 그 이름의 「대신 PAT」(3시간)를 Auth 에서 받아 팜에 싣는다. VISION 목록에는 요청한 사람 이름이 보이고 이 계정은 상세의 사용 계정에 남는다(SPEC 도메인/러너 §5.2 "요청한 사람 · 용도"). 사람이 누른 실행은 누른 사람 이름이다 — 아무도 토큰을 붙여 넣지 않는다(SPEC 도메인/러너 §5.2 「팜 토큰은 누른 사람 것이 먼저다」 · 도메인/인증 §7 「대신 PAT」)
    - 개인 계정을 적지 않는다 — 팜은 같은 주인의 잡기 요청에 이미 잡힌 폰을 내줘서, 그 사람이 손으로 쓰던 폰과 섞이고 기록 · 사용률도 섞인다. 전용 계정은 Auth 관리자 화면 › 사용자에서 만들고 그 계정으로 브라우저 로그인하지 않는다. 토큰 규칙의 원본은 Auth_platform `docs/token-policy.md` 다
-   - 대신 PAT 는 로그인과 같은 `AUTH_ISSUER` · `AUTH_CLIENT_ID` · `AUTH_CLIENT_SECRET` 로 받는다. Auth 운영 설정의 `auth.delegated-pats.clients` 에 `AUTH_CLIENT_ID`(`test-platform`)가 있어야 한다 — 없으면 403 이라 Auth 에 묶인 사람이 누른 실행은 그 항목이 NA 로 닫히고, 서버 몫(Auth 에 안 묶인 계정이 누른 실행도)은 (아래대로 `DEVICE_FARM_TOKEN` 을 비워 두었으니) 팜 토큰 없이 가서 인증 켠 팜이 401 을 준다
+   - 대신 PAT 는 로그인과 같은 `AUTH_ISSUER` · `AUTH_CLIENT_ID` · `AUTH_CLIENT_SECRET` 로 받는다. Auth 운영 설정의 `auth.delegated-pats.clients` 에 `AUTH_CLIENT_ID`(`test-platform`)가 있어야 한다 — 없으면 403 이라 Auth 에 묶인 사람이 누른 실행은 그 항목이 NA 로 닫히고, 서버 계정(Auth 에 안 묶인 계정이 누른 실행도)은 (아래대로 `DEVICE_FARM_TOKEN` 을 비워 두었으니) 팜 토큰 없이 가서 인증 켠 팜이 401 을 준다
    - **`BTS_BOT_USERNAMES` 는 설정 › 프로젝트 › Issue Bunker 연결 탭의 「QA Hub AI 계정 이름」으로 받을 Auth 계정 이름, `BTS_URLS` 는 열쇠를 보낼 Issue Bunker 주소다**(둘 다 쉼표로 여럿) — 밖의 이름 · 주소는 저장 · 불러오기 · 부르기를 거절한다. 비면 Issue Bunker 를 못 잇는다(SPEC 도메인/BTS 「열쇠 표」)
    - **`DEVICE_FARM_TOKEN` 은 비워 둔다 — 사람 PAT 를 넣지 않는다**(토큰 정책 §2). 사람은 PAT 를 만들지 않아서 SSO 를 끈 설치도 넣을 값이 없다 — 그런 설치는 인증 없는 팜(같은 맥)에만 붙는다. 운영 서버는 이미 비워 두었다(2026-11-04 — `.env` 에 이 줄이 없다). 이전 버전(2026-10-27 ~ 11-03)은 여기에 `maxi` 의 PAT 를 넣었다. 코드는 이 칸을 아직 읽는다
    - 새면 3시간 동안 팜과 Issue Bunker 를 그 계정 이름으로 쓸 수 있다(대신 PAT 의 scopes `[bunker, vision]`). 러너의 Android 앱 · 게임 케이스(AI 가 쓴 코드)와 작성 AI 자식 세션이 팜 토큰(대신 PAT)을 읽을 수 있다. 그래서 `DEVICE_FARM_RUN_AS` 는 Bunker 권한이 작은 계정인 쪽이 낫다
@@ -1044,7 +1044,7 @@ docker run -d --init --restart unless-stopped --network host --name qahub-monito
   SELECT s.prefix, e.env, e.base_url FROM service_env e JOIN service s ON s.id = e.service_id ORDER BY 1, 2;
   SQL
   ```
-  - 옛 주소 둘은 2026-10-27 맥 DB 의 값이다 — 데모마켓(웹 · 운영툴 · Android 앱 `DM*` · `MK*`)은 `http://demo:3002`, Ashveil(`ASH`)은 맥 LAN 주소였다. 다른 주소가 더 있으면 마지막 SELECT 에 남는다 — 같은 꼴로 바꾼다
+  - 옛 주소 둘은 2026-10-27 맥 DB 의 값이다 — 데모마켓(웹 · 운영툴 · Android 앱 `DM*` · `MK*`)은 `http://demo:3002`, Ashveil(`ASH`)은 맥 LAN 주소였다. 다른 주소가 더 있으면 마지막 SELECT 에 남는다 — 같은 형태로 바꾼다
   - 알림 서버(`https://demo-notify.maxihan.com`)는 맥 DB 에 주소가 없다. API 애플리케이션으로 붙일 때 이 주소를 넣는다
   - 설정 › 프로젝트의 API 서버 이름(`project_api_server`)은 2026-10-27 맥 DB 에 없다. 있으면 새 주소로 다시 단다
   - 지난 실행의 주소(`test_run.base_url`)는 「그때 친 주소」라 안 바꾼다
@@ -1060,7 +1060,7 @@ ssh qahub 'cd /opt/qahub && git pull --ff-only origin main && docker compose up 
 
 이미지를 서버에서 만들어 몇 분 걸린다. 도는 실행은 끊긴다 — admin 이 다시 뜨며 `ABORTED` 로 닫는다(SPEC 공통/6-인프라 §9.2 「배포 절차」).
 
-**러너와 주고받는 요청이 바뀐 버전은 admin 과 러너를 같이 올린다** (2026-11-25 TP-F6-32 — 요청이 케이스 목록 꼴 하나가 됐다). 위 한 줄은 둘을 같이 만들어 그대로 쓰면 된다. 빠뜨리기 쉬운 것은 둘이다.
+**러너와 주고받는 요청이 바뀐 버전은 admin 과 러너를 같이 올린다** (2026-11-25 TP-F6-32 — 요청이 케이스 목록 형태 하나가 됐다). 위 한 줄은 둘을 같이 만들어 그대로 쓰면 된다. 빠뜨리기 쉬운 것은 둘이다.
 
 1. **서버 작성 에이전트** — `authoring` 묶음이라 위 한 줄로는 안 올라간다. 테스트 프로시저 지침(TP-F5-31)도 다시 켜야 실린다. 도는 작성이 없을 때 켠다.
    ```bash

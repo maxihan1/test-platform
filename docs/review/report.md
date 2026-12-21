@@ -4,7 +4,7 @@
 
 - **기준 커밋**: `e57f4e2c` (PR #397 병합 직후). 줄 번호는 이 커밋 기준이라 지금 main 과 몇 줄 어긋날 수 있다
 - **규모**: 리뷰 에이전트 20개가 발견 79건을 냈다. 검증 에이전트 91개 가운데 11개가 반박했고 80개는 반박하지 못했다
-- **판정 규칙**: high · critical 발견은 코드 대조와 재현 두 갈래로, 나머지는 코드 대조 한 갈래로 검증했다. 한 갈래라도 반박하지 못하면 살렸다. 심각도는 검증이 고친 값(`adjusted_severity`)을 따른다
+- **판정 규칙**: high · critical 발견은 코드 대조와 재현 두 종류로, 나머지는 코드 대조 한 종류로 검증했다. 한 종류라도 반박하지 못하면 살렸다. 심각도는 검증이 고친 값(`adjusted_severity`)을 따른다
 - **합친 것**: 같은 문제를 여러 모듈이 낸 4묶음(9건)을 하나씩으로 합쳤다. 그래서 살아남은 69건이 **64건**이 됐다 — high 6 · medium 19 · low 39
 - **원자료**: `~/.claude/plans/full-code-review-results.json` (리뷰 · 검증 출력 원문)
 
@@ -30,39 +30,39 @@
 ## High — 6건
 
 ### H1. 작성 뿌리 잠금 안에서 풀 연결을 또 잡아, 동시 요청 10건이면 admin 전체가 멈춘다
-- **위치**: `apps/admin/src/authoring/held-routes.ts:132` (같은 꼴: `held-routes.ts:151` · `authoring/routes.ts:196` · `:290` · `agentRoutes.ts:236`) — server-authoring
+- **위치**: `apps/admin/src/authoring/held-routes.ts:132` (같은 형태: `held-routes.ts:151` · `authoring/routes.ts:196` · `:290` · `agentRoutes.ts:236`) — server-authoring
 - **문제**: `뿌리잠그고`(history.ts:129-143)는 풀에서 연결 하나를 꺼내 BEGIN 과 advisory lock 을 건 채 콜백을 돈다. 그런데 이 다섯 곳의 콜백은 받은 `손` 을 쓰지 않고 `(await db()).query` 로 풀을 다시 부른다. 풀은 `new Pool({ connectionString })`(db/index.ts:11)이라 최대 10개이고 연결 대기 시간 제한이 없다. 잠금을 쥔 요청이 10개 겹치면 각자 연결 하나를 쥔 채 11번째를 끝없이 기다린다. 없는 요청 번호(`PUT /api/authoring/requests/999999/held/XYZ-001`)도 문을 지나가므로 작성 쓰기 권한만 있으면 일으킬 수 있다
-- **검증 근거**: 두 갈래 모두 반박하지 못했다. 진짜 `보류통로` 를 Fastify 에 붙이고 pg.Pool 만 「진짜 pg-pool + 가짜 Client」로 바꿔 동시 요청 10개를 보내자 모든 요청이 멈췄다. 풀이 차도 풀어 줄 장치(타임아웃 · 오류 처리)가 없다
+- **검증 근거**: 두 종류 모두 반박하지 못했다. 진짜 `보류통로` 를 Fastify 에 붙이고 pg.Pool 만 「진짜 pg-pool + 가짜 Client」로 바꿔 동시 요청 10개를 보내자 모든 요청이 멈췄다. 풀이 차도 풀어 줄 장치(타임아웃 · 오류 처리)가 없다
 - **검증 방법**: 재현 2
 
 ### H2. 병합된 AI 작성 케이스를 admin 프로세스가 직접 import 해 최상위 코드를 그대로 실행한다
 - **위치**: `apps/admin/src/catalog/scanner.ts:50` — sec-isolation · server-catalog 가 같이 냄
 - **문제**: `scan()` 은 `tests/<서비스>` 의 모든 `.spec.ts` 를 admin 프로세스 안에서 `await import()` 한다. 파일 최상위 문장과 그 파일이 가져오는 Page Object · helpers 의 최상위 문장이 `DATABASE_URL`(postgres 슈퍼유저) · `SESSION_SECRET` · `AUTH_CLIENT_SECRET` 을 쥔 admin 권한으로 돈다. 작성 에이전트는 같은 파일을 「import 하면 실행된다」며 빈 환경의 하위 프로세스에서만 읽는데(authoring-held.ts:82-91), admin 은 그 격리 없이 부른다. K 규칙도 막지 못한다 — import 허용 목록(`importRule`)은 케이스가 아닌 파일에만 걸리고, 케이스 파일에는 K7 · K15 만 걸린다. 병합 뒤 훑기(agentRoutes.ts:252)가 이 길을 자동으로 연다
-- **검증 근거**: 네 갈래 모두 반박하지 못했다. 실제 `scan()` 을 가짜 비밀값을 넣은 환경에서 돌리자 정상 `defineCase` 옆에 둔 최상위 한 줄(`fetch` + `node:child_process`)이 스캔 중에 실행됐고 env 전체가 로컬 수신 서버로 넘어왔다. 스캔 결과는 「케이스 1건 · 실패 0」이라 겉으로는 멀쩡했고, `checkSource` · `checkSpec` 도 위반 0건이었다. `node:fs` 로 `SESSION_SECRET` 을 파일에 쓰는 케이스도 위반 0건으로 통과했다
+- **검증 근거**: 네 종류 모두 반박하지 못했다. 실제 `scan()` 을 가짜 비밀값을 넣은 환경에서 돌리자 정상 `defineCase` 옆에 둔 최상위 한 줄(`fetch` + `node:child_process`)이 스캔 중에 실행됐고 env 전체가 로컬 수신 서버로 넘어왔다. 스캔 결과는 「케이스 1건 · 실패 0」이라 겉으로는 멀쩡했고, `checkSource` · `checkSpec` 도 위반 0건이었다. `node:fs` 로 `SESSION_SECRET` 을 파일에 쓰는 케이스도 위반 0건으로 통과했다
 - **검증 방법**: 재현 3 · 코드 1
 
 ### H3. 절차 기록에 jsonb 가 못 받는 글자가 섞이면 항목 결과가 통째로 사라지고 실행이 RUNNING 에 남는다
 - **위치**: `apps/admin/src/execution/runLifecycle.ts:78` — server-execution
 - **문제**: `finishItem` 은 러너가 준 `assertions` · `http_trace` · `error` · `shape_checks` 를 `JSON.stringify` 그대로 jsonb 칸에 넣는다. PostgreSQL jsonb 는 `\u0000` 과 짝 없는 서로게이트(`\ud83d`)를 거절한다. kit 은 응답 본문을 `response.text().slice(0, 2000)` 으로 자르므로 바이너리 응답(xlsx · PNG)의 0x00 과 2000자 경계에 걸린 이모지 반쪽이 그대로 실린다. INSERT 하나가 깨지면 트랜잭션 전체가 ROLLBACK 되어 판정과 절차가 다 사라지고, dispatcher 는 로그만 남겨 그 항목의 `finished_at` 이 영원히 NULL 이다
-- **검증 근거**: 두 갈래 모두 반박하지 못했다. 진짜 kit `traced()` · runner `parseResult` 를 import 해 실제 xlsx 바이트를 넣자 `runLifecycle.ts:28` 의 `http_trace` 값에 `\u0000` 이스케이프가 실렸다. 이모지가 2000자 경계에 걸린 응답은 `\ud83d` 가 실렸다. kit → 리포터 → 러너 → admin 사이에 이 글자를 지우는 마디가 없다. PostgreSQL 거절은 DB 를 띄우지 않고 문서 근거로 판정했다
+- **검증 근거**: 두 종류 모두 반박하지 못했다. 진짜 kit `traced()` · runner `parseResult` 를 import 해 실제 xlsx 바이트를 넣자 `runLifecycle.ts:28` 의 `http_trace` 값에 `\u0000` 이스케이프가 실렸다. 이모지가 2000자 경계에 걸린 응답은 `\ud83d` 가 실렸다. kit → 리포터 → 러너 → admin 사이에 이 글자를 지우는 마디가 없다. PostgreSQL 거절은 DB 를 띄우지 않고 문서 근거로 판정했다
 - **검증 방법**: 재현 2
 
 ### H4. grafana_ro 가 run_item 을 표 통째로 읽어, 실행 입력값에 든 비밀번호 원문이 대시보드 권한자 누구에게나 열린다
 - **위치**: `db/migrations/20260917000001_service_user_snapshot.sql:104` — db · sec-secrets-auth 가 같이 냄
 - **문제**: 이 마이그레이션은 `GRANT SELECT ON test_run, run_item TO grafana_ro` 로 run_item 을 칸 제한 없이 연다. run_item.params · expected 에는 비밀값이 평문으로 박제된다. 앱은 화면과 응답에서만 `********` 로 가린다. 2026-10-12(PRD-F9-01)부터는 `createRun` 이 대상 서버 줄의 `login_password` · `role_accounts` 비밀번호(운영 줄 포함)를 params 에 채운다. service_env 를 grafana_ro 에 주지 않은 설계가 이 사본 때문에 뚫린다. `/grafana/**` 문은 로그인과 `perm_dashboard='read'` 만 보므로, 프로젝트 권한이 없는 member 도 `POST /grafana/api/ds/query` 로 `SELECT params FROM run_item` 을 보낼 수 있다
-- **검증 근거**: 네 갈래 모두 반박하지 못했다. 실제 `createRun` 을 가짜 DB 연결로 돌리자 run_item INSERT 의 params 에 `login_password` · 역할 계정 비밀번호 · secret 칸(`apiToken`) 원문이 실렸다. 저장소의 `accountFill.test.ts` 도 `'pw-member'` · `'pw-live'`(운영 줄) 원문이 들어가는 것을 기대값으로 단언한다. run_item 권한을 거두는 REVOKE · 칸 단위 권한 · RLS 는 어느 마이그레이션에도 없다
+- **검증 근거**: 네 종류 모두 반박하지 못했다. 실제 `createRun` 을 가짜 DB 연결로 돌리자 run_item INSERT 의 params 에 `login_password` · 역할 계정 비밀번호 · secret 칸(`apiToken`) 원문이 실렸다. 저장소의 `accountFill.test.ts` 도 `'pw-member'` · `'pw-live'`(운영 줄) 원문이 들어가는 것을 기대값으로 단언한다. run_item 권한을 거두는 REVOKE · 칸 단위 권한 · RLS 는 어느 마이그레이션에도 없다
 - **검증 방법**: 재현 2 · 코드 2
 
 ### H5. AI 작성 케이스를 돌리는 러너가 postgres 와 같은 망에 있고, DB 슈퍼유저 비밀번호가 고정값이다
 - **위치**: `docker-compose.yml:99` (postgres 망 `:24`) — sec-isolation · runner · perf-agent-infra 가 같이 냄
 - **문제**: runner 에는 `networks` 키가 없어 default 망에 붙고 postgres 도 default 에 있다. 계정은 compose 에 박힌 슈퍼유저 `platform/platform` 이다. 러너 이미지는 루트 `npm ci` 로 `pg` 를 깔고 `/node_modules` 링크를 걸어 `/tests` 의 케이스가 `pg` 를 바로 가져올 수 있다. 러너는 DB 를 쓰지 않는데 길이 열려 있다. 같은 compose 가 author · perf-agent · grafana 는 「postgres 에 못 닿게」 망을 갈라 두었고, AI 가 쓴 코드를 실제로 실행하는 러너만 남았다. 케이스 한 줄 `new (require('pg').Client)('postgres://platform:platform@postgres:5432/platform')` 로 app_user · service_env 를 읽거나 고칠 수 있다
-- **검증 근거**: 여섯 갈래 모두 반박하지 못했다(perf-agent-infra 쪽 코드 갈래 하나만 medium 으로 낮췄다). 저장소의 `checkSource` · `checkNonCase` 를 그대로 불러 보니 케이스 파일에 `import pg` · `import node:net` 을 넣어도 위반 0건이었다. compose 를 YAML 로 읽자 runner `["default"]`, postgres `["default","dashboard"]` 였다. db/init 은 pg_hba 를 건드리지 않아 공식 이미지 기본값(어느 주소든 비밀번호 접속)이 그대로다
+- **검증 근거**: 여섯 종류 모두 반박하지 못했다(perf-agent-infra 쪽 코드 종류 하나만 medium 으로 낮췄다). 저장소의 `checkSource` · `checkNonCase` 를 그대로 불러 보니 케이스 파일에 `import pg` · `import node:net` 을 넣어도 위반 0건이었다. compose 를 YAML 로 읽자 runner `["default"]`, postgres `["default","dashboard"]` 였다. db/init 은 pg_hba 를 건드리지 않아 공식 이미지 기본값(어느 주소든 비밀번호 접속)이 그대로다
 - **검증 방법**: 재현 3 · 코드 3
 
 ### H6. 이어서 작성 때 root 가 앞 자식이 심은 링크를 따라 자료 파일을 쓴다
 - **위치**: `scripts/authoring-run.ts:178` — sec-isolation · scripts-2 가 같이 냄
 - **문제**: 멈춘(STOPPED) 작성은 작업 폴더를 남기고, 이어서 작성은 그 폴더를 `renameSync` 로 넘겨받는다. 자료 폴더는 앞 자식 uid 소유 0700 그대로 남고 `chown -hR` 은 링크를 링크째 둔다. 그 뒤 root 가 `writeFileSync(c.받을자리, 답.몸, { mode: 0o644 })` 로 자료를 쓰는데 `rmSync` 도 flag `'wx'` 도 없어 링크를 따라간다. 받을자리 이름(`<자료 번호><확장자>`)은 앞 자식이 프롬프트에서 본 그 이름이다. 같은 위험 때문에 `authoring-prd-io.ts:87-89` · `authoring-ledger-io.ts:42-43` · `authoring-screens-keep-io.ts:45-46` 은 먼저 지우고 `'wx'` 로 쓰는데 이 자리만 빠졌다. `/repo` 는 호스트 저장소를 쓰기로 붙인 마운트라 `/repo/.git/hooks/post-merge` 같은 파일까지 덮을 수 있다
-- **검증 근거**: 네 갈래 모두 반박하지 못했다. 저장소의 실제 `자료계획` · `자료목록글` · `넘겨받기명령` · `잠그기명령` 을 import 해 1회차에 링크를 심고 폴더를 넘긴 뒤 같은 `writeFileSync` 를 치자 트리 밖 파일이 덮였다. STOPPED 는 자식이 마음대로 만들 수 있다 — `out/prd.json` 을 안 쓰거나 tests · docs 밖 파일을 고치면 올리기 거절로 STOPPED 가 된다. guard 훅은 `ln -sf` 를 막지 않는다
+- **검증 근거**: 네 종류 모두 반박하지 못했다. 저장소의 실제 `자료계획` · `자료목록글` · `넘겨받기명령` · `잠그기명령` 을 import 해 1회차에 링크를 심고 폴더를 넘긴 뒤 같은 `writeFileSync` 를 치자 트리 밖 파일이 덮였다. STOPPED 는 자식이 마음대로 만들 수 있다 — `out/prd.json` 을 안 쓰거나 tests · docs 밖 파일을 고치면 올리기 거절로 STOPPED 가 된다. guard 훅은 `ln -sf` 를 막지 않는다
 - **검증 방법**: 재현 2 · 코드 2
 
 ---
@@ -79,7 +79,7 @@
 ### M2. 사람 PR 에서 비밀값 이름 검사 · 증적 형식 검사 · 보류 케이스 검사가 어디서도 안 돈다
 - **위치**: `.claude/hooks/pre-push:117` — harness
 - **문제**: `ci.yml` 은 「사람 PR 은 맥의 pre-push 가 같은 검사를 이미 돌린다」고 적고 `author-` 브랜치에서만 돈다. 그런데 pre-push 에는 `check:secret-names` 가 없고, `check:tests` 를 `--no-held` 없이 돌린다. `check-evidence-formats.test.mjs` 는 `.claude/` 가 바뀐 push 에서만 돈다. 예를 들어 `collect.ts` 의 SECRET_NAMES 에만 `'otp'` 를 더하는 사람 PR 은 다섯 목록이 어긋나도 그대로 들어간다
-- **검증 근거**: 반박하지 못했다. pre-push 의 모든 차선(79-117행)과 `check:workflow` · `test:always` · vitest 어디에도 다섯 목록을 견주는 검사가 없다. 각 목록은 export 되지 않아 견줄 방법도 없다
+- **검증 근거**: 반박하지 못했다. pre-push 의 모든 차선(79-117행)과 `check:workflow` · `test:always` · vitest 어디에도 다섯 목록을 비교하는 검사가 없다. 각 목록은 export 되지 않아 비교할 방법도 없다
 - **검증 방법**: 코드 1
 
 ### M3. API 문서 `$ref` 풀기 예산이 참조 개수만 세서, 큰 스키마를 여러 번 가리키는 문서 하나로 admin 이 메모리 초과로 죽는다
@@ -96,7 +96,7 @@
 
 ### M5. 녹화 가리기가 폼 인코딩된 비밀번호(`!` · 공백 등)를 놓쳐 AI 재료와 녹화 파일에 그대로 남는다
 - **위치**: `apps/admin/src/perf/har.ts:134` — server-perf
-- **문제**: `가림표()` 는 비밀값마다 `encodeURIComponent` 꼴 하나만 더한다. 브라우저 폼 전송과 `URLSearchParams` 는 `!` `'` `(` `)` `~` 를 `%21` 처럼 바꾸고 공백을 `+` 로 바꾸는데 `encodeURIComponent` 는 이 글자들을 그대로 둔다. 비밀번호가 `Qwer1234!` 인 HTML 폼 로그인을 녹화하면 HAR 본문의 `Qwer1234%21` 이 가려지지 않는다
+- **문제**: `가림표()` 는 비밀값마다 `encodeURIComponent` 형태 하나만 더한다. 브라우저 폼 전송과 `URLSearchParams` 는 `!` `'` `(` `)` `~` 를 `%21` 처럼 바꾸고 공백을 `+` 로 바꾸는데 `encodeURIComponent` 는 이 글자들을 그대로 둔다. 비밀번호가 `Qwer1234!` 인 HTML 폼 로그인을 녹화하면 HAR 본문의 `Qwer1234%21` 이 가려지지 않는다
 - **검증 근거**: 반박하지 못했다. 녹화는 `recordHar` 를 `content:'embed'` 로 켜고 Playwright 1.63 은 본문 원문을 `postData.text` 에 넣는다. 실제 `har.ts` 함수에 폼 본문을 넣자 비밀번호가 그대로 남았다
 - **검증 방법**: 재현 1
 
@@ -194,9 +194,9 @@
 - 문제: 차선은 올리는 sha 의 차이로 고르는데 typecheck · test:changed · check:tests · 임시 DB 마이그레이션은 디스크를 본다. `git add` 를 잊은 새 파일도 통과한다
 - 검증: 49 · 79 · 96 · 108 · 117행과 vitest `--changed` 동작을 따라가 성립 (medium → low) · 코드 1
 
-**L2. 금지 명령 판정이 같은 뜻의 흔한 꼴을 못 잡는다** — `.claude/scripts/guard.mjs:30` (harness)
+**L2. 금지 명령 판정이 같은 뜻의 흔한 형태를 못 잡는다** — `.claude/scripts/guard.mjs:30` (harness)
 - 문제: `--force-with-lease` · `-fu` 같은 묶은 깃발 · `rm -rf ~` · `dbmate rollback` · `bash -c` 로 감싼 명령이 지나간다
-- 검증: `isBanned` 에 31개 꼴을 넣자 9개만 걸렸다. 일부는 HOOKS.md 가 「완벽하지 않다」고 적어 둔 범위라 medium → low · 재현 1
+- 검증: `isBanned` 에 31개 형태를 넣자 9개만 걸렸다. 일부는 HOOKS.md 가 「완벽하지 않다」고 적어 둔 범위라 medium → low · 재현 1
 
 **L3. 훑기 보조의 「막기를 걸었다」 표시가 작업 폴더 단위라 다른 폴더의 같은 이름 세션에 막기가 안 걸린다** — `.claude/scripts/guard.mjs:157` (harness)
 - 문제: 표시 파일은 sha1(cwd + 세션 이름)인데 playwright cli 세션은 `.playwright` 폴더나 설치 경로 단위로 묶인다. 맥에서 역방향 작성 둘이 `rev-1-0` 을 같이 쓰면 B 의 새 브라우저에 막기가 없다
@@ -245,7 +245,7 @@
 - 검증: zod 스키마에 개수 · 크기 상한이 없음. 209행 식을 옮겨 재자 요청 하나에 6초 넘게, 본문 모양에 따라 12초까지 멈췄다 · 재현 1
 
 **L14. 대상 서버 주소(baseUrl)를 바꿔도 API 인증 비밀값을 그대로 이어받는다** — `apps/admin/src/settings/envs.ts:105` (server-auth)
-- 문제: `API인증이어받기` 는 이름과 tokenUrl 글자만 견준다. tokenUrl 이 상대 경로면 baseUrl 만 바꿔도 비밀값 원문이 새 서버로 간다. 98-99행 주석이 막겠다고 한 바로 그 장면이다
+- 문제: `API인증이어받기` 는 이름과 tokenUrl 글자만 비교한다. tokenUrl 이 상대 경로면 baseUrl 만 바꿔도 비밀값 원문이 새 서버로 간다. 98-99행 주석이 막겠다고 한 바로 그 장면이다
 - 검증: 권한 경계를 넘지는 않아 medium → low · 코드 1
 
 **L15. 설정에서 같은 env 이름이 두 줄 오면 400 이 아니라 500 이 난다** — `apps/admin/src/settings/envs.ts:161` (server-auth)
@@ -275,7 +275,7 @@
 - 검증: dashboardSql.ts:42 의 `kind IN ('UI','FN')` 과 고리 주소를 대조 · 코드 1
 
 **L21. 가이드 저장 요청이 오가는 동안 친 글자가 저장이 끝나면 경고 없이 사라진다** — `apps/admin/src/web/Guide.tsx:57` (web-2)
-- 문제: 저장 중에도 글 칸이 안 잠기고, 끝나면 보낸 글과 견주지 않고 `set초안(null)` 로 비운다
+- 문제: 저장 중에도 글 칸이 안 잠기고, 끝나면 보낸 글과 비교하지 않고 `set초안(null)` 로 비운다
 - 검증: `짓기` 의 await 순서와 덮어쓰기 갱신을 따라감 · 코드 1
 
 **L22. 항목 상세에서 리포트를 만들면 「생성 중」에서 안 바뀌고 자동 내려받기도 없다** — `apps/admin/src/web/ItemRunContext.tsx:64` (web-2)
@@ -306,8 +306,8 @@
 - 문제: `?run=` 의 실행이 다른 서비스여도 `판정하기={() => 할수}` 를 넘긴다. B 의 read 만 있는 사람에게 「실행 중단」 · 「버그」 단추가 보인다
 - 검증: Slack 고리 → 항목 상세 → 「실행 결과」 길로 띠를 안 바꾸고 닿는다. ef2f4158(⑫-5)에서 ItemDetail 고리가 바뀌며 생긴 회귀 · 코드 1
 
-**L29. 「직전 실행 RUN N」으로 옮기면 앞 실행에서 누른 「신규/연속 실패」 거르개가 남아 실패 카드가 사라진다** — `apps/admin/src/web/RunResultBody.tsx:96` (web-3)
-- 문제: `#/runs/:id` 는 key 없이 그려 같은 인스턴스를 다시 쓰고, 자식 `끝난결과` 의 `변화` 상태가 남는다. 새 실행에 직전 실행이 없으면 거르개를 풀 칸도 없다
+**L29. 「직전 실행 RUN N」으로 옮기면 앞 실행에서 누른 「신규/연속 실패」 필터가 남아 실패 카드가 사라진다** — `apps/admin/src/web/RunResultBody.tsx:96` (web-3)
+- 문제: `#/runs/:id` 는 key 없이 그려 같은 인스턴스를 다시 쓰고, 자식 `끝난결과` 의 `변화` 상태가 남는다. 새 실행에 직전 실행이 없으면 필터를 풀 칸도 없다
 - 검증: 재현 테스트로 카드가 사라지는 것을 확인 · 재현 1
 
 **L30. SSO 로그인 직후 `history.state` 를 null 로 덮어 떠나기 막기의 칸 번호가 지워진다** — `apps/admin/src/web/main.tsx:240` (web-4)
@@ -340,7 +340,7 @@
 - 문제: 실패하면 「다음 틱」으로 미루는데 마지막 flush(46행)에는 다음 틱이 없다
 - 검증: 0~9초 중 sec 3 을 실패시키자 [0,1,2] 만 나감 · 재현 1
 
-**L37. 미룬 삭제가 요청 본문과 문자열 · URLSearchParams 꼴 params 를 버리고 주소만으로 다시 보낸다** — `apps/runner/scenario/window.ts:78` (runner)
+**L37. 미룬 삭제가 요청 본문과 문자열 · URLSearchParams 형태 params 를 버리고 주소만으로 다시 보낸다** — `apps/runner/scenario/window.ts:78` (runner)
 - 문제: `쿼리()` 가 객체가 아닌 params 를 버리고 `sendDelete` 는 url 만 보낸다. `request.delete('/api/cart', { params: 'itemId=7' })` 는 쿼리 없는 DELETE 가 된다
 - 검증: 실제 window.ts · links.ts 로 재현 (medium → low) · 재현 1
 
@@ -356,10 +356,10 @@
 
 ## 반박된 발견 — 10건 (검증 11번)
 
-`docker-compose.yml:19` 하나만 두 갈래가 함께 반박해 검증 수는 11이다.
+`docker-compose.yml:19` 하나만 두 종류가 함께 반박해 검증 수는 11이다.
 
 1. `docker-compose.yml:166` (sec-isolation) 맥 Docker Desktop 에서 작성 자식이 `host.docker.internal` 로 DB 에 닿는다 — 길은 열리지만 명세(작성.md:123-129 「남는 한계」 · SETUP.md:285)가 맥은 격리 대상이 아니라고 미리 적었다
-2. `docker-compose.yml:19` (perf-agent-infra) 같은 문제를 author 쪽에서 본 것 — 같은 까닭으로 두 갈래 모두 반박
+2. `docker-compose.yml:19` (perf-agent-infra) 같은 문제를 author 쪽에서 본 것 — 같은 이유로 두 종류 모두 반박
 3. `apps/admin/src/execution/farmEvidence.ts:68` (server-execution) 팜 증적 저장형 XSS — 화면은 `download` 고리로만 그려 브라우저가 파일로 받고, 받은 파일은 file:// 출처라 세션이 안 실린다
 4. `apps/admin/src/scenario/runResult.ts:50` (server-scenario) 실패 기록 재료를 못 읽으면 trace.zip 을 지운다 — pg-pool 이 끊긴 쉬는 연결을 바로 빼서 그 장면이 이 배포에서 생기지 않는다
 5. `packages/kit/src/runtime/app.ts:52` (kit) Appium 주소 안 계정이 첫 요청에만 실린다 — 러너.md:407 에 적힌 한계이고 진행판 `APP-F1-13` 으로 미뤄 둔 일이다
