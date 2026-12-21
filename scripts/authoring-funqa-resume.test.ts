@@ -9,7 +9,7 @@ import { 선택파일, 설계파일 } from './authoring-funqa-design.js';
 import { 배움만들기, 규칙파일 } from './authoring-funqa-learn.js';
 import { 배움쓰기, 배움파일, 시뮬할맵 } from './authoring-funqa-resume.js';
 import { type 맵결과, 결과파일, 맵시뮬 } from './authoring-funqa-sim.js';
-import { type 흐름손, 펀QA흐름 } from './authoring-funqa.js';
+import { type 흐름손, 맵나눠실행, 펀QA흐름 } from './authoring-funqa.js';
 import { 게임자료쓰기, 맵, 자료만들기, 자료지우기, 지도본, 지도설계, 탑수정 } from './authoring-funqa.fixture.js';
 
 // 검사 · 시뮬은 자식 프로세스다 — 에이전트처럼 tsx 를 싣고 띄운다(vitest 작업자는 execArgv 에 tsx 가 없다)
@@ -59,6 +59,18 @@ describe('이어서 측정', () => {
     expect(설계부름).toEqual([]);
     expect(알림).toEqual(expect.arrayContaining(['fun QA 이어서 측정 — 앞 측정의 엔진 설계를 다시 쓴다', 'fun QA 이어서 측정 — 앞 측정의 규칙 확인 결과를 다시 쓴다', 'fun QA 이어서 측정 — 완료된 맵 1곳의 결과를 다시 쓴다']));
     expect(r).toMatchObject({ 띄움: null, 몸: { status: 'DONE' } });
+  }, 60_000);
+
+  it('시뮬할 맵이 남았으면 자식 시뮬이 쓴 시간 파일을 읽어 완료 알림 끝에 탐색 · 몬테카를로 분을 붙인다. 완료된 맵은 다시 실행하지 않아 완료 알림이 없다', async () => {
+    const { d } = 앞측정();
+    rmSync(결과파일(d, 맵));
+    const 알림: string[] = [];
+    const 실행 = () => 맵나눠실행(d, [맵], null, d, new AbortController().signal, (글) => void 알림.push(글));
+    expect(await 실행()).toHaveProperty('결과들');
+    expect(알림).toEqual([expect.stringMatching(/^fun QA 시뮬 — stage:시험 완료 · 탐색 \d+\.\d분 · 몬테카를로 \d+\.\d분$/)]);
+    알림.length = 0;
+    expect(await 실행()).toHaveProperty('결과들');
+    expect(알림).toEqual(['fun QA 이어서 측정 — 완료된 맵 1곳의 결과를 다시 쓴다']);
   }, 60_000);
 
   it('결과 · 기준선 검사에 걸린 칸이 있어도 실패로 닫지 않고 리포트 주의에 적는다(#16824 7시간 반 시뮬레이션이 검사 하나로 사라짐)', async () => {

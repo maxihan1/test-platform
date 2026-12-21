@@ -22,6 +22,14 @@ export interface 칸결과 {
   /** 최선 작전을 도우미 실력 분포로 실행한 몬테카를로. 도우미 실력을 재지 못했으면 null(결정 48) */
   몬테: 몬테결과 | null;
 }
+/** 맵 하나를 시뮬하는 데 쓴 초. 몬테카를로는 팀몬테 호출 전체(휴리스틱 거름 비교 포함), 탐색은 그 밖의 전부다. 결과 · 리포트 · 작전 저장에 섞이지 않게 결과 파일 옆 시간 파일에 따로 싣는다 */
+export interface 시간기록 { 탐색초: number; 몬테초: number }
+/** 맵 완료 알림 끝에 붙일 글. 시간 파일이 없거나(옛 결과) 값이 수가 아니면 붙이지 않는다 */
+export function 시간글(시간: Partial<시간기록> | null): string {
+  if (시간 === null || !Number.isFinite(시간.탐색초) || !Number.isFinite(시간.몬테초)) return '';
+  const 분 = (초: number): string => (초 / 60).toFixed(1);
+  return ` · 탐색 ${분(시간.탐색초!)}분 · 몬테카를로 ${분(시간.몬테초!)}분`;
+}
 export interface 맵결과 {
   맵: string; 칸들: 칸결과[];
   /** 모델의 적 길 · 지킬 대상 — [fun QA] 화면 최적 배치 · 웨이브별 거점 HP 세로축 */
