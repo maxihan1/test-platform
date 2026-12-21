@@ -7,7 +7,7 @@ const 한국어 = (키: string, 값?: Record<string, string | number>) => t(키,
 const 영어 = (키: string, 값?: Record<string, string | number>) => t(키, 'en', 값);
 const 빈질문: 질문 = { id: 1, text: '질문', status: 'QUEUED', createdAt: '2026-11-11T00:00:00Z', answer: '', steps: [], lastSeq: 0 };
 
-describe('Scout 답의 링크 꼴 넷 (도메인/챗봇 §3.14 「링크 꼴」)', () => {
+describe('Scout 답의 링크 형태 넷 (도메인/챗봇 §3.14 "링크 형태")', () => {
   it('실행은 종류마다 그 결과 화면으로 간다', () => {
     expect(링크주소('run/FN/12', null)).toBe('#/runs/12');
     expect(링크주소('run/SCENARIO/5', null)).toBe('#/runs/5');

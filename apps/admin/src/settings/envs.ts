@@ -27,7 +27,7 @@ export interface 대상서버 {
   appPath: string | null;
   /** API 인증. 비밀값은 끝 4자리만 싣는다 (도메인/API §3.8 「API 인증」) */
   apiAuths: { name: string; tokenUrl: string; clientId: string; clientSecretLast4: string }[];
-  /** 게임 서버 어드민 API 머리. 값은 끝 4자리만 싣는다 (도메인/게임 §3.10 「케이스 꼴」) */
+  /** 게임 서버 어드민 API 머리. 값은 끝 4자리만 싣는다 (도메인/게임 §3.10 "케이스 형태") */
   adminKey: { header: string; valueLast4: string } | null;
   /** 실행 전 준비 주소. 값은 끝 4자리만 싣는다 (도메인/실행 §3.2 「실행 전 준비」) */
   prep: { url: string; header: string; valueLast4: string; timeoutSec: number } | null;

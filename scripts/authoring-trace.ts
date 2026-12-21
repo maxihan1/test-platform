@@ -1,4 +1,4 @@
-// 작성 중 Fail 한 케이스의 trace.zip 을 몇 줄로 줄이고 이유를 가른다 (SPEC 도메인/작성 §3.6 「관문이 빨개지면」)
+// 작성 중 Fail 한 케이스의 trace.zip 을 몇 줄로 줄이고 이유를 가른다 (SPEC 도메인/작성 §3.6 "관문이 Fail 하면")
 // 자식이 긴 오류 글 대신 실패한 조작 · 그 단계의 API · 콘솔만 읽는다. 요약 · 가림은 서버 통로와 같은 코드다(execution/traceSummary.ts)
 // 실행: npm run trace:summary -- <trace.zip 또는 폴더>…
 

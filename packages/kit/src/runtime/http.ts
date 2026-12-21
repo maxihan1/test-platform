@@ -119,7 +119,7 @@ async function traceResponse(
       const 경로 = 글가린다(원경로.split('/').map(틀칸).join('/'), 비밀);
       (scope.서버오류 ??= []).push({ method: request.method, path: 경로, status: 코드, 요청 });
     } else if (scope.서버오류 !== undefined) {
-      // 같은 요청이 뒤에 다시 성공했으면 뺀다 — 기다리며 다시 부르는 케이스가 데우는 중 503 에 깨지지 않게 (도메인/작성 §3.6 「관문이 빨개지면」 서버 오류 줄과 같은 규칙)
+      // 같은 요청이 뒤에 다시 성공했으면 뺀다 — 기다리며 다시 부르는 케이스가 데우는 중 503 에 깨지지 않게 (도메인/작성 §3.6 "관문이 Fail 하면" 서버 오류 줄과 같은 규칙)
       scope.서버오류 = scope.서버오류.filter((x) => x.요청 !== 요청);
     }
   }

@@ -192,7 +192,7 @@ export async function findRun(
 
   return {
     ...toRun(row),
-    // API 애플리케이션 실행만 찬다 — 실행 시작 때 비교한 문서 버전 · 한 줄 (도메인/API §3.8 「실행 시작 때 견주기」)
+    // API 애플리케이션 실행만 찬다 — 실행 시작 때 비교한 문서 버전 · 한 줄 (도메인/API §3.8 "실행 시작 때 비교")
     apiDocVersion: row.api_doc_version,
     apiDocNote: row.api_doc_note,
     // 대수 · 실행 창에서 선택한 디바이스(다시 실행 창이 미리 선택한다) · 실행된 디바이스 모델 · 항목의 둘째 디바이스 (도메인/실행 §7 · §3.2 "멀티 디바이스 실행")

@@ -64,7 +64,7 @@ const 케이스목록 = (케이스들: readonly string[]) => [...케이스들.sl
 
 /**
  * 오류 글은 달라도 이유가 연결 끊김(앱) · 게임 꺼짐(게임)인 Fail 이 서로 다른 파일 `같은오류수` 개 이상이면 그 케이스들. 없으면 null.
- * socket hang up · ECONNREFUSED · 세션 끊김은 오류 글이 달라 같은 첫 오류로 안 묶인다 (작성-기획서.md "빨간 케이스는 이유에 따라 한 번 다시 본다")
+ * socket hang up · ECONNREFUSED · 세션 끊김은 오류 글이 달라 같은 첫 오류로 안 묶인다 (작성-기획서.md "Fail 한 케이스는 이유에 따라 한 번 다시 본다")
  */
 export function 같은연결이유(줄들: readonly (readonly [이름: string, 이유: string | undefined])[]): { 이유: string; 케이스들: string[] } | null {
   const 들 = 줄들.filter(([, 이유]) => 이유 !== undefined && 연결이유들.has(이유));

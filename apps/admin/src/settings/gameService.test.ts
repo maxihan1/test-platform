@@ -1,5 +1,5 @@
 // 설정 API 의 게임 애플리케이션 칸 — 종류 GAME · 대상 서버 줄의 어드민 키 저장 · 끝 4자리 · 이어받기 · 거절 코드
-// (도메인/게임 §3.10 「케이스 꼴」 · GAME-F1-07). DATABASE_URL 이 있을 때만 돈다
+// (도메인/게임 §3.10 "케이스 형태" · GAME-F1-07). DATABASE_URL 이 있을 때만 돈다
 
 import Fastify, { type FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';

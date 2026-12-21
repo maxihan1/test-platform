@@ -106,7 +106,7 @@ export default async function prdAgentRoutes(app: FastifyInstance): Promise<void
     return reply.code(204).send();
   });
 
-  // 「화면이 맞음」 요청의 실패 trace — 그 요청에 실린 실행 · 케이스 것만, 가린 요약 줄로 준다 (작성 §7 「표준 기획서 통로」 · §3.6 「관문이 빨개지면」)
+  // 「화면이 맞음」 요청의 실패 trace — 그 요청에 실린 실행 · 케이스 것만, 가린 요약 줄로 준다 (작성 §7 「표준 기획서 통로」 · §3.6 "관문이 Fail 하면")
   app.get<경로 & { Querystring: { runId?: string; tcId?: string } }>('/authoring/requests/:id/trace', async (req, reply) => {
     const 행 = await 도는집은요청(req, reply);
     if (행 === null) return reply;

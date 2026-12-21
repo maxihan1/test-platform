@@ -30,7 +30,7 @@ export interface 재료 {
   후보들: (후보 & { 화면수: number; 키: string[] })[];
 }
 
-// 장소 열쇠(zone:Town)를 화면 기록 형태로 — 크롤러가 남긴 장소가 없을 때만 쓴다 (데이터모델 「화면 기록 표의 열쇠 꼴」)
+// 장소 열쇠(zone:Town)를 화면 기록 형태로 — 크롤러가 남긴 장소가 없을 때만 쓴다 (데이터모델 "화면 기록 표의 열쇠 형태")
 const 장소열쇠 = (key: string) => `game:World/${key}`;
 // 크롤러는 장소를 훑기 시작한 장면 아래 둔다(`game:BossRoom/zone:BossArena`) — 구역 이름으로 맞춘다. 미검증 셈(prd/found.ts)과 같다
 const 기록구역 = (url: string): string | undefined => /^game:[^/]+\/(zone:[^/]+)$/.exec(url)?.[1];
