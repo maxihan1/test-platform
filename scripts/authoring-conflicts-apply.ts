@@ -8,10 +8,10 @@ import { 파일프로시저번호, 프로시저파일인가 } from '../apps/admi
 import { 다음프로시저번호, 절케이스번호바꾸기, 절프로시저바꾸기, 프로시저번호바꾸기 } from './authoring-conflicts-proc.js';
 import { 명세글, 속성, 읽기 } from './authoring-held-apply.js';
 
-export type 번호꼴 = 'UI' | 'FN' | 'GS' | '옛';
+export type 번호형태 = 'UI' | 'FN' | 'GS' | '옛';
 
 /** tcId 를 번호열 머리 · 형태 · 번호로 가른다. 영역 형식(`CGP-FN-PLANT-012`)이면 영역도 싣는다. 번호 형태가 아니면 null */
-export function 번호열머리(tcId: string): { 머리: string; 꼴: 번호꼴; 번호: number; 영역?: string } | null {
+export function 번호열머리(tcId: string): { 머리: string; 꼴: 번호형태; 번호: number; 영역?: string } | null {
   const m = /^([^-]+)-(?:(UI|FN|GS)-(?:(?!(?:UI|FN|GS|TP)-)([A-Z][A-Z0-9]{1,7})-)?)?(\d{3})$/.exec(tcId);
   if (m === null) return null;
   return { 머리: m[1] ?? '', 꼴: m[2] === 'UI' || m[2] === 'FN' || m[2] === 'GS' ? m[2] : '옛', 번호: Number(m[4]), ...(m[3] !== undefined && { 영역: m[3] }) };
@@ -19,14 +19,14 @@ export function 번호열머리(tcId: string): { 머리: string; 꼴: 번호꼴;
 
 // FN 과 옛 형태는 같은 번호열이다 — 같은 숫자를 두 번 쓰면 실행 이력이 섞인다. UI · GS 는 각자 따로 센다.
 // 영역 형식은 (종류, 영역)마다 따로라 영역이 같고 형태가 같을 때만 한 열이다
-const 같은열 = (가: 번호꼴, 나: 번호꼴, 가영역?: string, 나영역?: string) =>
+const 같은열 = (가: 번호형태, 나: 번호형태, 가영역?: string, 나영역?: string) =>
   가영역 !== 나영역 ? false : 가영역 !== undefined ? 가 === 나 : (가 === 나) || (가 !== 'UI' && 가 !== 'GS' && 나 !== 'UI' && 나 !== 'GS');
 
 /**
  * 같은 머리 · 같은 번호열의 가장 큰 번호 + 1 부터 `개수` 개를 `꼴` 로. 999 를 넘으면 null — 파일 이름 규칙(cases-only 의 `케이스파일꼴`)이 세 자리다.
  * `쓴번호` 에 지운 번호(표의 「제거함」)까지 넣는다 — 다시 쓰면 옛 실행 이력이 새 케이스에 붙는다
  */
-export function 다음번호(쓴번호: Set<string>, 접두사: string, 개수: number, 꼴: 번호꼴 = '옛', 영역?: string): string[] | null {
+export function 다음번호(쓴번호: Set<string>, 접두사: string, 개수: number, 꼴: 번호형태 = '옛', 영역?: string): string[] | null {
   const 큰 = Math.max(
     0,
     ...[...쓴번호].map((id) => {

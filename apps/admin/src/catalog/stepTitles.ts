@@ -30,25 +30,25 @@ export function 프로시저단계제목(글: string, 보류: readonly (boolean 
   type 절차 = (typeof found)[number];
   const 안인가 = (s: { getStart(): number; end: number }, pos: number): boolean => pos >= s.getStart() && pos < s.end;
 
-  const 준비몫 = 읽은.구간.map((): 절차[] => []);
-  const 본문몫 = 읽은.구간.map((): 절차[] => []);
+  const 준비절차들 = 읽은.구간.map((): 절차[] => []);
+  const 본문절차들 = 읽은.구간.map((): 절차[] => []);
   for (const s of found) {
     const 본문 = 읽은.구간.findIndex((c) => 안인가(c.부름, s.pos));
     const 준비 = 본문 >= 0 ? -1 : 읽은.구간.findIndex((c) => c.준비.some((문) => 안인가(문, s.pos)));
     // 어느 구간에도 안 든 절차(정리 안의 절차)가 있으면 번호 차례를 장담할 수 없다
     if (본문 < 0 && 준비 < 0) return 모른다;
-    (본문 >= 0 ? 본문몫[본문]! : 준비몫[준비]!).push(s);
+    (본문 >= 0 ? 본문절차들[본문]! : 준비절차들[준비]!).push(s);
   }
 
   const 몫: 절차[][] = [];
   let 넘김: 절차[] = [];
   읽은.구간.forEach((_, i) => {
-    넘김.push(...준비몫[i]!);
+    넘김.push(...준비절차들[i]!);
     if (보류[i] === true) {
       몫.push([]);
       return;
     }
-    몫.push([...넘김, ...본문몫[i]!]);
+    몫.push([...넘김, ...본문절차들[i]!]);
     넘김 = [];
   });
 

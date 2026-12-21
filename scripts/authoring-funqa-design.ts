@@ -64,7 +64,7 @@ export interface 선택 { maps: string[]; players: number[] }
 const 객체 = (v: unknown): Record<string, unknown> => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
 const 양수 = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v > 0;
 const 영이상 = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0;
-const 근거꼴 = /^(값파일|빌드 데이터):\S/;
+const 근거형태 = /^(값파일|빌드 데이터):\S/;
 
 /** 자료 폴더 밖 · 링크 탈출 경로를 막는다 — AI 가 쓴 경로라서 */
 export function 자료안(자료: string, 상대: string): string | null {
@@ -94,7 +94,7 @@ export function 입력걸림(자료: string, 설: unknown, 지도키들: Readonl
   const 근거보기 = (무엇: string, v: unknown): void => {
     const 들 = Array.isArray(객체(v).근거) ? (객체(v).근거 as unknown[]) : [];
     if (들.length === 0) 틀림.push(`${무엇}: 근거가 없다 — 지도 키나 "값파일:<종류>#<칸>" · "빌드 데이터:<타입>#<필드>" 를 단다. 지도에 없는 값이면 가정 에 적고 근거에 그 값을 정한 지도 ask: 줄을 단다`);
-    for (const g of 들) if (typeof g !== 'string' || (!지도키들.has(g) && !근거꼴.test(g))) 틀림.push(`${무엇}: 근거 ${JSON.stringify(g)} 가 지도에 없다`);
+    for (const g of 들) if (typeof g !== 'string' || (!지도키들.has(g) && !근거형태.test(g))) 틀림.push(`${무엇}: 근거 ${JSON.stringify(g)} 가 지도에 없다`);
   };
   const 캐들 = Array.isArray(s.캐릭터들) ? (s.캐릭터들 as unknown[]) : [];
   if (캐들.length === 0) 틀림.push('캐릭터들 이 비었다');

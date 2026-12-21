@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { 시작방식거르개, 자동제목 } from './runOrigin.js';
+import { 시작방식필터, 자동제목 } from './runOrigin.js';
 
 const 케이스 = (n: number) =>
   Array.from({ length: n }, (_, i) => ({ tcId: `MKT-FN-${String(14 + i).padStart(3, '0')}`, name: '로그인 잠금' }));
@@ -39,13 +39,13 @@ describe('자동 제목', () => {
 
 describe('목록 필터 읽기', () => {
   it('아는 값만 받고 모르는 값 · 범위 밖은 버린다', () => {
-    expect(시작방식거르개('rerun', '14')).toEqual({ origin: 'RERUN', days: 14 });
-    expect(시작방식거르개('scheduled', '366')).toEqual({ origin: 'SCHEDULED', days: 366 });
-    expect(시작방식거르개('manual', undefined)).toEqual({ origin: 'MANUAL' });
-    expect(시작방식거르개('build', undefined)).toEqual({ origin: 'BUILD' });
-    expect(시작방식거르개('MANUAL', '0')).toEqual({});
-    expect(시작방식거르개('constructor', '367')).toEqual({});
-    expect(시작방식거르개(undefined, '1.5')).toEqual({});
-    expect(시작방식거르개(undefined, '-3')).toEqual({});
+    expect(시작방식필터('rerun', '14')).toEqual({ origin: 'RERUN', days: 14 });
+    expect(시작방식필터('scheduled', '366')).toEqual({ origin: 'SCHEDULED', days: 366 });
+    expect(시작방식필터('manual', undefined)).toEqual({ origin: 'MANUAL' });
+    expect(시작방식필터('build', undefined)).toEqual({ origin: 'BUILD' });
+    expect(시작방식필터('MANUAL', '0')).toEqual({});
+    expect(시작방식필터('constructor', '367')).toEqual({});
+    expect(시작방식필터(undefined, '1.5')).toEqual({});
+    expect(시작방식필터(undefined, '-3')).toEqual({});
   });
 });

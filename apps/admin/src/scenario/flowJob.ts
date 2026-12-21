@@ -164,10 +164,10 @@ export async function 흐름결과다듬기(prefix: string, input: unknown, outp
   const 재료 = input as 흐름재료;
   const 후보들 = (output as { candidates: AI후보[] }).candidates;
   const { 지도, 입력칸 } = await 제안재료읽기([prefix], 후보들.flatMap((c) => c.tcIds));
-  const 버린까닭 = new Set<string>();
-  const candidates = 흐름다듬기(재료, 후보들, 지도, 입력칸, 버린까닭);
+  const 버린이유 = new Set<string>();
+  const candidates = 흐름다듬기(재료, 후보들, 지도, 입력칸, 버린이유);
   // 이유를 같이 띄워야 사람이 「직접 선택」으로 무엇을 이어야 할지 안다 (2026-11-09 E2E-F4-03)
-  return candidates.length === 0 ? { error: `쓸 수 있는 흐름 후보가 없다 (${[...버린까닭].join(' · ')})` } : { output: { candidates } };
+  return candidates.length === 0 ? { error: `쓸 수 있는 흐름 후보가 없다 (${[...버린이유].join(' · ')})` } : { output: { candidates } };
 }
 
 export interface 흐름결과 {

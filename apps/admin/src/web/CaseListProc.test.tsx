@@ -40,7 +40,7 @@ function 케이스(tcId: string, 프로시저?: [seq: number, count: number], �
 }
 
 const 다섯 = [1, 2, 3, 4, 5].map((n) => 케이스(`ZPP-FN-10${String(n)}`, [n, 5]));
-const 옛꼴 = 케이스('ZPP-FN-001');
+const 옛형태 = 케이스('ZPP-FN-001');
 
 function 결과(tcId: string, status: LastResult['status'], 더: Partial<LastResult> = {}): LastResult {
   return { tcId, platform: 'android', status, historyId: Number(tcId.slice(-3)), runId: 7, durationMs: 1000, finishedAt: '2026-11-24T01:00:00.000Z', recent: [status], ...더 };
@@ -67,7 +67,7 @@ const 서비스: ServiceRow = {
 };
 const 사람: User = { username: 'zpp', displayName: '검사', role: 'member', dashboard: 'read', mustChangePassword: false, services: [서비스] };
 
-async function 그리기(줄들: CaseRow[] = [...다섯, 옛꼴], 할수: 판정 = () => true) {
+async function 그리기(줄들: CaseRow[] = [...다섯, 옛형태], 할수: 판정 = () => true) {
   const 쪽: CasePage = { items: 줄들, total: 줄들.length, page: 1, pageSize: 50 };
   vi.spyOn(api, 'lastScan').mockResolvedValue(null);
   vi.spyOn(api, 'lastByCase').mockResolvedValue({ items: 마지막 });
@@ -87,7 +87,7 @@ const 헤더 = (c: HTMLElement) => c.querySelector<HTMLElement>('.proc-head')!;
 
 describe('프로시저로묶기', () => {
   it('이웃한 같은 프로시저의 케이스를 한 묶음으로, 그 밖의 케이스는 한 건씩 낸다', () => {
-    const 묶음 = 프로시저로묶기([옛꼴, ...다섯, 케이스('ZPP-FN-002')]);
+    const 묶음 = 프로시저로묶기([옛형태, ...다섯, 케이스('ZPP-FN-002')]);
 
     expect(묶음.map((m) => [m.procId, m.rows.length])).toEqual([
       [null, 1],
@@ -317,7 +317,7 @@ describe('케이스 상세의 「테스트 프로시저」 구획', () => {
   });
 
   it('프로시저에 안 든 케이스는 구획이 없고 단추는 「실행」 그대로다', async () => {
-    const { cases } = await 그리기([옛꼴]);
+    const { cases } = await 그리기([옛형태]);
     fireEvent.click(screen.getByRole('button', { name: 'ZPP-FN-001 케이스' }));
     await waitFor(() => expect(document.querySelector('#case-pane')).not.toBeNull());
 

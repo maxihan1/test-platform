@@ -106,12 +106,12 @@ export function 리포트검사(v: unknown, 접두사?: string): { 리포트: �
   }
   if (!Array.isArray(v.items) || v.items.length > 상한.항목) return 틀림(`items 는 0~${상한.항목}개다`);
   const 번호 = new Set<string>();
-  const 번호꼴 = new RegExp(`^${접두사 === undefined ? '[A-Z][A-Z0-9]*' : 접두사.replace(/[^A-Za-z0-9]/g, '')}-FQ-\\d{3}$`);
+  const 번호형태 = new RegExp(`^${접두사 === undefined ? '[A-Z][A-Z0-9]*' : 접두사.replace(/[^A-Za-z0-9]/g, '')}-FQ-\\d{3}$`);
   for (const it of v.items) {
     if (!객체인가(it)) return 틀림('items 줄은 객체다');
     const 모름 = 키만(it, ['id', 'stage', 'name', 'value', 'sub', 'plays', 'ai', 'where', 'unit', 'span', 'agg', 'bars', 'log']);
     if (모름 !== null) return 틀림(`items 줄의 모르는 칸 ${모름}`);
-    if (typeof it.id !== 'string' || !번호꼴.test(it.id) || 번호.has(it.id)) return 틀림(`items 의 id 는 <접두사>-FQ-<3자리> 이고 겹치지 않는다(${String(it.id)})`);
+    if (typeof it.id !== 'string' || !번호형태.test(it.id) || 번호.has(it.id)) return 틀림(`items 의 id 는 <접두사>-FQ-<3자리> 이고 겹치지 않는다(${String(it.id)})`);
     번호.add(it.id);
     if (typeof it.stage !== 'string' || !곳.has(it.stage)) return 틀림(`${it.id} 의 stage 가 stages 에 없다`);
     if (!글인가(it.name, 200) || !글인가(it.value, 100) || !없거나글(it.sub, 200)) return 틀림(`${it.id} 의 name(1~200자) · value(1~100자) · sub(~200자)`);

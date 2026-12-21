@@ -46,7 +46,7 @@ export interface 얼린설계 { 요구: 얼린요구[] }
 export const 거절머리 = ['오판', '환경 한계', '데이터로 못 닿음', '같은 한도'] as const;
 
 /** 영역 코드 — tcId 의 종류 글자와 겹치면 안 된다 */
-export const 영역꼴 = /^[A-Z][A-Z0-9]{1,7}$/;
+export const 영역형태 = /^[A-Z][A-Z0-9]{1,7}$/;
 export const 영역금지 = ['UI', 'FN', 'GS', 'TP'] as const;
 
 export const 축글자: Record<항목축, string> = { 정상: 'N', 경계: 'B', 예외: 'E' };

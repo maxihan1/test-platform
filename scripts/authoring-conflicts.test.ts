@@ -99,7 +99,7 @@ describe('겹침 찾기', () => {
   });
 
   it('⒜ 옛 형태와 FN 형태는 같은 번호라 겹침이다 — 어느 쪽이 main 이어도', () => {
-    const 견주기 = (요청: string, 메인: string) =>
+    const 비교하기 = (요청: string, 메인: string) =>
       겹침찾기({
         ...바탕,
         더한: [{ file: 경로(요청), 글: 케이스(요청, '배너 누르기') }],
@@ -108,9 +108,9 @@ describe('겹침 찾기', () => {
         요청표: '',
         main표: '',
       }).map((c) => [c.tcId, c.kinds, c.with.map((w) => w.tcId)]);
-    expect(견주기('MKT-FN-044', 'MKT-044')).toEqual([['MKT-FN-044', ['TCID'], ['MKT-044']]]);
-    expect(견주기('MKT-044', 'MKT-FN-044')).toEqual([['MKT-044', ['TCID'], ['MKT-FN-044']]]);
-    expect(견주기('MKT-UI-044', 'MKT-044')).toEqual([]);
+    expect(비교하기('MKT-FN-044', 'MKT-044')).toEqual([['MKT-FN-044', ['TCID'], ['MKT-044']]]);
+    expect(비교하기('MKT-044', 'MKT-FN-044')).toEqual([['MKT-044', ['TCID'], ['MKT-FN-044']]]);
+    expect(비교하기('MKT-UI-044', 'MKT-044')).toEqual([]);
   });
 
   it('⒜ main 표에만 남은 옛 형태 번호도 FN 형태와 겹친다', () => {

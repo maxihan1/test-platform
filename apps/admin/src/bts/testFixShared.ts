@@ -6,7 +6,7 @@ import type { Pool } from 'pg';
 import { PC항목인가 } from '@platform/kit/types';
 
 import { 사슬식 } from '../authoring/chainSql.js';
-import { 판정아닌까닭을가른다 } from '../execution/notVerdict.js';
+import { 판정아닌이유를가른다 } from '../execution/notVerdict.js';
 import { PC디바이스글 } from '../execution/pcPlatform.js';
 
 async function db(): Promise<Pool> {
@@ -43,7 +43,7 @@ export function 실행표시(실행: { run_id: string; origin: string; rerun_of:
  */
 export function 막힌대상(항목: readonly { status: string; message: string | null; blocked_by: string | null }[]): string | null {
   const 못 = 항목.filter((i) => i.status !== 'PASS');
-  const 막힘 = 못.filter((i) => 판정아닌까닭을가른다(i.status, i.message) === 'BLOCKED' && i.blocked_by !== null);
+  const 막힘 = 못.filter((i) => 판정아닌이유를가른다(i.status, i.message) === 'BLOCKED' && i.blocked_by !== null);
   return 못.length > 0 && 막힘.length === 못.length ? 막힘[0]!.blocked_by : null;
 }
 

@@ -66,8 +66,8 @@ export function 시험결과({ 시험, 케이스들, env, mobileOn }: { 시험: 
     if (막은번호 === undefined) return null;
     const 막은 = 칸들.find((다른) => 다른.케이스.tcId === 막은번호 && 다른.platform === 칸.platform)?.줄;
     // 판정 없이 끝난 이유가 시간 초과일 때만 그렇게 적는다 — 프로세스가 죽어 끊긴 것도 NA 다
-    const 까닭안다 = 막은?.종류 === 'done' && (막은.결과.status !== 'NA' || /^(TIMEOUT$|Test timeout of )/.test(막은.결과.error?.message ?? ''));
-    return 막힘사유글(막은번호, 까닭안다 ? 막은.결과.status : undefined);
+    const 이유안다 = 막은?.종류 === 'done' && (막은.결과.status !== 'NA' || /^(TIMEOUT$|Test timeout of )/.test(막은.결과.error?.message ?? ''));
+    return 막힘사유글(막은번호, 이유안다 ? 막은.결과.status : undefined);
   };
 
   return (

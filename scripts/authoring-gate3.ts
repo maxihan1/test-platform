@@ -6,7 +6,7 @@ import { dirname, join, relative } from 'node:path';
 
 import { UNREAD } from '@platform/kit/protocol';
 
-import { 다름이름, 맞대기다름이름 } from './authoring-app-differs.js';
+import { 다름이름, 비교다름이름 } from './authoring-app-differs.js';
 import { type 구간, 내용기록, 내용때표 } from './authoring-file-times.js';
 import { 보류남음 } from './authoring-held-apply.js';
 import { type Fail재료, 값꼬리떼기, 값붙이기, 절차들, 절차확인들, 첫Fail } from './authoring-fail-step.js';
@@ -24,8 +24,8 @@ const 케이스글상한 = 1024 * 1024;
 const 깊이상한 = 20;
 
 /** 마지막 전체 돌려 보기 기록 이름. 보조 AI 가 맡은 화면들을 한 판(1번) 돌린 기록은 `gate3-part-<묶음>-<번호>.json` 이다 */
-export const 끝기록꼴 = /^gate3-final.*\.json$/;
-export const 돌린기록꼴 = /^gate3-(final|part-).*\.json$/;
+export const 끝기록형태 = /^gate3-final.*\.json$/;
+export const 돌린기록형태 = /^gate3-(final|part-).*\.json$/;
 
 /** 자식이 둔 링크 · 하드링크로 남의 파일을 읽지 않게 일반 파일 · nlink 1 · 폴더 안만 본다(산출물읽기와 같은 검사) */
 export function 안전한바이트(파일: string, 자리: string, 상한: number): Buffer | null {
@@ -50,7 +50,7 @@ export interface 돌린기록 {
 }
 
 /** `AUTHORING_GATE3_DIR` 의 돌려 본 기록. 못 읽은 파일은 깨진 글로 넘겨 판정이 「못 읽었다」로 적게 한다. `꼴` 은 돌려 보기 명령의 1번 기록(`once-`)을 읽을 때만 바꾼다 */
-export function 돌린기록들(결과폴더: string, 꼴: { test: (이름: string) => boolean } = 돌린기록꼴): 돌린기록[] {
+export function 돌린기록들(결과폴더: string, 꼴: { test: (이름: string) => boolean } = 돌린기록형태): 돌린기록[] {
   return 이름들(결과폴더)
     .filter((이름) => 꼴.test(이름) && 이름.endsWith('.json'))
     .sort()
@@ -71,7 +71,7 @@ export function 기록남기며비우기(임시: string, 비우기: () => void):
     // 나누기 사건(phone-plan-notes.txt · authoring-phone-plan 사건적기)도 남긴다. 안 남기면 이어하기 전 부름의 한 대 이유 · 계획 틀림이 결과 요약에서 누락된다(AHI-F1-07).
     // 이름을 가져오면 phone-plan → phone-split 을 거쳐 이 파일로 도는 import 가 생겨 글자로 적는다
     // 보류 등록 기록(held-added.jsonl · authoring-held-evidence 등록기록이름)도 남긴다. 안 남기면 이어하기 뒤 빠른 검사가 앞서 등록한 보류를 막는다
-    ...이름들(임시).filter((n) => 돌린기록꼴.test(n) || /^gate3-(game|app)-.*\.json$/.test(n) || /^gate3-(game|app|web)-(빨강|차수)\.jsonl$/.test(n) || /^once-.*\.json$/.test(n) || /^summary-[^/]+\.md$/.test(n) || n === 내용때표 || n === 다름이름 || n === 맞대기다름이름 || n === 'phone-plan-notes.txt' || n === 'held-added.jsonl'), // 게임 · 앱 폰 기록(authoring-run3-game 게임기록꼴 · 앱기록꼴)도
+    ...이름들(임시).filter((n) => 돌린기록형태.test(n) || /^gate3-(game|app)-.*\.json$/.test(n) || /^gate3-(game|app|web)-(빨강|차수)\.jsonl$/.test(n) || /^once-.*\.json$/.test(n) || /^summary-[^/]+\.md$/.test(n) || n === 내용때표 || n === 다름이름 || n === 비교다름이름 || n === 'phone-plan-notes.txt' || n === 'held-added.jsonl'), // 게임 · 앱 폰 기록(authoring-run3-game 게임기록형태 · 앱기록형태)도
     ...이름들(join(임시, 'glossary'))
       .filter((n) => n.endsWith('.md'))
       .map((n) => join('glossary', n)),
@@ -139,11 +139,11 @@ export function 끝검사줄들(결과폴더: string, 트리: string, 폴더: st
  * 그 건너뜀에도 보류처럼 skip 표시가 붙어 3번 다 Pass 로 세졌다 — 따로 빼서 잡은 폰에서 돈 기록으로 본다 (작성 §3.6 「앱 화면」 · APP-F1-09 · PRD-F16-02)
  */
 // PC 게임 케이스(윈도우 값 — 버튼 그림 케이스는 패드 값 여럿)도 웹 프로젝트에서는 「선언하지 않은 환경」으로 건너뛰어 Pass 로 세진다. android · 윈도우 값은 다른 값과 안 섞인다(K5)
-const 앱케이스꼴 = /platforms:\s*\[\s*(?:['"`]android['"`]\s*,?\s*\]|['"`]windows)/;
+const 앱케이스형태 = /platforms:\s*\[\s*(?:['"`]android['"`]\s*,?\s*\]|['"`]windows)/;
 
 /** 볼 케이스에서 앱 케이스를 뺀다 — 돌려 보기 명령과 끝 검사가 같이 써야 한쪽은 「다 돌았다」, 한쪽은 「안 돌림」으로 엇갈리지 않는다 */
 export function 앱케이스나누기(파일들: 파일글[], 볼것: Record<string, number>): { 앱: string[]; 나머지: Record<string, number> } {
-  const 앱 = 파일들.filter((f) => f.경로 in 볼것 && 앱케이스꼴.test(f.글)).map((f) => f.경로);
+  const 앱 = 파일들.filter((f) => f.경로 in 볼것 && 앱케이스형태.test(f.글)).map((f) => f.경로);
   return { 앱, 나머지: Object.fromEntries(Object.entries(볼것).filter(([f]) => !앱.includes(f))) };
 }
 
@@ -235,7 +235,7 @@ export function 판들읽기(기록들: 돌린기록[], 깨진것빼기 = false)
   // 회차 기록이 있는데 못 돈 것 — 시간 상한에 걸려 돌다 끊겼다. 끊긴 프로시저를 다음 부름에서 먼저 돌리려고 따로 모은다
   const 끊긴 = new Map<string, 끊긴판[]>();
   for (const r of 읽은것) {
-    const 끝 = 끝기록꼴.test(r.이름);
+    const 끝 = 끝기록형태.test(r.이름);
     const 머리 = { 기록: r.이름, 시작: Date.parse(String(r.stats?.startTime)), 느림: r.config?.metadata?.slowApi === true, 끝 };
     const 모으기 = (묶음: 묶음글, 담기: (t: 시험글) => void) => {
       for (const spec of 묶음.specs ?? []) for (const t of spec.tests ?? []) 담기(t);
@@ -287,7 +287,7 @@ export function 판들읽기(기록들: 돌린기록[], 깨진것빼기 = false)
     }
   }
   // 마지막 전체 돌려 보기 기록만 하나씩인지 본다 — 보조 AI 는 넷이 나란히 도는 것이 처음부터 정해진 분담이고, 사람이 직접 돌린 묶음 기록은 둘일 수 있다
-  return { 판들, 동시: 읽은것.filter((r) => 끝기록꼴.test(r.이름)).map((r) => r.config?.workers).find((w) => w !== 1), 끊긴 };
+  return { 판들, 동시: 읽은것.filter((r) => 끝기록형태.test(r.이름)).map((r) => r.config?.workers).find((w) => w !== 1), 끊긴 };
 }
 
 /** 한 파일 · 한 기기가 현재 버전(마지막 수정 뒤)으로 어디까지 확인됐나 */
@@ -392,8 +392,8 @@ export function 끝돌려보기경고(기록들: 돌린기록[], 케이스수정
   const 읽음 = 판들읽기(기록들);
   if (읽음 === null) return 경고('기록을 못 읽었다');
 
-  const 까닭들: string[] = [];
-  if (읽음.동시 !== undefined) 까닭들.push(`동시 ${String(읽음.동시)}개로 돌렸다`);
+  const 이유들: string[] = [];
+  if (읽음.동시 !== undefined) 이유들.push(`동시 ${String(읽음.동시)}개로 돌렸다`);
   const 셈 = { 빠진: 0, 낡은: 0, 셋없음: 0, 끝없음: 0, 실패: 0, 빠른: 0, 두번: 0 };
   for (const [파일, 수정] of Object.entries(케이스수정)) {
     const 상태 = 파일상태보기(읽음.판들.get(`${파일}\0desktop`), 수정);
@@ -410,13 +410,13 @@ export function 끝돌려보기경고(기록들: 돌린기록[], 케이스수정
       }
     }
   }
-  if (셈.빠진 > 0) 까닭들.push(`돌려 보지 않은 파일 ${셈.빠진}개`);
-  if (셈.낡은 > 0) 까닭들.push(`마지막으로 돌린 뒤에 고친 파일 ${셈.낡은}개`);
-  if (셈.셋없음 > 0) 까닭들.push(`마지막 수정 뒤 합쳐 3번 Pass 하지 못한 파일 ${셈.셋없음}개`);
-  if (셈.끝없음 > 0) 까닭들.push(`마지막 전체 돌려 보기에서 빠진 파일 ${셈.끝없음}개`);
-  if (셈.실패 > 0) 까닭들.push(`실패 ${셈.실패}회`);
+  if (셈.빠진 > 0) 이유들.push(`돌려 보지 않은 파일 ${셈.빠진}개`);
+  if (셈.낡은 > 0) 이유들.push(`마지막으로 돌린 뒤에 고친 파일 ${셈.낡은}개`);
+  if (셈.셋없음 > 0) 이유들.push(`마지막 수정 뒤 합쳐 3번 Pass 하지 못한 파일 ${셈.셋없음}개`);
+  if (셈.끝없음 > 0) 이유들.push(`마지막 전체 돌려 보기에서 빠진 파일 ${셈.끝없음}개`);
+  if (셈.실패 > 0) 이유들.push(`실패 ${셈.실패}회`);
   // 실패 수가 준 이유가 회수를 줄여서인지 케이스가 나아져서인지 사람이 가를 수 있게
-  if (셈.두번 > 0) 까닭들.push(`같은 확인 문장으로 두 번 Fail 해 3번을 안 채운 파일 ${셈.두번}개`);
-  if (셈.빠른 > 0) 까닭들.push(`서버 응답을 늦추지 않고 돈 파일 ${셈.빠른}개`);
-  return 까닭들.length === 0 ? null : 경고(까닭들.join(' · '));
+  if (셈.두번 > 0) 이유들.push(`같은 확인 문장으로 두 번 Fail 해 3번을 안 채운 파일 ${셈.두번}개`);
+  if (셈.빠른 > 0) 이유들.push(`서버 응답을 늦추지 않고 돈 파일 ${셈.빠른}개`);
+  return 이유들.length === 0 ? null : 경고(이유들.join(' · '));
 }

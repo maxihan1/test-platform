@@ -25,7 +25,7 @@ export const 노트보관 = { 남길판: 10, 날수: 90, 지난기록달: 6 } as
 /** 늘 있는 문서 다섯. 목차 맨 앞에 이 차례로 선다 */
 export const 늘있는문서 = ['한눈에', '최근 바뀐 것', '자주 깨지는 곳', '테스트 요령', '더 볼 곳'] as const;
 
-const 지난기록꼴 = /^지난 기록 \d{4}-(0[1-9]|1[0-2])$/;
+const 지난기록형태 = /^지난 기록 \d{4}-(0[1-9]|1[0-2])$/;
 
 export type 노트겹침 = { ok: true; docs: 노트문서[] } | { ok: false; error: 'NOTE_TOO_LONG' | 'BAD_NOTE'; detail: string };
 
@@ -37,8 +37,8 @@ function 목록줄수(md: string): number {
 /** 늘 있는 다섯 → 기능 문서(받은 차례 그대로) → 지난 기록(오래된 달부터) */
 function 차례(docs: 노트문서[]): 노트문서[] {
   const 고정 = 늘있는문서.flatMap((이름) => docs.filter((d) => d.name === 이름));
-  const 지난 = docs.filter((d) => 지난기록꼴.test(d.name)).sort((a, b) => a.name.localeCompare(b.name));
-  const 기능 = docs.filter((d) => !(늘있는문서 as readonly string[]).includes(d.name) && !지난기록꼴.test(d.name));
+  const 지난 = docs.filter((d) => 지난기록형태.test(d.name)).sort((a, b) => a.name.localeCompare(b.name));
+  const 기능 = docs.filter((d) => !(늘있는문서 as readonly string[]).includes(d.name) && !지난기록형태.test(d.name));
   return [...고정, ...기능, ...지난];
 }
 

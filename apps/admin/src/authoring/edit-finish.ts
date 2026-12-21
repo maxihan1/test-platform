@@ -6,7 +6,7 @@ import type { PoolClient } from 'pg';
 import { 저장값칸지우기 } from '../execution/savedInput.js';
 import { 행의고칠것 } from './edit.js';
 
-export const 못받은까닭 = 'main 을 못 받아 와 저장값을 삭제하지 않았다';
+export const 못받은이유 = 'main 을 못 받아 와 저장값을 삭제하지 않았다';
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -23,7 +23,7 @@ export async function 반영뒤저장값(손: PoolClient, 머지: { id: number; 
   const 고칠것 = 행의고칠것(r.rows[0]?.params);
   if (고칠것 === null) return;
   if (pulled === false) {
-    await 손.query('UPDATE authoring_request SET error = $2 WHERE id = $1', [머지.id, 못받은까닭]);
+    await 손.query('UPDATE authoring_request SET error = $2 WHERE id = $1', [머지.id, 못받은이유]);
     return;
   }
   if (pulled !== true) return;

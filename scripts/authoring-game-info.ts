@@ -100,7 +100,7 @@ export interface 단계때 { 단계: number; 초: number; 웨이브: number | nu
 const 맵밖연속 = 2;
 
 /** 판이 끝났나 — 웨이브를 연달아 못 읽으면 맵 밖이고, 지킬 값(--watch)이 0 이하면 이미 졌다. 16120 은 세계수 -4 · 맵 밖에서 일곱 번을 더 넘겼다(2026-11-30 감시 세션) */
-export function 판끝까닭(못읽음연속: number, 값: Readonly<Record<string, number | null>>): string | null {
+export function 판끝이유(못읽음연속: number, 값: Readonly<Record<string, number | null>>): string | null {
   if (못읽음연속 >= 맵밖연속) return `웨이브를 ${못읽음연속}번 연달아 못 읽음 — 맵 밖`;
   const 진 = Object.entries(값).find(([, v]) => v !== null && v <= 0);
   return 진 === undefined ? null : `${진[0]} ${진[1]}`;
@@ -168,7 +168,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     console.error('[정보 모으기] 웨이브 수를 못 읽었다 — 맵 밖이면 맵에 들어가 판이 시작된 뒤 부르고, 맵 안이면 --wave 자리(숫자 칸)를 고친다');
     return 2;
   }
-  const 처음끝 = 판끝까닭(0, 처음.값);
+  const 처음끝 = 판끝이유(0, 처음.값);
   if (처음끝 !== null) {
     console.error(`[정보 모으기] 판이 끝났다(${처음끝}) — 맵에 다시 들어가 판이 시작된 뒤 같은 명령을 부른다`);
     return 3;
@@ -221,7 +221,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
   // 다시 넘길 때는 웨이브 안에서 늦게 나오는 적까지 기다린다. 기다리며 부르는 것은 마지막(웨이브 넘기기)을 뺀 앞 call(남은 적 치우기)이고, 하나뿐이면 안 부른다. 판이 끝났으면(장면이 바뀜 · 지킬 값 0 이하) 그만 기다린다
   const 지킴 = 부름들.slice(0, -1);
   const 다시 = 열림.안본 === undefined ? null : { 전부: 프리팹(열림.장면!).전부, 안본: 기다릴안본(열림.안본, 멈춘채.펼침), 시작, 마감, 나온: 세기.지금, 간격ms: 세는간격ms, 치우기간격ms: 대기초 * 1000, 한바퀴: () => 길어야(세기.한바퀴(), 마감 - Date.now()),
-    판중: async () => (세기.지금()?.장면바뀜.length ?? 0) === 0 && 판끝까닭(0, (await 지금값()).값) === null,
+    판중: async () => (세기.지금()?.장면바뀜.length ?? 0) === 0 && 판끝이유(0, (await 지금값()).값) === null,
     치우기: 지킴.length === 0 ? null : async () => { for (const 부 of 지킴) await 해본다(`기다리며 ${부름글(부)}`, () => game.callMethod(부.주소, 부.메서드, 부.인자 ?? [])); } };
   for (let n = 1; n <= 단계 && 이어실패 < 이어실패한도; n += 1) {
     if (Date.now() > 마감) { 멈춤 = 한도글; break; }
@@ -247,10 +247,10 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     console.log(`[정보 모으기] ${n}단계 · 웨이브 ${웨이브수 ?? '못 읽음'}/${열림.끝웨이브}${볼것.map((x) => ` · ${x.이름} ${값[x.이름] ?? '못 읽음'}`).join('')}`);
     if (웨이브수 !== null) 본웨이브 = Math.max(본웨이브, 웨이브수);
     못읽음연속 = 웨이브수 === null ? 못읽음연속 + 1 : 0;
-    const 끝까닭 = 판끝까닭(못읽음연속, 값);
-    if (끝까닭 !== null) {
+    const 끝이유 = 판끝이유(못읽음연속, 값);
+    if (끝이유 !== null) {
       // 이 판은 끝까지 간 근거가 아니다 — 끝까지를 안 달고 다시 열리게 둔다
-      [멈춤, 판끝] = [`판이 끝났다(${끝까닭}) — 맵에 다시 들어가 ${본웨이브}웨이브까지 넘겨 같은 명령으로 이어 간다`, true];
+      [멈춤, 판끝] = [`판이 끝났다(${끝이유}) — 맵에 다시 들어가 ${본웨이브}웨이브까지 넘겨 같은 명령으로 이어 간다`, true];
       break;
     }
     if ((세기.지금()?.장면바뀜.length ?? 0) > 0) { [멈춤, 판끝] = ['장면이 바뀌었다(판이 끝났다) — 그 맵에 다시 들어가 같은 명령을 부르면 진 웨이브까지 넘겨 이어 간다', true]; break; }

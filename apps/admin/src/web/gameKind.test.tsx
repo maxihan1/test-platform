@@ -91,15 +91,15 @@ describe('게임 애플리케이션 설정 — 어드민 키 (도메인/인증 �
     fireEvent.change(값칸(), { target: { value: 'secret-admin-0001' } });
     expect(screen.getByText('어드민 키 헤더 이름을 입력해 주세요')).toBeTruthy();
     fireEvent.change(머리칸(), { target: { value: 'X-Admin-Key' } });
-    const 값까닭 = '어드민 키 값은 12자 이상 500자 이하로 입력해 주세요. 공백은 가운데 한 칸만 넣을 수 있습니다';
+    const 값이유 = '어드민 키 값은 12자 이상 500자 이하로 입력해 주세요. 공백은 가운데 한 칸만 넣을 수 있습니다';
     fireEvent.change(값칸(), { target: { value: 'has space 12345' } });
-    expect(screen.getByText(값까닭)).toBeTruthy();
+    expect(screen.getByText(값이유)).toBeTruthy();
     for (const 값 of ['short', ' Bearer secret-admin-0001', 'Bearer\tsecret-admin-0001', 'Bearer abcde12345']) {
       fireEvent.change(값칸(), { target: { value: 값 } });
-      expect(screen.getByText(값까닭)).toBeTruthy();
+      expect(screen.getByText(값이유)).toBeTruthy();
     }
     fireEvent.change(값칸(), { target: { value: 'Bearer secret-admin-0001' } });
-    expect(screen.queryByText(값까닭)).toBeNull();
+    expect(screen.queryByText(값이유)).toBeNull();
   });
 
   it.each(['APP', 'SCREEN'] as const)('%s 애플리케이션에도 칸이 서고 저장된 키는 값 없이 머리만 보낸다 (2026-12-04 웹 · 앱도)', async (kind) => {

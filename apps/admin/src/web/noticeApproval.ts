@@ -33,8 +33,8 @@ export function 승인안읽은수(approvals: readonly NoticeApproval[], 읽음:
 }
 
 /** 서랍에 설 승인 전 줄 — 손이 가야 하는 줄이라 실행 · 작성 필터에는 안 서고 「전체」와 안 읽었을 때의 「안 읽음」에만 선다. 서버가 새것 먼저 준다 */
-export function 서랍승인목록(approvals: readonly NoticeApproval[], 읽음: ReadonlySet<string>, 거르개: string): NoticeApproval[] {
-  if (거르개 === 'all') return [...approvals];
-  if (거르개 === 'unread') return approvals.filter((a) => !읽음.has(승인열쇠(a)));
+export function 서랍승인목록(approvals: readonly NoticeApproval[], 읽음: ReadonlySet<string>, 필터: string): NoticeApproval[] {
+  if (필터 === 'all') return [...approvals];
+  if (필터 === 'unread') return approvals.filter((a) => !읽음.has(승인열쇠(a)));
   return [];
 }

@@ -6,7 +6,7 @@ import { rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import type { 집은것 } from './authoring-rules.js';
-import { 덮어쓸수없는까닭, 커밋메시지 } from './authoring-chain.js';
+import { 덮어쓸수없는이유, 커밋메시지 } from './authoring-chain.js';
 import { type 계정, type 사본, 사본환경, 파일거부사유 } from './authoring-copy.js';
 import { 모양보기, 사본만들기, 사본치우기, 자식거두기, 트리실제 } from './authoring-child.js';
 import { type 보고손, 돌린다, 쉬기, 친다 } from './authoring-io.js';
@@ -210,7 +210,7 @@ export async function 반영올리기(
   const 올린 = 깃('git', ['rev-parse', 'HEAD']).낸것.trim();
   // 다시 지은 트리가 PR 머리와 같다 — 올릴 것이 없다
   if (올린 === 옛머리) return 옛머리;
-  const 남의것 = 덮어쓸수없는까닭(깃, 뿌리);
+  const 남의것 = 덮어쓸수없는이유(깃, 뿌리);
   if (남의것 !== null) return 실패(남의것.까닭);
   const r = 깃('git', 반영푸시인자(뿌리, 옛머리));
   if (!r.ok) return 실패(`값 커밋을 푸시하지 못했다: ${r.까닭}`);

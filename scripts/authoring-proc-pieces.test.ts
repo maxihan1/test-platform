@@ -19,7 +19,7 @@ const 본문 =
 const 선언들 =
   선언('본문없음', 'XQ-FN-101', `\n  techniques: ['경계값 분석'],`) + 선언('글자수초과', 'XQ-FN-102') + 선언('게시확인', 'XQ-FN-103');
 const 글 = 프로시저글(본문, { 선언들 });
-const 옛꼴 = `import { defineCase, test, verify } from '@platform/kit';
+const 옛형태 = `import { defineCase, test, verify } from '@platform/kit';
 export const spec = defineCase({ tcId: 'XQ-FN-201', name: '옛 형태', platforms: ['android'], precondition: [], params: null, expected: null });
 test(spec, async () => { await verify('옛 확인', true, true); });
 `;
@@ -35,8 +35,8 @@ describe('케이스조각들 — 프로시저 파일은 케이스마다 한 조�
   });
 
   it('옛 형태 파일은 조각 하나 · 프로시저가 아니면 프로시저값읽기는 null', () => {
-    expect(케이스조각들(옛꼴)).toEqual([{ tcId: 'XQ-FN-201', 글: 옛꼴 }]);
-    expect(프로시저값읽기(옛꼴)).toBeNull();
+    expect(케이스조각들(옛형태)).toEqual([{ tcId: 'XQ-FN-201', 글: 옛형태 }]);
+    expect(프로시저값읽기(옛형태)).toBeNull();
   });
 
   it('let 으로 선언한 케이스는 스캐너처럼 안 센다', () => {
@@ -51,7 +51,7 @@ describe('케이스조각들 — 프로시저 파일은 케이스마다 한 조�
   });
 
   it('원장 대조 재료 — 프로시저 파일의 케이스를 다 세고, 기법은 그 케이스 선언에서 읽는다', () => {
-    expect([...tcId들([글, 옛꼴])].sort()).toEqual(['XQ-FN-101', 'XQ-FN-102', 'XQ-FN-103', 'XQ-FN-201']);
+    expect([...tcId들([글, 옛형태])].sort()).toEqual(['XQ-FN-101', 'XQ-FN-102', 'XQ-FN-103', 'XQ-FN-201']);
     const 표 = tcId별글([글]);
     expect(표.get('XQ-FN-101')).toContain("techniques: ['경계값 분석']");
     expect(표.get('XQ-FN-102')).not.toContain('techniques');

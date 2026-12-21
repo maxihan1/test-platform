@@ -22,11 +22,11 @@ export function 안전히읽기(경로: string): string | null {
  * 「제거함(…)」 줄은 지운 케이스의 기록이라 옛 줄로 안 센다 — 갈아쓸 때도 남는다
  */
 export function 옛줄들(표글: string, 접두사: string): 표줄[] {
-  const 새꼴 = new RegExp(`^${접두사}-(?:REQ|NEW)-\\d+$`);
+  const 새형태 = new RegExp(`^${접두사}-(?:REQ|NEW)-\\d+$`);
   return 요구줄들(표글).filter((줄) => {
     if (줄.tcId.startsWith('제거함(')) return false;
     const 번호들 = 번호찾기(줄.출처).번호들;
-    return 번호들.length > 0 && !번호들.some((n) => 새꼴.test(n));
+    return 번호들.length > 0 && !번호들.some((n) => 새형태.test(n));
   });
 }
 

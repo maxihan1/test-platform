@@ -6,7 +6,7 @@ import { join } from 'node:path';
 
 import ts from 'typescript';
 
-import { 앱맞대기자리 } from './authoring-app-compare.js';
+import { 앱비교자리 } from './authoring-app-compare.js';
 import { 앱배움자리, 이번화면들, 지금배운것 } from './authoring-app-learned.js';
 import { 맵읽기 } from './authoring-app-route.js';
 import { 앱자료환경 } from './authoring-check-app-held.js';
@@ -60,7 +60,7 @@ export function 앱코드오류(파일들: readonly 파일글[]): string[] {
 }
 
 // 앱 작성 자료 폴더 안의 파일 · 폴더 이름 — 앱 배운 것 · 조작 맵 · 기획서 비교하기 · 탐색 · 해 본 기록 · 작업 폴더의 appium-cli 스냅샷
-const 자료이름들 = [...Object.values(앱배움자리), ...Object.values(앱맞대기자리), 'app-route.txt', 'app-route.json', 'app-explore.json', 'app-explore.done', 'app-link.txt', 'app-screen.txt', 'app-strings.txt', '.appium-cli'];
+const 자료이름들 = [...Object.values(앱배움자리), ...Object.values(앱비교자리), 'app-route.txt', 'app-route.json', 'app-explore.json', 'app-explore.done', 'app-link.txt', 'app-screen.txt', 'app-strings.txt', '.appium-cli'];
 const 앱자료글 = new RegExp(`(?:^|[\\\\/])(?:${[...new Set(자료이름들.map((v) => v.split('/')[0]!.replace(/\.[a-z]+$/, '')))].map((v) => v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})(?=$|[\\\\/.])`);
 const 앱에서읽기 = '앱 케이스는 작성 때 남긴 자료를 읽지 않는다. 화면 값은 실행 때 드라이버로 읽고 기대 결과는 요구사항 항목 값만 쓴다';
 

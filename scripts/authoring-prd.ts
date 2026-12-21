@@ -38,11 +38,11 @@ const 글목록 = <T>(값: unknown, 고르기: (x: unknown) => T | null): T[] =>
   Array.isArray(값) ? 값.flatMap((x) => { const v = 고르기(x); return v === null ? [] : [v]; }) : [];
 
 /** 임시 번호 형태. 원장 번호 형태(`authoring-ledger` 번호찾기)이라 관문 0 · 번호 명령이 그대로 읽는다. 접두사는 SPEC §2 형태라 정규식에 그대로 넣는다 */
-export const 임시꼴 = (접두사: string) => new RegExp(`^${접두사}-NEW-(\\d+)$`);
+export const 임시형태 = (접두사: string) => new RegExp(`^${접두사}-NEW-(\\d+)$`);
 
 // 값 자리에 한글 · 쉼표 · 쌍반점을 안 받는다 — 「비밀번호: 영문+숫자 8자 이상」 같은 규칙 문장과 `pw=…,id=…` 의 뒤 칸을 지키려고.
 // 영문 단어 속 pw 는 이름표가 아니다(`UPW:`)
-const 비밀번호꼴 = /((?:비밀\s*번호|패스워드|(?<![A-Za-z])(?:password|passwd|pwd|pw))\s*[:=：]\s*)([^\s,;가-힣ㄱ-ㅎㅏ-ㅣ]{4,})/gi;
+const 비밀번호형태 = /((?:비밀\s*번호|패스워드|(?<![A-Za-z])(?:password|passwd|pwd|pw))\s*[:=：]\s*)([^\s,;가-힣ㄱ-ㅎㅏ-ㅣ]{4,})/gi;
 // 값 끝의 닫는 괄호 · 따옴표 · 마침표는 문장의 것이라 남긴다
 const 끝문장부호 = /[)\]}>.'"」』]+$/;
 
@@ -51,8 +51,8 @@ const 끝문장부호 = /[)\]}>.'"」』]+$/;
  * 계정에 없는 비밀번호(관리자 · 다른 시스템)는 거절 검사도 모른다.
  * 영문과 숫자 · 기호가 섞인 값만 가린다 — 「8~16」 같은 범위와 「required」 같은 단어는 규칙이고, 숫자뿐인 PIN 은 그 둘과 못 가른다
  */
-export const 비밀번호꼴가리기 = (글: string): string =>
-  글.replace(비밀번호꼴, (전체, 머리: string, 날값: string) => {
+export const 비밀번호형태가리기 = (글: string): string =>
+  글.replace(비밀번호형태, (전체, 머리: string, 날값: string) => {
     const 꼬리 = 끝문장부호.exec(날값)?.[0] ?? '';
     const 값 = 날값.slice(0, 날값.length - 꼬리.length);
     return 값.length >= 4 && /[A-Za-z]/.test(값) && /[^A-Za-z]/.test(값) ? `${머리}${가림표}${꼬리}` : 전체;
@@ -69,7 +69,7 @@ export function 옮긴것읽기(몸: unknown, 접두사: string): 옮긴것 | { 
   const items: 옮긴항목[] = [];
   const 버림: string[] = [];
   const 본번호 = new Set<string>();
-  const 임시 = 임시꼴(접두사);
+  const 임시 = 임시형태(접두사);
   const 자리 = new Map<옮긴항목, number>();
   for (const [i, 항목] of x.items.entries()) {
     // 임시 번호는 서버 번호 형태가 아니라 검사 전에 떼어 둔다

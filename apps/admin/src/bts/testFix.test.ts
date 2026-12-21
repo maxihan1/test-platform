@@ -5,7 +5,7 @@ import { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import type { BTS이슈, 부르기함수 } from './client.js';
-import { 걸린까닭읽기, 테스트수정PR열림, 테스트수정결과맞나, 테스트수정처리 } from './testFix.js';
+import { 걸린이유읽기, 테스트수정PR열림, 테스트수정결과맞나, 테스트수정처리 } from './testFix.js';
 import { 시도기억비우기, 정각묶기 } from './testFixBatch.js';
 import { 대기열글 } from './testFixQueue.js';
 
@@ -36,10 +36,10 @@ describe('테스트 수정 끝내기 결과 형태', () => {
     expect(테스트수정결과맞나(고침줄, { ...몸, autoMerge: false, held: [] })).toBe(false);
     expect(테스트수정결과맞나(고침줄, { ...몸, autoMerge: true })).toBe(false);
     expect(테스트수정결과맞나(고침줄, { ...몸, autoMerge: false, held: ['SLOW'] })).toBe(false);
-    expect(걸린까닭읽기({ testFix: { ...몸, autoMerge: true, held: [] } })).toEqual([]);
-    expect(걸린까닭읽기({ testFix: { ...몸, autoMerge: false, held: ['MUTATION_MISSED', 'MUTATION_MISSED'] } })).toEqual(['MUTATION_MISSED']);
-    expect(걸린까닭읽기({ testFix: 몸 })).toEqual(['NOT_MEASURED']);
-    expect(걸린까닭읽기(null)).toEqual(['NOT_MEASURED']);
+    expect(걸린이유읽기({ testFix: { ...몸, autoMerge: true, held: [] } })).toEqual([]);
+    expect(걸린이유읽기({ testFix: { ...몸, autoMerge: false, held: ['MUTATION_MISSED', 'MUTATION_MISSED'] } })).toEqual(['MUTATION_MISSED']);
+    expect(걸린이유읽기({ testFix: 몸 })).toEqual(['NOT_MEASURED']);
+    expect(걸린이유읽기(null)).toEqual(['NOT_MEASURED']);
   });
 
   it('묶음 요청은 issues 로 받고 파일마다 판정 · 기획서 변경 · 케이스 끝을 싣는다 — 기획서를 변경했으면 autoMerge 는 false 다', () => {

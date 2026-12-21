@@ -14,7 +14,7 @@ vi.mock('./store.js', () => ({ finishItem: vi.fn(async () => undefined), finishR
 vi.mock('./execFinish.js', () => ({ finishExec: vi.fn(async () => undefined), 실행단위를시작한다: vi.fn(async () => undefined) }));
 vi.mock('./notify.js', () => ({ notifyRun: vi.fn(async () => undefined) }));
 vi.mock('./traceIngest.js', () => ({ trace적재를맡긴다: vi.fn(async () => undefined) }));
-vi.mock('../apidoc/runCompare.js', () => ({ 실행문서견주기: vi.fn(async () => undefined) }));
+vi.mock('../apidoc/runCompare.js', () => ({ 실행문서비교: vi.fn(async () => undefined) }));
 vi.mock('./farmToken.js', () => ({ 실행팜토큰: vi.fn(async () => undefined), 실행표시: vi.fn(async () => ({})) }));
 vi.mock('./prep.js', () => ({
   준비를끊는다: vi.fn(),

@@ -5,7 +5,7 @@ import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-import { 앱맞대기자리, 이번기록들 as 앱이번기록들 } from './authoring-app-compare.js';
+import { 앱비교자리, 이번기록들 as 앱이번기록들 } from './authoring-app-compare.js';
 import { 다름기준밖이유, 다름읽기, 배운값만번호들, 출처읽개 } from './authoring-app-differs.js';
 import { 앱자료환경 } from './authoring-check-app-held.js';
 import { 게임자료환경 } from './authoring-check-game.js';
@@ -17,7 +17,7 @@ import { 넘긴근거들, 이어받은기록 } from './authoring-held-carried.js
 import { type 근거, type 판정재료, 근거거절, 등록적기, 출처글, 표에쓰나, 할일거절, 할일붙인held } from './authoring-held-evidence.js';
 import { 계정칸옮기기, 맨뒤로, 보류달기, 절맨뒤로, 출처쓰기 } from './authoring-held-move.js';
 import { 빨강줄읽기 } from './authoring-proc-rerun.js';
-import { 갈래들 } from './authoring-run3-phone-base.js';
+import { 종류들 } from './authoring-run3-phone-base.js';
 import { 웹기록머리 } from './authoring-run3-web-fail.js';
 
 type 환경 = Readonly<Record<string, string | undefined>>;
@@ -62,7 +62,7 @@ function 재료읽기(tcId: string, held: string, env: 환경, 트리: string): 
   const 앱자료 = env[앱자료환경] || undefined;
   const 게임자료 = env[게임자료환경] || undefined;
   const 종류 = 앱자료 !== undefined ? '앱' : 게임자료 !== undefined ? '게임' : '웹';
-  const 머리 = 종류 === '앱' ? 갈래들.앱.기록 : 종류 === '게임' ? 갈래들.게임.기록 : 웹기록머리;
+  const 머리 = 종류 === '앱' ? 종류들.앱.기록 : 종류 === '게임' ? 종류들.게임.기록 : 웹기록머리;
   const 출처들 = 출처읽개(트리)(tcId);
   // 웹 · API 줄은 tcId 대신 <tcId>.spec.ts 파일로 적는다(authoring-app-differs 다름표시거르기와 같다)
   const 마지막 = 결과폴더 === undefined ? undefined : 빨강줄읽기(결과폴더, 머리).filter((x) => (x.tcId ?? x.파일.split('/').pop()!.replace(/\.spec\.ts$/, '')) === tcId).at(-1);
@@ -72,7 +72,7 @@ function 재료읽기(tcId: string, held: string, env: 환경, 트리: string): 
     종류,
     확인문장Fail,
     다름표시: 결과폴더 !== undefined && 다름읽기(결과폴더).has(tcId),
-    이번기록: 앱자료 !== undefined ? 앱이번기록들(앱자료, 앱맞대기자리.케이스시작) : 게임자료 !== undefined ? 게임이번기록들(게임자료) : new Set(),
+    이번기록: 앱자료 !== undefined ? 앱이번기록들(앱자료, 앱비교자리.케이스시작) : 게임자료 !== undefined ? 게임이번기록들(게임자료) : new Set(),
     이어받은기록: 자료 === undefined ? new Set() : 이어받은기록(넘긴근거들(자료), 출처들.join(' · ')),
     키있음: 어드민키(env.PLATFORM_ADMIN_KEY) !== null,
   };

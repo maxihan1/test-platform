@@ -56,7 +56,7 @@ test(spec, async ({ page, request }) => {
   }
 });
 `;
-const 기법 = (...낱말: string[]) => `  techniques: [${낱말.map((t) => `'${t}'`).join(', ')}],\n`;
+const 기법 = (...단어: string[]) => `  techniques: [${단어.map((t) => `'${t}'`).join(', ')}],\n`;
 const 글들 = (...쌍: [string, string][]) => new Map(쌍);
 const 원장 = [
   { 번호: 'MEM-001', 설계: 경계설계 },

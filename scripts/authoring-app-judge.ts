@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import { 낱말이차례로있다 } from '../packages/kit/src/runtime/verify.js';
-import { type 맞대기재료, type 맞대기항목, 맞대기재료읽기, 앱맞대기자리 } from './authoring-app-compare.js';
+import { type 비교재료, type 비교항목, 비교재료읽기, 앱비교자리 } from './authoring-app-compare.js';
 import { type 해본기록, 결과본기록인가, 디바이스동작인가, 앱cli줄 } from './authoring-app-try.js';
 import { 새로쓰기 } from './authoring-screens-keep-io.js';
 
@@ -19,7 +19,7 @@ const 같은자리 = 0.8;
 const 자리표시 = /%(?:\d+\$)?[sd]|\{[^{}]*\}|<[^<>]*>|(?<![A-Za-z])[nN](?=[가-힣])/g;
 const 비운문구 = (글: string): string => 글.replace(자리표시, ' ');
 const 따옴표 = /[“"「『]([^”"」』\n]{1,300})[”"」』]/g; // words-ok
-const 화면글꼴 = /\b(?:text|desc)="((?:[^"\\]|\\.)*)"|Toast: 「([^」]*)」/g; // words-ok
+const 화면글형태 = /\b(?:text|desc)="((?:[^"\\]|\\.)*)"|Toast: 「([^」]*)」/g; // words-ok
 
 // 문구 바로 뒤가 "을 누르면" · "를 입력하면" 이면 조건(누를 버튼 · 넣을 값)이지 결과가 아니다. 버튼이 화면에 있다고 "확정을 누르면 수락한다"가 같음이 되면 안 된다(MDA-REQ-332)
 const 조건자리 = /^\s*(?:버튼|메뉴|탭|항목|칸)?\s*(?:을|를|에|에서)?\s*(?:누르|눌|길게|고르|골|선택|입력|켜|끄|넣)/;
@@ -38,7 +38,7 @@ const 풀기 = (글: string): string => {
 
 // appium-cli 출력만 화면 글이다. 아무 셸 줄(echo · 도우미)의 출력이 화면 글로 섞이면 도구 판정이 뚫린다
 const 읽은글 = (명령: 해본기록['명령']): string[] =>
-  명령.filter((c) => c.코드 === 0 && 앱cli줄.test(c.줄)).flatMap((c) => [...c.출력.matchAll(화면글꼴)].map((m) => (m[1] === undefined ? m[2]! : 풀기(m[1]))));
+  명령.filter((c) => c.코드 === 0 && 앱cli줄.test(c.줄)).flatMap((c) => [...c.출력.matchAll(화면글형태)].map((m) => (m[1] === undefined ? m[2]! : 풀기(m[1]))));
 
 /**
  * 마지막 디바이스 동작 뒤 appium-cli 가 읽은 화면 글(요소 글 · 설명 · 토스트)과, 그 앞의 명령 줄 · 읽은 글(조건 문구를 가린다).
@@ -112,17 +112,17 @@ export function 항목대조(문장: string, 기록들: readonly { 이름: strin
 }
 
 /** 기획서 비교 시작 뒤의 해 본 기록만 쓴다. 배우기 때 기록은 기획서를 안 본 세션의 것이라 배운 줄로 이미 갔다 */
-const 대조하기 = (x: 맞대기항목, 문장: string, r: 맞대기재료): 대조결과 =>
+const 대조하기 = (x: 비교항목, 문장: string, r: 비교재료): 대조결과 =>
   항목대조(문장, x.해본것.filter((n) => r.이번.has(n)).map((n) => ({ 이름: n, 기록: r.기록읽기?.(n) ?? null })));
 
 /** 확인 줄이 우선이다. 확인 줄로 정한 항목은 그 종류이고 기록 대조가 다름이면 다름(근거 둘). 확인 줄이 없으면 기록 대조가 정하고 못 정하면 기획서에만 */
-const 둘갈래 = (x: 맞대기항목, 판: 대조결과): 맞대기항목['갈래'] =>
+const 둘종류 = (x: 비교항목, 판: 대조결과): 비교항목['갈래'] =>
   x.갈래 !== '기획서에만' && x.배운줄.length > 0 ? (판.판정 === '다름' ? '다름' : x.갈래) : 판.판정 === '같음' || 판.판정 === '다름' ? 판.판정 : '기획서에만';
 
 const 명령글 = '판정 명령(`npx tsx scripts/authoring-app-judge.ts <자료 폴더> <접두사>`)';
 
 /** 비교 표 검사(장치 ③)가 부른다. 기록을 다시 읽어 판정하고 표의 대조 근거 · 종류와 맞는지 본다. AI 가 근거 없이 적은 같음 · 다름은 여기서 막힌다 */
-export function 대조틀림(x: 맞대기항목, 문장: string, r: 맞대기재료): string[] {
+export function 대조틀림(x: 비교항목, 문장: string, r: 비교재료): string[] {
   const 판 = 대조하기(x, 문장, r);
   const 근거 = '근거' in 판 ? 판.근거 : undefined;
   const 자리 = `${x.요구}(${x.갈래})`;
@@ -130,7 +130,7 @@ export function 대조틀림(x: 맞대기항목, 문장: string, r: 맞대기재
     if (x.대조 !== undefined) return [`${자리} — 대조 근거가 기록과 안 맞는다. ${명령글}을 다시 실행한다`];
     if (근거 !== undefined) return [`${자리} — 기록 대조로 ${근거.판정}이다. ${명령글}을 실행한다`];
   }
-  const 맞는 = 둘갈래(x, 판);
+  const 맞는 = 둘종류(x, 판);
   if (x.갈래 === 맞는) return [];
   if (맞는 === '기획서에만') return [`${자리} — 배운 확인 줄도 기록 대조 근거도 없다(기록 대조 ${판.판정}). 확인 줄 키를 대거나, 기획서 조건대로 실행한 해 본 기록을 대고 ${명령글}으로 정한다`];
   return [`${자리} — 기록 대조가 ${판.판정}이라 ${맞는}으로 둔다. ${명령글}이 고쳐 쓴다`];
@@ -142,7 +142,7 @@ export function 실행(인자: string[]): number {
     console.error('쓰는 법: npx tsx scripts/authoring-app-judge.ts <자료 폴더> <접두사>');
     return 2;
   }
-  const r = 맞대기재료읽기(자료, 접두사);
+  const r = 비교재료읽기(자료, 접두사);
   if (typeof r === 'string') {
     console.error(`[기록 대조] ${r}`);
     return 1;
@@ -155,13 +155,13 @@ export function 실행(인자: string[]): number {
     if (글 === undefined) return x;
     const 판 = 대조하기(x, 글, r);
     셈.set(판.판정, (셈.get(판.판정) ?? 0) + 1);
-    const 갈래 = 둘갈래(x, 판);
+    const 갈래 = 둘종류(x, 판);
     if (판.판정 === '다름') 줄들.push(`- ${x.요구} 다름: ${판.근거.화면!.map((d) => `"${d.기획서}" ↔ 화면 "${d.화면}"`).join(' · ')} (${판.근거.기록})`);
     else if (판.판정 === '확인 못 함' && 갈래 === '기획서에만') 줄들.push(`- ${x.요구} 확인 못 함: 댄 기록의 마지막 화면에 문구가 없다. 조건을 만들고 마지막에 \`find --regex "."\` 로 화면을 읽은 기록을 다시 댄다(${x.해본것.length === 0 ? '댄 기록 없음' : x.해본것.slice(0, 2).join(' · ')})`);
     const { 대조: _앞, ...나머지 } = x;
     return { ...나머지, 갈래, ...('근거' in 판 ? { 대조: 판.근거 } : {}) };
   });
-  새로쓰기(join(자료, 앱맞대기자리.표), JSON.stringify({ 항목, 앱에만: r.표.앱에만 }, null, 1));
+  새로쓰기(join(자료, 앱비교자리.표), JSON.stringify({ 항목, 앱에만: r.표.앱에만 }, null, 1));
   console.log([`# 기록 대조: ${['같음', '다름', '확인 못 함', '문구 없음'].map((k) => `${k} ${String(셈.get(k) ?? 0)}`).join(' · ')}`, ...줄들.slice(0, 60), ...(줄들.length > 60 ? [`- … 외 ${String(줄들.length - 60)}건`] : [])].join('\n'));
   return 0;
 }

@@ -10,7 +10,7 @@ import { 폰화면 } from './runEngine.js';
 import { 진행 } from '../execution/runnerProgress.js';
 import { type 실행케이스, 상태들읽기, 실행머리읽기, 케이스들읽기, 판정들읽기, 화면들읽기 } from './runRead.js';
 import { 셈하기 } from './select.js';
-import { 재료셈, 재료행읽기, 찍힌몫읽기 } from './store.js';
+import { 재료셈, 재료행읽기, 찍힌화면읽기 } from './store.js';
 import { 점검읽기 } from './uiCheck.js';
 
 type 상태보임 = ReturnType<typeof 결과셈>['devices'][number];
@@ -99,7 +99,7 @@ export async function 호환성결과(runId: number, 캐시: 재료캐시 = new 
   const 행약속 = 캐시.get(머리.serviceId) ?? 재료행읽기(머리.serviceId, 머리.prefix, 머리.platform);
   캐시.set(머리.serviceId, 행약속);
   const 케이스약속 = 케이스들읽기(runId);
-  const 찍힌약속 = 케이스약속.then((cs) => 찍힌몫읽기(머리.serviceId, 머리.platform, [...new Set(cs.map((c) => c.tcId))], runId));
+  const 찍힌약속 = 케이스약속.then((cs) => 찍힌화면읽기(머리.serviceId, 머리.platform, [...new Set(cs.map((c) => c.tcId))], runId));
   const [상태들, 케이스들, 화면들, 판정들, 행, 찍힌] = await Promise.all([상태들읽기(runId), 케이스약속, 화면들읽기(runId), 판정들읽기(runId), 행약속, 찍힌약속]);
   const 쓴 = [...new Set(케이스들.map((c) => c.tcId))];
   const 재 = 재료셈(행, 찍힌);

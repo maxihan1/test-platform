@@ -5,7 +5,7 @@ import { 기능보나 } from './role.js';
 import { route, 기능자리 } from './route.js';
 
 /** 대시보드가 써 온 애플리케이션 번호 형태(`service=12`). 번호가 아니면 null */
-export function 서비스번호꼴(글: string | null): number | null {
+export function 서비스번호형태(글: string | null): number | null {
   return 글 !== null && /^[1-9]\d{0,9}$/.test(글) ? Number(글) : null;
 }
 
@@ -23,7 +23,7 @@ function 가리킨것(주소: string, user: User): { 배정: ServiceRow | null }
       ? 지금.reqId.slice(0, 지금.reqId.indexOf('-REQ-'))
       : new URLSearchParams(주소.split('?')[1] ?? '').get('service');
   if (글 === null || 글 === 'all') return null;
-  const 번호 = 서비스번호꼴(글);
+  const 번호 = 서비스번호형태(글);
   return { 배정: user.services.find((service) => service.prefix === 글 || service.id === 번호) ?? null };
 }
 

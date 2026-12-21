@@ -169,9 +169,9 @@ function 케이스글들읽기(폴더: string): string[] | undefined {
 }
 
 // 요구 번호 형태만 싣는다 — 공식 빈칸 줄의 앞 칸은 자식이 쓴 글이라 번호가 아닌 글이 PR 본문에 그대로 실릴 수 있다
-const 요구번호꼴 = /^[A-Z][A-Z0-9]*-REQ-\d{3}$/;
+const 요구번호형태 = /^[A-Z][A-Z0-9]*-REQ-\d{3}$/;
 const 번호들 = (xs: readonly string[]): string => {
-  const 번호 = xs.filter((x) => 요구번호꼴.test(x));
+  const 번호 = xs.filter((x) => 요구번호형태.test(x));
   return 번호.length === 0 ? '' : `(${번호.slice(0, 번호상한).join(' · ')}${번호.length > 번호상한 ? ` 외 ${String(번호.length - 번호상한)}건` : ''})`;
 };
 

@@ -12,7 +12,7 @@ export interface 글줄 {
 // 개발자만 보는 로그다. `표.로그(…)`(성능 「실행 로그」)는 화면에 나가서 여기 안 든다 — 맨 이름 `로그(…)` 만 정기 실행의 로그 콜백이다
 const 로그호출 = /^(?:console|콘솔)\.|(?:^|\.)log\.\w+$|^로그(?:\.\w+)?$|stderr\.write$/u;
 // 글을 찾거나 비교하는 데 쓰는 인자 — 사람에게 나가지 않는다
-const 견주는함수 = new Set(['includes', 'startsWith', 'endsWith', 'indexOf', 'has', 'get', 'delete', 'split', 'test', 'match', 'localeCompare']);
+const 비교하는함수 = new Set(['includes', 'startsWith', 'endsWith', 'indexOf', 'has', 'get', 'delete', 'split', 'test', 'match', 'localeCompare']);
 const 찾아바꾸는함수 = new Set(['replace', 'replaceAll']);
 const 같은지 = new Set([
   ts.SyntaxKind.EqualsEqualsEqualsToken,
@@ -43,7 +43,7 @@ function 안나가는자리(n: ts.Node): boolean {
   if (ts.isBinaryExpression(부모) && 같은지.has(부모.operatorToken.kind)) return true;
   if (ts.isCallExpression(부모) && ts.isPropertyAccessExpression(부모.expression)) {
     const 이름 = 부모.expression.name.text;
-    if (견주는함수.has(이름)) return true;
+    if (비교하는함수.has(이름)) return true;
     if (찾아바꾸는함수.has(이름) && 부모.arguments[0] === n) return true;
   }
   return false;

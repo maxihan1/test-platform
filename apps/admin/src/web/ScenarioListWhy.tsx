@@ -10,7 +10,7 @@ type DetailPart = Pick<ScenarioDetail, 'parts' | 'checks'>;
 
 /** 상세 점검 → 사람 말. 비활성 케이스가 없는데 못 돈다면 남는 이유는 제한 시간 합 · 크기뿐이다 (도메인/시나리오 §7 「실행 요청」).
  * 상한 숫자는 서버(scenario/validate.ts)만 안다 — 화면이 옮겨 적으면 서버만 바뀌었을 때 틀린 숫자를 말한다 */
-export function 까닭글들(줄: RowPart, 상세: DetailPart, t: 말): string[] {
+export function 이유글들(줄: RowPart, 상세: DetailPart, t: 말): string[] {
   const 글들 = 상세.checks.map((c) => {
     const 단계 = 상세.parts[c.seq - 1];
     const tcId = 단계?.kind === 'case' ? 단계.tcId : '';
@@ -33,7 +33,7 @@ export function ScenarioWhy({ 줄 }: { 줄: ScenarioRow }) {
   if (상세.data === null) return null;
   return (
     <>
-      {까닭글들(줄, 상세.data, t).map((글) => (
+      {이유글들(줄, 상세.data, t).map((글) => (
         <small key={글} className="scn-why">
           {글}
         </small>

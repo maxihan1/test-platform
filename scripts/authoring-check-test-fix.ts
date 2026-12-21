@@ -19,7 +19,7 @@ export function 키트목록쓰기(깃: (인자: string[]) => { ok: boolean; 낸
   return 자리;
 }
 
-const 공용꼴 = /^tests\/[^/]+\/(?:helpers|pages|components)\//;
+const 공용형태 = /^tests\/[^/]+\/(?:helpers|pages|components)\//;
 
 /** 묶음 작성이 아니면 빈 목록 — 변경된 파일을 못 읽으면 확인하지 못한 것도 막는다(공용 파일을 수정했는지 모른 채 실행하면 확인 범위가 늘어난다) */
 export function 공용파일결과(트리: string, env: NodeJS.ProcessEnv): { 이름: string; ok: boolean; 줄들: string[] }[] {
@@ -28,6 +28,6 @@ export function 공용파일결과(트리: string, env: NodeJS.ProcessEnv): { �
   if ('까닭' in 바뀐) return [{ 이름: '공용 파일', ok: false, 줄들: [`변경된 파일을 못 읽어 공용 파일 변경을 확인하지 못했다 — ${바뀐.까닭}`] }];
   const 키트목록 = env[키트목록환경];
   if (!키트목록) return [{ 이름: '공용 파일', ok: false, 줄들: ['kit 기준 목록이 없어 packages/kit 변경을 확인하지 못했다 — 에이전트 기록을 본다'] }];
-  const 공용 = [...바뀐.filter((f) => 공용꼴.test(f)), ...기준과다른것(트리, readFileSync(키트목록, 'utf8'), 'packages/kit')];
+  const 공용 = [...바뀐.filter((f) => 공용형태.test(f)), ...기준과다른것(트리, readFileSync(키트목록, 'utf8'), 'packages/kit')];
   return [{ 이름: '공용 파일', ok: 공용.length === 0, 줄들: 공용.map((f) => `${f} — 테스트 수정은 공용 파일을 수정하지 않는다. 기준 버전으로 복원하고 필요한 동작은 그 케이스(프로시저) 파일 안 함수로 만든다`) }];
 }

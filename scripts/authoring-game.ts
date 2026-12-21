@@ -5,7 +5,7 @@ import { basename, dirname, join } from 'node:path';
 
 import { 지도열쇠들, 케이스요소들 } from './authoring-check-game.js';
 import { 덮은틀읽기, 덮음인가 } from './authoring-crawl-rules.js';
-import { type 저장한창, type 창, 구역꼴, 목록지문, 창목록 } from './authoring-game-crawl.js';
+import { type 저장한창, type 창, 구역형태, 목록지문, 창목록 } from './authoring-game-crawl.js';
 import { 빈창인가 } from './authoring-game-key.js';
 import { 부른다 } from './authoring-io.js';
 import { 계정섞였나, 덮은파일이름 } from './authoring-reverse.js';
@@ -149,7 +149,7 @@ function 폴더읽기(폴더: string): 훑은폴더 | null {
     if (목록 === null || !상태인가(표시?.상태) || 표시.목록 !== 목록지문(목록)) return null;
     const 표시된 = (값: string) => new Set((Array.isArray(표시.창) ? (표시.창 as { 키?: unknown; 저장본?: unknown }[]) : []).flatMap((c) => (c?.저장본 === 값 && typeof c.키 === 'string' ? [c.키] : [])));
     // 장소 훑기(상태 도우미로 순간이동한 자리)면 시작 화면이 `game:<장면>/zone:<구역>` 이다 — 형태가 틀린 구역은 장소가 아닌 것으로 본다
-    const 구역 = typeof 표시.구역 === 'string' && 구역꼴.test(표시.구역) ? 표시.구역 : undefined;
+    const 구역 = typeof 표시.구역 === 'string' && 구역형태.test(표시.구역) ? 표시.구역 : undefined;
     return { 상태: 표시.상태, 폴더, 창들: 창목록(JSON.parse(목록), 구역), 같음: 표시된('같음'), 바뀜: 표시된('바뀜') };
   } catch {
     return null;

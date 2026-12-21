@@ -70,7 +70,7 @@ const 게임규칙: readonly 규칙[] = [
 const 규칙들: Record<갈래, readonly 규칙[]> = { 앱: 앱규칙, 게임: 게임규칙 };
 
 /** 가이드에 `/gm killall` 처럼 적힌 준비 명령이 화면과 도우미 오류에 남긴 글(`[GM] …` · `/gm …` · `GM …`). 앞말은 게임마다 다르다. 적힌 명령이 없으면 null */
-export function 준비명령꼴(가이드: string): RegExp | null {
+export function 준비명령형태(가이드: string): RegExp | null {
   const 앞말 = [...new Set([...가이드.matchAll(/(?<![\w/])\/([a-z]+) (?=[a-z])/gi)].map((m) => m[1]!.toLowerCase()))].join('|');
   return 앞말 === '' ? null : new RegExp(`\\[(?:${앞말})\\]|/(?:${앞말}) |^(?:${앞말}) `, 'i');
 }

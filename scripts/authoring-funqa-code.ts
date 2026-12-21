@@ -12,7 +12,7 @@ import { 끝수 } from './authoring-learn-prd-table.js';
 import { 안전히읽기 } from './authoring-screens-keep-io.js';
 
 export const 코드머리 = '게임 코드:';
-export const 코드근거꼴 = /^게임 코드:([A-Za-z0-9_-][A-Za-z0-9._-]{0,120}):(.+)::([^:]+)$/;
+export const 코드근거형태 = /^게임 코드:([A-Za-z0-9_-][A-Za-z0-9._-]{0,120}):(.+)::([^:]+)$/;
 
 interface 코드타입 { 이름: string; 글: string }
 /** dll 이름 → 그 글의 타입들. 글이 없으면 null */
@@ -48,7 +48,7 @@ const 본문찾기 = (타입들: readonly 코드타입[], 타입: string, 메서
  * 근거 "게임 코드:<dll>:<타입>::<메서드>" 가 가리키는 메서드의 본문 — 이름이 같은 메서드가 여럿이면 다 잇는다. 없으면 이유 글. 없는 함수를 지어내 근거로 적지 않게 본다
  */
 export function 코드메서드(자료: string, 근거: string, 코드: 게임코드): { 본문: string } | { 왜: string } {
-  const m = 코드근거꼴.exec(근거);
+  const m = 코드근거형태.exec(근거);
   if (m === null) return { 왜: `근거 ${근거} 는 "게임 코드:<dll>:<타입>::<메서드>" 형태가 아니다` };
   const [, dll, 타입, 메서드] = m as unknown as [string, string, string, string];
   const 타입들 = 코드(dll);

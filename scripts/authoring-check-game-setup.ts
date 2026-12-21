@@ -79,14 +79,14 @@ export function 준비함수틀림(파일들: readonly { 경로: string; 글: st
   for (const f of 파일들) {
     if (!f.글.includes('setupCall')) continue;
     const sf = 읽기(f.글);
-    const 꼴틀림 = (n: ts.Node): void => {
+    const 형태틀림 = (n: ts.Node): void => {
       틀림.push(`${f.경로}:${줄(sf, n)} — setupCall 은 game.setupCall('<주소>', '<컴포넌트.메서드>') 처럼 바로 부른다(꺼내 담기 · 대괄호 · 함수째 넘기기면 무엇을 부르는지 못 본다)`);
     };
     const 걷기 = (n: ts.Node): void => {
       if (ts.isPropertyAccessExpression(n) && n.name.text === 'setupCall') {
         const 부름 = n.parent;
         if (!ts.isCallExpression(부름) || 부름.expression !== n) {
-          꼴틀림(n);
+          형태틀림(n);
         } else {
           const [주소, 함수] = 부름.arguments;
           if (주소 === undefined || 함수 === undefined || !ts.isStringLiteralLike(주소) || !ts.isStringLiteralLike(함수)) {
@@ -99,9 +99,9 @@ export function 준비함수틀림(파일들: readonly { 경로: string; 글: st
           }
         }
       } else if (ts.isElementAccessExpression(n) && ts.isStringLiteralLike(n.argumentExpression) && n.argumentExpression.text === 'setupCall') {
-        꼴틀림(n);
+        형태틀림(n);
       } else if (ts.isBindingElement(n) && (n.propertyName ?? n.name).getText(sf) === 'setupCall') {
-        꼴틀림(n);
+        형태틀림(n);
       }
       ts.forEachChild(n, 걷기);
     };

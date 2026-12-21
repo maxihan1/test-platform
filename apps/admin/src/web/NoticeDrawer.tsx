@@ -7,7 +7,7 @@ import { use말, use언어 } from './i18n.js';
 import { 서랍승인목록, 승인안읽은수, 승인열쇠, 승인줄만들기 } from './noticeApproval.js';
 import { 서랍예약실패목록, 예약실패열쇠, 예약실패줄만들기 } from './noticeReserve.js';
 import { 안읽은수 } from './noticeUnread.js';
-import { 거르개, 끝난줄만들기, 서랍목록, 상대시각, 읽음열쇠 } from './noticeView.js';
+import { 필터, 끝난줄만들기, 서랍목록, 상대시각, 읽음열쇠 } from './noticeView.js';
 import { use휴대폰 } from './phone.js';
 import { 손잡이, use끌어닫기 } from './Sheet.js';
 
@@ -35,7 +35,7 @@ function 앱별수(approvals: readonly NoticeApproval[]): string[] {
 export function NoticeDrawer({ recent, approvals, reserveFails, 읽음, 지금, onClose, on읽음, 서비스바꿈 }: Props) {
   const t = use말();
   const 언어 = use언어();
-  const [고른거르개, set거르개] = useState<거르개>('all');
+  const [고른필터, set필터] = useState<필터>('all');
   const 닫기 = useRef<HTMLButtonElement>(null);
   // 휴대폰에서는 아래에서 올라오는 전체 화면 판이라 다른 서랍처럼 손잡이로 끌어 닫는다 (DESIGN.md 「휴대폰의 창」)
   const 휴대폰 = use휴대폰();
@@ -55,10 +55,10 @@ export function NoticeDrawer({ recent, approvals, reserveFails, 읽음, 지금, 
   }, [onClose]);
 
   const 안읽음 = 안읽은수(recent, 읽음) + 승인안읽은수(approvals, 읽음) + reserveFails.filter((r) => !읽음.has(예약실패열쇠(r))).length;
-  const 예약목록 = 서랍예약실패목록(reserveFails, 읽음, 고른거르개);
-  const 목록 = 서랍목록(recent, 읽음, 고른거르개);
-  const 승인목록 = 서랍승인목록(approvals, 읽음, 고른거르개);
-  const 칩들: [거르개, string][] = [
+  const 예약목록 = 서랍예약실패목록(reserveFails, 읽음, 고른필터);
+  const 목록 = 서랍목록(recent, 읽음, 고른필터);
+  const 승인목록 = 서랍승인목록(approvals, 읽음, 고른필터);
+  const 칩들: [필터, string][] = [
     ['all', t('전체')],
     ['run', t('실행')],
     ['authoring', t('작성')],
@@ -108,7 +108,7 @@ export function NoticeDrawer({ recent, approvals, reserveFails, 읽음, 지금, 
 
       <div className="nt-chips">
         {칩들.map(([값, 글]) => (
-          <button key={값} className={값 === 고른거르개 ? 'nt-chip on' : 'nt-chip'} aria-pressed={값 === 고른거르개} onClick={() => set거르개(값)}>
+          <button key={값} className={값 === 고른필터 ? 'nt-chip on' : 'nt-chip'} aria-pressed={값 === 고른필터} onClick={() => set필터(값)}>
             {글}
           </button>
         ))}

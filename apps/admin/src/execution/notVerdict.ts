@@ -4,19 +4,19 @@
 import { BLOCKED, PROCEDURE_CHANGED, UNREAD } from '@platform/kit/protocol';
 
 /** OTHER 는 사유 글자가 정해지지 않은 미실행이다 — 러너 고장 · 폰을 못 잡음 · 결과를 저장하지 못함 */
-export type 판정아닌까닭 = 'BLOCKED' | 'ABORTED' | 'PREP_FAILED' | 'TIMEOUT' | 'PROCEDURE_CHANGED' | 'UNREAD' | 'OTHER';
+export type 판정아닌이유 = 'BLOCKED' | 'ABORTED' | 'PREP_FAILED' | 'TIMEOUT' | 'PROCEDURE_CHANGED' | 'UNREAD' | 'OTHER';
 
-const 아는까닭 = new Set<string>([BLOCKED, 'ABORTED', 'PREP_FAILED', 'TIMEOUT', PROCEDURE_CHANGED, UNREAD]);
+const 아는이유 = new Set<string>([BLOCKED, 'ABORTED', 'PREP_FAILED', 'TIMEOUT', PROCEDURE_CHANGED, UNREAD]);
 
 /**
  * 끝난 줄의 판정값과 사유 글자로 가른다. 통과 · 실패는 판정이라 null 이다.
  * 시간 초과는 글이 둘이다 — 러너가 프로세스를 끊으면 `TIMEOUT`, kit 이 케이스 한도에서 끊으면 Playwright 형태 「Test timeout of …ms exceeded.」다(packages/kit/src/runtime/procedure.ts)
  */
-export function 판정아닌까닭을가른다(status: string, message: string | null | undefined): 판정아닌까닭 | null {
+export function 판정아닌이유를가른다(status: string, message: string | null | undefined): 판정아닌이유 | null {
   if (status !== 'NA') return null;
   if (typeof message !== 'string') return 'OTHER';
   if (message.startsWith('Test timeout of ')) return 'TIMEOUT';
-  return 아는까닭.has(message) ? (message as 판정아닌까닭) : 'OTHER';
+  return 아는이유.has(message) ? (message as 판정아닌이유) : 'OTHER';
 }
 
 const 앞 = (별칭: string): string => (별칭 === '' ? '' : `${별칭}.`);

@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { 점검 } from './checks.js';
 import { 재료짓기, type 재료원천 } from './flowSuggest.js';
 import { 프로시저로줄인다 } from './next.js';
-import { 프로시저몫, 프로시저하나씩 } from './procStep.js';
+import { 프로시저할당, 프로시저하나씩 } from './procStep.js';
 import { type 카탈로그, 시나리오제한시간, 제한시간크기사유, 조립검사, 프로시저수 } from './validate.js';
 
 const 프로시저 = (procId: string, tcIds: string[]) => ({ procId, procName: `${procId} 흐름`, cases: tcIds.map((tcId) => ({ tcId, name: `${tcId} 이름` })) });
@@ -47,8 +47,8 @@ describe('프로시저 단계 조립 검사', () => {
 
 describe('프로시저 단계의 제한 시간', () => {
   it('프로시저 단계는 케이스 수 × 120000 + 180000 이고 케이스가 하나면 케이스 부품 할당 300000 과 같다', () => {
-    expect(프로시저몫(3)).toBe(540000);
-    expect(프로시저몫(1)).toBe(300000);
+    expect(프로시저할당(3)).toBe(540000);
+    expect(프로시저할당(1)).toBe(300000);
     const parts = [케이스('APP-FN-101'), 케이스('APP-FN-201'), 케이스('APP-FN-301')];
     expect(시나리오제한시간(parts, 프로시저수(재료))).toBe(540000 + 300000 + 300000);
     expect(시나리오제한시간(parts)).toBe(900000);

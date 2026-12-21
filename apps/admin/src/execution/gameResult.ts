@@ -10,7 +10,7 @@ import { 실행이앱맵을고친다 } from '../prd/appRoute.js';
 import { 실행이맵을고친다 } from '../prd/gameRoute.js';
 import { 원인을가른다 } from '../reporting/failureType.js';
 
-import { 판정아닌까닭을가른다 } from './notVerdict.js';
+import { 판정아닌이유를가른다 } from './notVerdict.js';
 
 /**
  * 항목 하나가 조작 맵에 남길 것 — 통과한 항목이면 지난 함수 이름, 조작이 실패한 절차가 있으면 그 동작이 지나던 함수 이름 (도메인/게임 §3.10 「정식 실행이 맵을 고친다」).
@@ -19,7 +19,7 @@ import { 판정아닌까닭을가른다 } from './notVerdict.js';
  */
 export function 맵재료(result: Pick<CaseResult, 'status' | 'steps' | 'error'>): { 지난: string[]; 실패: string[] } | null {
   const 지난 = result.status === 'PASS' ? [...new Set(result.steps.flatMap((s) => s.gameFns ?? []))] : [];
-  const 막힘 = 판정아닌까닭을가른다(result.status, result.error?.message) === 'BLOCKED';
+  const 막힘 = 판정아닌이유를가른다(result.status, result.error?.message) === 'BLOCKED';
   const 조작실패 = result.steps.filter((s) => {
     if (막힘 || s.gameFailedFns === undefined || s.error === undefined) return false;
     const 원인 = 원인을가른다({ status: 'FAIL', assertFailed: false, itemMessage: '', stepMessage: s.error.message });

@@ -1,7 +1,7 @@
 // 앱 기획서 비교 표의 항목 검사 둘 — 서로 다른 화면의 배운 줄을 한 항목에 묶었나 · "앱에만" 항목의 화면 근거가 배운 줄 문장에 있나 (도메인/작성 §3.6 "★ 앱 배우기" 장치 ③)
 // authoring-app-compare.ts 가 300줄에 닿아 떼어 냈다. 게임 authoring-learn-prd-row.ts 의 "여러대상" 과 같은 생각이다
 
-import type { 맞대기항목 } from './authoring-app-compare.js';
+import type { 비교항목 } from './authoring-app-compare.js';
 import type { 앱배운줄 } from './authoring-app-learned.js';
 import { 행사이 } from './authoring-learn-prd-row.js';
 
@@ -12,7 +12,7 @@ const 빼기 = (글: string): string => 글.replace(/<[^>]*>/g, '').replace(/\s+
  * 같음 · 다름 항목에 서로 다른 화면 키의 배운 줄이 둘 이상 붙었나. 대상(화면) 하나 = 항목 하나다.
  * 흐름(FLOW)은 여러 화면을 지나는 일이라 빼고, 두 화면이 서로 맞는지 말하는 행 사이 규칙 문장도 뺀다
  */
-export function 여러화면묶음(항목들: readonly 맞대기항목[], 줄: ReadonlyMap<string, 앱배운줄>, 문장: (번호: string) => string): string[] {
+export function 여러화면묶음(항목들: readonly 비교항목[], 줄: ReadonlyMap<string, 앱배운줄>, 문장: (번호: string) => string): string[] {
   return 항목들.flatMap((x) => {
     const 줄들 = x.갈래 === '기획서에만' ? [] : x.배운줄.flatMap((k) => 줄.get(k) ?? []);
     const 화면들 = [...new Set(줄들.flatMap((l) => (l.screen === null ? [] : [l.screen])))];

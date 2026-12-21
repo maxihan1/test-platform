@@ -1,7 +1,7 @@
 // 증적 항목 옆에 적을 사유 — 아예 못 돈 항목 · 판정을 못 낸 항목 · 예외로 깨진 항목 (도메인/리포팅 §8.4 「엑셀 표 모양」 · 실행 §3.2 「판정이 아닌 결과」)
 // collect.ts 가 300줄을 넘어 뗐다. 미실행 줄의 이유는 실행 쪽 한 곳(execution/notVerdict.ts)이 가른다 — 리포팅이 status 와 error.message 를 따로 읽지 않는다
 
-import { 판정아닌까닭을가른다 } from '../execution/notVerdict.js';
+import { 판정아닌이유를가른다 } from '../execution/notVerdict.js';
 import { 가린다 } from '../execution/trial.js';
 import { 시간초과글 } from './collectProc.js';
 import { 색코드, 한줄로자른다 } from './failureType.js';
@@ -42,15 +42,15 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
 export const 오류글 = (error: unknown): string => (isPlainObject(error) && typeof error.message === 'string' ? error.message : '');
 
 /** 앞 케이스에 막혀 끝난 줄인가 — 실행 쪽 한 곳의 판단이다 */
-export const Blocked인가 = (row: Pick<사유재료, 'status' | 'error'>): boolean => 판정아닌까닭을가른다(row.status, 오류글(row.error)) === 'BLOCKED';
+export const Blocked인가 = (row: Pick<사유재료, 'status' | 'error'>): boolean => 판정아닌이유를가른다(row.status, 오류글(row.error)) === 'BLOCKED';
 
 /** 값을 못 읽어 끝난 줄인가 — Blocked 와 같이 실행 쪽 한 곳의 판단이다 */
-export const 못읽음인가 = (row: Pick<사유재료, 'status' | 'error'>): boolean => 판정아닌까닭을가른다(row.status, 오류글(row.error)) === 'UNREAD';
+export const 못읽음인가 = (row: Pick<사유재료, 'status' | 'error'>): boolean => 판정아닌이유를가른다(row.status, 오류글(row.error)) === 'UNREAD';
 
 // 돌지 못한 항목을 가려낸다. 사유를 돌려주면 미실행, null 이면 그대로 담는다.
 // 판별이 두 분기인 것은 닫는 쪽이 둘이기 때문이다 — 아무도 안 닫은 행과 중단 처리가 닫은 행
 export function 미실행사유를찾는다(row: 사유재료, 실행상태: RunStatus): string | null {
-  const 까닭 = 판정아닌까닭을가른다(row.status, 오류글(row.error));
+  const 까닭 = 판정아닌이유를가른다(row.status, 오류글(row.error));
   // 중단 처리(store.ts CLOSE_UNFINISHED)는 finished_at 을 채우고 간다. error 말고는 가려낼 표가 없다.
   // recoverRunning() 도 같은 문자열을 쓴다. 사람이 멈춘 것인지 서버가 죽어 끊긴 것인지 DB 가 구분하지 못하므로 구분하는 척하지 않는다 (SPEC §6)
   if (까닭 === 'ABORTED' || (row.status === 'NA' && 오류글(row.error) === 'STOPPED')) return '실행이 중단되어 수행되지 않았습니다';
@@ -68,7 +68,7 @@ export function 미실행사유를찾는다(row: 사유재료, 실행상태: Run
 export function 돈항목사유(row: Pick<사유재료, 'status' | 'error'>, 절차들: 절차재료[], 비밀: string[]): string | null {
   if (row.status === 'NA') {
     const 원문 = 오류글(row.error);
-    const 까닭 = 판정아닌까닭을가른다(row.status, 원문);
+    const 까닭 = 판정아닌이유를가른다(row.status, 원문);
     if (까닭 === 'BLOCKED') return null;
     // 원문이 사유 글자(UNREAD) 뿐이라 사람이 읽는 한 줄로 바꾼다. 읽지 못한 값의 이유는 확인 문장 쪽에 있다
     if (까닭 === 'UNREAD') return '값을 읽지 못해 확인하지 못했습니다';

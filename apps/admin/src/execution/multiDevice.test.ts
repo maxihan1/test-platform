@@ -3,7 +3,7 @@
 import type { Platform } from '@platform/kit';
 import { describe, expect, it } from 'vitest';
 
-import { 계정목록들, 나누기, 디바이스정하기, 멀티계정까닭, 멀티를뺀다, 줄정보들, 폰항목표시, type 줄정보 } from './multiDevice.js';
+import { 계정목록들, 나누기, 디바이스정하기, 멀티계정이유, 멀티를뺀다, 줄정보들, 폰항목표시, type 줄정보 } from './multiDevice.js';
 import type { CaseRow } from './runExec.js';
 import type { PendingItem } from './store.js';
 
@@ -140,19 +140,19 @@ describe('계정목록들', () => {
   });
 });
 
-describe('멀티계정까닭', () => {
+describe('멀티계정이유', () => {
   const 스키마 = { type: 'object', properties: { loginId: 칸(), password: 칸(), id2: 칸('일반 회원 2'), pw2: 칸('일반 회원 2') } };
 
   it('두 역할이 다 차고 아이디가 다르면 null 이다', () => {
-    expect(멀티계정까닭(스키마, { loginId: 'kim', password: 'a', id2: 'lee', pw2: 'b' })).toBeNull();
+    expect(멀티계정이유(스키마, { loginId: 'kim', password: 'a', id2: 'lee', pw2: 'b' })).toBeNull();
   });
 
   it('한 역할의 칸이 비었으면 그 역할이 대상 서버에 없다는 이유다', () => {
-    expect(멀티계정까닭(스키마, { loginId: 'kim', password: 'a', id2: 'lee' })).toBe('멀티 디바이스 케이스의 일반 회원 2 계정이 대상 서버에 등록되어 있지 않습니다');
+    expect(멀티계정이유(스키마, { loginId: 'kim', password: 'a', id2: 'lee' })).toBe('멀티 디바이스 케이스의 일반 회원 2 계정이 대상 서버에 등록되어 있지 않습니다');
   });
 
   it('두 역할의 아이디가 같으면 그 이유다', () => {
-    expect(멀티계정까닭(스키마, { loginId: 'kim', password: 'a', id2: 'kim', pw2: 'b' })).toBe('멀티 디바이스 케이스의 두 계정 아이디가 같습니다');
+    expect(멀티계정이유(스키마, { loginId: 'kim', password: 'a', id2: 'kim', pw2: 'b' })).toBe('멀티 디바이스 케이스의 두 계정 아이디가 같습니다');
   });
 });
 

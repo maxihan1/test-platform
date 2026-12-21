@@ -68,7 +68,7 @@ const 없어짐 = '케이스가 없어졌거나 디바이스에서 실행되지 
 const 늘리는ms = 5 * 60_000;
 
 /** compat_run_case.steps 에 남기는 형태 */
-export const 단계꼴 = (steps: readonly StepResult[]) => steps.map((x) => ({ seq: x.seq, title: x.title, status: x.status, durationMs: x.durationMs, ...(x.startedAt === undefined ? {} : { startedAt: x.startedAt }) }));
+export const 단계형태 = (steps: readonly StepResult[]) => steps.map((x) => ({ seq: x.seq, title: x.title, status: x.status, durationMs: x.durationMs, ...(x.startedAt === undefined ? {} : { startedAt: x.startedAt }) }));
 
 /**
  * 프로시저 하나 — 요청의 historyId 는 exec_id, 한도는 케이스 줄 한도의 합이다. 답의 케이스 결과를 줄마다 적고(판정 · 사유 · 막은 케이스)
@@ -119,7 +119,7 @@ export async function 프로시저돌기(재: 실행재료, s: 도는실행, seq
     await 케이스끝(c.id, {
       status: r?.status ?? 'NA',
       failedStep: r?.steps.find((x) => x.status === 'FAIL')?.seq ?? null,
-      steps: 단계꼴(r?.steps ?? []),
+      steps: 단계형태(r?.steps ?? []),
       // 러너는 요청의 케이스를 다 채워 답한다 — 없으면 판정 밖 사유(답 맨 위 error)를 싣는다
       error: r === undefined ? (답.error ?? { message: '러너가 이 케이스의 결과를 주지 않았습니다' }) : (r.error ?? null),
       checkState: 점검받나 ? 'checking' : null,

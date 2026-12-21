@@ -21,12 +21,12 @@ const 한명령_ms = 5 * 60_000;
 const 해보는명령 = new Set(['tap', 'click', 'long-press', 'double-tap', 'swipe-in', 'drag', 'pinch-open', 'pinch-close', 'tap-xy', 'draw', 'fill', 'clear', 'swipe', 'press', 'type', 'back', 'deeplink', 'scroll-to']);
 // 서비스 도우미는 테스트 폴더의 파일을 tsx 로 부른다(`cd x && npx tsx ./tests/…` 형태도). 조건에는 들지만 이 줄만으로는 해 본 기록이 아니다.
 // 준비 도우미 불러 보기(authoring-app-state.ts) 줄은 세지 않는다 — 함수가 돌려준 값만으로는 확인을 못 준다(지도 확인 기준 3). 같은 묶음에 디바이스 동작이 있어야 해 본 기록이다
-const 도우미꼴 = /(^|[\s;&|])npx\s+tsx\s+(\.\/)?tests\//;
+const 도우미형태 = /(^|[\s;&|])npx\s+tsx\s+(\.\/)?tests\//;
 // 값을 띄어 쓰는 appium-cli 옵션 — 그 값을 명령으로 읽지 않게 건너뛴다
 const 값옵션 = new Set(['-s', '--session']);
 
 /** 줄 하나가 누르기 · 적기 · 밀기 · 딥링크 · 도우미 부르기인가 — 기록의 조건(confirm 기록조건)을 이루는 줄이다 */
-export const 해보는줄인가 = (줄: string): boolean => 도우미꼴.test(줄.trim()) || 디바이스동작인가(줄);
+export const 해보는줄인가 = (줄: string): boolean => 도우미형태.test(줄.trim()) || 디바이스동작인가(줄);
 
 /** 줄 하나가 디바이스에서 누르기 · 적기 · 밀기 · 딥링크인가 — 묶음에 하나라도 있어야 해 본 기록이다. 도우미 줄만으로는 화면을 안 본다(PR #1212 남은 것) */
 export function 디바이스동작인가(줄: string): boolean {

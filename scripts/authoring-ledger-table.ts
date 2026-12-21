@@ -5,7 +5,7 @@ import { join } from 'node:path';
 
 import { 얼린글, 얼린설계읽기 } from './authoring-design-ai.js';
 import { 번호바꾸기, 번호찾기 } from './authoring-ledger.js';
-import { 임시꼴 } from './authoring-prd.js';
+import { 임시형태 } from './authoring-prd.js';
 
 /**
  * `docs` · `docs/cases` 가 링크 아닌 진짜 폴더이고 실제 경로가 트리 안인가. 트리는 자식 uid 폴더라
@@ -56,7 +56,7 @@ function 임시요구빼기(글: string, 임시인가: (번호: string) => boole
  */
 export function 표번호바꾸기(트리: string, 서비스: string, 맞춤: ReadonlyMap<string, string>, 남김금지 = false): string | null {
   if (맞춤.size === 0 && !남김금지) return null;
-  const 임시인가 = (번호: string) => 임시꼴(서비스).test(번호);
+  const 임시인가 = (번호: string) => 임시형태(서비스).test(번호);
   const 표 = 제자리고치기(트리, `${서비스}.md`, '요구사항 표', (글) => 번호바꾸기(글, 맞춤));
   if (표 !== null && '막힘' in 표) return 표.막힘;
   // 올린 뒤에도 남은 임시 번호 — 결과 파일에 없는 번호를 표에 적었다. main 에 들어가면 다음 실행의 바꿔 적기가 그 글자를 엉뚱한 요구로 바꾼다 (2026-10-10 spec-review)

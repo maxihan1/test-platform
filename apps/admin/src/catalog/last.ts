@@ -8,12 +8,12 @@ import { 케이스판정 } from '../prd/trace.js';
 /** 케이스 하나의 판정 — 지원하는 기기만 본다. 뺀 기기의 옛 결과가 판정에 들면 목록 · 엑셀 · 추적표가 갈린다 */
 export type 판정함수 = (tcId: string, platforms: Platform[]) => ItemStatus;
 
-const 낱말: Record<string, ItemStatus> = { pass: 'PASS', fail: 'FAIL', na: 'NA' };
+const 단어: Record<string, ItemStatus> = { pass: 'PASS', fail: 'FAIL', na: 'NA' };
 
 // 빈 값은 거르지 않는다. 모르는 값은 null — 거르지 않고 전부 내면 거른 줄 알고 틀린 목록을 믿는다(?technique= 와 같은 이유)
 export function 마지막읽기(값: string | undefined): ItemStatus | undefined | null {
   if (값 === undefined || 값 === '') return undefined;
-  return 낱말[값] ?? null;
+  return 단어[값] ?? null;
 }
 
 export const 모르는마지막 = (값: string | undefined) => ({ error: 'BAD_LAST', detail: `마지막 결과는 pass · fail · na 중 하나입니다 — ${String(값)}` });

@@ -9,7 +9,7 @@ import { perfApi, type 실행상세 } from './perfApi.js';
 import { RunHead } from './PerfRunHead.js';
 import { PerfRunTrend } from './PerfRunTrend.js';
 import { PerfStartConfirm, 부하확인줄 } from './PerfStartConfirm.js';
-import { 갱신간격, 명글자, 목표글자, 목표대상, 분석틈, 분초, 사유이름, 측정글자, 틈간격, 판정꼴, 판정이름, 판정종류 } from './perfRunView.js';
+import { 갱신간격, 명글자, 목표글자, 목표대상, 분석틈, 분초, 사유이름, 측정글자, 틈간격, 판정형태, 판정이름, 판정종류 } from './perfRunView.js';
 import { message, 기다림글자, 받을이름, 파일로저장 } from './ui.js';
 
 const 지표글자: Record<'P95' | 'ERROR_RATE' | 'TPS', string> = { P95: '95% 응답시간', ERROR_RATE: '에러율', TPS: 'TPS' };
@@ -102,7 +102,7 @@ export function PerfRunResult({ run, 다시읽기, 쓰나 }: { run: 실행상세
     <>
       <RunHead
         run={run}
-        앞={종류 === 'LIVE' ? null : <span className={`verdict ${판정꼴[종류]}`}>{판정이름(종류, t)}</span>}
+        앞={종류 === 'LIVE' ? null : <span className={`verdict ${판정형태[종류]}`}>{판정이름(종류, t)}</span>}
         덧={[
           ...(run.startedAt !== null && run.finishedAt !== null ? [분초((new Date(run.finishedAt).getTime() - new Date(run.startedAt).getTime()) / 1000)] : []),
           ...(run.stopReason === null ? [] : [사유이름(run.stopReason, t, run.kind)]),

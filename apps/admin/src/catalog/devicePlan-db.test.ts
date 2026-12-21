@@ -22,7 +22,7 @@ test(procedure, async () => {
   await test.case(수락, async () => { await test.step('수락한다', async () => { await verify('맞다', true, true); }); });
 });
 `;
-const 옛꼴 = `import { defineCase, test, verify } from '@platform/kit';
+const 옛형태 = `import { defineCase, test, verify } from '@platform/kit';
 export const spec = defineCase({ tcId: 'XMV-001', name: '옛 형태', platforms: ['android'], precondition: [], params: null, expected: null });
 test(spec, async () => {
   await test.step('연다', async () => { await verify('맞다', true, true); });
@@ -56,7 +56,7 @@ describe.skipIf(연결 === undefined)('멀티 디바이스 칸 스캔과 E2E 거
     process.env.PLATFORM_TESTS_DIR = 뿌리;
     await mkdir(join(뿌리, 'xmv'));
     await writeFile(join(뿌리, 'xmv', 'XMV-TP-001.spec.ts'), 두대);
-    await writeFile(join(뿌리, 'xmv', 'XMV-001.spec.ts'), 옛꼴);
+    await writeFile(join(뿌리, 'xmv', 'XMV-001.spec.ts'), 옛형태);
   });
 
   afterAll(async () => {

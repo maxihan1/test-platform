@@ -10,7 +10,7 @@ import { 앱케이스를뺀다 } from '../execution/location.js';
 import { createRun, MAX_ITEMS, RunInputError } from '../execution/store.js';
 import { 시나리오분배 } from '../scenario/runResult.js';
 import { 시나리오실행오류, 실행만들기 } from '../scenario/runStore.js';
-import { 빠진까닭, 줄앱, type 서버고름, type 앱, type 재료, type 줄 } from './check.js';
+import { 빠진이유, 줄앱, type 서버고름, type 앱, type 재료, type 줄 } from './check.js';
 
 // 사람이 아니므로 사람 이름을 받지 않는다. 이름 칸도 박는다 — 비우면 「실행자 미상」으로 읽힌다 (실행 §8.6)
 const 스케줄러 = { username: '스케줄러', displayName: '스케줄러' };
@@ -30,7 +30,7 @@ const 프로시저못돎 = 'RUNNER_NO_PROCEDURE';
 const 멀티뺌 = 'MULTI_DEVICE_ONE';
 
 /** 실행을 만들며 뺀 케이스의 이유 — 러너가 프로시저를 못 돎 · 디바이스 1대라 멀티 디바이스 케이스를 뺌 (§3.16 「테스트 프로시저」 · 「디바이스 예약」) */
-const 뺀까닭 = (뺀: { procSkipped: number; multiSkipped?: number }): string[] => [
+const 뺀이유 = (뺀: { procSkipped: number; multiSkipped?: number }): string[] => [
   ...(뺀.procSkipped > 0 ? [프로시저못돎] : []),
   ...((뺀.multiSkipped ?? 0) > 0 ? [멀티뺌] : []),
 ];
@@ -70,12 +70,12 @@ async function 케이스실행(x: 줄, 앱: 앱, env: string, 회차: 회차정�
     });
   } catch (err) {
     // 케이스를 빼다 다 빠졌으면 뺀 이유와 돌 케이스가 없다는 것을 같이 남긴다 (§7 달력 notes)
-    if (err instanceof RunInputError && err.code === 'NO_ITEMS' && err.detail !== undefined && 'procSkipped' in err.detail) return { reason: 'NO_CASE', 앞말: 뺀까닭(err.detail) };
+    if (err instanceof RunInputError && err.code === 'NO_ITEMS' && err.detail !== undefined && 'procSkipped' in err.detail) return { reason: 'NO_CASE', 앞말: 뺀이유(err.detail) };
     throw err;
   }
   const { runId, items } = 만든;
   void dispatch(runId, items).catch((err: unknown) => 로그(`[sched] 실행 ${String(runId)} 분배가 깨졌다: ${글(err)}`));
-  const 앞말 = 뺀까닭(만든);
+  const 앞말 = 뺀이유(만든);
   return 앞말.length > 0 ? { runId, 앞말 } : { runId };
 }
 
@@ -84,7 +84,7 @@ async function 케이스실행(x: 줄, 앱: 앱, env: string, 회차: 회차정�
  * 거절이 아닌 오류(DB 끊김 등)는 던진다 — 부르는 쪽이 이번 점검을 접고 다음 점검에 같은 줄을 다시 본다
  */
 export async function 줄돌리기(x: 줄, 고름: 서버고름, 재: 재료, 회차: 회차정보, 로그: (말: string) => void): Promise<줄결과> {
-  const 까닭 = 빠진까닭(x, 고름, 재);
+  const 까닭 = 빠진이유(x, 고름, 재);
   if (까닭 !== null) return { reason: 까닭 };
   const 앱 = 줄앱(x, 재)!;
   const env = 고름.get(앱.id)!;

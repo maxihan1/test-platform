@@ -134,21 +134,21 @@ export const 리포트스타일 = `<style>
 }
 </style>`;
 
-const 판정꼴: Record<string, string> = { Pass: 'c-pass', Fail: 'c-fail', 미달: 'c-fail', 'Not tested': 'c-na', Unread: 'c-na', '미커버(못 읽음)': 'c-na', '실행 안 함': 'c-na', 적용됨: 'c-na' };
-const 격자꼴: Record<string, string> = { [격자칸.OK]: 'g-ok', [격자칸.PENDING]: 'g-sus', [격자칸.CONFIRMED]: 'g-def', [격자칸.NOT_DEFECT]: 'g-faint', [격자칸.UNCHECKED]: 'g-faint', [빈글.기록없음]: 'g-faint' };
+const 판정형태: Record<string, string> = { Pass: 'c-pass', Fail: 'c-fail', 미달: 'c-fail', 'Not tested': 'c-na', Unread: 'c-na', '미커버(못 읽음)': 'c-na', '실행 안 함': 'c-na', 적용됨: 'c-na' };
+const 격자형태: Record<string, string> = { [격자칸.OK]: 'g-ok', [격자칸.PENDING]: 'g-sus', [격자칸.CONFIRMED]: 'g-def', [격자칸.NOT_DEFECT]: 'g-faint', [격자칸.UNCHECKED]: 'g-faint', [빈글.기록없음]: 'g-faint' };
 
 // 요구사항 · 케이스 번호(CAT-REQ-010 · CAT-FN-STAGE-010 · FR-1.2)는 칸 폭이 모자라도 한 줄로 둔다(2026-12-08 사용자).
 // 끝이 -숫자 인 것만 번호로 본다. 모델명(SM-S918N)은 길면 꺾여도 된다
-const 번호꼴 = /^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*-\d+(\.\d+)*$/;
+const 번호형태 = /^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*-\d+(\.\d+)*$/;
 
 // 판정 칸의 줄은 「<케이스> <판정>」 이거나 판정 하나다 — 판정 단어만 색 칩으로 뗀다
 function 판정줄(줄: string): string {
-  const 낱말 = Object.keys(판정꼴).find((w) => 줄 === w || 줄.endsWith(` ${w}`));
-  if (낱말 === undefined) return `<div>${안전(줄)}</div>`;
-  const 앞 = 줄.slice(0, 줄.length - 낱말.length).trim();
+  const 단어 = Object.keys(판정형태).find((w) => 줄 === w || 줄.endsWith(` ${w}`));
+  if (단어 === undefined) return `<div>${안전(줄)}</div>`;
+  const 앞 = 줄.slice(0, 줄.length - 단어.length).trim();
   // 판정 하나뿐인 칸(성능 목표 표)은 칩을 머리 글자 아래 왼쪽에 둔다 — 빈 이름 칸이 칩을 오른쪽 끝으로 밀었다
-  if (앞 === '') return `<div><span class="chip ${판정꼴[낱말]}">${낱말}</span></div>`;
-  return `<div class="v-line"><span${번호꼴.test(앞) ? ' class="id"' : ''}>${안전(앞)}</span><span class="chip ${판정꼴[낱말]}">${낱말}</span></div>`;
+  if (앞 === '') return `<div><span class="chip ${판정형태[단어]}">${단어}</span></div>`;
+  return `<div class="v-line"><span${번호형태.test(앞) ? ' class="id"' : ''}>${안전(앞)}</span><span class="chip ${판정형태[단어]}">${단어}</span></div>`;
 }
 
 // 0 이 아닌 실패 · 미달 수는 빨간 굵은 글자로 — 결과 요약에서 먼저 눈에 걸려야 한다(시안 B).
@@ -165,14 +165,14 @@ function 표(d: Extract<덩이, { 꼴: '표' }>, 미리: boolean): string[] {
   const 짧은한도 = d.격자 === true ? 7 : 9;
   // 짧은 글만 든 열(구분 · 출처 · 판정 전 · Android 앱)은 줄을 안 바꾼다 — 폰 폭에서 「신/규」처럼 한 글자씩 꺾였다
   // 번호 칸은 길어도 한 줄이다. 추적표 끝의 "요구사항에 안 걸린 케이스" 줄처럼 번호 자리가 — 인 줄은 판단에서 뺀다
-  const 번호열 = (i: number) => 본줄.some((z) => 번호꼴.test(z.칸[i] ?? '')) && 본줄.every((z) => 번호꼴.test(z.칸[i] ?? '') || ['', '—'].includes(z.칸[i] ?? ''));
+  const 번호열 = (i: number) => 본줄.some((z) => 번호형태.test(z.칸[i] ?? '')) && 본줄.every((z) => 번호형태.test(z.칸[i] ?? '') || ['', '—'].includes(z.칸[i] ?? ''));
   const 짧은열 = (i: number) =>
     d.머리.length > 0 && 본줄.length > 0 && (번호열(i) || ((d.머리[i] ?? '').length <= 짧은한도 && 본줄.every((z) => (z.칸[i] ?? '').length <= 짧은한도)));
   const n = (i: number) => (숫자열(i) ? ' class="n"' : 짧은열(i) ? ' class="s"' : '');
   const 칸 = (글: string, i: number, 고리?: string | null) => {
     if (고리 !== undefined && 고리 !== null) return `<td${n(i)}><a href="${안전(고리)}" target="_blank" rel="noreferrer">${안전(글)}</a></td>`;
     if (i === d.판정칸) return `<td>${글.split('\n').map(판정줄).join('')}</td>`;
-    if (d.격자 === true && i > 0) return `<td class="${격자꼴[글] ?? ''}">${안전(글)}</td>`;
+    if (d.격자 === true && i > 0) return `<td class="${격자형태[글] ?? ''}">${안전(글)}</td>`;
     return `<td${n(i)}>${수강조(안전(글))}</td>`;
   };
   const 몸 = [
@@ -190,10 +190,10 @@ function 표(d: Extract<덩이, { 꼴: '표' }>, 미리: boolean): string[] {
   return 미리 ? 미리보기(몸, d.줄.length, d.줄.slice(미리줄).filter((z) => z.결 !== '묶음').length, '줄') : 몸;
 }
 
-export function 덩이로(d: 덩이, 절꼴 = 'sec', 미리 = false): string[] {
+export function 덩이로(d: 덩이, 절형태 = 'sec', 미리 = false): string[] {
   switch (d.꼴) {
     case '절':
-      return [`<h2 class="${절꼴}">${안전(d.글)}</h2>`];
+      return [`<h2 class="${절형태}">${안전(d.글)}</h2>`];
     case '소절':
       return [`<h3 class="sub">${안전(d.글)}</h3>`];
     case '구분':

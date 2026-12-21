@@ -17,8 +17,8 @@ export function 예약실패줄만들기(r: NoticeReserveFail, 언어: 언어) {
 }
 
 /** 손이 가야 하는 줄이라 승인 전 줄처럼 [전체]와 안 읽었을 때의 [안 읽음]에만 선다. 서버가 날짜 빠른 것 먼저 준다 */
-export function 서랍예약실패목록(줄들: readonly NoticeReserveFail[], 읽음: ReadonlySet<string>, 거르개: string): NoticeReserveFail[] {
-  if (거르개 === 'all') return [...줄들];
-  if (거르개 === 'unread') return 줄들.filter((r) => !읽음.has(예약실패열쇠(r)));
+export function 서랍예약실패목록(줄들: readonly NoticeReserveFail[], 읽음: ReadonlySet<string>, 필터: string): NoticeReserveFail[] {
+  if (필터 === 'all') return [...줄들];
+  if (필터 === 'unread') return 줄들.filter((r) => !읽음.has(예약실패열쇠(r)));
   return [];
 }

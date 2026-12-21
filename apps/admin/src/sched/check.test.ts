@@ -1,7 +1,7 @@
 // 정기 실행 세트 줄 판정 — 「프로시저 작성」을 켠 애플리케이션은 기능 줄 하나로 담는다 (도메인/정기실행 §3.16 「테스트 프로시저」)
 import { describe, expect, it } from 'vitest';
 
-import { 기준앱, 디바이스줄인가, 빠진셈, 빠진까닭, 저장문제, type 재료, type 줄, type 앱 } from './check.js';
+import { 기준앱, 디바이스줄인가, 빠진셈, 빠진이유, 저장문제, type 재료, type 줄, type 앱 } from './check.js';
 
 const 앱하나 = (id: number, prefix: string, procedureMode: boolean): 앱 => ({ id, prefix, name: prefix, kind: 'APP', isActive: true, projectId: 1, procedureMode });
 const 재료 = (살아있는: string[] = []): 재료 => ({
@@ -27,8 +27,8 @@ const 고름 = new Map([
 describe('프로시저 작성을 켠 애플리케이션의 세트 줄', () => {
   it('UI 줄은 돌 때 PROCEDURE_ONE_KIND 로 빠지고 카드의 빠진 테스트로 센다 — 꺼진 애플리케이션의 UI 줄은 그대로 돈다', () => {
     const 재 = 재료();
-    expect(빠진까닭(줄하나('UI', 1), 고름, 재)).toBe('PROCEDURE_ONE_KIND');
-    expect(빠진까닭(줄하나('UI', 2), 고름, 재)).toBeNull();
+    expect(빠진이유(줄하나('UI', 1), 고름, 재)).toBe('PROCEDURE_ONE_KIND');
+    expect(빠진이유(줄하나('UI', 2), 고름, 재)).toBeNull();
     expect(빠진셈([줄하나('FN', 1), 줄하나('UI', 1)], 고름, 재)).toEqual({ skipped: [{ seq: 2, reason: 'PROCEDURE_ONE_KIND' }], missing: { cases: 0, tests: 1 } });
   });
 

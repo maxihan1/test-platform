@@ -45,8 +45,8 @@ export interface 목록칸 {
 /** 이 날수를 넘은 기록은 바뀐 것으로 본다 — 지문이 못 잡는 변화(팝업 안 · 오류 문구)를 언젠가는 다시 본다 */
 export const 다시훑는날수 = 30;
 
-const 기록이름꼴 = /^(?:in|out)-[0-9a-f]{12}\.md$/;
-const 날꼴 = /^\d{4}-\d{2}-\d{2}$/;
+const 기록이름형태 = /^(?:in|out)-[0-9a-f]{12}\.md$/;
+const 날형태 = /^\d{4}-\d{2}-\d{2}$/;
 
 /** 저장 폴더의 index.json 을 믿기 전에 모양을 본다 — 틀린 항목은 빼고, 판이 다르면 빈 저장본 */
 export function 저장본모양(값: unknown): 저장본 {
@@ -60,7 +60,7 @@ export function 저장본모양(값: unknown): 저장본 {
     const h = x as Record<string, unknown>;
     return (
       글(h.키) && 상태인가(h.상태) && 글(h.틀) && 글(h.주소) && 글(h.지문) && 글(h.글자지문) &&
-      typeof h.기록 === 'string' && 기록이름꼴.test(h.기록) && typeof h.훑은날 === 'string' && 날꼴.test(h.훑은날)
+      typeof h.기록 === 'string' && 기록이름형태.test(h.기록) && typeof h.훑은날 === 'string' && 날형태.test(h.훑은날)
     );
   });
   return { 판: 1, 항목 };
@@ -87,7 +87,7 @@ export const 날수 = (앞: string, 뒤: string): number => Math.round((Date.par
 export const 줄키 = (x: { 상태: 상태; 주소: string }): string => `${x.상태} ${x.주소}`;
 
 /** 이번 크롤 목록을 저장본과 비교한다 — 글자 지문까지 같고(번호로 묶인 상세는 구조 지문) 30일 안이면 같음(저장 기록을 그대로 쓴다) */
-export function 견주기(
+export function 비교하기(
   목록: 목록칸[],
   저장: 저장본,
   오늘: string,

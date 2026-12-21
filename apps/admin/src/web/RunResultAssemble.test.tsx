@@ -69,7 +69,7 @@ describe('결과 화면 조립 — 머리 한 줄 · 요약 한 줄 · 표', () 
   });
 
   it('도는 실행은 카드 통로도 비교 통로도 부르지 않고 진행 집계와 같은 표를 그린다', async () => {
-    const 견줌부름 = vi.spyOn(api, 'insights').mockResolvedValue(첫실행);
+    const 비교부름 = vi.spyOn(api, 'insights').mockResolvedValue(첫실행);
     const 실패부름 = vi.spyOn(api, 'failures');
     vi.spyOn(api, 'progress').mockResolvedValue({ items: [], remainingMs: null });
     vi.spyOn(api, 'run').mockResolvedValue({ ...도는중응답, items: [항목줄(1, 'ZRR-001', 'desktop', 'PASS')] });
@@ -77,7 +77,7 @@ describe('결과 화면 조립 — 머리 한 줄 · 요약 한 줄 · 표', () 
 
     await screen.findByText('이름-ZRR-001');
     expect(실패부름).not.toHaveBeenCalled();
-    expect(견줌부름).not.toHaveBeenCalled();
+    expect(비교부름).not.toHaveBeenCalled();
     expect(container.querySelector('.rf-sum')).toBeNull();
     expect(container.querySelector('.stripe')).not.toBeNull();
     expect(container.querySelector('.tally')?.textContent).toContain('Pass');
@@ -229,17 +229,17 @@ describe('실행이 바뀌는 때', () => {
       .mockResolvedValueOnce(도는)
       .mockResolvedValue({ ...도는, status: 'FINISHED', finishedAt: '2026-09-15T17:25:00.000Z', counts: { total: 1, pass: 0, fail: 1, na: 0, running: 0 }, evidence: [] });
     vi.spyOn(api, 'progress').mockResolvedValue({ items: [], remainingMs: null });
-    const 견줌부름 = vi.spyOn(api, 'insights').mockResolvedValue(첫실행);
+    const 비교부름 = vi.spyOn(api, 'insights').mockResolvedValue(첫실행);
     const 실패부름 = vi.spyOn(api, 'failures');
     render(<RunResult runId={RUN_ID} 판정하기={() => 실행까지} />);
     await act(async () => {});
-    expect(견줌부름).not.toHaveBeenCalled();
+    expect(비교부름).not.toHaveBeenCalled();
 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(2000);
     });
 
-    expect(견줌부름).toHaveBeenCalledWith(RUN_ID);
+    expect(비교부름).toHaveBeenCalledWith(RUN_ID);
     expect(실패부름).not.toHaveBeenCalled();
   });
 

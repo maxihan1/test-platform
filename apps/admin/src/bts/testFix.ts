@@ -7,7 +7,7 @@ import { z } from 'zod';
 import { BTS부르기, type BTS이슈, type BTS자리, type 부르기함수 } from './client.js';
 import type { 닫기결과, 닫기연결 } from './close.js';
 import { 게임PR열림 } from './gameFix.js';
-import { 걸린까닭들, 게임고침인가, 기획서변경읽기, 기획서변경틀, 케이스끝읽기, 케이스끝틀, 파일끝틀, type 걸린까닭 } from './gameFixShared.js';
+import { 걸린이유들, 게임고침인가, 기획서변경읽기, 기획서변경틀, 케이스끝읽기, 케이스끝틀, 파일끝틀, type 걸린이유 } from './gameFixShared.js';
 import { 남은Fail고침인가 } from '../authoring/heldFixShared.js';
 import { BTS이은프로젝트 } from './link.js';
 import { 보낼줄넣기 } from './outbox.js';
@@ -131,14 +131,14 @@ export async function 테스트수정처리(연결: 닫기연결, 이슈: BTS이
 const 요약상한 = 500;
 
 // 작성 에이전트 끝내기 result.testFix — 고친 곳 한 줄 · 마지막 전체 돌려 보기에서 실제로 돈 횟수 · 자동 병합 판정 (도메인/BTS §7).
-// autoMerge · held 는 둘이 같이 오고 autoMerge 는 held 가 비고 기획서 변경이 없을 때만 true — 판정 칸 없이 온 이전 버전 에이전트는 "재지 못함"으로 친다(걸린까닭읽기).
+// autoMerge · held 는 둘이 같이 오고 autoMerge 는 held 가 비고 기획서 변경이 없을 때만 true — 판정 칸 없이 온 이전 버전 에이전트는 "재지 못함"으로 친다(걸린이유읽기).
 // 묶음 작성은 파일마다 판정(files) · 기획서 변경(prdChanged) · 케이스마다 끝(cases)을 더 싣는다 — 없으면 PR 하나를 통째로 본다 ("테스트 수정 묶음" 6)
 const 결과틀 = z
   .object({
     summary: z.string().max(요약상한),
     reruns: z.number().int().min(0),
     autoMerge: z.boolean().optional(),
-    held: z.array(z.enum(걸린까닭들)).max(걸린까닭들.length).optional(),
+    held: z.array(z.enum(걸린이유들)).max(걸린이유들.length).optional(),
     files: 파일끝틀.optional(),
     prdChanged: 기획서변경틀.optional(),
     cases: 케이스끝틀.optional(),
@@ -153,7 +153,7 @@ const 결과틀 = z
   });
 
 /** 자동 병합에 걸린 이유 — 빈 배열이면 자동 병합한다. 판정 칸이 없거나 형태가 틀리면 「재지 못함」 (도메인/BTS §3.12 「테스트 수정 바퀴」 3) */
-export function 걸린까닭읽기(결과: unknown): 걸린까닭[] {
+export function 걸린이유읽기(결과: unknown): 걸린이유[] {
   const r = 결과틀.safeParse((결과 as { testFix?: unknown } | null)?.testFix);
   return r.success && r.data.held !== undefined ? [...new Set(r.data.held)] : ['NOT_MEASURED'];
 }

@@ -6,7 +6,7 @@ import { join } from 'node:path';
 
 import { afterAll, describe, expect, it } from 'vitest';
 
-import type { 맞대기표 } from './authoring-app-compare.js';
+import type { 비교표 } from './authoring-app-compare.js';
 import { type 해본기록, 결과본기록인가 } from './authoring-app-try.js';
 import { kit부품어김, 기획서에만근거없음, 다름에기댄시작, 문구근거없음, 앱주소경고, 앱지침결과 } from './authoring-check-app-guard.js';
 
@@ -115,7 +115,7 @@ describe('기획서에만근거없음', () => {
     '| 3 | X-REQ-002 | X-FN-B-001 |',
     '| 4 | X-REQ-003 | X-FN-C-001 |',
   ].join('\n');
-  const 표: 맞대기표 = {
+  const 표: 비교표 = {
     항목: [
       { 요구: 'X-REQ-001', 갈래: '기획서에만', 배운줄: [], 해본것: ['멈춘.json'] },
       { 요구: 'X-REQ-002', 갈래: '기획서에만', 배운줄: [], 해본것: ['본.json'] },

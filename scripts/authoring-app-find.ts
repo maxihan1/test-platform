@@ -45,8 +45,8 @@ export function 찾기(자료: string, 인자: readonly string[]): { 글: string
     const 들 = 줄들.filter((x) => x.kind === 인자[0]);
     return 낸다([`# ${배운종류[인자[0] as keyof typeof 배운종류]} (${인자[0]!}) — 줄 ${String(들.length)}`, ...들.slice(0, 찾은상한).map(요약), ...더(들.length)]);
   }
-  const 낱말 = 인자.map((w) => w.toLowerCase());
-  const 들 = 줄들.filter((x) => 인자.includes(x.key) || 낱말.every((w) => 한줄(x).toLowerCase().includes(w)));
+  const 단어 = 인자.map((w) => w.toLowerCase());
+  const 들 = 줄들.filter((x) => 인자.includes(x.key) || 단어.every((w) => 한줄(x).toLowerCase().includes(w)));
   return 낸다([`# 찾은 줄 ${String(들.length)}`, ...들.slice(0, 찾은상한).map(한줄), ...더(들.length)]);
 }
 

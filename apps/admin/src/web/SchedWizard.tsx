@@ -11,7 +11,7 @@ import { Modal } from './Modal.js';
 import { schedApi, type 세트 } from './schedApi.js';
 import { 반복글, 짧은날 } from './SchedCards.js';
 import { 담기단계, 줄글 } from './SchedPick.js';
-import { 다른기준있나, 겹치는세트들, 기준꼴, 다음실행들, 보낼days, 본문, 섞인E2E있나, 실행앱들, 처음값, type 덮을값 } from './schedForm.js';
+import { 다른기준있나, 겹치는세트들, 기준형태, 다음실행들, 보낼days, 본문, 섞인E2E있나, 실행앱들, 처음값, type 덮을값 } from './schedForm.js';
 import { 서버단계, 언제단계, 확인단계 } from './SchedWizardSteps.js';
 import { use예약, 예약요약, 예약칸, 충돌문장들 } from './SchedReserveField.js';
 import { 시간대로 } from './schedView.js';
@@ -71,9 +71,9 @@ export function SchedWizard({
   const 다음 = 다음실행들(v, tz, new Date());
   const 켜짐 = 세트?.isOn ?? true;
   const 보일다음 = 켜짐 ? 다음 : [];
-  const 기준앱 = 기준꼴(v.items, days);
+  const 기준앱 = 기준형태(v.items, days);
   const 원래기준 = 세트?.isBase === true;
-  const 원래기준앱 = 세트 === null ? null : 기준꼴(세트.items, 세트.days);
+  const 원래기준앱 = 세트 === null ? null : 기준형태(세트.items, 세트.days);
   // 형태가 맞고 다른 기준이 없으면 체크가 선다. 원래 기준이면 형태가 어긋나도 서서 풀 수 있게 한다 (§3.16 「기준 정하기 · 풀기」)
   const 기준칸 = 원래기준 || (기준앱 !== null && !다른기준있나(세트들, 기준앱, 세트?.id ?? null));
   // 날짜 · 시각을 그대로 둔 「한 번만」은 지났어도 이름 · 담은 테스트만 고칠 수 있다 (§7 PUT)

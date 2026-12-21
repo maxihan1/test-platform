@@ -23,9 +23,9 @@ interface 사용자줄 {
 export async function 이메일로찾기(자리: BTS자리, 사람: 후보, 부르기: 부르기함수): Promise<string | null> {
   const 메일 = 사람.email.trim().toLowerCase();
   if (!메일.includes('@')) return null;
-  const 낱말들 = [...new Set([사람.name.trim(), 메일.split('@')[0]!].filter((x) => x !== ''))];
-  for (const 낱말 of 낱말들) {
-    const r = await 부르기(자리, 'GET', `/api/v1/users?query=${encodeURIComponent(낱말)}`);
+  const 단어들 = [...new Set([사람.name.trim(), 메일.split('@')[0]!].filter((x) => x !== ''))];
+  for (const 단어 of 단어들) {
+    const r = await 부르기(자리, 'GET', `/api/v1/users?query=${encodeURIComponent(단어)}`);
     if (r.status !== 200) continue;
     // 사용자 목록만 data 로 감싸지 않은 배열이다 — 감싼 형태가 와도 읽는다
     const 줄들 = (Array.isArray(r.json) ? r.json : ((r.json as { data?: unknown } | null)?.data ?? [])) as 사용자줄[];

@@ -5,7 +5,7 @@ import type { Pool } from 'pg';
 
 import { 가린다, 긴것부터, 항목비밀 } from '../execution/trial.js';
 import { BTS부르기, type 부르기함수 } from './client.js';
-import { 까닭글, 케이스끝읽기, 파일끝틀 } from './gameFixShared.js';
+import { 이유글, 케이스끝읽기, 파일끝틀 } from './gameFixShared.js';
 import { 닫힌복원글, 닫힌줄인가, 도는상태, 되돌림넣기, 이슈잠그고, 이슈확인, 종류칸, 줄넣기, type 이슈자리 } from './testFixIssue.js';
 import { 사람확인글 } from './testFixView.js';
 
@@ -40,7 +40,7 @@ export const 먼저반영글 = '기대 결과를 변경하는 수정은 다음 �
 export type 케이스끝 = { 끝: 'IN_PR' } | { 끝: 'FLAKY' } | { 끝: 'FAILED'; 까닭: string } | { 끝: 'QUEUED'; 수정: string };
 
 /** 뺀 파일 케이스의 이유 — 자식이 남긴 해 본 것을 뒤에 붙인다. 다음 묶음이 prior 로 이어받는다. 이전 에이전트는 note 에 이유 글을 그대로 실어 그때는 이유 글만이다 (도메인/BTS §3.12 "테스트 수정 묶음" 4) */
-const 제외까닭 = (글: string, 해본: string | undefined): string => (해본 === undefined || 해본 === '' || 해본 === 글 ? 글 : `${글} — ${해본}`.slice(0, 300));
+const 제외이유 = (글: string, 해본: string | undefined): string => (해본 === undefined || 해본 === '' || 해본 === 글 ? 글 : `${글} — ${해본}`.slice(0, 300));
 
 /**
  * result.testFix 의 files · cases 에서 케이스마다 끝 — 뺀 파일의 케이스는 그 이유로 FAILED, 수정 전 통과는 FLAKY, 수정할 곳 없음은 FAILED.
@@ -62,7 +62,7 @@ export function 케이스끝들(결과: unknown): Map<string, 케이스끝> | nu
     if (f.outcome !== 'DROPPED' || f.why === undefined) continue;
     for (const t of f.tcIds) {
       const c = 해본.get(t);
-      if (끝.get(t)?.끝 !== 'FLAKY') 끝.set(t, f.why === 'PRD_WAIT' ? { 끝: 'QUEUED', 수정: (c?.fix ?? c?.note ?? '').trim() } : { 끝: 'FAILED', 까닭: 제외까닭(까닭글[f.why], c?.note) });
+      if (끝.get(t)?.끝 !== 'FLAKY') 끝.set(t, f.why === 'PRD_WAIT' ? { 끝: 'QUEUED', 수정: (c?.fix ?? c?.note ?? '').trim() } : { 끝: 'FAILED', 까닭: 제외이유(이유글[f.why], c?.note) });
     }
   }
   return 끝;
@@ -92,7 +92,7 @@ export async function 먼저반영대기(줄: { id: string; project_id: string; 
     if (끝난.rows.some((x) => !닫힌줄인가(x.from))) {
       await 손.query(`UPDATE bts_test_fix SET state = 'FAILED', pr_url = NULL, reason = $2, updated_at = now() WHERE id = $1 AND state IN ('FIXING', 'WAIT_MERGE')`, [
         줄.id,
-        제외까닭(까닭글.EXPECTED_CHANGED, 수정),
+        제외이유(이유글.EXPECTED_CHANGED, 수정),
       ]);
       return;
     }

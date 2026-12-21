@@ -127,7 +127,7 @@ describe('실행 진행 상자 (SPEC §8.9)', () => {
 // 상자 635px 중 603px(95%)을 정보 UI 가 먹고 케이스 목록에 32px 만 남았다 — 줄이 101px 이라
 // **한 줄도 안 들어갔다.** 증적 정보는 머리로 올리고 비교는 접는다 (2026-09-22 실측)
 describe('상자 안에서 정보 UI 가 목록 자리를 뺏지 않는다 (SPEC §8.3, 2026-09-22)', () => {
-  const 견줌있음 = {
+  const 비교있음 = {
     previous: { runId: 2110, startedAt: '2026-09-14T10:00:00.000Z' },
     주소바뀜: false,
     빠진건수: 0,
@@ -150,7 +150,7 @@ describe('상자 안에서 정보 UI 가 목록 자리를 뺏지 않는다 (SPEC
   });
 
   it('이전 실행 대비 수는 접지 않고 요약 한 줄에 바로 보인다', async () => {
-    vi.spyOn(api, 'insights').mockResolvedValue(견줌있음);
+    vi.spyOn(api, 'insights').mockResolvedValue(비교있음);
     그리기('FINISHED');
 
     const 대비 = await waitFor(() => {

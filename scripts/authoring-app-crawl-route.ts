@@ -65,26 +65,26 @@ export function 크롤맵줄(색인: unknown, 빌드?: string): { 줄들: 올릴
 }
 
 // 서버는 한 번에 5,000줄 · 4MiB 까지 받는다 — 한글은 3바이트라 줄 수가 아니라 바이트로 나눈다
-const 몫바이트 = 3_500_000;
-const 몫줄 = 5_000;
+const 묶음바이트 = 3_500_000;
+const 묶음줄 = 5_000;
 // crawl 은 상한 없이 돈다(APP-F4-06) — 화면 기록 저장본 읽기(authoring-screens-keep-io.ts 본목록상한)와 같다
 export const 크롤색인상한 = 64 * 1024 * 1024;
 
 function 나누기(줄들: 올릴줄[]): 올릴줄[][] {
-  const 몫들: 올릴줄[][] = [];
+  const 묶음들: 올릴줄[][] = [];
   let 크기 = 0;
   for (const 줄 of 줄들) {
     const n = Buffer.byteLength(JSON.stringify(줄)) + 1;
-    const 끝 = 몫들.at(-1);
-    if (끝 === undefined || 끝.length >= 몫줄 || 크기 + n > 몫바이트) {
-      몫들.push([줄]);
+    const 끝 = 묶음들.at(-1);
+    if (끝 === undefined || 끝.length >= 묶음줄 || 크기 + n > 묶음바이트) {
+      묶음들.push([줄]);
       크기 = n;
     } else {
       끝.push(줄);
       크기 += n;
     }
   }
-  return 몫들;
+  return 묶음들;
 }
 
 /**

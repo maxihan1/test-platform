@@ -4,7 +4,7 @@
 import { rmSync } from 'node:fs';
 import { basename, join } from 'node:path';
 
-import { type 걸린까닭, type 케이스끝, type 파일끝, 까닭글 } from '../apps/admin/src/bts/gameFixShared.js';
+import { type 걸린이유, type 케이스끝, type 파일끝, 이유글 } from '../apps/admin/src/bts/gameFixShared.js';
 import { type 잴건, 고장줄읽기, 고치기전후, 기대변경인가, 자동병합재기, 케이스경로 } from './authoring-fix-measure.js';
 import type { 기준프로시저 } from './authoring-apply-proc.js';
 import { 사본으로복원 } from './authoring-fix-snapshot.js';
@@ -33,7 +33,7 @@ export interface 묶음판정 {
 }
 
 /** 자동 반영에 걸린 이유 가운데 파일을 뺄 이유 하나 — 기대 결과 변경은 기획서 변경과 함께면 PR 에 남아 따로 본다 */
-const 뺄까닭 = (걸림: readonly 걸린까닭[]): 걸린까닭 | undefined => 걸림.find((k) => k !== 'EXPECTED_CHANGED');
+const 뺄이유 = (걸림: readonly 걸린이유[]): 걸린이유 | undefined => 걸림.find((k) => k !== 'EXPECTED_CHANGED');
 
 /**
  * 자식 결과 요약의 `테스트 고침 기획서 그대로: <tcId> · <요구사항 번호>` — 앞 작성이 기획서를 이미 변경해 이번에는 테스트만 맞춘 케이스다.
@@ -118,7 +118,7 @@ export function 파일판정하기(o: {
       o.고침.held === true,
       new Map(o.고침.cases.flatMap((x) => (x.생략 === undefined ? [] : [[x.tcId, x.생략] as const]))),
     );
-    const 까닭 = 뺄까닭(걸림);
+    const 까닭 = 뺄이유(걸림);
     if (까닭 !== undefined) return 뺌(까닭);
     if (!걸림.includes('EXPECTED_CHANGED')) return { path, tcIds: cs, outcome: 'IN_PR' };
     if (cs.some(근거)) return { path, tcIds: cs, outcome: 'IN_PR', why: 'EXPECTED_CHANGED' };
@@ -135,7 +135,7 @@ export function 파일판정하기(o: {
     const 적은 = 끝.get(t);
     const f = 파일끝.get(t);
     if (f === undefined) return 적은!; // 시도하지 않은 케이스는 자식이 FLAKY · NOT_FOUND 로 적은 것이다
-    if (f.outcome === 'DROPPED' && 고친곳 === undefined) return { tcId: t, outcome: 'NOT_FOUND', note: 까닭글[f.why!] };
+    if (f.outcome === 'DROPPED' && 고친곳 === undefined) return { tcId: t, outcome: 'NOT_FOUND', note: 이유글[f.why!] };
     if (f.outcome === 'DROPPED') {
       const 해본 = 해본것(t, 적은?.note);
       return { tcId: t, outcome: 'NOT_FOUND', ...(해본 === '' ? {} : { note: 해본 }) };
@@ -195,7 +195,7 @@ export function 파일판정줄(판정: 묶음판정): string[] {
   const 볼파일 = 판정.확인할파일.length === 0 ? '' : ` 맡은 파일 밖에서 변경된 ${판정.확인할파일.join(' · ')} 가 이 번호로 다시 쓴 것이면 반영하기 전에 빼 주세요`;
   const 제외줄 = 판정.업로드제외.length === 0 ? [] : [`기획서 업로드에서 뺀 요구사항: ${판정.업로드제외.join(' · ')}. PR 에서 제외한 파일의 케이스만 커버해요.${볼파일}`];
   const 근거줄 = 판정.근거없음.length === 0 ? [] : [`기대 결과가 변경됐는데 기획서 근거 줄이 없는 케이스: ${판정.근거없음.join(' · ')}. 반영하기 전에 기획서와 비교해 주세요`];
-  return [...제외줄, ...근거줄, ...판정.files.map((f) => `파일 판정: ${f.path} · ${f.tcIds.join(', ')} · ${f.outcome === 'IN_PR' ? `PR 에 넣음${f.why === undefined ? '' : `(${까닭글[f.why]})`}` : `제외 — ${까닭글[f.why!]}`}`)];
+  return [...제외줄, ...근거줄, ...판정.files.map((f) => `파일 판정: ${f.path} · ${f.tcIds.join(', ')} · ${f.outcome === 'IN_PR' ? `PR 에 넣음${f.why === undefined ? '' : `(${이유글[f.why]})`}` : `제외 — ${이유글[f.why!]}`}`)];
 }
 
 type 깃 = (인자: string[]) => { ok: boolean; 낸것: string; 까닭?: string };

@@ -11,7 +11,7 @@ import { 프로시저케이스들 } from './authoring-proc-run.js';
 import { type 다시실행결과, 다시실행읽기 } from './authoring-rerun-count.js';
 
 /** 웹 마지막 · 보조 한 판 · 게임 · 앱 폰 기록을 다 본다. 1번 기록(once-)은 3번 판정에 안 섞이듯 여기서도 뺀다 */
-const 기록꼴 = /^gate3-.*\.json$/;
+const 기록형태 = /^gate3-.*\.json$/;
 
 export type 끝판정 = 'pass' | 'broken' | 'mismatch' | 'blocked' | 'skipped';
 
@@ -39,7 +39,7 @@ export interface 돌려보기결과 {
 }
 
 /** kit 이 본문 끝에 던지는 「검증 실패: <문장>」 — 본문이 던진 예외 · 한도 초과와 가르는 표지다 (authoring-gate3 확인빨강과 같은 형태) */
-const 값다름꼴 = /^(Error: )?검증 실패:/;
+const 값다름형태 = /^(Error: )?검증 실패:/;
 
 /** 나쁜 쪽일수록 크다 — 같은 바퀴에서 기기 · 폰마다 갈리면 나쁜 쪽을 그 바퀴의 판정으로 둔다 */
 const 순위: Record<끝판정, number> = { pass: 0, skipped: 1, mismatch: 2, blocked: 3, broken: 4 };
@@ -57,9 +57,9 @@ const 케이스이름 = (파일: string) => basename(파일).replace(/\.spec\.ts
  * 프로시저 안 입력이 필요한 케이스는 옛 형태 보류(test.skip)처럼 건너뜀이다 — Pass 로 세면 받아들이는 기준의 돈 케이스 수를 부풀린다 (AFX-F4-01 R5)
  */
 function 판정들(파일: string, 판: 돌린판, 케이스목록: readonly string[] | null): [tcId: string, 판정: 끝판정][] {
-  const 판끝 = (s: unknown): 끝판정 => (s === 'skipped' ? 'skipped' : s === 'unexpected' ? (판.오류 !== null && 값다름꼴.test(판.오류) ? 'mismatch' : 'broken') : 'pass');
+  const 판끝 = (s: unknown): 끝판정 => (s === 'skipped' ? 'skipped' : s === 'unexpected' ? (판.오류 !== null && 값다름형태.test(판.오류) ? 'mismatch' : 'broken') : 'pass');
   if (판.케이스들 !== undefined || 케이스목록 !== null) {
-    const 남긴 = (판.케이스들 ?? []).filter((c) => c.상태 !== '건너뜀').map((c): [string, 끝판정] => [c.tcId, c.보류 === true ? 'skipped' : c.상태 === '초록' ? 'pass' : c.상태 === '막힘' ? 'blocked' : c.오류 !== null && 값다름꼴.test(c.오류) ? 'mismatch' : 'broken']);
+    const 남긴 = (판.케이스들 ?? []).filter((c) => c.상태 !== '건너뜀').map((c): [string, 끝판정] => [c.tcId, c.보류 === true ? 'skipped' : c.상태 === '초록' ? 'pass' : c.상태 === '막힘' ? 'blocked' : c.오류 !== null && 값다름형태.test(c.오류) ? 'mismatch' : 'broken']);
     // kit 이 판정을 못 남긴 케이스(그 케이스 도중에 죽거나 한도에 걸림)는 그 판의 판정이다 — 돌려 보기 판정(authoring-proc-run 프로시저판정)과 같다 (지난 지적 R5 · AFX-F4-01).
     // 첨부가 하나도 없는 판은 Fail 하지 않아도 그 판의 상태를 케이스마다 쓴다 — 파일 이름 하나로 세던 예전 형태처럼 판이 집계에서 빠지지 않게
     const 판상태 = 판.상태들.includes('unexpected') ? 'unexpected' : 판.상태들.at(-1);
@@ -147,7 +147,7 @@ export function 케이스목록읽기(트리: string): (파일: string) => strin
  */
 export function 돌려보기읽기(결과폴더: string, 트리?: string): 돌려보기결과 | { 까닭: string } {
   try {
-    const 읽음 = 판들읽기(돌린기록들(결과폴더, 기록꼴), true);
+    const 읽음 = 판들읽기(돌린기록들(결과폴더, 기록형태), true);
     if (읽음 === null) return { 까닭: '실행해 보기 기록을 읽지 못했다' };
     const 다시 = 다시실행읽기(결과폴더);
     const 또 = 또Fail읽기(결과폴더).size;

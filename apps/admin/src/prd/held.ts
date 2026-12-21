@@ -3,7 +3,7 @@
 
 import { 기본역할, 어드민키역할 } from '@platform/kit/accounts';
 
-import { 계정줄env, 막는까닭, 보류재료읽기, 이어작성상태읽기 } from '../authoring/continue.js';
+import { 계정줄env, 막는이유, 보류재료읽기, 이어작성상태읽기 } from '../authoring/continue.js';
 import { 줄로작성종류 } from '../authoring/reverse.js';
 import { db } from '../authoring/store.js';
 import { type 보류재료, 어디든등록, 줄에등록된보류있나 } from './heldQuery.js';
@@ -39,7 +39,7 @@ const 뿌리줄env = (서비스: number, 행: 뿌리후보): Promise<string | nu
 async function 최근뿌리(후보: 뿌리후보[], 재료: 보류재료): Promise<{ 행: 뿌리후보; 상태: Awaited<ReturnType<typeof 이어작성상태읽기>> } | null> {
   for (const 행 of 후보) {
     const 상태 = await 이어작성상태읽기(Number(행.id), undefined, 재료);
-    const 까닭 = 막는까닭(상태);
+    const 까닭 = 막는이유(상태);
     if (까닭 === 'NOT_MERGED' || 까닭 === 'ALREADY_CONTINUED') continue;
     return { 행, 상태 };
   }
@@ -62,7 +62,7 @@ async function 이어갈뿌리(서비스: number, 후보: 뿌리후보[], 재료
     const 상태 = await 이어작성상태읽기(번호, undefined, 재료);
     // 계정을 넣은 역할의 보류가 있거나, 가이드를 그 뒤에 저장한 준비 경로 없음 요구가 있어야 맡길 번호가 있다
     if (!줄에등록된보류있나(재료, 줄.env) && !상태.준비풀림) continue;
-    if (막는까닭(상태) === null) return { 번호, 준비풀림: 상태.준비풀림 };
+    if (막는이유(상태) === null) return { 번호, 준비풀림: 상태.준비풀림 };
   }
   return null;
 }

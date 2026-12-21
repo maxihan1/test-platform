@@ -105,10 +105,10 @@ export async function 돌린다(길: Link, 함수: (game: unknown) => unknown, �
   const 읽기 = !돌릴까 || 덧?.볼 === undefined ? null : 값읽기시작(맨게임, 덧.볼.계획, 덧.볼.볼값, 덧.볼.기대, 시작, undefined, 덧.볼.위치, 첫장면);
   // 계획으로 해 볼 때만 — 걸리면 넘음을 거절해 함수를 끊고 아래에서 멈춘다
   let 판멈춤: (왜: string) => void = () => {};
-  let 멈춘까닭: string | null = null;
+  let 멈춘이유: string | null = null;
   // 한도로 끝난 뒤 AI 가 회고를 쓰는 동안 판이 흘러 졌다(16054) — 학습 세션이면 --freeze 가 없어도 멈춘 채 돌려준다. 계획으로 부른 판은 함수가 스스로 끝나도 멈춘다(16098 첫 맵 5/6 세계수 49 판이 35초 동안 흘러 졌다)
   let 한도끝 = false;
-  const 멈춰보기 = 읽기 === null ? null : 멈춤보기시작(맨게임, 시작, { 값: 읽기.지금, 나온: () => 세기?.지금() ?? null, 로그앞: 앞.로그 }, (왜) => ((멈춘까닭 = 왜), 판멈춤(왜)), undefined, 덧?.볼?.따라갈 === undefined);
+  const 멈춰보기 = 읽기 === null ? null : 멈춤보기시작(맨게임, 시작, { 값: 읽기.지금, 나온: () => 세기?.지금() ?? null, 로그앞: 앞.로그 }, (왜) => ((멈춘이유 = 왜), 판멈춤(왜)), undefined, 덧?.볼?.따라갈 === undefined);
   let 값: unknown;
   let 오류: string | undefined = 돌릴까 ? undefined : '멈춰 둔 게임을 못 풀어 함수를 부르지 않았다 — `npx control-cli -s=g timescale-set 1` 로 풀고 다시 부른다';
   let 시계: NodeJS.Timeout | undefined;
@@ -136,7 +136,7 @@ export async function 돌린다(길: Link, 함수: (game: unknown) => unknown, �
   // ponytail: 아직 STAGE 줄이 없는 새 맵 장면은 플레이 장면인지 몰라 안 멈춘다. 맵을 적으면 그다음 부르기부터 멈춘다
   const 끝장면 = 돌릴까 && 덧?.판장면멈춤 === true ? await 장면한도읽기(맨게임, 1000) : null;
   const 판중 = 한도끝 || 덧?.볼 !== undefined || (덧?.판장면멈춤 === true && 배우는중인가(덧?.자료) && 끝장면 !== null && 끝장면 === 첫장면 && 플레이곳들(덧!.자료!, 끝장면).length > 0);
-  const 멈춤 = 돌릴까 ? await 끝에멈추기(맨게임, 덧?.자료, 배율, 배율바꿈, 해본다, { 판중, 멈추라: 덧?.멈춤 === true || 멈춘까닭 !== null }) : null;
+  const 멈춤 = 돌릴까 ? await 끝에멈추기(맨게임, 덧?.자료, 배율, 배율바꿈, 해본다, { 판중, 멈추라: 덧?.멈춤 === true || 멈춘이유 !== null }) : null;
   막음 = true;
   for (const 끝 = Date.now() + 답기다림ms; 보내는중 > 0 && Date.now() < 끝; ) await 쉼(50);
   try {

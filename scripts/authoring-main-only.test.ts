@@ -6,7 +6,7 @@ import { join } from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { 덮어쓸수없는까닭 } from './authoring-chain.js';
+import { 덮어쓸수없는이유 } from './authoring-chain.js';
 
 // GIT_* 를 전부 뺀다 — pre-push 훅 안에서는 git 이 GIT_DIR 을 넣어 두어 이 저장소에 커밋한다 (HOOKS.md)
 const 깨끗한환경 = Object.fromEntries(Object.entries(process.env).filter(([키]) => !키.startsWith('GIT_')));
@@ -69,14 +69,14 @@ describe('덮어쓰기 검사: main 을 적용하기만 한 merge 커밋 (ARL D1
     const g = 판();
     g.갱신();
     expect(g.올리기().ok).toBe(true);
-    expect(덮어쓸수없는까닭(g.친다, 5)).toBeNull();
+    expect(덮어쓸수없는이유(g.친다, 5)).toBeNull();
     g.깃(['checkout', '-q', 'main']);
     g.커밋('main2.txt', '또\n', 'main 둘째');
     g.깃(['push', '-q', 'origin', 'main']);
     g.깃(['checkout', '-q', 'author-5']);
     g.깃(['merge', '-q', '--no-ff', '-m', "Merge branch 'main' into author-5", 'main']);
     expect(g.올리기().ok).toBe(true);
-    expect(덮어쓸수없는까닭(g.친다, 5)).toBeNull();
+    expect(덮어쓸수없는이유(g.친다, 5)).toBeNull();
   });
 
   it('작업 폴더처럼 GIT_DIR · GIT_WORK_TREE 가 환경에 있어도 임시 작업 폴더에서 merge 하고 작업 폴더는 건드리지 않는다', () => {
@@ -85,7 +85,7 @@ describe('덮어쓰기 검사: main 을 적용하기만 한 merge 커밋 (ARL D1
     expect(g.올리기().ok).toBe(true);
     const 머리전 = g.깃(['rev-parse', 'HEAD']).낸것;
     g.깃(['checkout', '-q', '--detach', 'HEAD~1']);
-    expect(덮어쓸수없는까닭(g.친다, 5)).toBeNull();
+    expect(덮어쓸수없는이유(g.친다, 5)).toBeNull();
     expect(existsSync(join(g.깃폴더, 'MERGE_HEAD'))).toBe(false);
     expect(g.깃(['status', '--porcelain']).낸것).toBe('');
     expect(g.깃(['rev-parse', 'HEAD']).낸것).not.toBe(머리전);
@@ -96,14 +96,14 @@ describe('덮어쓰기 검사: main 을 적용하기만 한 merge 커밋 (ARL D1
     g.갱신();
     g.올리기();
     const 막힘 = (명령: string, 인자: string[]) => (인자.includes('worktree') && 인자.includes('add') ? { ok: false, 낸것: '', 까닭: '디스크가 찼다' } : g.친다(명령, 인자));
-    expect(덮어쓸수없는까닭(막힘, 5)).toMatchObject({ 그만: false, 까닭: expect.stringContaining('디스크가 찼다') });
+    expect(덮어쓸수없는이유(막힘, 5)).toMatchObject({ 그만: false, 까닭: expect.stringContaining('디스크가 찼다') });
   });
 
   it('merge 하면서 사람이 내용을 수정했으면 덮어쓰지 않는다', () => {
     const g = 판();
     g.갱신(() => writeFileSync(join(g.트리, 'PAY-002.spec.ts'), '사람이 수정한 케이스\n'));
     g.올리기();
-    expect(덮어쓸수없는까닭(g.친다, 5)).toMatchObject({ 그만: true, 까닭: expect.stringContaining('사람이 푸시한') });
+    expect(덮어쓸수없는이유(g.친다, 5)).toMatchObject({ 그만: true, 까닭: expect.stringContaining('사람이 푸시한') });
   });
 
   it('둘째 부모가 main 에 없는 merge 커밋은 덮어쓰지 않는다', () => {
@@ -113,7 +113,7 @@ describe('덮어쓰기 검사: main 을 적용하기만 한 merge 커밋 (ARL D1
     g.깃(['checkout', '-q', 'author-5']);
     g.깃(['merge', '-q', '--no-ff', '-m', 'merge other', 남의것]);
     g.올리기();
-    expect(덮어쓸수없는까닭(g.친다, 5)).toMatchObject({ 그만: true });
+    expect(덮어쓸수없는이유(g.친다, 5)).toMatchObject({ 그만: true });
   });
 
   it('첫째 부모가 사람 커밋이면 main 만 적용했어도 덮어쓰지 않는다', () => {
@@ -121,14 +121,14 @@ describe('덮어쓰기 검사: main 을 적용하기만 한 merge 커밋 (ARL D1
     g.커밋('PAY-002.spec.ts', '사람 커밋\n', '리뷰 반영');
     g.갱신();
     g.올리기();
-    expect(덮어쓸수없는까닭(g.친다, 5)).toMatchObject({ 그만: true });
+    expect(덮어쓸수없는이유(g.친다, 5)).toMatchObject({ 그만: true });
   });
 
   it('검사가 만든 임시 작업 폴더는 남기지 않는다', () => {
     const g = 판();
     g.갱신();
     g.올리기();
-    덮어쓸수없는까닭(g.친다, 5);
+    덮어쓸수없는이유(g.친다, 5);
     expect(g.깃(['worktree', 'list', '--porcelain']).낸것.match(/^worktree /gm)).toHaveLength(1);
   });
 });

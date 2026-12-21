@@ -23,9 +23,9 @@ export function 표본고르기(
   바로: (파일: string) => string[],
   고름: { 꼭?: (파일: string) => boolean; 돈것?: (파일: string) => boolean } = {},
 ): { 표본: string[]; 뺀: string[] } {
-  const 화면꼴 = /(^|\/)(pages|components)\//;
+  const 화면형태 = /(^|\/)(pages|components)\//;
   const 짝들 = (f: string) => {
-    const 화면들 = 바로(f).filter((p) => 화면꼴.test(p));
+    const 화면들 = 바로(f).filter((p) => 화면형태.test(p));
     return 닿음(f)
       .filter((p) => p !== f && 바뀐.has(p))
       .flatMap((h) => (화면들.length === 0 ? [''] : 화면들).map((s) => `${h}\0${s}`));

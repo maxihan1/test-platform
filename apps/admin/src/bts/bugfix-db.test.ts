@@ -46,8 +46,8 @@ describe.skipIf(연결 === undefined)('수정 AI 한 바퀴', () => {
   const 가짜BTS: 부르기함수 = async (_자리, method, 경로) => {
     if (경로 === '/api/v1/users/me/whoami') return { status: 200, json: { userId: 봇 } };
     if (경로.startsWith('/api/v1/users?query=')) {
-      const 낱말 = decodeURIComponent(경로.split('=')[1]!);
-      return { status: 200, json: 낱말 === '김개발' ? [{ id: 개발자, email: 'Dev@Demo.test' }, { id: 'other', email: 'x@demo.test' }] : [] };
+      const 단어 = decodeURIComponent(경로.split('=')[1]!);
+      return { status: 200, json: 단어 === '김개발' ? [{ id: 개발자, email: 'Dev@Demo.test' }, { id: 'other', email: 'x@demo.test' }] : [] };
     }
     if (경로 === '/api/v1/projects/XBQ/components') return { status: 200, json: { data: [{ id: 'c1', name: 'XBG2', leadUserId: null }, { id: 'c2', name: '결제', leadUserId: 리드 }] } };
     if (경로 === '/api/v1/projects/XBQ/lead') return { status: 200, json: { data: { leadUserId: 리드 } } };

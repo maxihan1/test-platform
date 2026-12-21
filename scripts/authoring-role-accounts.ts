@@ -89,7 +89,7 @@ export function 만든계정가리기<T extends { accounts?: 계정줄[] }>(것:
   return { ...것, accounts: [...(것.accounts ?? []), ...만든.map((a) => ({ env: '', baseUrl: null, role: '', loginId: a.loginId, loginPassword: a.password }))] };
 }
 
-const 까닭말 = { SAME_ID: '이미 있는 아이디', LIMIT: '역할 20개 상한' } as const;
+const 이유말 = { SAME_ID: '이미 있는 아이디', LIMIT: '역할 20개 상한' } as const;
 
 /**
  * 자료 폴더 out/accounts-made.json 의 계정을 등록하고 결과 요약 줄을 돌려준다. 만든 계정이 없으면 빈 목록. 던지지 않는다 — 못 올려도 PR 은 간다.
@@ -109,7 +109,7 @@ export async function 만든계정등록(서버: { 주소기지: string; 토큰:
     const 몸 = (await 답.json().catch(() => null)) as { error?: unknown; added?: { role?: unknown; loginId?: unknown }[]; skipped?: { loginId?: unknown; reason?: unknown }[] } | null;
     if (!답.ok) return [`⚠️ AI 가 만든 계정 ${만든.length}개를 역할 계정으로 등록하지 못했다 — 서버 ${답.status}${typeof 몸?.error === 'string' ? ` ${몸.error}` : ''}`];
     const 더한 = (몸?.added ?? []).map((a) => `${String(a.role)}(${String(a.loginId)})`);
-    const 뺀 = (몸?.skipped ?? []).map((a) => `${String(a.loginId)}(${까닭말[a.reason as keyof typeof 까닭말] ?? String(a.reason)})`);
+    const 뺀 = (몸?.skipped ?? []).map((a) => `${String(a.loginId)}(${이유말[a.reason as keyof typeof 이유말] ?? String(a.reason)})`);
     return [
       ...(더한.length === 0 ? [] : [`AI 가 만든 계정을 "${줄}" 줄의 역할 계정으로 등록했다 — ${더한.join(' · ')}`]),
       ...(뺀.length === 0 ? [] : [`등록하지 않은 AI 계정 ${뺀.length}개 — ${뺀.join(' · ')}`]),

@@ -12,7 +12,7 @@ const 내려받기 = /\.(pdf|zip|7z|rar|hwpx?|docx?|xlsx?|pptx?|csv|txt|png|jpe?
 // 걸러진 주소는 index.json 에 남고 요약에 수가 실린다 — 「결제 내역」 같은 정상 화면이 빠지면 자식이 거기서 본다
 const 위험글자 = /로그아웃|로그오프|탈퇴|삭제|담기|결제|구매하기|주문하기|신청하기|추천|좋아요|해지|스크랩|logout|log\s?out|log\s?off|sign\s?out|delete|remove|unsubscribe|withdraw/i;
 // 주소의 동작 단어 — 단어 경계로만 본다(`/address` · `/outline` 은 따라간다). 로그아웃 형태는 경계 없이(`logoutProc.do` · `actionLogout.do`)
-const 위험낱말 = /(?:^|[/_.\-?&=])(?:out\.php|delete|del|remove|add|cancel|like|toggle|withdraw|unsubscribe|download|leave|good|nogood|wish|scrap|vote|follow)(?=$|[/_.\-?&=])|log-?out|log-?off|sign-?out/i;
+const 위험단어 = /(?:^|[/_.\-?&=])(?:out\.php|delete|del|remove|add|cancel|like|toggle|withdraw|unsubscribe|download|leave|good|nogood|wish|scrap|vote|follow)(?=$|[/_.\-?&=])|log-?out|log-?off|sign-?out/i;
 // 동작을 하는 스크립트 파일(그누보드 · 영카트 · 전자정부) — 경로의 마지막 마디만 본다
 const 위험파일 = /(?:update|delete|insert|good|wish|scrap|vote|proc)[^/]*\.(?:php|do|jsp|aspx?)$/i;
 // 보기 · 목록 동작(XE `act=dispMemberLoginForm` · `mode=list`)은 따라간다. 그누보드 삭제는 `w=d`
@@ -53,7 +53,7 @@ function 가르기(href: string, 글자: string, 기준: string): 판정 {
   // 버튼 글자는 짧다 — 긴 글자는 글 제목이라 「추천」이 들어 있어도 따라간다
   if (글자.trim().length <= 12 && 위험글자.test(글자)) return { 까닭: '위험 글자' };
   const 경로 = 풀기(u.pathname) + u.search + u.hash;
-  if (위험낱말.test(경로) || 위험파일.test(풀기(u.pathname)) || 동작인자.test(u.search)) return { 까닭: '동작 낱말' };
+  if (위험단어.test(경로) || 위험파일.test(풀기(u.pathname)) || 동작인자.test(u.search)) return { 까닭: '동작 낱말' };
   return { 주소: u.toString() };
 }
 
@@ -64,7 +64,7 @@ export function 주소고르기(href: string, 글자: string, 기준: string): s
 }
 
 /** 같은 사이트 링크를 거른 이유 — 다른 출처 · 못 읽는 주소 · 따라가는 주소는 null */
-export function 걸러진까닭(href: string, 글자: string, 기준: string): string | null {
+export function 걸러진이유(href: string, 글자: string, 기준: string): string | null {
   const 판 = 가르기(href, 글자, 기준);
   return 판 !== null && '까닭' in 판 ? 판.까닭 : null;
 }

@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { 수정건브랜치 } from './authoring-bugfix.js';
 import {
   PR본문,
-  닫기낱말끊기,
+  닫기단어끊기,
   PR본문상한,
   수정일인가,
   수정자식인자,
@@ -202,8 +202,8 @@ describe('PR본문', () => {
     const 글 = PR본문({ issueKey: 'MQA-113', title: 'Hotfix MQA-90 뒤 쿠폰이 두 번 적용돼요', summary: 'fixed MQA-77 회귀를 되돌리고 Resolves  MQA-5 도 봤어요', files: ['a.ts'] });
     expect(bunker키뽑기(글)).toEqual(['MQA-113']);
     expect(글).toContain('Hotfix: MQA-90');
-    expect(닫기낱말끊기('[Test Commander] MQA-113 Fix MQA-9')).toBe('[Test Commander] MQA-113 Fix: MQA-9');
-    expect(닫기낱말끊기(닫기낱말끊기('Closes MQA-1'))).toBe('Closes: MQA-1');
+    expect(닫기단어끊기('[Test Commander] MQA-113 Fix MQA-9')).toBe('[Test Commander] MQA-113 Fix: MQA-9');
+    expect(닫기단어끊기(닫기단어끊기('Closes MQA-1'))).toBe('Closes: MQA-1');
   });
 
   it('파일이 많으면 쉰 개까지 보이고 나머지는 개수로 줄인다', () => {

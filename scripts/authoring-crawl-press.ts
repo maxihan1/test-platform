@@ -1,5 +1,5 @@
 // 크롤러가 무엇을 누를지 — 누를 후보 · 탈퇴 흐름 · 로그아웃 · 화면 안 확인 창 버튼 판정. 껍데기(authoring-crawl-page.ts)가 부른다 (도메인/작성 §3.6 「★ 표준 기획서」 「화면 기록과 크롤러」)
-import { 걸러진까닭, 풀기 } from './authoring-crawl-rules.js';
+import { 걸러진이유, 풀기 } from './authoring-crawl-rules.js';
 import type { 상태 } from './authoring-screens-keep.js';
 
 export type 누름종류 = '버튼' | '링크';
@@ -68,7 +68,7 @@ export function 누를까(x: 후보, 상황: { 상태: 상태; 탈퇴흐름: boo
   if (x.종류 === '버튼') return true;
   const h = (x.href ?? '').trim();
   if (h === '' || h === '#' || /^javascript:/i.test(h)) return true;
-  const 까닭 = 걸러진까닭(h, x.이름, 기준);
+  const 까닭 = 걸러진이유(h, x.이름, 기준);
   return 까닭 === '위험 글자' || 까닭 === '동작 낱말';
 }
 

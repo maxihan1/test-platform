@@ -33,7 +33,7 @@ const 필수키 = ['total', 'cased', 'held', 'excluded', 'missing', 'later'];
 const 종류이름상한 = 20;
 const 종류수상한 = 10;
 const 글상한 = 200;
-const 까닭상한 = 500;
+const 이유상한 = 500;
 
 const 객체인가 = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 // 칸이 INTEGER 라 그 위는 넣을 때 500 이다 — 에이전트는 5xx 를 몇 분 동안 다시 보내므로 여기서 400 으로 끊는다
@@ -51,7 +51,7 @@ export function 커버리지모양검사(v: unknown): 커버리지 | null {
   if ('none' in v) {
     const 까닭 = v.none;
     const 하나뿐 = Object.keys(v).length === 1;
-    return 하나뿐 && typeof 까닭 === 'string' && 까닭.length > 0 && 까닭.length <= 까닭상한 ? { none: 까닭 } : null;
+    return 하나뿐 && typeof 까닭 === 'string' && 까닭.length > 0 && 까닭.length <= 이유상한 ? { none: 까닭 } : null;
   }
   if (Object.keys(v).some((k) => !셈키.includes(k)) || 필수키.some((k) => !(k in v))) return null;
   const { total, cased, held, excluded, missing, later, unread, uiOnly, casedFn, casedUi } = v;

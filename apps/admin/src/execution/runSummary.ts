@@ -22,7 +22,7 @@ async function db(): Promise<Pool> {
  * **`state` 는 `test_run.status` 가 아니다.** `failed` 는 「실패 항목이 하나라도 있는 실행」이라
  * 집계에서 나오고, 그래서 `HAVING` 으로 걸린다. 칸 하나를 보는 것이 아니다.
  */
-export interface 실행거르개 {
+export interface 실행필터 {
   q?: string;
   state?: 'running' | 'failed';
   env?: string;
@@ -46,44 +46,44 @@ const 시나리오미확정 = `(SELECT ${미확정SQL('p')} FROM scenario_run_pa
  * **목록 질의와 집계 질의가 같은 함수를 쓴다.** 두 벌이면 필터를 걸었을 때
  * 「보이는 것」과 「세는 것」이 갈려, 3줄만 보이는 화면이 「42회」라고 말하게 된다.
  */
-export function 거르는조건(거르개: 실행거르개, 시작번호: number): { where: string; having: string; 값: unknown[] } {
+export function 거르는조건(필터: 실행필터, 시작번호: number): { where: string; having: string; 값: unknown[] } {
   // 시나리오 실행은 run_item 이 없어 항목 0건인 케이스 실행처럼 섞인다. 목록·집계 모두 여기를 타므로 한 곳에 건다 (도메인/시나리오 §3.7 결정 10)
-  const 시나리오 = 거르개.kind === 'scenario';
+  const 시나리오 = 필터.kind === 'scenario';
   // 한 건 실행은 실행으로 서지 않는다 — 목록 · 집계 · 필터 어디에도 없다 (도메인/실행 §3.2)
-  const where: string[] = [종류조건(거르개.kind ?? 'case'), `r.origin <> 'SINGLE'`];
+  const where: string[] = [종류조건(필터.kind ?? 'case'), `r.origin <> 'SINGLE'`];
   const 값: unknown[] = [];
   let n = 시작번호;
 
-  if (거르개.q !== undefined && 거르개.q !== '') {
+  if (필터.q !== undefined && 필터.q !== '') {
     // 제목이 「… 외 23건」이면 둘째 케이스로 못 찾는다 — 실행에 든 케이스 번호 · 그때 박제한 이름에도 맞춘다 (SPEC 실행 §7)
     where.push(
       `(r.title ILIKE $${String(n)} OR EXISTS (SELECT 1 FROM run_item x WHERE x.run_id = r.run_id AND (x.tc_id ILIKE $${String(n)} OR x.tc_name ILIKE $${String(n)})))`,
     );
     // ILIKE 특수문자를 값으로 다룬다. 사람이 친 % 가 전체 일치로 바뀌지 않게 한다
-    값.push(`%${거르개.q.replace(/[%_\\]/g, (c) => `\\${c}`)}%`);
+    값.push(`%${필터.q.replace(/[%_\\]/g, (c) => `\\${c}`)}%`);
     n += 1;
   }
-  if (거르개.env !== undefined && 거르개.env !== '') {
+  if (필터.env !== undefined && 필터.env !== '') {
     where.push(`r.env = $${String(n)}`);
-    값.push(거르개.env);
+    값.push(필터.env);
     n += 1;
   }
-  if (거르개.origin !== undefined) {
+  if (필터.origin !== undefined) {
     where.push(`r.origin = $${String(n)}`);
-    값.push(거르개.origin);
+    값.push(필터.origin);
     n += 1;
   }
-  if (거르개.days !== undefined) {
+  if (필터.days !== undefined) {
     where.push(`r.started_at >= now() - make_interval(days => $${String(n)}::int)`);
-    값.push(거르개.days);
+    값.push(필터.days);
   }
   // 도는 것은 칸으로 갈리지만 실패 섞임은 집계로 갈린다. 그래서 둘이 다른 절에 붙는다.
   // 실패는 미확정 항목도 센다 — 미확정은 꼬리표일 뿐 판정은 같다 (SPEC 실행 §3.2)
-  if (거르개.state === 'running') where.push(`r.finished_at IS NULL`);
+  if (필터.state === 'running') where.push(`r.finished_at IS NULL`);
   // 시나리오 실행은 run_item 이 없어 아래 HAVING 이 늘 0 을 센다. 부품 판정을 접은 값으로 거른다
-  if (거르개.state === 'failed' && 시나리오) where.push(`${시나리오판정} = 'FAIL'`);
+  if (필터.state === 'failed' && 시나리오) where.push(`${시나리오판정} = 'FAIL'`);
   const having =
-    거르개.state === 'failed' && !시나리오
+    필터.state === 'failed' && !시나리오
       ? `HAVING count(i.history_id) FILTER (WHERE i.finished_at IS NOT NULL AND i.status = 'FAIL') > 0`
       : '';
 
@@ -113,12 +113,12 @@ export interface 실행집계 {
  * 한 실행이 「모두 통과」인지는 항목 집계에서 나오므로 실행마다 한 번 접고 그것을 다시 센다.
  * 미확정 항목도 센다 — 미확정만 돌린 실행도 통과가 있으면 성공이다 (SPEC 실행 §3.2)
  */
-export async function runSummary(service: string, 거르개: 실행거르개): Promise<실행집계> {
+export async function runSummary(service: string, 필터: 실행필터): Promise<실행집계> {
   const pool = await db();
-  const 조건 = 거르는조건(거르개, 2);
+  const 조건 = 거르는조건(필터, 2);
   // 시나리오는 접은 판정 하나를 바깥 셈의 네 칸 모양으로 옮긴다 — 바깥 all_pass·has_fail 식을 두 벌로 두지 않는다.
   const 셈 =
-    거르개.kind === 'scenario'
+    필터.kind === 'scenario'
       ? `(${시나리오판정} = 'PASS')::int AS pass, (${시나리오판정} = 'FAIL')::int AS fail, 0 AS na, 0 AS running`
       : `count(i.history_id) FILTER (WHERE i.finished_at IS NOT NULL AND i.status = 'PASS')::int AS pass,
                 count(i.history_id) FILTER (WHERE i.finished_at IS NOT NULL AND i.status = 'FAIL')::int AS fail,

@@ -17,7 +17,7 @@ import { 단위비밀들 } from './execRead.js';
 import { 실패이유들, 이유줄인가, 작성때들, type 작성때 } from './runItemFailure.js';
 import { ITEM_COLUMNS, toItem, 단위붙이기, type RawItem } from './runItemRow.js';
 import { 가린다, 항목비밀 } from './trial.js';
-import { runSummary, 거르는조건, 시나리오칸, type 시나리오실행줄, type 실행거르개, type 실행집계 } from './runSummary.js';
+import { runSummary, 거르는조건, 시나리오칸, type 시나리오실행줄, type 실행필터, type 실행집계 } from './runSummary.js';
 
 import { 자동수정실행빼기, 자동수정케이스들 } from '../bts/testFixView.js';
 import { 호환성요약들, type 호환성요약 } from '../compat/runView.js';
@@ -47,35 +47,35 @@ export async function listRuns(
   service: string,
   page: number,
   pageSize: number,
-  거르개?: 실행거르개 & { kind?: 'case' | 'ui' | 'fn' },
+  필터?: 실행필터 & { kind?: 'case' | 'ui' | 'fn' },
 ): Promise<실행목록<RunListRow>>;
 export async function listRuns(
   service: string,
   page: number,
   pageSize: number,
-  거르개: 실행거르개 & { kind: 'scenario' },
+  필터: 실행필터 & { kind: 'scenario' },
 ): Promise<실행목록<시나리오실행줄>>;
 export async function listRuns(
   service: string,
   page: number,
   pageSize: number,
-  거르개: 실행거르개 & { kind: 'compat' },
+  필터: 실행필터 & { kind: 'compat' },
 ): Promise<실행목록<호환성실행줄>>;
 export async function listRuns(
   service: string,
   page: number,
   pageSize: number,
-  거르개: 실행거르개,
+  필터: 실행필터,
 ): Promise<실행목록<RunListRow> | 실행목록<시나리오실행줄> | 실행목록<호환성실행줄>>;
 export async function listRuns(
   service: string,
   page: number,
   pageSize: number,
-  거르개: 실행거르개 = {},
+  필터: 실행필터 = {},
 ): Promise<실행목록<RunListRow> | 실행목록<시나리오실행줄> | 실행목록<호환성실행줄>> {
   const pool = await db();
-  const 시나리오 = 거르개.kind === 'scenario';
-  const 조건 = 거르는조건(거르개, 4);
+  const 시나리오 = 필터.kind === 'scenario';
+  const 조건 = 거르는조건(필터, 4);
   // test_run.service_id 한 칸이 run_item 의 tc_id 접두사까지 따라가는 조인을 없앤다 (SPEC §6)
   //
   // count(*) OVER () 가 HAVING 뒤·LIMIT 앞에서 돈다. 그래서 필터를 걸어도 총건수가
@@ -96,14 +96,14 @@ export async function listRuns(
   // 시나리오는 비교가 없어 change 를 싣지 않는다
   const 번호들 = rows.rows.map((r) => Number(r.run_id));
   const [summary, 대비, 자동수정] = await Promise.all([
-    runSummary(service, 거르개),
+    runSummary(service, 필터),
     시나리오 ? new Map<number, never>() : 직전대비수(번호들),
-    시나리오 || 거르개.kind === 'compat' ? new Map<number, string[]>() : 자동수정케이스들(번호들),
+    시나리오 || 필터.kind === 'compat' ? new Map<number, string[]>() : 자동수정케이스들(번호들),
   ]);
   const 머리 = { total: rows.rows[0]?.grand_total ?? 0, page, pageSize, summary };
   if (시나리오) return { items: rows.rows.map(to시나리오줄), ...머리 };
   // 호환성은 run_item 이 없어 집계가 늘 0 이다 — 줄마다 호환성 요약을 싣는다 (도메인/호환성 §7 「실행 기록」)
-  if (거르개.kind === 'compat') {
+  if (필터.kind === 'compat') {
     const 요약 = await 호환성요약들(rows.rows.map((r) => Number(r.run_id)));
     return {
       items: rows.rows.map((r) => {

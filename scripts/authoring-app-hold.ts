@@ -3,7 +3,7 @@
 import { lstatSync, lutimesSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 
-const 폰번호꼴 = /^[A-Za-z0-9._:-]{1,64}$/;
+const 폰번호형태 = /^[A-Za-z0-9._:-]{1,64}$/;
 /** 기록읽기가 디바이스 번호 형태가 아닌 기록에 주는 이유. 작성 끝 반납이 이 값과 비교해 그 파일을 삭제한다 */
 export const 번호형태아님 = '디바이스 번호 형태가 아니라';
 
@@ -26,7 +26,7 @@ export function 기록읽기(기록: string): { serial: string; mtimeMs: number 
     const 정보 = lstatSync(기록);
     if (!정보.isFile() || 정보.size > 100) return { 까닭: '보통 파일이 아니라' };
     const serial = readFileSync(기록, 'utf8').trim();
-    return 폰번호꼴.test(serial) ? { serial, mtimeMs: 정보.mtimeMs } : { 까닭: 번호형태아님 };
+    return 폰번호형태.test(serial) ? { serial, mtimeMs: 정보.mtimeMs } : { 까닭: 번호형태아님 };
   } catch {
     return null;
   }
@@ -45,7 +45,7 @@ export function 기록번호표(기록: string): string | undefined {
     const 정보 = lstatSync(파일);
     if (!정보.isFile() || 정보.size > 100) return undefined;
     const 값 = readFileSync(파일, 'utf8').trim();
-    return 폰번호꼴.test(값) ? 값 : undefined;
+    return 폰번호형태.test(값) ? 값 : undefined;
   } catch {
     return undefined;
   }

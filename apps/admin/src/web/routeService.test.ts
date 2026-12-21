@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import type { ServiceRow, User } from './api.js';
 import type { 권한칸 } from './role.js';
 import { 결정필요주소, 케이스주소 } from './route.js';
-import { 링크를못보나, 서비스바꾼주소, 서비스번호꼴, 설정자리채운주소, 주소의서비스 } from './routeService.js';
+import { 링크를못보나, 서비스바꾼주소, 서비스번호형태, 설정자리채운주소, 주소의서비스 } from './routeService.js';
 
 function 서비스(prefix: string, permissions: 권한칸, id: number): ServiceRow {
   return { id, prefix, name: prefix, color: '#000000', projectId: 1, projectName: '데모마켓', envs: [], hasSlackWebhook: false, permissions };
@@ -46,10 +46,10 @@ describe('주소의 애플리케이션', () => {
     expect(주소의서비스('#/cases/fn?service=12', 나)).toBe('MEM');
     expect(주소의서비스('#/dashboard?service=99', 나)).toBe(null);
     expect(주소의서비스('#/dashboard?service=all', 나)).toBe(null);
-    expect(서비스번호꼴('12')).toBe(12);
-    expect(서비스번호꼴('012')).toBe(null);
-    expect(서비스번호꼴('MEM')).toBe(null);
-    expect(서비스번호꼴(null)).toBe(null);
+    expect(서비스번호형태('12')).toBe(12);
+    expect(서비스번호형태('012')).toBe(null);
+    expect(서비스번호형태('MEM')).toBe(null);
+    expect(서비스번호형태(null)).toBe(null);
   });
 
   it('배정은 받았어도 그 화면 칸이 none 이면 고르지 않는다 — 고르면 집으로 튕긴다. 칸이 있는 화면은 고른다', () => {

@@ -83,7 +83,7 @@ export function Settings({ user, onMeChanged, 자리, on서비스번호 }: { use
       ? (헤더서비스 ?? 서비스들[0]?.prefix ?? 'new')
       : 프로젝트자리
         ? 자리.toLowerCase()
-        : 메뉴낱말.has(자리)
+        : 메뉴단어.has(자리)
           ? 자리
           : 자리.toUpperCase();
   const 서비스 = 서비스들.find((it) => it.prefix === 고른);
@@ -197,4 +197,4 @@ export function Settings({ user, onMeChanged, 자리, on서비스번호 }: { use
   );
 }
 
-const 메뉴낱말 = new Set(['users', 'pending', 'new', 'perf-agents']);
+const 메뉴단어 = new Set(['users', 'pending', 'new', 'perf-agents']);

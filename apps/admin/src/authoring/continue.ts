@@ -162,7 +162,7 @@ export async function 보류재료읽기(서비스: number, 손?: PoolClient): P
 }
 
 /** 이어 작성을 막는 이유. 없으면 null — 통로의 409 와 상세의 canContinue 가 같은 판정을 쓴다 */
-export function 막는까닭(상태: 이어작성상태): 'NOT_MERGED' | 'ALREADY_CONTINUED' | 'NOTHING_LEFT' | null {
+export function 막는이유(상태: 이어작성상태): 'NOT_MERGED' | 'ALREADY_CONTINUED' | 'NOTHING_LEFT' | null {
   if (!상태.병합됨) return 'NOT_MERGED';
   if (상태.이은것 !== null) return 'ALREADY_CONTINUED';
   // 화면만의 이어 작성은 막힌 채다 — 「다음에 작성」 보류만 연다(2026-11-30 사용자 · CGP 16046 은 자료 없는 게임 대조다)
@@ -173,7 +173,7 @@ export function 막는까닭(상태: 이어작성상태): 'NOT_MERGED' | 'ALREAD
 /** 상세에 싣는 두 칸. 권한은 화면이 본다 — canResume 과 같다 */
 export async function 이어작성상세(뿌리번호: number): Promise<{ canContinue: boolean; continuedBy: number | null }> {
   const 상태 = await 이어작성상태읽기(뿌리번호);
-  return { canContinue: 막는까닭(상태) === null, continuedBy: 상태.이은것 };
+  return { canContinue: 막는이유(상태) === null, continuedBy: 상태.이은것 };
 }
 
 /**
@@ -209,7 +209,7 @@ export async function 이어작성세우기(
   const api = await 재실행API(입력.서비스, 원본);
   const 결과 = await 뿌리잠그고(원본.id, async (손): Promise<{ code: number; error: string; detail?: number[] } | Awaited<ReturnType<typeof 이어작성준비>>> => {
     const 상태 = await 이어작성상태읽기(원본.id, 손);
-    const 까닭 = 막는까닭(상태);
+    const 까닭 = 막는이유(상태);
     if (까닭 !== null) return { code: 409, error: 까닭 };
     // 반영 안 된 다른 작성이 있으면 안 세운다 — 원본은 병합이 끝나 열린 것이 아니다 (§3.6 「★ 결정 목록」 「서버 막기」)
     const 열린 = await 열린작성(입력.서비스, 손);

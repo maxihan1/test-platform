@@ -19,7 +19,7 @@ const 형식들: { 형식: 리포트형식; 이름: string }[] = [
 ];
 
 /** 화면이 미리 아는 막힘 — 서버가 잠금 안에서 다시 본다. AI 일은 응답에 상태가 없어 서버 거절로만 알린다 */
-function 승인못하는까닭(r: 리포트응답): string | null {
+function 승인못하는이유(r: 리포트응답): string | null {
   const 마지막 = Math.max(...r.versions.map((v) => v.version));
   if (r.version < 마지막) return '새 버전이 있습니다. 가장 최근 버전에서 승인할 수 있습니다';
   if (r.summary.overview.running > 0) return '진행 중인 실행이 완료되면 승인할 수 있습니다';
@@ -98,7 +98,7 @@ function 승인칸({ r, 관리자, on바뀜 }: { r: 리포트응답; 관리자: 
   }
   // 승인은 관리자 일이다 — 못 하는 사람에게는 자리를 안 그린다(role.ts). 상태는 머리 칩이 말한다
   if (!관리자) return null;
-  const 까닭 = 승인못하는까닭(r);
+  const 까닭 = 승인못하는이유(r);
   const 승인 = async () => {
     set묻나(false);
     set중(true);

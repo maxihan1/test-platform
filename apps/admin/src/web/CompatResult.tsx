@@ -6,13 +6,13 @@ import { compatApi, type CompatCard } from './compatApi.js';
 import { 미점검구획, 판정띠, 화면표 } from './CompatResultParts.js';
 import { CompatReview, 카드키 } from './CompatReview.js';
 import { CompatRunWindow } from './CompatRunWindow.js';
-import { type 거르개, 카드묶기 } from './compatRunView.js';
+import { type 필터, 카드묶기 } from './compatRunView.js';
 import { 세트주소 } from './CompatSets.js';
 import { Head } from './Head.js';
 import { use말, use언어 } from './i18n.js';
 import { Failed, Loading, message, useAsync, when } from './ui.js';
 
-const 거르개들: 거르개[] = ['미판정 먼저', '결함 확정', '전체'];
+const 필터들: 필터[] = ['미판정 먼저', '결함 확정', '전체'];
 
 /** 그 자리로 부드럽게 내려간다. 고른 카드가 그려질 때까지 한 프레임 기다린다 */
 const 내려가기 = (id: string) => requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
@@ -25,7 +25,7 @@ export function CompatResult({ runId, service, 쓰나 }: { runId: number; servic
   const t = use말();
   const 언어 = use언어();
   const res = useAsync(() => compatApi.run(runId), [runId]);
-  const [거름, set거름] = useState<거르개>('미판정 먼저');
+  const [거름, set거름] = useState<필터>('미판정 먼저');
   const [고른, set고른] = useState<string | null>(null);
   const [열었나, set열었나] = useState(false);
   const [누르는중, set누르는중] = useState<string | null>(null);
@@ -54,7 +54,7 @@ export function CompatResult({ runId, service, 쓰나 }: { runId: number; servic
 
   const 묶음들 = 카드묶기(data.rows, data.cards, 거름);
   // 칩 옆 장 수 — 칸 수(화면 × 디바이스)가 아니라 판정할 카드 수다(실행 21265 는 칸 4 · 카드 10)
-  const 카드수: Record<거르개, number> = {
+  const 카드수: Record<필터, number> = {
     '미판정 먼저': data.cards.filter((c) => c.verdict === null).length,
     '결함 확정': data.cards.filter((c) => c.verdict === 'CONFIRMED').length,
     전체: data.cards.length,
@@ -112,7 +112,7 @@ export function CompatResult({ runId, service, 쓰나 }: { runId: number; servic
         {data.cards.length === 0 ? null : (
           <>
             <div className="chip-group cr-filters" role="group" aria-label={t('카드 필터')}>
-              {거르개들.map((g) => (
+              {필터들.map((g) => (
                 <button key={g} type="button" className="chip" aria-pressed={거름 === g} onClick={() => set거름(g)}>
                   {t(g)} <span className="mono">{카드수[g]}</span>
                 </button>

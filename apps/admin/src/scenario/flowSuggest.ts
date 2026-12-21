@@ -126,7 +126,7 @@ function 빈칸(l: ScenarioLink): ('jsonPath' | 'param')[] {
 
 /**
  * AI 후보를 다듬는다. 재료에 없는 번호 · 한 후보 안에서 겹친 번호를 빼고, 남은 단계가 둘보다 적으면 버린다.
- * 게임 애플리케이션인데 게임 화면 단계가 하나도 없는 후보도 버린다. 버린 이유는 `버린까닭` 에 모은다 — 다 버려지면 사유로 띄운다.
+ * 게임 애플리케이션인데 게임 화면 단계가 하나도 없는 후보도 버린다. 버린 이유는 `버린이유` 에 모은다 — 다 버려지면 사유로 띄운다.
  * 값 연결은 지도 제안이 같은 두 단계에 낸 것이 있을 때만 그 JSON 경로(값 주입은 비어 있는 입력값 칸까지)를 채운다. 맞는 제안이 없는 짐작은 버린다
  */
 export function 흐름다듬기(
@@ -134,7 +134,7 @@ export function 흐름다듬기(
   후보들: readonly AI후보[],
   지도: ReadonlyMap<string, readonly 지도요청[]>,
   입력칸: ReadonlyMap<string, readonly string[]>,
-  버린까닭: Set<string> = new Set(),
+  버린이유: Set<string> = new Set(),
 ): 흐름후보[] {
   const 이름 = new Map(재료.cases.map((c) => [c.tcId, c.name]));
   const 게임화면 = new Set(재료.cases.filter((c) => c.gameScreen === true).map((c) => c.tcId));
@@ -150,19 +150,19 @@ export function 흐름다듬기(
       새번호.set(i + 1, 남은.length);
     });
     if (남은.length < 2) {
-      버린까닭.add('재료에 있는 케이스가 둘보다 적다');
+      버린이유.add('재료에 있는 케이스가 둘보다 적다');
       return [];
     }
     // API 만 이어 붙인 게임 후보는 E2E 가 아니라 묶음 실행이다 (2026-11-09 E2E-F4-03)
     if (재료.game === true && !남은.some((tcId) => 게임화면.has(tcId))) {
-      버린까닭.add('게임 화면을 여는 단계가 없다');
+      버린이유.add('게임 화면을 여는 단계가 없다');
       return [];
     }
 
     const parts: ScenarioPart[] = 남은.map((tcId) => ({ kind: 'case', tcId, params: {}, expected: {}, skipSteps: [] }));
     // 실행 한도(60분 · 크기)를 넘는 후보는 시험 실행 · 저장이 어차피 거절한다 — 고른 뒤에 막히지 않게 여기서 버린다 (2026-11-08 E2E-F3-05 시험)
     if (제한시간크기사유(parts, 프로시저수들).length > 0) {
-      버린까닭.add('실행 한도(60분 · 크기)를 넘는다');
+      버린이유.add('실행 한도(60분 · 크기)를 넘는다');
       return [];
     }
     const 제안들 = 값연결제안들(parts, 지도, 입력칸);

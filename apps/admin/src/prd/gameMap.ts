@@ -4,7 +4,7 @@
 import type { PrdItem } from '@platform/kit';
 
 import { db } from '../settings/store.js';
-import { type 배운것, 기본종류인가, 기획서종류, 만든종류이름, 배운것틀림, 버그후보를뒤집었나, 열쇠꼴, 요소종류 } from './gameKinds.js';
+import { type 배운것, 기본종류인가, 기획서종류, 만든종류이름, 배운것틀림, 버그후보를뒤집었나, 열쇠형태, 요소종류 } from './gameKinds.js';
 
 export interface 게임요소 {
   kind: string;
@@ -43,7 +43,7 @@ export function 요소검사(본문: unknown, 만든: 만든종류 = new Map(), 
   for (const [i, e] of 줄들.entries()) {
     if (typeof e.kind !== 'string' || !(기본종류인가(e.kind) || 정의됨.has(e.kind))) return 틀림(`elements.${i}.kind`);
     // 한 본문에 같은 열쇠가 둘이면 어느 쪽을 뜻했는지 모른다
-    if (!글인가(e.key, 상한.열쇠) || !열쇠꼴.test(e.key) || 본열쇠.has(e.key)) return 틀림(`elements.${i}.key`);
+    if (!글인가(e.key, 상한.열쇠) || !열쇠형태.test(e.key) || 본열쇠.has(e.key)) return 틀림(`elements.${i}.key`);
     // 기획서에서 온 다섯만 앞머리가 자유롭다 — 그 밖은 종류 이름이 곧 앞머리다
     if (e.kind === 'KIND' ? 만든종류이름(e.key) === null : !기획서종류.has(e.kind) && !e.key.startsWith(`${e.kind.toLowerCase()}:`)) return 틀림(`elements.${i}.key`);
     if (!글인가(e.name, 상한.이름)) return 틀림(`elements.${i}.name`);

@@ -159,7 +159,7 @@ export function 올릴수없는파일(파일들: readonly string[]): string | nu
 export const PR본문상한 = 60000;
 
 /** 닫기 단어 바로 뒤 키를 `:` 로 끊는다 — Issue Bunker 는 PR 제목 · 본문 어디서든 `Fix MQA-90` 형태를 읽어(앞 단어 경계도 안 본다 · `Hotfix MQA-90` 도) 이 PR 과 상관없는 이슈를 「배포 대기」로 옮긴다. 이슈 제목 · AI 요약은 자료라 그대로 실으면 안 된다 */
-export function 닫기낱말끊기(글: string): string {
+export function 닫기단어끊기(글: string): string {
   return 글.replace(/(Closes?d?|Fix(?:es|ed)?|Resolves?d?)(\s+)(?=[A-Z][A-Z0-9]{1,9}-[1-9])/gi, '$1:$2');
 }
 
@@ -173,7 +173,7 @@ export function PR본문(입력: { issueKey: string; title: string; summary: str
       `Closes ${입력.issueKey}`,
       '',
       '## 이슈',
-      `${입력.issueKey} — ${닫기낱말끊기(입력.title.replace(/\s+/g, ' '))}`,
+      `${입력.issueKey} — ${닫기단어끊기(입력.title.replace(/\s+/g, ' '))}`,
       `Issue Bunker 이슈 ${입력.issueKey} 를 Test Commander 가 맡아 고쳤어요.`,
       '',
       '## 수정 내용',
@@ -185,7 +185,7 @@ export function PR본문(입력: { issueKey: string; title: string; summary: str
       'Test Commander 수정 AI 가 만든 검토용 PR 이에요. merge 는 사람이 검토하고 해요.',
     ].join('\n');
   const 틀 = 만들기('').length;
-  return 만들기(글자자르기(닫기낱말끊기(입력.summary), Math.max(0, PR본문상한 - 틀)));
+  return 만들기(글자자르기(닫기단어끊기(입력.summary), Math.max(0, PR본문상한 - 틀)));
 }
 
 /** 이 스크립트가 올린 커밋 제목인가 — 다시 실행해 같은 브랜치를 덮어써도 되는 머리는 이것뿐이다(사람 커밋은 덮어쓰지 않는다) */

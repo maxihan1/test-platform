@@ -59,8 +59,8 @@ export async function prd찾기(사람: 사용자, service: string, query: strin
   if (typeof 번호 !== 'number') return 번호;
   const 판 = await 지금판(번호);
   if (판 === null) return 없음(`${service} 표준 기획서가 아직 없다`);
-  const 낱말들 = query.toLowerCase().split(/\s+/).filter((낱말) => 낱말 !== '');
-  const 맞음 = 판.items.filter((i) => 낱말들.every((낱말) => [i.reqId, i.feature, i.text].some((글) => 글.toLowerCase().includes(낱말))));
+  const 단어들 = query.toLowerCase().split(/\s+/).filter((단어) => 단어 !== '');
+  const 맞음 = 판.items.filter((i) => 단어들.every((단어) => [i.reqId, i.feature, i.text].some((글) => 글.toLowerCase().includes(단어))));
   const 실을것 = 맞음.slice(page * 최대줄, (page + 1) * 최대줄);
   const 지도 = await 케이스지도(번호, 실을것.map((i) => i.reqId));
   return {

@@ -261,10 +261,10 @@ function 케이스결과({ runId, 판정하기, on시나리오 }: 결과바깥 &
 
 // 번호마다 새로 선다(App 의 key 가 아니라 여기서 건다) — 「이전 실행」으로 옮기면 앞 실행의 필터가 남지 않고 그 주소의 조건을 읽는다
 export function RunResult(props: 결과바깥) {
-  return <결과갈래 key={props.runId} {...props} />;
+  return <결과종류 key={props.runId} {...props} />;
 }
 
-function 결과갈래(props: 결과바깥) {
+function 결과종류(props: 결과바깥) {
   const [시나리오, set시나리오] = useState<number | null>(null); // 시나리오 실행 번호는 404 SCENARIO_RUN 으로 알려 준다 — 분기를 바깥에 둬 훅 순서를 지킨다
   // 머리가 진행을 적으니 알림 줄은 이 실행의 도는 줄을 뺀다 (공통/5-화면공통 §8 「알림」)
   use보는실행알림(props.runId);

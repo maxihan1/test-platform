@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { 배운것글짓기 } from '../apps/admin/src/prd/appLearned.js';
-import { 앱맞대기자리 } from './authoring-app-compare.js';
+import { 앱비교자리 } from './authoring-app-compare.js';
 import { 앱탐색절, 앱탐색잇기 } from './authoring-app-explore.js';
 import { 앱더볼것, 앱빠진줄절 } from './authoring-app-unlinked.js';
 
@@ -27,19 +27,19 @@ afterEach(() => {
 
 describe('앱더볼것', () => {
   it('표에도 PRD 에도 안 이은 확인 줄이 있으면 개수와 열쇠를 한 줄로 돌려준다', () => {
-    writeFileSync(join(자료, 앱맞대기자리.표), JSON.stringify({ 항목: [], 앱에만: [] }));
+    writeFileSync(join(자료, 앱비교자리.표), JSON.stringify({ 항목: [], 앱에만: [] }));
     expect(앱더볼것(자료, 'MTA')).toEqual([expect.stringMatching(/^확인 줄 2개를 기획서 비교 표에 안 이었다 — rule:글 · rule:제목$/)]);
   });
 
   it('표에 다 있거나 표를 못 읽으면 빈 목록 — 못 읽는 것으로 막지 않는다', () => {
-    writeFileSync(join(자료, 앱맞대기자리.표), JSON.stringify({ 항목: [], 앱에만: [{ 배운줄: 'rule:글', 안옮김: '요구가 아님' }, { 배운줄: 'rule:제목', 안옮김: '요구가 아님' }] }));
+    writeFileSync(join(자료, 앱비교자리.표), JSON.stringify({ 항목: [], 앱에만: [{ 배운줄: 'rule:글', 안옮김: '요구가 아님' }, { 배운줄: 'rule:제목', 안옮김: '요구가 아님' }] }));
     expect(앱더볼것(자료, 'MTA')).toEqual([]);
-    writeFileSync(join(자료, 앱맞대기자리.표), '깨진 글');
+    writeFileSync(join(자료, 앱비교자리.표), '깨진 글');
     expect(앱더볼것(자료, 'MTA')).toEqual([]);
   });
 
   it('앱 탐색 분기에 달려 있어 탐색을 지난 이어서 작성이 부른다', () => {
-    writeFileSync(join(자료, 앱맞대기자리.표), JSON.stringify({ 항목: [], 앱에만: [] }));
+    writeFileSync(join(자료, 앱비교자리.표), JSON.stringify({ 항목: [], 앱에만: [] }));
     const 손 = 앱탐색잇기({ 주소기지: 'http://s', 토큰: 't', 번호: 1 }, 자료, [], () => '59', true, false, 'MTA');
     expect(손.더볼것()).toHaveLength(1);
   });

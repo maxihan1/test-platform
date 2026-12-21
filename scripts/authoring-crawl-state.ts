@@ -5,9 +5,9 @@ import { join } from 'node:path';
 
 import type { Browser } from '@playwright/test';
 
-import { 칸줄, 누르기, 모바일견주기, 보기, 읽기, 열기, 창수, 확인창누르기, 후보모으기, type 본것 } from './authoring-crawl-page.js';
+import { 칸줄, 누르기, 모바일비교, 보기, 읽기, 열기, 창수, 확인창누르기, 후보모으기, type 본것 } from './authoring-crawl-page.js';
 import { type 누름종류, 누를까, 누름키, 로그아웃인가, 연결이름, 탈퇴말인가, 탈퇴주소인가 } from './authoring-crawl-press.js';
-import { 걸러진까닭, 글자지문, 둘째장볼까, 로그인풀렸나, 부모키, 빼는주소인가, 주소고르기, 지문, 틀키 } from './authoring-crawl-rules.js';
+import { 걸러진이유, 글자지문, 둘째장볼까, 로그인풀렸나, 부모키, 빼는주소인가, 주소고르기, 지문, 틀키 } from './authoring-crawl-rules.js';
 import { 창남기기 } from './authoring-crawl-motion.js';
 import { 새기억, 탐침하기 } from './authoring-crawl-probe.js';
 import { type 들은API, type 인자, type 연결, type 판, API더하기, API듣기, 뜬창, 로그인돌리기, 새쪽, 폴더이름 } from './authoring-crawl-session.js';
@@ -117,7 +117,7 @@ export async function 한상태(브라우저: Browser, 상태: 상태, a: 인자
         if (!연주소.has(다음) && (틀들.get(다음틀)?.length ?? 0) < 더볼수(다음틀)) 대기.push(다음);
         continue;
       }
-      const 까닭 = 걸러진까닭(l.href, l.text, 본.최종);
+      const 까닭 = 걸러진이유(l.href, l.text, 본.최종);
       // 위험 글자 · 동작 단어 링크는 이동하지 않고 아래 누르기로 누른다 — 확인 창 처리기를 거치게
       if (까닭 === '내려받기') 판.걸러짐.set(new URL(l.href, 본.최종).toString(), { 글자: l.text, 까닭 });
     }
@@ -268,7 +268,7 @@ export async function 한상태(브라우저: Browser, 상태: 상태, a: 인자
       if (결과 === 'ok') {
         // 링크로 연 새 화면만 모바일로도 연다 — 못 열면 null(판정에서 빠진다). 누른 뒤 열린 화면은 안 연다(모바일 칸이 없다)
         if (판.본.length > 앞수) {
-          판.본.at(-1)!.모바일 = await 모바일견주기(모바일.쪽, 주소, 본);
+          판.본.at(-1)!.모바일 = await 모바일비교(모바일.쪽, 주소, 본);
           await 쉬기(간격);
           if (a.탐침) { // 웹 화면만 — 넣어 보기 · 저장 해 보기. 저장 요청이 부른 API 도 이 화면 것이다
             판.본.at(-1)!.탐침 = await 탐침하기(쪽, { 주소: 본.최종, 제목: 본.제목, 탈퇴흐름: 탈퇴틀.has(틀) }, { 출처, 허용: (x) => !빼는주소인가(x, a.뺄), 기억: 탐침기억 });

@@ -15,10 +15,10 @@ import { type 띄운실행, 같이붙이기, 실제구간으로, 한대이유, �
 import { 다름번호들 } from './authoring-run3-stop.js';
 import { 끝머리, 빨강줄적기, 시작케이스, 이번빨강줄들, 준비붙이기 } from './authoring-proc-rerun.js';
 import { 전제칸들 } from './authoring-check-match.js';
-import { Fail이유, 가이드접두사, 다시볼판, 연결판, 준비명령꼴 } from './authoring-fail-why.js';
+import { Fail이유, 가이드접두사, 다시볼판, 연결판, 준비명령형태 } from './authoring-fail-why.js';
 import { type 차수판단, 차수상한, 차수알림, 차수적기 } from './authoring-rounds.js';
 import { PC환경, 돌발팝업값, 차례짜기, 폰환경 } from './authoring-run3-env.js';
-import { 데이터남기나, 돌리기, 돌림상한, 보류번호들, 잡기풀림꼴, 파일글, 폰기록, 폰판들 } from './authoring-run3-phone-base.js';
+import { 데이터남기나, 돌리기, 돌림상한, 보류번호들, 잡기풀림형태, 파일글, 폰기록, 폰판들 } from './authoring-run3-phone-base.js';
 import { type 폰계획됨 } from './authoring-run3-phone-prep.js';
 import { 같은함수세기 } from './authoring-same-fn.js';
 
@@ -153,7 +153,7 @@ export async function 묶음돌리기(c: 폰계획됨, 고장 = false) {
       const 쌍 = 폰.split('+');
       // 게임 잡기 30분이 도중에 끝나면 팜이 409 로 거절한다 — 끊김으로 안 보이지만 케이스 탓 Fail 이 아니다(BRP #15938 · 33건 중 27건).
       // 팜 목록에서 잡은 폰이 IDLE 일 때만 — 잡혀 있는데 409 면(토큰 어긋남 등) 다시 잡아도 같아 Fail 로 원인을 보인다. 앱 · 덤 폰은 에이전트 · 이 명령이 쥐는 잡기라 안 본다
-      const 풀림 = 판들 !== null && 갈래 === '게임' && 주폰 !== null && 쌍.includes(주폰) && 목록?.find((p) => p.serial === 주폰)?.state === 'IDLE' && [...판들.values()].flat().some((p) => 잡기풀림꼴.test(p.오류 ?? ''));
+      const 풀림 = 판들 !== null && 갈래 === '게임' && 주폰 !== null && 쌍.includes(주폰) && 목록?.find((p) => p.serial === 주폰)?.state === 'IDLE' && [...판들.values()].flat().some((p) => 잡기풀림형태.test(p.오류 ?? ''));
       if (풀림 || 쌍.some((p) => 끊겼나(목록, p))) {
         const 들 = 풀림 ? 풀린폰들 : 끊긴폰들;
         들.push(...쌍.filter((p) => !들.includes(p)));
@@ -163,7 +163,7 @@ export async function 묶음돌리기(c: 폰계획됨, 고장 = false) {
       }
       if (판들 === null || 고장 || 순서확인) return;
       같은함수?.적기(판들);
-      const 명령 = 갈래 === '게임' ? 준비명령꼴(파일글(트리, `../docs/cases/${가이드접두사(new Map([...앞판들, ...판들]), 폴더)}.guide.md`)) : null;
+      const 명령 = 갈래 === '게임' ? 준비명령형태(파일글(트리, `../docs/cases/${가이드접두사(new Map([...앞판들, ...판들]), 폴더)}.guide.md`)) : null;
       빨강줄적기(결과폴더, 기록, 같이붙이기(준비붙이기(이번빨강줄들(파일들, 판들, c.대상, 시작, 셈.목록, 다시본, (f) => Fail이유(갈래, f, 명령)), (f, t) => 전제칸들(파일글(트리, f), t)), 판들, 폰, 실행들));
     };
     // 한 디바이스에 담긴 묶음은 차례로, 디바이스끼리는 나란히 돈다. 한 PC 에서 값마다 차례로 돈다 — 게임 명령 포트가 PC 에 하나다
@@ -212,7 +212,7 @@ export async function 묶음돌리기(c: 폰계획됨, 고장 = false) {
     // 그때 다른 디바이스에서 겹쳐 돈 줄이 없으면 순서 확인 판으로 돈다 — 혼자 통과해도 같은 묶음 앞 케이스 탓이라 보통 Fail 이다 (작성 §3.6 "검증" 2)
     // 테스트 수정 묶음은 혼자 다시 보지 않는다 — 다시 실행이 예산을 쓰고(MDA #16767 · 12개 파일에 1시간), 계획 틀림이 맡은 파일 밖 device-plan.json 을 바꿔 묶음 판정이 모든 파일을 PR 에서 뺀다
     if (단계 === '같이' && !pc && !테스트수정) {
-      const 명령 = 갈래 === '게임' ? 준비명령꼴(파일글(트리, `../docs/cases/${가이드접두사(폰판들(결과폴더, 갈래), 폴더)}.guide.md`)) : null;
+      const 명령 = 갈래 === '게임' ? 준비명령형태(파일글(트리, `../docs/cases/${가이드접두사(폰판들(결과폴더, 갈래), 폴더)}.guide.md`)) : null;
       const { 틀린, 순서 } = await 혼자다시보기({
         // 묶음 안에서 맨 앞에 돈 프로시저는 앞 케이스가 없다 — 겹쳐 돈 줄이 없으면 혼자 다시 돌아도 같은 판이다
         배치: 묶음들.flatMap((b) => 차례들.get(b)!.filter((c) => !건너뛴.has(c.이름)).map((c, i) => ({ 폰: b.폰, 계정: b.계정, 기록: `${c.이름}.json`, 파일: c.파일들[0]!, 시작: c.시작, 처음: i === 0 }))),

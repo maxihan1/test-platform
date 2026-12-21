@@ -15,9 +15,9 @@ export interface 게임오류 {
 
 // kit 이 쓰는 머리 줄 `#<번호> <occurredAt 또는 옛 시각> <Unity LogType>: <한 줄 메시지>` (packages/kit/src/runtime/game.ts 게임증적을남긴다).
 // 옛 시각에 빈칸이 있어도 종류 이름에서 끊는다. 메시지가 비면 `Exception:` 로 끝난다
-const 머리꼴 = /^#\d+ (.+?) (Exception|Error|Assert|Warning|Log):(?: (.*))?$/;
+const 머리형태 = /^#\d+ (.+?) (Exception|Error|Assert|Warning|Log):(?: (.*))?$/;
 // SDK 0.7 부터의 occurredAt(UTC ISO)만 단계 맞추기에 쓴다 — 옛 time 은 디바이스 지역 시각이라 서버 시간대로 읽으면 단계가 어긋난다
-const UTC꼴 = /^\d{4}-\d\d-\d\dT[\d:.]+(?:Z|[+-]\d\d:?\d\d)$/;
+const UTC형태 = /^\d{4}-\d\d-\d\dT[\d:.]+(?:Z|[+-]\d\d:?\d\d)$/;
 
 /** 같은 지문은 한 줄로 모아 횟수를 더한다. Error · Assert · Warning · Log 는 세지 않는다(결정 4) */
 export function 게임항목오류(글: string, 단계들: readonly { seq: number; startedAt: string | null }[]): 게임오류[] {
@@ -25,7 +25,7 @@ export function 게임항목오류(글: string, 단계들: readonly { seq: numbe
   let 앞줄 = '';
   for (const 원문 of 글.split('\n').map((x) => x.trimEnd())) {
     // kit 은 머리 줄 앞에 늘 빈 줄을 둔다 — 스택 안의 `#01 pc … Error:` 같은 줄을 새 덩어리로 읽지 않게 빈 줄 뒤의 것만 머리로 본다
-    const m = 앞줄 === '' ? 머리꼴.exec(원문) : null;
+    const m = 앞줄 === '' ? 머리형태.exec(원문) : null;
     if (m !== null) 덩어리.push({ 시각: m[1]!, 종류: m[2]!, 메시지: m[3] ?? '', 줄: [원문] });
     else 덩어리.at(-1)?.줄.push(원문);
     앞줄 = 원문;
@@ -40,7 +40,7 @@ export function 게임항목오류(글: string, 단계들: readonly { seq: numbe
       앞.hits += 1;
       continue;
     }
-    const 때 = UTC꼴.test(d.시각) ? d.시각 : null;
+    const 때 = UTC형태.test(d.시각) ? d.시각 : null;
     모음.set(지문.fingerprint, { 지문, 견본: d.줄.join('\n'), seq: 게임단계(때, 단계들), 때, hits: 1 });
   }
   return [...모음.values()];

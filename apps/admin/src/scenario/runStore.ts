@@ -14,7 +14,7 @@ import { 부품채우기 } from './partFill.js';
 import { 케이스재료 } from './parts.js';
 import { type 시나리오폰, 폰값 } from './phone.js';
 import { 단계케이스수, 요청케이스들, 프로시저단계읽기 } from './procRun.js';
-import { 프로시저몫 } from './procStep.js';
+import { 프로시저할당 } from './procStep.js';
 import type { 저장하는사람 } from './store.js';
 import { 시나리오제한시간, 제한시간크기사유, 프로시저수, type 카탈로그 } from './validate.js';
 
@@ -27,7 +27,7 @@ async function db(): Promise<Pool> {
 }
 
 // 부품 제한 시간의 케이스 할당분. 러너에 넘기는 합(시나리오제한시간)과 같은 값이다
-const 케이스몫 = 300000;
+const 케이스할당 = 300000;
 
 export class 시나리오실행오류 extends Error {
   constructor(
@@ -222,7 +222,7 @@ async function 잠그고만들기(id: number, env: string, 사람: 저장하는�
           케?.file_path ?? null,
           케 === undefined ? null : JSON.stringify(케.param_schema),
           케 === undefined ? null : JSON.stringify(케.expected_schema),
-          케 === undefined ? null : 단계 === undefined ? 케이스몫 : 프로시저몫(단계.cases.length),
+          케 === undefined ? null : 단계 === undefined ? 케이스할당 : 프로시저할당(단계.cases.length),
           JSON.stringify(케?.precondition ?? []),
           // 케이스가 나중에 확정돼도 그날의 증적은 미확정 표시를 지녀야 한다 (run_item.unconfirmed 와 같다)
           케?.unconfirmed ?? null,

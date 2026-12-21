@@ -7,7 +7,7 @@ import { 계정섞였나 } from './authoring-reverse.js';
 import { 새로쓰기, 안전히읽기, 폴더인가 } from './authoring-screens-keep-io.js';
 
 // 보조가 쓰는 임시 도우미(draft-)는 메인이 합치고 지운다
-const 이름꼴 = /^(?!draft-)[a-z][a-z0-9-]{0,40}\.helper\.ts$/;
+const 이름형태 = /^(?!draft-)[a-z][a-z0-9-]{0,40}\.helper\.ts$/;
 const 파일상한 = 200_000;
 const 개수상한 = 40;
 
@@ -34,7 +34,7 @@ export function 도우미남기기(o: 도우미자리, 비밀: readonly string[]
   const 자리 = 트리도우미(o);
   if (자리 === null) return [];
   const 남긴: string[] = [];
-  const 이름들 = readdirSync(자리).filter((n) => 이름꼴.test(n));
+  const 이름들 = readdirSync(자리).filter((n) => 이름형태.test(n));
   for (const 이름 of 이름들) 지킬?.delete(이름);
   for (const 이름 of 이름들.slice(0, 개수상한)) {
     const 글 = 안전히읽기(자리, 이름, 파일상한);
@@ -71,7 +71,7 @@ export function 도우미가져오기(o: 도우미자리, 자식: { uid: number;
   const 자리 = 트리도우미(o);
   if (자리 === null) return [];
   const 가져온: string[] = [];
-  const 남은 = new Map(readdirSync(둘곳(o)).filter((n) => 이름꼴.test(n) && !existsSync(join(자리, n))).flatMap((n) => {
+  const 남은 = new Map(readdirSync(둘곳(o)).filter((n) => 이름형태.test(n) && !existsSync(join(자리, n))).flatMap((n) => {
     const 글 = 안전히읽기(둘곳(o), n, 파일상한);
     return 글 === null ? [] : [[n, 글] as const];
   }));
@@ -101,7 +101,7 @@ export function 도우미잇기(번호: number, o: 도우미자리, 자식: { ui
     const 가져온 = 가져오나 ? 도우미가져오기(o, 자식) : [];
     if (가져온.length > 0) console.error(`[작성] ${String(번호)}번 — 앞 작성이 만든 도우미를 가져왔다 — ${가져온.join(' · ')}`);
     const 트리 = 트리도우미(o);
-    const 지킬 = new Set(폴더인가(둘곳(o)) ? readdirSync(둘곳(o)).filter((n) => 이름꼴.test(n) && (트리 === null || !existsSync(join(트리, n)))) : []);
+    const 지킬 = new Set(폴더인가(둘곳(o)) ? readdirSync(둘곳(o)).filter((n) => 이름형태.test(n) && (트리 === null || !existsSync(join(트리, n)))) : []);
     return { 가져온, 지킬 };
   } catch (e) {
     console.error(`[작성] ${String(번호)}번 — 앞 작성의 도우미를 못 가져왔다(작성은 간다): ${e instanceof Error ? e.message : String(e)}`);

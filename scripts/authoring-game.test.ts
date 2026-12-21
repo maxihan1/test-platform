@@ -243,12 +243,12 @@ describe('화면만다덮음 · 바뀐틀읽기 — 게임', () => {
     { 주소: 'scene:World', 이름: 'World', 틀: 'scene:World', 파일: '001.yml', 지문: 'aa01', 글자지문: 'bb01', 연곳: null },
     { 주소: '/Canvas/InventoryPanel', 이름: '가방', 틀: '/Canvas/InventoryPanel', 파일: '002.yml', 지문: 'aa02', 글자지문: 'bb02', 연곳: { 창: 'scene:World', 버튼: 'BagButton', 글자: '가방' } },
   ];
-  const 차리기 = (덮은: string[], 견주기 = true, 바뀐: string[] = []) => {
+  const 차리기 = (덮은: string[], 비교하기 = true, 바뀐: string[] = []) => {
     const 폴더 = join(자료, 'game-crawl', 'login');
     mkdirSync(폴더, { recursive: true });
     const 목록글 = JSON.stringify(목록);
     writeFileSync(join(폴더, 'list.json'), 목록글);
-    if (견주기) writeFileSync(join(폴더, 'game.json'), JSON.stringify({ 상태: '로그인:일반 회원', 목록: 목록지문(목록글), 창: 바뀐.map((키) => ({ 키, 저장본: '바뀜' })) }));
+    if (비교하기) writeFileSync(join(폴더, 'game.json'), JSON.stringify({ 상태: '로그인:일반 회원', 목록: 목록지문(목록글), 창: 바뀐.map((키) => ({ 키, 저장본: '바뀜' })) }));
     writeFileSync(join(자료, 'covered.json'), JSON.stringify(덮은));
   };
 

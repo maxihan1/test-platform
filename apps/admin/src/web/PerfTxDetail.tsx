@@ -28,7 +28,7 @@ export function 종류바꿈(tx: Transaction, 종류: 전송종류): Partial<Tra
 }
 
 /** 저장 본문에 싣기 전 다듬기 — 보낼 메시지의 빈 줄은 뺀다 */
-export function 저장꼴(tx: Transaction): Transaction {
+export function 저장형태(tx: Transaction): Transaction {
   if (tx.messages === undefined) return tx;
   const 메시지 = tx.messages.filter((m) => m !== '');
   return { ...tx, messages: 메시지.length === 0 ? undefined : 메시지 };

@@ -9,7 +9,7 @@ import { 꼴, 믿음, 요소종류 } from '../apps/admin/src/prd/gameKinds.js';
 import { 본문상한 } from '../apps/admin/src/prd/rules.js';
 import { 게임자리, 요소상한 } from './authoring-game.js';
 import { type 지도줄, 근거들, 받는이유, 배움떼기, 안옮길종류, 지금지도 } from './authoring-game-find.js';
-import { type 판기록, 대볼기록들, 랜덤꼴 } from './authoring-learn-check.js';
+import { type 판기록, 대볼기록들, 랜덤형태 } from './authoring-learn-check.js';
 import { 곳가르기, 대봄결과, 대봄적은값, 줄볼법 } from './authoring-learn-confirm.js';
 import { type 지도, 자름 } from './authoring-learn-map.js';
 import { type 옮긴항목, 옮긴것읽기 } from './authoring-prd.js';
@@ -79,8 +79,8 @@ export function 가르기(x: 지도줄, 빌드?: string, 있는번호?: Readonly
   if (l === null || (안옮길종류.has(x.kind) && !버그) || (버그 && l.belief === 'OVERTURNED') || x.key.endsWith(':없음')) return null;
   // fun QA 영역 줄은 PRD 가 아니라 fun QA 리포트가 읽는다 — 지도에만 줄(정리할 줄 · 지도에만 목록)로도 안 잡히게 null
   if (funqa줄인가(x)) return null;
-  const 안옮긴까닭 = 객체(l.data).안옮김;
-  if (글인가(안옮긴까닭)) return 지도에만(받는이유(안옮긴까닭) ? `안 옮기기로 함 — ${안옮긴까닭}` : `${안받은안옮김} — ${안옮긴까닭}`);
+  const 안옮긴이유 = 객체(l.data).안옮김;
+  if (글인가(안옮긴이유)) return 지도에만(받는이유(안옮긴이유) ? `안 옮기기로 함 — ${안옮긴이유}` : `${안받은안옮김} — ${안옮긴이유}`);
   // 사람이 뺀 요구를 다시 올리지 않는다
   const 뺀 = 남긴번호(x);
   if (있는번호 !== undefined && 뺀.length > 0 && 근거들(x).length === 0 && !뺀.some((n) => 있는번호.has(n))) return 지도에만(`PRD 에서 뺀 요구 ${뺀.join(' · ')}`);
@@ -102,7 +102,7 @@ export function 가르기(x: 지도줄, 빌드?: string, 있는번호?: Readonly
   if (l.shape === 'UNKNOWN') return 지도에만('값의 형태를 모름');
   if (typeof 판수 === 'string') return 지도에만(`${대봄틀림} — ${판수}`);
   if (계산한값인가(l)) return 지도에만(계산한값);
-  const 랜덤 = 랜덤꼴.has(l.shape ?? '');
+  const 랜덤 = 랜덤형태.has(l.shape ?? '');
   // 씨앗을 고정하고 본 것은 분포의 근거가 아니다
   if (랜덤 && l.marks?.includes('SEED') === true) return 지도에만('씨앗을 고정하고 봄');
   // 대봄이 판 기록 전부에서 맞으면 그 판 수만큼 본 것이다 — AI 가 seen 을 손으로 안 올려 16116 확인 줄이 횟수에 걸렸다
@@ -179,7 +179,7 @@ export function 옮김검사(들: readonly 가른줄[], 표: 옮김표, 결과: 
     if (!이번.has(번호) || !화면뿐(항목)) continue;
     const 근거글 = 항목.basis.map((b) => 한칸(b.quote));
     for (const { 줄 } of 판정들) if (!게임글들(줄).some((g) => 근거글.some((q) => q.includes(g)))) 틀림.push(`${번호} — 근거에 게임 글 「${자름(게임글들(줄)[0]!, 60)}」 이 그대로 없다`);
-    const 랜덤줄 = 줄들.filter((x) => 랜덤꼴.has(x.줄.learned?.shape ?? ''));
+    const 랜덤줄 = 줄들.filter((x) => 랜덤형태.has(x.줄.learned?.shape ?? ''));
     if (랜덤줄.length === 0) continue;
     // 게임 글이 말한 확률은 그 글의 값이다 — 본 비율 · 범위만 막는다
     const 글숫자 = new Set(랜덤줄.flatMap((x) => 게임글들(x.줄).flatMap(숫자들)));
@@ -190,7 +190,7 @@ export function 옮김검사(들: readonly 가른줄[], 표: 옮김표, 결과: 
   for (const [열쇠, 번호들] of 표.옮김) {
     const x = 가른.get(열쇠);
     const 새항목 = 번호들.filter((n) => 이번.has(n)).map((n) => 모두.get(n)!);
-    if (x === undefined || x.가름.갈래 !== '확인' || 새항목.length === 0 || 랜덤꼴.has(x.줄.learned?.shape ?? '')) continue;
+    if (x === undefined || x.가름.갈래 !== '확인' || 새항목.length === 0 || 랜덤형태.has(x.줄.learned?.shape ?? '')) continue;
     // 대상 표 항목은 값이 길면 근거 quote 에 싣는다(prd-game.md) — 문장 · 인용 어디든 있으면 된다
     const 빠진 = 대봄적은값(x.줄.learned?.data).filter((v) => !새항목.some((i) => [i.text, ...i.basis.map((b) => b.quote)].some((글) => 글에있나(글, v))));
     if (빠진.length > 0) 틀림.push(`${새항목.map((i) => i.reqId ?? i.임시).join(' · ')} — 확인 줄 ${열쇠} 의 값 · 조건(${빠진.map((v) => JSON.stringify(v)).join(' · ')})이 요구 문장에 없다. 지도의 숫자 · 조건 단어를 그대로 옮긴다`);
@@ -262,7 +262,7 @@ export function 화면만못옮김(자료: string, 접두사: string): string[] 
 
 const 줄글 = ({ 줄, 가름 }: 가른줄): string => {
   const l = 줄.learned!;
-  const 랜덤 = 랜덤꼴.has(l.shape ?? '') ? ` · 랜덤(${꼴[l.shape!]} — 숫자는 문장에 안 적는다)` : '';
+  const 랜덤 = 랜덤형태.has(l.shape ?? '') ? ` · 랜덤(${꼴[l.shape!]} — 숫자는 문장에 안 적는다)` : '';
   const 다름 = 가름.갈래 === '판정' ? ` · 게임 글 「${게임글들(줄)[0]!}」 ↔ 잰 값 「${글다름(줄)!}」 — observed 를 단다` : 가름.갈래 === '버그' ? ' · 버그 후보 — 확인 필요 항목에 본 동작을 observed 로 단다(기대값이 아니다)' : '';
   return `- ${줄.key} · ${줄.name} — ${자름(l.text, 160)}${랜덤}${다름}`;
 };

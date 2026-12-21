@@ -14,7 +14,7 @@ import { PerfDeviceReplay } from './PerfDeviceReplay.js';
 import { 기기시작확인 } from './PerfStartConfirm.js';
 import { 값글자, 결과칸들, 기기설정of, 메모리글자, 벗어난지표, 실행열기, 조작글, 케이스조작, 측정종류of } from './perfDeviceView.js';
 import type { 기기지표 } from './perfDeviceApi.js';
-import { 갱신간격, 분석틈, 분초, 사유이름, 시각글, 판정꼴, 판정이름, 판정종류 } from './perfRunView.js';
+import { 갱신간격, 분석틈, 분초, 사유이름, 시각글, 판정형태, 판정이름, 판정종류 } from './perfRunView.js';
 import { Loading, message, useAsync, 기다림글자, 올라가는값 } from './ui.js';
 
 /** 기다리는 일 — 다시 실행 앞 건수 세기 · 다시 실행 · AI 분석 다시 만들기. 누른 단추만 글자가 바뀐다 */
@@ -103,7 +103,7 @@ export function PerfDeviceResult({ run, service, 다시읽기, 쓰나, 새측정
         제목={`${t(기기성능이름(service.kind))} ${run.code}`}
         부제={
           <>
-            {종류 === 'LIVE' ? null : <span className={`verdict ${판정꼴[종류]}`}>{판정이름(종류, t)}</span>}{' '}
+            {종류 === 'LIVE' ? null : <span className={`verdict ${판정형태[종류]}`}>{판정이름(종류, t)}</span>}{' '}
             {[조작글(설정, t), 설정.drive === 'MANUAL' ? null : t('반복 {수}회', { 수: 설정.repeat }), t('디바이스 {수}대', { 수: 설정.devices.length }), run.env, 시각글(run.startedAt, 언어), ...걸린, run.stopReason === null ? null : 사유이름(run.stopReason, t, 'DEVICE')]
               .filter((x): x is string => x !== null)
               .join(' · ')}
@@ -216,7 +216,7 @@ export function PerfDeviceResult({ run, service, 다시읽기, 쓰나, 새측정
                           {PC ? null : 칸('MAX_TEMP', d.summary.maxTempC)}
                           {칸('MAX_MEM', d.summary.maxMemMb)}
                           {칸('LAUNCH_MS', d.launchMs)}
-                          <td>{d.verdict === null ? '-' : <span className={`verdict ${판정꼴[d.verdict]}`}>{판정이름(d.verdict, t)}</span>}</td>
+                          <td>{d.verdict === null ? '-' : <span className={`verdict ${판정형태[d.verdict]}`}>{판정이름(d.verdict, t)}</span>}</td>
                         </tr>
                       );
                     })}

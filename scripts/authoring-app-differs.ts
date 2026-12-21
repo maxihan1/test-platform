@@ -19,8 +19,8 @@ import { 안전히읽기 } from './authoring-screens-keep-io.js';
 export const 다름이름 = 'spec-differs.txt';
 export const 다름파일 = (결과폴더: string): string => join(결과폴더, 다름이름);
 /** 실행 명령이 앱 기획서 비교 표에서 가려 적는 표시 파일. AI 가 적는 파일과 따로 둬 AI 의 줄을 덮지 않는다 */
-export const 맞대기다름이름 = 'spec-differs-compare.txt';
-const 맞대기다름파일 = (결과폴더: string): string => join(결과폴더, 맞대기다름이름);
+export const 비교다름이름 = 'spec-differs-compare.txt';
+const 비교다름파일 = (결과폴더: string): string => join(결과폴더, 비교다름이름);
 /** 앞 작성이 정한 기획서와 다름 가운데 빌드 · 기획서 문장 · 케이스가 그대로라 이어받은 표시. 에이전트가 자식을 띄우기 전에 저장본으로 새로 쓴다(authoring-diff-carry) */
 export const 이어받은다름이름 = 'spec-differs-carried.txt';
 export const 이어받은다름파일 = (결과폴더: string): string => join(결과폴더, 이어받은다름이름);
@@ -33,7 +33,7 @@ const 첫단어들 = (파일: string): string[] => (안전히읽기(dirname(파�
 
 /** 표시한 tcId — AI 가 적은 것, 실행 명령이 비교 표에서 가린 것, 앞 작성에서 이어받은 것, 수정한 뒤 또 Fail 해 명령이 적은 것을 합친다. 한 줄에 하나고 첫 단어만 본다(뒤에 메모를 붙여도 된다). 파일이 없으면 빈 목록 */
 export function 다름읽기(결과폴더: string): Set<string> {
-  return new Set([...첫단어들(다름파일(결과폴더)), ...첫단어들(맞대기다름파일(결과폴더)), ...첫단어들(이어받은다름파일(결과폴더)), ...첫단어들(또Fail다름파일(결과폴더))]);
+  return new Set([...첫단어들(다름파일(결과폴더)), ...첫단어들(비교다름파일(결과폴더)), ...첫단어들(이어받은다름파일(결과폴더)), ...첫단어들(또Fail다름파일(결과폴더))]);
 }
 
 /** 앞 작성에서 이어받은 tcId */
@@ -42,31 +42,31 @@ export const 이어받은다름읽기 = (결과폴더: string): Set<string> => n
 export const 또Fail읽기 = (결과폴더: string): Set<string> => new Set(첫단어들(또Fail다름파일(결과폴더)));
 
 // 요구사항 번호 형태(공유 타입 PrdItem.reqId `<접두사>-REQ-<3자리>`) — 접두사로 docs/cases/<접두사>.md 를 찾는다
-const 요구번호꼴 = /^([A-Z][A-Z0-9]*)-REQ-\d{3}$/;
-const tcId꼴 = /^[A-Z][A-Z0-9]*-[A-Z]/;
+const 요구번호형태 = /^([A-Z][A-Z0-9]*)-REQ-\d{3}$/;
+const tcId형태 = /^[A-Z][A-Z0-9]*-[A-Z]/;
 
 /**
  * 비교 표에서 "다름"인 요구사항만 커버하는 tcId 와 그 요구사항들. 요구사항 표(`docs/cases/<접두사>.md`)의 출처 칸으로 잇는다.
  * 케이스 하나가 "같음" · "기획서에만" 요구사항도 커버하면 뺀다 — 그 Fail 이 기획서와 다름 때문인지 모른다. 보류 줄은 케이스가 없어 안 본다
  */
-export function 맞대기다름들(맞대기글: string | null, 케이스표: (접두사: string) => string | null): Map<string, string[]> {
+export function 비교다름들(비교글: string | null, 케이스표: (접두사: string) => string | null): Map<string, string[]> {
   let 항목: unknown;
   try {
-    항목 = (JSON.parse(맞대기글 ?? 'null') as { 항목?: unknown } | null)?.항목;
+    항목 = (JSON.parse(비교글 ?? 'null') as { 항목?: unknown } | null)?.항목;
   } catch {
     return new Map();
   }
   if (!Array.isArray(항목)) return new Map();
-  const 다름 = new Set(항목.flatMap((x: { 요구?: unknown; 갈래?: unknown }) => (x?.갈래 === '다름' && typeof x.요구 === 'string' && 요구번호꼴.test(x.요구) ? [x.요구] : [])));
+  const 다름 = new Set(항목.flatMap((x: { 요구?: unknown; 갈래?: unknown }) => (x?.갈래 === '다름' && typeof x.요구 === 'string' && 요구번호형태.test(x.요구) ? [x.요구] : [])));
   const 출처들 = new Map<string, string[]>();
-  for (const 접두사 of new Set([...다름].map((r) => 요구번호꼴.exec(r)![1]!))) {
+  for (const 접두사 of new Set([...다름].map((r) => 요구번호형태.exec(r)![1]!))) {
     const 표글 = 케이스표(접두사);
     if (표글 === null) continue;
     for (const 줄 of 표읽기(표글, '요구사항')) {
       const tcId = 백틱벗기기(줄['tcId'] ?? '');
       const 출처 = 줄['출처'] ?? '';
-      if (!tcId꼴.test(tcId) || 출처.includes('보류 — ')) continue;
-      출처들.set(tcId, [...(출처들.get(tcId) ?? []), ...출처.split(/\s*·\s*/).filter((t) => 요구번호꼴.test(t))]);
+      if (!tcId형태.test(tcId) || 출처.includes('보류 — ')) continue;
+      출처들.set(tcId, [...(출처들.get(tcId) ?? []), ...출처.split(/\s*·\s*/).filter((t) => 요구번호형태.test(t))]);
     }
   }
   return new Map([...출처들].filter(([, 요구들]) => 요구들.length > 0 && 요구들.every((r) => 다름.has(r))).map(([t, 요구들]) => [t, [...new Set(요구들)]]));
@@ -139,7 +139,7 @@ export function 배운값만번호들(자료: string | undefined): Set<string> {
 /** 기준을 볼 판정 줄. 머리는 그 줄의 기록 종류(gate3-app · gate3-game)이고 Fail 이유를 어느 표로 읽을지 정한다 */
 export type 기준줄 = Pick<빨강줄, '오류' | '이유'> & { 머리?: string };
 
-const 기록갈래: Record<string, keyof typeof 못읽은이유들> = { 'gate3-app': '앱', 'gate3-game': '게임' };
+const 기록종류: Record<string, keyof typeof 못읽은이유들> = { 'gate3-app': '앱', 'gate3-game': '게임' };
 // 값 꼬리(값꼬리)의 화면 값이 빈 값(빈값인가 · 앱 이유 "값을 못 읽음")인 Fail 줄
 const 빈화면꼬리 = / · 화면 (?:null|undefined|"\s*"|\[\])\)$/;
 
@@ -156,7 +156,7 @@ export function 다름기준밖이유(줄: 기준줄 | undefined, 출처들: rea
   if (줄 === undefined) return null;
   if (줄.오류 === null) return '마지막 판정이 Pass 다';
   if (!/^(?:Error: )?검증 실패:/.test(줄.오류)) return `마지막 Fail 이 확인 문장 Fail 이 아니다(${줄.오류.split('\n')[0]!.slice(0, 80)})`;
-  const 갈래 = 기록갈래[줄.머리 ?? ''];
+  const 갈래 = 기록종류[줄.머리 ?? ''];
   return 갈래 !== undefined && 줄.이유 !== undefined && 못읽은이유들[갈래].has(줄.이유) ? `화면 값을 읽지 못한 Fail 이다(${줄.이유}). 기획서 값과 비교할 수 없어 읽는 자리 · 시점 · 준비를 수정한다` : null;
 }
 
@@ -195,7 +195,7 @@ export function 다름표시거르기(결과폴더: string, 트리: string, 기�
  */
 export function 또Fail적기(결과폴더: string, 트리: string, 기록머리: string, 자료: string | undefined): string[] {
   const 앞 = 또Fail읽기(결과폴더);
-  const 이미표시 = new Set([다름파일(결과폴더), 맞대기다름파일(결과폴더), 이어받은다름파일(결과폴더)].flatMap(첫단어들));
+  const 이미표시 = new Set([다름파일(결과폴더), 비교다름파일(결과폴더), 이어받은다름파일(결과폴더)].flatMap(첫단어들));
   const 케이스마다 = new Map<string, 빨강줄[]>();
   for (const x of 빨강줄읽기(결과폴더, 기록머리)) {
     const t = x.tcId ?? x.파일.split('/').pop()!.replace(/\.spec\.ts$/, '');
@@ -205,7 +205,7 @@ export function 또Fail적기(결과폴더: string, 트리: string, 기록머리
   const 배운값만 = 배운값만번호들(자료);
   const 남았나 = 케이스남았나개(트리);
   const 문장 = (오류: string) => 값꼬리떼기(오류.split('\n')[0]!);
-  const 못읽음 = (오류: string) => 기록갈래[기록머리] === undefined && 빈화면꼬리.test(오류.split('\n')[0]!);
+  const 못읽음 = (오류: string) => 기록종류[기록머리] === undefined && 빈화면꼬리.test(오류.split('\n')[0]!);
   const 적을 = [...케이스마다].flatMap(([t, 줄들]): [string, string][] => {
     const 늦은 = 줄들.at(-1)!;
     if (늦은.오류 === null || 늦은.준비 !== undefined || 못읽음(늦은.오류) || (이미표시.has(t) && !앞.has(t)) || 다름기준밖이유({ ...늦은, 머리: 기록머리 }, 출처들(t), 배운값만) !== null) return [];
@@ -218,7 +218,7 @@ export function 또Fail적기(결과폴더: string, 트리: string, 기록머리
 }
 
 /** 실행 명령이 비교 표에서 가려 적은 tcId */
-export const 맞대기표시읽기 = (결과폴더: string): Set<string> => new Set(첫단어들(맞대기다름파일(결과폴더)));
+export const 비교표시읽기 = (결과폴더: string): Set<string> => new Set(첫단어들(비교다름파일(결과폴더)));
 
 // 화면에서 값을 읽었는데 기대와 달랐다는 Fail 줄 — 실행 명령이 붙인 두 값(authoring-proc-run 값꼬리)에서 화면 값이 글 · 숫자다.
 // 화면 값이 null · undefined(요소 없음) · true · false(참/거짓 확인)면 주소가 틀린 케이스와 구별이 안 돼 표시하지 않는다
@@ -230,15 +230,15 @@ const 값다른줄 = /^(?:Error: )?검증 실패: .* \(기대 .* · 화면 (?!(?
  * 가장 늦은 판정만 본다 — 수정해 Pass 한 케이스가 옛 Fail 줄로 계속 표시되지 않게. 참/거짓 · 못 찾음 Fail 은 지금처럼 AI 가 가른다(검증실패안내).
  * AI 가 spec-differs.txt 에 적기를 기다리지 않는다(MDA 2026-12-09 — 표에 다름이라 적은 항목을 실행 명령이 안 읽어 그 케이스를 다시 실행했다)
  */
-export function 맞대기다름적기(결과폴더: string, 트리: string, 자료: string | undefined): string[] {
+export function 비교다름적기(결과폴더: string, 트리: string, 자료: string | undefined): string[] {
   if (자료 === undefined || 자료 === '') return [];
-  const 앞 = 맞대기표시읽기(결과폴더);
-  const 표 = 맞대기다름들(안전히읽기(자료, 'app-compare.json', 1_000_000), (접두사) => 안전히읽기(join(트리, 'docs', 'cases'), `${접두사}.md`, 4_000_000));
+  const 앞 = 비교표시읽기(결과폴더);
+  const 표 = 비교다름들(안전히읽기(자료, 'app-compare.json', 1_000_000), (접두사) => 안전히읽기(join(트리, 'docs', 'cases'), `${접두사}.md`, 4_000_000));
   // 판정 줄은 늦은 것이 뒤에 쌓인다(Pass 는 오류 null) — 케이스마다 마지막 줄이 가장 늦은 판정이다
   // 전제 확인 Fail 은 앱이 틀린 것이 아니라 기획서와 다름으로 표시하지 않는다
   const 늦은 = new Map(빨강줄읽기(결과폴더, 'gate3-app').map((x) => [x.tcId ?? x.파일.split('/').pop()!.replace(/\.spec\.ts$/, ''), x.준비 === undefined ? x.오류 : null] as const));
   const 적을 = [...표].filter(([t]) => 값다른줄.test(늦은.get(t) ?? ''));
-  writeFileSync(맞대기다름파일(결과폴더), 적을.map(([t, 요구들]) => `${t} 기획서 비교 표에서 다름: ${요구들.join(' · ')}\n`).join(''));
+  writeFileSync(비교다름파일(결과폴더), 적을.map(([t, 요구들]) => `${t} 기획서 비교 표에서 다름: ${요구들.join(' · ')}\n`).join(''));
   return 적을.map(([t]) => t).filter((t) => !앞.has(t));
 }
 
@@ -259,9 +259,9 @@ export function 다름케이스들(표시: ReadonlySet<string>, 대상: Record<s
   });
 }
 
-/** 명령 출력에 한 줄 — 어느 파일에 적었는지 같이 알려 AI 가 틀리게 표시했으면 줄을 지우게 한다. `맞대기` 는 그 가운데 실행 명령이 비교 표에서 가린 건수, `이어받은` 은 앞 작성에서 이어받은 건수, `또` 는 수정한 뒤 또 Fail 해 명령이 적은 건수다 */
-export const 다름말 = (건수: number, 결과폴더: string, 맞대기 = 0, 이어받은 = 0, 또 = 0): string =>
+/** 명령 출력에 한 줄 — 어느 파일에 적었는지 같이 알려 AI 가 틀리게 표시했으면 줄을 지우게 한다. `비교` 는 그 가운데 실행 명령이 비교 표에서 가린 건수, `이어받은` 은 앞 작성에서 이어받은 건수, `또` 는 수정한 뒤 또 Fail 해 명령이 적은 건수다 */
+export const 다름말 = (건수: number, 결과폴더: string, 비교 = 0, 이어받은 = 0, 또 = 0): string =>
   `기획서와 다름 ${건수}건은 다시 실행하지 않는다. 그 프로시저의 최종 확인이 남았으면 한 번만 같이 실행하고 그 확인 문장 Fail 은 세지 않는다. 표시 파일: ${다름파일(결과폴더)} (표시를 취소하려면 그 줄을 지운다)` +
-  (맞대기 === 0 ? '' : `. 그 가운데 ${맞대기}건은 기획서 비교 표(app-compare.json)에서 다름인 요구사항만 커버하는 케이스라 명령이 ${맞대기다름파일(결과폴더)} 에 적었다. spec-differs.txt 에 다시 적지 않는다. 취소하려면 비교 표의 갈래를 수정한다`) +
+  (비교 === 0 ? '' : `. 그 가운데 ${비교}건은 기획서 비교 표(app-compare.json)에서 다름인 요구사항만 커버하는 케이스라 명령이 ${비교다름파일(결과폴더)} 에 적었다. spec-differs.txt 에 다시 적지 않는다. 취소하려면 비교 표의 갈래를 수정한다`) +
   (이어받은 === 0 ? '' : `. 그 가운데 ${이어받은}건은 앞 작성이 정한 것을 빌드 · 기획서 문장 · 케이스 내용이 그대로라 이어받았다(${이어받은다름파일(결과폴더)}). 취소하려면 그 파일의 줄을 삭제한다`) +
   (또 === 0 ? '' : `. 그 가운데 ${또}건은 수정한 뒤 같은 확인 문장이 또 Fail 해 명령이 ${또Fail다름파일(결과폴더)} 에 적었다. 취소하지 못하고 작성이 완료되면 사용자가 [결함 판정]에서 정한다`);

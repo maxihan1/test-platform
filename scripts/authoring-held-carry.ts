@@ -3,7 +3,7 @@
 import { chownSync, mkdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { 앱맞대기자리, 이번기록들 as 앱이번기록들 } from './authoring-app-compare.js';
+import { 앱비교자리, 이번기록들 as 앱이번기록들 } from './authoring-app-compare.js';
 import { 앱배움자리 } from './authoring-app-learned.js';
 import { 이번기록들 as 게임이번기록들 } from './authoring-check-game-held.js';
 import { 기획서해시, 바탕에서읽기, 바탕에쓰기 } from './authoring-diff-carry.js';
@@ -49,8 +49,8 @@ const 저장폴더 = 'held-evidence';
 const 저장상한 = 16_000_000;
 const 사유상한 = 500;
 // 기록 이름은 자식이 쓴 줄에서 온다. 경로 글자가 든 이름은 받지 않는다(기록 폴더 밖을 못 가리키게)
-const 기록꼴 = /\d{17}-[^\s)·,/\\]+?\.json/g;
-const 이름꼴 = /^\d{17}-[^\s)·,/\\]+\.json$/;
+const 기록형태 = /\d{17}-[^\s)·,/\\]+?\.json/g;
+const 이름형태 = /^\d{17}-[^\s)·,/\\]+\.json$/;
 
 const 문자열들 = (x: unknown): x is string[] => Array.isArray(x) && x.every((y) => typeof y === 'string');
 
@@ -69,9 +69,9 @@ function 요구줄들(줄들: readonly Record<string, string>[]): Map<string, st
 /** 기록 폴더. 게임은 판 기록(game-play), 앱은 해 본 기록(app-try)이다 */
 export const 근거기록자리 = (게임: boolean): string => (게임 ? 게임자리.조작기록 : 앱배움자리.기록);
 /** 빠른 검사가 이번 케이스 세션 기록으로 받는 것. 게임과 앱은 가르는 표시가 다르다 */
-export const 이번근거들 = (자료: string, 게임: boolean): Set<string> => (게임 ? 게임이번기록들(자료) : 앱이번기록들(자료, 앱맞대기자리.케이스시작));
+export const 이번근거들 = (자료: string, 게임: boolean): Set<string> => (게임 ? 게임이번기록들(자료) : 앱이번기록들(자료, 앱비교자리.케이스시작));
 const 기록인가 = (x: unknown): x is { 이름: string; 글: string } =>
-  typeof x === 'object' && x !== null && typeof (x as { 이름?: unknown }).이름 === 'string' && 이름꼴.test((x as { 이름: string }).이름) && typeof (x as { 글?: unknown }).글 === 'string';
+  typeof x === 'object' && x !== null && typeof (x as { 이름?: unknown }).이름 === 'string' && 이름형태.test((x as { 이름: string }).이름) && typeof (x as { 글?: unknown }).글 === 'string';
 const 넘긴근거인가 = (x: unknown): x is 넘긴근거 => {
   if (typeof x !== 'object' || x === null) return false;
   const { 요구, 기획서, 빌드, 사유, 기록 } = x as Record<string, unknown>;
@@ -123,7 +123,7 @@ export function 넘길근거들(n: 근거넘김, 이번: ReadonlySet<string>, �
     const 기획서 = 기획서해시(요구, n.문장);
     if (기획서 === null || !/해 본 것:/.test(까닭) || !폴더인가(기록폴더)) continue;
     const 받는 = 이어받은기록(넘긴, 출처);
-    const 기록 = [...new Set([...까닭.matchAll(기록꼴)].map((m) => m[0]))]
+    const 기록 = [...new Set([...까닭.matchAll(기록형태)].map((m) => m[0]))]
       .filter((이름) => 이번.has(이름) || 받는.has(이름))
       .flatMap((이름) => {
         // 판 기록은 게임 파일 이어받기와 같은 상한(2MB)까지 넘긴다

@@ -34,13 +34,13 @@ export interface 창 {
 }
 
 export type 저장한창 = { 상태: 상태; 키: string; 지문: string; 글자지문: string; 훑은날: string };
-export type 견준창 = 창 & { 저장본: '같음' | '바뀜' | '새 창' };
+export type 비교한창 = 창 & { 저장본: '같음' | '바뀜' | '새 창' };
 
-const 지문꼴 = /^[0-9a-f]{1,64}$/;
-const 파일꼴 = /^\d{3}\.yml$/;
+const 지문형태 = /^[0-9a-f]{1,64}$/;
+const 파일형태 = /^\d{3}\.yml$/;
 
 /** 장소 이름 — 지도 열쇠 `zone:<구역>` 의 구역(도메인/게임 §3.10 「게임에만 있는 지도 넷」 열쇠) */
-export const 구역꼴 = /^[\p{L}\p{N}_-]{1,64}$/u;
+export const 구역형태 = /^[\p{L}\p{N}_-]{1,64}$/u;
 
 /**
  * list.json 을 창 목록으로 — 첫 줄(`scene:<장면>`)이 장면을 정한다. 형태가 틀린 줄은 뺀다. 첫 줄이 장면이 아니면 빈 목록이다.
@@ -49,8 +49,8 @@ export const 구역꼴 = /^[\p{L}\p{N}_-]{1,64}$/u;
 export function 창목록(list: unknown, 구역?: string): 창[] {
   const 줄들 = (Array.isArray(list) ? list : []).filter(
     (x): x is 훑은창 =>
-      typeof x?.주소 === 'string' && typeof x.이름 === 'string' && typeof x.틀 === 'string' && 파일꼴.test(String(x.파일)) &&
-      지문꼴.test(String(x.지문)) && 지문꼴.test(String(x.글자지문)),
+      typeof x?.주소 === 'string' && typeof x.이름 === 'string' && typeof x.틀 === 'string' && 파일형태.test(String(x.파일)) &&
+      지문형태.test(String(x.지문)) && 지문형태.test(String(x.글자지문)),
   );
   const 장면 = /^scene:(.+)$/.exec(줄들[0]?.주소 ?? '')?.[1];
   if (장면 === undefined) return [];
@@ -74,7 +74,7 @@ export function 창목록(list: unknown, 구역?: string): 창[] {
 }
 
 /** 지문 둘 다 같고 30일 안이면 같음 — 저장 기록(AI 가 정리한 것)을 그대로 쓰고 다시 정리하지도 올리지도 않는다(웹 「바뀐 화면만 다시 훑는다」 그대로) */
-export function 견주기(창들: 창[], 상태: 상태, 저장: 저장한창[], 오늘: string): 견준창[] {
+export function 비교하기(창들: 창[], 상태: 상태, 저장: 저장한창[], 오늘: string): 비교한창[] {
   const 옛것 = new Map(저장.filter((x) => x.상태 === 상태).map((x) => [x.키, x]));
   return 창들.map((c) => {
     const 옛 = 옛것.get(c.키);
@@ -98,7 +98,7 @@ export function 저장목록(값: unknown): (저장한창 & { 기록: string })[
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const [폴더, 상태값, 구역] = process.argv.slice(2);
-  if (폴더 === undefined || !상태인가(상태값) || (구역 !== undefined && !구역꼴.test(구역))) {
+  if (폴더 === undefined || !상태인가(상태값) || (구역 !== undefined && !구역형태.test(구역))) {
     console.error("쓰는 법: npx tsx scripts/authoring-game-crawl.ts <자료 폴더>/game-crawl/<이름> '<로그아웃 | 로그인:<역할>>' [<구역 — 글자 · 숫자 · _ · ->]");
     process.exit(1);
   }
@@ -108,7 +108,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     process.exit(1);
   }
   const 저장 = 저장목록(JSON.parse(안전히읽기(join(폴더, '..', '..', 'game-kept'), 'index.json', 2_000_000) ?? '[]'));
-  const 창들 = 견주기(창목록(JSON.parse(목록글), 구역), 상태값, 저장, new Date().toISOString().slice(0, 10));
+  const 창들 = 비교하기(창목록(JSON.parse(목록글), 구역), 상태값, 저장, new Date().toISOString().slice(0, 10));
   if (창들.length === 0) {
     console.error('list.json 첫 줄이 시작 화면(scene:)이 아니라 창 목록을 못 만들었다 — crawl 을 다시 돌린다');
     process.exit(1);

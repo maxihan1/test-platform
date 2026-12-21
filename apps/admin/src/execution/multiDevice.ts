@@ -172,7 +172,7 @@ export function 계정목록들(계정들: readonly 역할계정[]): 역할계�
  * 멀티 디바이스 케이스의 계정 칸을 채운 값으로 본다 — 한 역할이라도 칸이 비었으면 그 역할이 대상 서버에 없는 것이고, 두 역할의 아이디가 같으면 한 계정이 두 디바이스에 접속한다.
  * 그때 닫을 이유, 괜찮으면 null (실행 §3.2 "멀티 디바이스 케이스")
  */
-export function 멀티계정까닭(schema: unknown, params: Record<string, unknown>): string | null {
+export function 멀티계정이유(schema: unknown, params: Record<string, unknown>): string | null {
   const 역할들 = new Map<string, { 빈칸: boolean; 아이디?: string }>();
   for (const 자리 of 계정자리들(schema)) {
     const 값 = params[자리.이름];
@@ -258,7 +258,7 @@ export async function 나눔을붙인다(client: 질의, items: PendingItem[], c
   for (const [열쇠, 번호] of 나눔.나눈것.묶음) 묶음시간.set(번호, (묶음시간.get(번호) ?? 0) + (시간.get(열쇠) ?? 0));
   const 닫을 = new Map<number, string>();
   for (const i of 폰) {
-    const 까닭 = 나눔.줄들.get(줄열쇠(cases.get(i.tcId)!))?.멀티 === true ? 멀티계정까닭(cases.get(i.tcId)!.param_schema, i.params) : null;
+    const 까닭 = 나눔.줄들.get(줄열쇠(cases.get(i.tcId)!))?.멀티 === true ? 멀티계정이유(cases.get(i.tcId)!.param_schema, i.params) : null;
     if (까닭 !== null && !닫을.has(i.execId)) 닫을.set(i.execId, 까닭);
   }
   return items.map((i) => {

@@ -18,7 +18,7 @@ export interface 빈칸목록 {
 }
 
 /** 번호는 받은 번호 · 임시 번호 가운데 있는 것 */
-type 항목꼴 = { reqId?: string; 임시?: string; text: string; basis: readonly { quote: string }[] };
+type 항목형태 = { reqId?: string; 임시?: string; text: string; basis: readonly { quote: string }[] };
 
 const 목록상한 = 4 * 1024 * 1024;
 
@@ -72,7 +72,7 @@ const 둘레들 = (문단: string) =>
     .filter((d) => d.length >= 4);
 
 /** 빈칸 자리를 옮긴 항목 번호 — 항목 문장이나 근거 인용이 자국 둘레 글을 품는다. 글자본(pandoc)은 겹 공백을 접지만 둘레는 띄어쓰기를 빼고 보므로 맞는다 */
-export function 빈칸항목들(항목들: readonly 항목꼴[], 문단: readonly string[]): string[] {
+export function 빈칸항목들(항목들: readonly 항목형태[], 문단: readonly string[]): string[] {
   const 둘레 = 문단.flatMap(둘레들);
   return 항목들.flatMap((i) => {
     const 번호 = i.reqId ?? i.임시;
@@ -109,7 +109,7 @@ const 번호줄 = (번호: readonly string[]) => (번호.length === 0 ? '' : `: 
  * PR 본문 머리의 빈칸 알림 — 파일마다 한 줄(자리 수 · 그 문단을 근거로 단 요구사항), 사람이 확정한 빈칸 문장, 빌드 문구 후보.
  * `항목들` 은 올린 뒤 저장된 버전이다(받은 번호 · byPerson). 막지 않는다 — 작성은 문장 그대로 확정하고 빈칸 앞뒤만 확인한다
  */
-export function 빈칸알림줄들(목록들: readonly 빈칸목록[], 항목들: readonly (항목꼴 & { byPerson?: true })[], 문구: readonly string[]): string[] {
+export function 빈칸알림줄들(목록들: readonly 빈칸목록[], 항목들: readonly (항목형태 & { byPerson?: true })[], 문구: readonly string[]): string[] {
   const 파일줄 = 목록들.map((m) => {
     const 곳 = m.문단.reduce((n, g) => n + 빈칸자국들(g).length, 0);
     const 번호 = 빈칸항목들(항목들, m.문단);
@@ -125,7 +125,7 @@ export function 빈칸알림줄들(목록들: readonly 빈칸목록[], 항목들
 }
 
 /** 자식의 prd:ledger 가 찍는 빈칸 문장 안내. 막지 않는다 */
-export function 빈칸안내줄들(목록들: readonly 빈칸목록[], 항목들: readonly 항목꼴[]): string[] {
+export function 빈칸안내줄들(목록들: readonly 빈칸목록[], 항목들: readonly 항목형태[]): string[] {
   const 번호 = [...new Set(목록들.flatMap((m) => 빈칸항목들(항목들, m.문단)))];
   if (번호.length === 0) return [];
   return [`⚠️ 빈칸 문장 ${String(번호.length)}건(막지 않는다) — 문장은 문서 그대로 두고 확정으로 적는다. 케이스는 빈칸 앞뒤 글자만 확인한다${번호줄(번호)}`];

@@ -111,7 +111,7 @@ export const 지금상태 = (devices: readonly CompatRunDevice[]): CompatRunDevi
 export const 최근의심 = (cards: readonly CompatCard[], 수 = 3): CompatCard[] =>
   [...cards].filter((c) => c.verdict !== 'NOT_DEFECT').sort((a, b) => b.screenId - a.screenId).slice(0, 수);
 
-export type 거르개 = '미판정 먼저' | '결함 확정' | '전체';
+export type 필터 = '미판정 먼저' | '결함 확정' | '전체';
 
 export interface 카드묶음 {
   key: string;
@@ -127,7 +127,7 @@ export interface 카드묶음 {
  * 한 화면의 카드들을 한 묶음으로 — 표 차례(화면 열쇠 차례)를 따른다 (§8.17 ④).
  * `미판정 먼저` 는 미판정 카드가 있는 묶음을 앞에, 묶음 안에서도 미판정 카드를 앞에 둔다. `결함 확정` 은 확정 카드만 남긴다
  */
-export function 카드묶기(rows: readonly CompatRow[], cards: readonly CompatCard[], 거름: 거르개): 카드묶음[] {
+export function 카드묶기(rows: readonly CompatRow[], cards: readonly CompatCard[], 거름: 필터): 카드묶음[] {
   const 묶음들 = rows.flatMap((r) => {
     const 것들 = cards.filter((c) => c.key === r.key && (거름 !== '결함 확정' || c.verdict === 'CONFIRMED'));
     if (것들.length === 0) return [];

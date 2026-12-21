@@ -35,11 +35,11 @@ const 함수상한 = 40;
 const 되풀이 = 3;
 const 틀함수수 = 15;
 const 틀이름 = /^(?:__|k_Rpc|m_Delivery|NetworkVariable(?:Fields|Indexes)|m_?Network(?:Manager|Object)$|NetworkManager$|NetworkObject$|NetworkBehaviour|RpcTarget$)/;
-const 알림꼴 = /^(?:(?:Action|Func|UnityEvent|UnityAction)(?:`\d+)?|Coroutine|ProfilerMarker|.*Delegate(?:Handler)?)$/;
-const 목록꼴 = /\[\]$|^(?:List|HashSet|Dictionary|SerializedDictionary|Queue|Stack|IReadOnly|IList|IEnumerable|NetworkList)/;
+const 알림형태 = /^(?:(?:Action|Func|UnityEvent|UnityAction)(?:`\d+)?|Coroutine|ProfilerMarker|.*Delegate(?:Handler)?)$/;
+const 목록형태 = /\[\]$|^(?:List|HashSet|Dictionary|SerializedDictionary|Queue|Stack|IReadOnly|IList|IEnumerable|NetworkList)/;
 const 묶음값 = /^(.*) \(([^()]+)\)$/s;
 /** `[i]` 로 원소를 읽는 목록 — 사전 · 집합 · 큐는 차례 번호가 없다 */
-const 번호목록꼴 = /\[\]$|^(?:List|IList|IReadOnlyList|NetworkList)\b/;
+const 번호목록형태 = /\[\]$|^(?:List|IList|IReadOnlyList|NetworkList)\b/;
 
 const 까닭 = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 const 자름 = (글: string): string => (글.length > 줄상한 ? `${글.slice(0, 줄상한)}…` : 글);
@@ -55,7 +55,7 @@ function 물려준함수(들: readonly 펼친것[]): Set<string> {
 }
 
 /** 게임이 만든 칸만 — 켜짐 · 틀 · 알림(이벤트)은 뺀다 */
-const 볼칸들 = (c: 펼친것): 칸[] => [...c.fields, ...c.properties].filter((f) => !틀칸.test(f.name) && !틀이름.test(f.name) && !알림꼴.test(f.type));
+const 볼칸들 = (c: 펼친것): 칸[] => [...c.fields, ...c.properties].filter((f) => !틀칸.test(f.name) && !틀이름.test(f.name) && !알림형태.test(f.type));
 
 /** `.Value` 로 읽을 칸 — 네트워크 값은 members 에 타입 이름만 찍힌다 */
 export const 더읽을것 = (들: readonly 펼친것[]): string[] => 들.flatMap((c) => 볼칸들(c).filter(네트워크값).map((f) => `${c.name}.${f.name}.Value`));
@@ -77,7 +77,7 @@ export function 펼친글(주소: string, 이름: string, 들: readonly 펼친�
         if (v === undefined) 묶음.push(이름표);
         else 값.push(`${f.name}.Value=${JSON.stringify(v)}`);
       } else if (f.value === null) 빈.push(f.name);
-      else if (목록꼴.test(f.type)) {
+      else if (목록형태.test(f.type)) {
         목록.push(이름표);
         // 원소까지 읽은 값 — `목록[i].칸=값`. 길어도 다른 값 줄이 잘리지 않게 따로 한 줄
         for (const [열쇠, v] of 읽은) if (열쇠.startsWith(`${c.name}.${f.name}[`)) 목록값.push(`${열쇠.slice(c.name.length + 1)}=${JSON.stringify(v)}`);
@@ -145,21 +145,21 @@ export async function 펼쳐읽기(game: Game, 주소: string, 이름 = 주소.s
   const 묶음: 묶음읽음 = { 값: new Map(), 목록칸: [], 못읽음: [], 읽은수: 0 };
   for (const c of 들) {
     for (const f of 볼칸들(c)) {
-      if (!네트워크값(f) && f.value !== null && 번호목록꼴.test(f.type)) {
+      if (!네트워크값(f) && f.value !== null && 번호목록형태.test(f.type)) {
         await 목록읽기(game, 주소, `${c.name}.${f.name}`, 표, 1, 묶음, 그침인가);
         continue;
       }
-      const 타입 = 네트워크값(f) || f.value === null || 목록꼴.test(f.type) ? null : 묶음타입(f.type, f.value, 표);
+      const 타입 = 네트워크값(f) || f.value === null || 목록형태.test(f.type) ? null : 묶음타입(f.type, f.value, 표);
       const m = typeof f.value === 'string' ? 묶음값.exec(f.value) : null;
       if (m?.[1] === 이름) continue;
       if (타입 !== null && m !== null) await 묶음읽기(game, 주소, `${c.name}.${f.name}`, 타입, 표, 1, 묶음, 그침인가);
-      else if (표.size === 0 && !네트워크값(f) && !목록꼴.test(f.type) && 객체값(f.type, f.value)) await 칸펼쳐읽기(game, 주소, `${c.name}.${f.name}`, 1, 묶음, 그침인가);
+      else if (표.size === 0 && !네트워크값(f) && !목록형태.test(f.type) && 객체값(f.type, f.value)) await 칸펼쳐읽기(game, 주소, `${c.name}.${f.name}`, 1, 묶음, 그침인가);
     }
   }
   for (const [열쇠, v] of 묶음.값) 읽은.set(열쇠, v);
   const 목록칸 = 묶음.목록칸;
   const 값: Record<string, unknown> = {};
-  for (const c of 들) for (const f of 볼칸들(c)) if (!네트워크값(f) && f.value !== undefined && f.value !== null && !목록꼴.test(f.type)) 값[`${c.name}.${f.name}`] = f.value;
+  for (const c of 들) for (const f of 볼칸들(c)) if (!네트워크값(f) && f.value !== undefined && f.value !== null && !목록형태.test(f.type)) 값[`${c.name}.${f.name}`] = f.value;
   for (const [열쇠, v] of 읽은) 값[열쇠] = v;
   return { 글: 펼친글(주소, 이름, 들, 컴포넌트.filter((x) => 엔진것(x.type)).map((x) => x.name), 읽은), 값, 목록칸, 칸없음: 들.every((c) => 볼칸들(c).length === 0) };
 }

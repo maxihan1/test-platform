@@ -16,7 +16,7 @@ import type { 판짓기 } from './Prd.js';
 import { 요구서랍 } from './PrdDrawer.js';
 import { prdApi, type PrdItemDraft, type PrdNow } from './prdApi.js';
 import { 요구가거치는 } from './PrdApis.js';
-import { 묶음정리서랍, 정리까닭 } from './PrdGroupFix.js';
+import { 묶음정리서랍, 정리이유 } from './PrdGroupFix.js';
 import { prd줄아이디, 요구줄 } from './PrdRow.js';
 import { PRD항목주소 } from './route.js';
 import { 고친판, 묶음들, 묶음이름문제 } from './prdView.js';
@@ -110,7 +110,7 @@ export function PrdList({
     이름: g.feature,
     건수: g.items.length,
     실패: g.items.filter((x) => 상태of(x).실패).length,
-    정리: 정리까닭(t, 문제.get(g.feature) ?? null),
+    정리: 정리이유(t, 문제.get(g.feature) ?? null),
   }));
 
   // 고치던 글이 있으면 상세 창 · 서랍을 닫거나 바꾸기 전에 먼저 묻는다
@@ -273,7 +273,7 @@ export function PrdList({
           key={정리묶음.feature}
           feature={정리묶음.feature}
           항목들={정리묶음.items}
-          까닭={정리까닭(t, 문제.get(정리묶음.feature) ?? null) ?? ''}
+          까닭={정리이유(t, 문제.get(정리묶음.feature) ?? null) ?? ''}
           옮길곳들={옮길곳들}
           쓰나={쓰나}
           on옮기기={(to) => 옮기기(정리묶음.feature, to)}

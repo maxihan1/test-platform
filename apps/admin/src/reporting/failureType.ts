@@ -1,7 +1,7 @@
 // 통과하지 못한 (실행, 케이스, 디바이스)를 원인 유형으로 나눈다 — 앱 대시보드 「실패 유형」 칸 (도메인/리포팅 §8.12)
 // 새 칸 없이 이미 저장된 값(실패한 확인 문장 · 오류 원문)만 본다
 
-import { 판정아닌까닭을가른다 } from '../execution/notVerdict.js';
+import { 판정아닌이유를가른다 } from '../execution/notVerdict.js';
 
 /** 화면 표시 차례와 같다 */
 export const 실패유형들 = ['mismatch', 'notFound', 'timeout', 'environment', 'other'] as const;
@@ -60,8 +60,8 @@ export function 원인을가른다(재료: 원인재료): 원인 {
   const 글 = `${항목}\n${재료.stepMessage.replace(색코드, '')}`;
   // Blocked 를 맨 먼저 가른다 — 막힌 케이스의 깨진 준비 절차 글(「waiting for locator …」)을 읽으면 고칠 곳 없는 케이스가 「요소를 찾지 못함」이 된다.
   // 어느 줄이 Blocked 인지는 실행의 한 곳이 정한다 (도메인/실행 §3.2 「판정이 아닌 결과」)
-  if (판정아닌까닭을가른다(재료.status, 항목) === 'BLOCKED') return 'blocked';
-  if (판정아닌까닭을가른다(재료.status, 항목) === 'UNREAD') return 'unread';
+  if (판정아닌이유를가른다(재료.status, 항목) === 'BLOCKED') return 'blocked';
+  if (판정아닌이유를가른다(재료.status, 항목) === 'UNREAD') return 'unread';
   // STOPPED 는 사람이 멈춘 E2E 부품이다 — ABORTED 와 같은 종류로 센다 (도메인/시나리오 §8.11). 준비 실패로 안 돈 항목도 결함이 아니라 같은 종류다 (도메인/실행 §3.2 「실행 전 준비」)
   if (재료.status === 'NA' && /^(ABORTED|STOPPED|PREP_FAILED)\b/.test(항목)) return 'stopped';
   if (재료.assertFailed) return 'mismatch';

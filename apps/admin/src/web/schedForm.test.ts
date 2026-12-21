@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { 세트 } from './schedApi.js';
-import { 겹치는세트들, 기준꼴, 다른기준있나, 다음실행들, 본문, 섞인E2E있나, 실행앱들, 처음값, type 후보 } from './schedForm.js';
+import { 겹치는세트들, 기준형태, 다른기준있나, 다음실행들, 본문, 섞인E2E있나, 실행앱들, 처음값, type 후보 } from './schedForm.js';
 
 const 세트하나 = (덮: Partial<세트> = {}): 세트 => ({
   id: 1,
@@ -54,12 +54,12 @@ describe('겹치는세트들', () => {
   });
 });
 
-describe('기준꼴 · 다른기준있나', () => {
+describe('기준형태 · 다른기준있나', () => {
   it('한 애플리케이션의 기능 · UI 줄만 · 반복이면 그 접두사', () => {
-    expect(기준꼴([{ kind: 'FN', service: 'MKT' }, { kind: 'UI', service: 'MKT' }], [1, 2])).toBe('MKT');
-    expect(기준꼴([{ kind: 'FN', service: 'MKT' }], null)).toBeNull();
-    expect(기준꼴([{ kind: 'FN', service: 'MKT' }, { kind: 'FN', service: 'ADM' }], [1])).toBeNull();
-    expect(기준꼴([{ kind: 'E2E', service: 'MKT' }], [1])).toBeNull();
+    expect(기준형태([{ kind: 'FN', service: 'MKT' }, { kind: 'UI', service: 'MKT' }], [1, 2])).toBe('MKT');
+    expect(기준형태([{ kind: 'FN', service: 'MKT' }], null)).toBeNull();
+    expect(기준형태([{ kind: 'FN', service: 'MKT' }, { kind: 'FN', service: 'ADM' }], [1])).toBeNull();
+    expect(기준형태([{ kind: 'E2E', service: 'MKT' }], [1])).toBeNull();
   });
 
   it('같은 애플리케이션의 다른 기준 세트가 있으면 막는다 — 자기 자신은 빼고', () => {

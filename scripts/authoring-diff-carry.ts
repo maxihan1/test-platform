@@ -13,7 +13,7 @@ import { 인증헤더, 한번더건다 } from './authoring-io.js';
 import { 케이스조각들 } from './authoring-proc-pieces.js';
 import { 케이스파일들 } from './authoring-progress.js';
 import type { 폰갈래 } from './authoring-run3-env.js';
-import { 갈래들, 폰판들 } from './authoring-run3-phone-base.js';
+import { 종류들, 폰판들 } from './authoring-run3-phone-base.js';
 import { 웹기록머리 } from './authoring-run3-web-fail.js';
 import { 사진옆화면글 } from './authoring-screen-text.js';
 import { 새로쓰기, 안전히읽기, 안전히읽기바이트, 폴더인가 } from './authoring-screens-keep-io.js';
@@ -55,7 +55,7 @@ export interface 다름넘김 {
 
 const 저장폴더 = 'spec-differs';
 // 접두사가 파일 이름이 된다. 경로 글자를 막는다(authoring-game-carry 와 같은 형태)
-const 접두사꼴 = /^[A-Za-z0-9_-]{1,40}$/;
+const 접두사형태 = /^[A-Za-z0-9_-]{1,40}$/;
 const 저장상한 = 16_000_000;
 const 케이스상한 = 4_000_000;
 const 표상한 = 16_000_000;
@@ -72,7 +72,7 @@ const 넘긴다름인가 = (x: unknown): x is 넘긴다름 => {
 
 /** 작업 바탕 `<폴더>/<접두사>.json` 의 목록. 없거나 못 읽으면 빈 것으로 본다(한 번 더 실행할 뿐이다) */
 export function 바탕에서읽기(바탕: string, 폴더: string, 접두사: string, 상한: number): unknown[] {
-  if (!접두사꼴.test(접두사)) return [];
+  if (!접두사형태.test(접두사)) return [];
   try {
     const 몸: unknown = JSON.parse(안전히읽기(join(바탕, 폴더), `${접두사}.json`, 상한) ?? '[]');
     return Array.isArray(몸) ? 몸 : [];
@@ -86,7 +86,7 @@ export function 바탕에서읽기(바탕: string, 폴더: string, 접두사: st
  * ponytail: 같은 애플리케이션을 두 작성이 함께 실행하면 나중에 끝난 쪽 목록만 남는다. 잃은 것은 다음 작성에서 한 번 더 실행할 뿐이다
  */
 export function 바탕에쓰기(바탕: string, 폴더: string, 접두사: string, 글: string): void {
-  if (!접두사꼴.test(접두사)) throw new Error(`접두사 ${접두사} 는 파일 이름으로 못 쓴다`);
+  if (!접두사형태.test(접두사)) throw new Error(`접두사 ${접두사} 는 파일 이름으로 못 쓴다`);
   const 자리 = join(바탕, 폴더);
   mkdirSync(자리, { recursive: true, mode: 0o700 });
   if (!폴더인가(자리)) throw new Error(`${자리} 가 폴더가 아니다`);
@@ -257,7 +257,7 @@ export function 다름화면읽개(결과폴더: string, 트리: string, 가림:
     return 이름 === null ? null : 안전히읽기(산출물(트리), 이름, 화면상한);
   };
   return (줄) => {
-    const 갈래: 폰갈래 | '웹' | undefined = 줄.머리 === 갈래들.앱.기록 ? '앱' : 줄.머리 === 갈래들.게임.기록 ? '게임' : 줄.머리 === 웹기록머리 ? '웹' : undefined;
+    const 갈래: 폰갈래 | '웹' | undefined = 줄.머리 === 종류들.앱.기록 ? '앱' : 줄.머리 === 종류들.게임.기록 ? '게임' : 줄.머리 === 웹기록머리 ? '웹' : undefined;
     if (갈래 === undefined || 줄.오류 === null) return {};
     if (!기록들.has(갈래)) 기록들.set(갈래, 갈래 === '웹' ? 웹판들(결과폴더) : 폰판들(결과폴더, 갈래));
     const 경로 = Fail찾기(기록들.get(갈래)!.get(줄.파일), 0, 줄.tcId, 줄.오류)?.재료?.사진;

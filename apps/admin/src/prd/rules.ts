@@ -36,7 +36,7 @@ function 글자(값: unknown, 최대: number): string | null {
   return typeof 값 === 'string' && 값.trim() !== '' && 값.length <= 최대 ? 값 : null;
 }
 
-function 번호꼴(접두사: string): RegExp {
+function 번호형태(접두사: string): RegExp {
   return new RegExp(`^${접두사}-REQ-(\\d{3})$`);
 }
 
@@ -48,7 +48,7 @@ export function 번호수(reqId: string): number {
 export function 항목검사(값: unknown, 접두사: string): { items: 들어온항목[] } | 판짓기오류 {
   if (!Array.isArray(값)) return { error: 'BAD_PRD', detail: 'items' };
   if (값.length > 상한.항목) return { error: 'PRD_FULL', detail: String(값.length) };
-  const 꼴 = 번호꼴(접두사);
+  const 꼴 = 번호형태(접두사);
   const 본번호 = new Set<string>();
   const items: 들어온항목[] = [];
   for (const [i, 항목] of 값.entries()) {
@@ -288,8 +288,8 @@ export function 옮기기판(
     쓸것.push(항목);
   }
   const 보낸번호 = new Set(보낸것.flatMap((x) => (x.reqId === undefined ? [] : [x.reqId])));
-  const 화면몫 = new Set(화면것들.map((x) => x.reqId));
-  const 사람것들 = [...지금것들.values()].filter((x) => x.byPerson === true && !화면몫.has(x.reqId) && !채운번호.has(x.reqId));
+  const 화면요구들 = new Set(화면것들.map((x) => x.reqId));
+  const 사람것들 = [...지금것들.values()].filter((x) => x.byPerson === true && !화면요구들.has(x.reqId) && !채운번호.has(x.reqId));
   for (const x of 사람것들) if (!보낸번호.has(x.reqId) && 받은것들.has(x.reqId) && !화면번호.has(x.reqId)) 남김.add(x.reqId); // 문서에서 빠졌는데 사람이 고친 것
   const 매김 = 새번호주기(쓸것, 지금판?.lastNo ?? 0, 접두사);
   if ('error' in 매김) return 매김;

@@ -21,7 +21,7 @@ export interface 폰오류줄 {
 }
 
 // threadtime 형태 `11-04 10:00:03.000  4321  4321 E 태그: 글` — 수준 E · F 만
-const 오류줄꼴 = /^\d\d-\d\d \d\d:\d\d:\d\d\.\d+\s+(\d+)\s+\d+\s+([EF])\s/;
+const 오류줄형태 = /^\d\d-\d\d \d\d:\d\d:\d\d\.\d+\s+(\d+)\s+\d+\s+([EF])\s/;
 // Appium 연결이 띄운 앱 — `for top-activity` · `for next-top-activity` 이고 Android 9 까지는 `for activity` 다. 프로세스 이름은 `패키지` 나 `패키지:하위` 다
 const 프로세스시작 = /Start proc (\d+):([^/\s]+)\/\S+ for (\S+)/;
 const 활동관리 = /\sActivity(?:Task)?Manager\s*:/;
@@ -42,7 +42,7 @@ export function logcat오류줄(글: string): 폰오류줄 {
   // 패키지 이름 뒤가 끊겨야 한다 — com.demo.market 이 com.demo.market.ops 줄을 잡지 않게
   const 앱이름 = new RegExp(`(?:${[...앱].map((p) => p.replaceAll('.', '\\.')).join('|')})(?![\\w.])`);
   const 고른 = 줄들.filter((l) => {
-    const m = 오류줄꼴.exec(l);
+    const m = 오류줄형태.exec(l);
     if (m === null) return false;
     // 앱이 뜬 줄이 없으면(연결 전에 이미 떠 있었다) 누구 것이든 죽은 줄만 — 남은 E 줄은 거의 다 남의 것이다
     if (앱.size === 0) return m[2] === 'F' || l.includes('FATAL');

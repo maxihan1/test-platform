@@ -4,7 +4,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 
-import { trace없는까닭 } from '../execution/traceReason.js';
+import { trace없는이유 } from '../execution/traceReason.js';
 import type { ItemTrace } from './api.js';
 import { ItemTraceSection } from './ItemTrace.js';
 
@@ -113,10 +113,10 @@ describe('항목 상세 네트워크 · 조작 · 콘솔', () => {
   });
 
   it.each([
-    [trace없는까닭.끊김, '테스트 실행기가 제한 시간 초과나 중단으로 실행을 종료해 기록이 남지 않았습니다'],
-    [trace없는까닭.파일없음, '다른 컴퓨터의 테스트 실행기에서 실행되었거나 기록 파일을 옮기지 못해 기록이 없습니다'],
-    [trace없는까닭.앱, 'Android 앱 실행은 기록을 남기지 않습니다'],
-    [trace없는까닭.PC, 'Windows PC 게임 실행은 기록을 남기지 않습니다'],
+    [trace없는이유.끊김, '테스트 실행기가 제한 시간 초과나 중단으로 실행을 종료해 기록이 남지 않았습니다'],
+    [trace없는이유.파일없음, '다른 컴퓨터의 테스트 실행기에서 실행되었거나 기록 파일을 옮기지 못해 기록이 없습니다'],
+    [trace없는이유.앱, 'Android 앱 실행은 기록을 남기지 않습니다'],
+    [trace없는이유.PC, 'Windows PC 게임 실행은 기록을 남기지 않습니다'],
     ['처음 보는 사유', '처음 보는 사유'],
   ])('기록 없음 — 사유 「%s」', (reason, 글) => {
     render(<ItemTraceSection trace={{ status: 'NONE', reason, network: [], actions: [], console: [] }} />);

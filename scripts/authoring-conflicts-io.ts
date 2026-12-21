@@ -73,15 +73,15 @@ export function 겹침판읽기(
   if (자식 === null) return { 사유: 'PR 헤드에서 자식이 끝낸 커밋을 못 찾았다' };
   const 바탕 = 깃(['merge-base', 자식, mainSha]);
   if (!바탕.ok) return { 사유: `main 과 갈라진 자리를 못 찾았다: ${바탕.까닭 ?? ''}` };
-  const 갈래점 = 바탕.낸것.trim();
+  const 종류점 = 바탕.낸것.trim();
   const 폴더길 = `tests/${폴더}/`;
   const 목록 = (인자: string[]): string[] | null => {
     const r = 깃(인자);
     return r.ok ? 줄들(r.낸것) : null;
   };
-  const 더한길 = 목록(['diff', '--name-only', '-z', '--no-renames', '--diff-filter=A', 갈래점, 자식, '--', 폴더길]);
+  const 더한길 = 목록(['diff', '--name-only', '-z', '--no-renames', '--diff-filter=A', 종류점, 자식, '--', 폴더길]);
   const main길 = 목록(['ls-tree', '-r', '--name-only', '-z', mainSha, '--', 폴더길]);
-  const 새로온길 = 목록(['diff', '--name-only', '-z', '--no-renames', '--diff-filter=A', 갈래점, mainSha, '--', 폴더길]);
+  const 새로온길 = 목록(['diff', '--name-only', '-z', '--no-renames', '--diff-filter=A', 종류점, mainSha, '--', 폴더길]);
   if (더한길 === null || main길 === null || 새로온길 === null) return { 사유: '변경된 케이스 파일 목록을 못 읽었다' };
 
   // 없는 파일(표가 아직 없는 새 서비스)은 빈 글자다
@@ -98,10 +98,10 @@ export function 겹침판읽기(
 
   const 쓴번호 = new Set([...표tcId들(요청표), ...표tcId들(main표)]);
   for (const c of [...더한, ...main케이스]) 케이스번호들(c.글).forEach((id) => 쓴번호.add(id));
-  const 바탕길 = 목록(['ls-tree', '-r', '--name-only', '-z', 갈래점, '--', 폴더길]);
+  const 바탕길 = 목록(['ls-tree', '-r', '--name-only', '-z', 종류점, '--', 폴더길]);
   if (바탕길 === null) return { 사유: '갈라진 자리의 케이스 파일 목록을 못 읽었다' };
-  const 바탕케이스 = new Set(케이스들(갈래점, 바탕길).flatMap((c) => 케이스번호들(c.글).map(번호열쇠)));
-  const 겹침 = 겹침찾기({ 더한, main케이스, 새로들어온: new Set(새로온길), 요청표, main표, 표경로, 뺀것: 입력.뺀것, 바탕표: 글(갈래점, 표경로), 바탕케이스 });
+  const 바탕케이스 = new Set(케이스들(종류점, 바탕길).flatMap((c) => 케이스번호들(c.글).map(번호열쇠)));
+  const 겹침 = 겹침찾기({ 더한, main케이스, 새로들어온: new Set(새로온길), 요청표, main표, 표경로, 뺀것: 입력.뺀것, 바탕표: 글(종류점, 표경로), 바탕케이스 });
   // 서버가 끝내기 목록의 모양을 가둔다 — 모양이 틀린 줄이 하나라도 있으면 목록이 통째로 400 이라 사람이 고를 길도 없다
   const 틀림 = 겹침.find((c) => !겹침상한모양인가(c));
   if (틀림 !== undefined) return { 사유: `중복 케이스의 번호나 이름 형태가 규칙과 다르다 — ${틀림.tcId}. 다시 작성한다` };

@@ -2,7 +2,7 @@
 // learned 칸 검사는 게임 지도 것(gameKinds.ts 배운것틀림)의 앱 부분을 같이 쓴다 — 줄 형태가 같아야 찾기 명령 · 체크포인트가 한 손으로 읽는다
 
 import { db } from '../settings/store.js';
-import { type 배운것, 배운것틀림, 버그후보를뒤집었나, 열쇠꼴 } from './gameKinds.js';
+import { type 배운것, 배운것틀림, 버그후보를뒤집었나, 열쇠형태 } from './gameKinds.js';
 
 export const 배운종류 = {
   SCREEN: '화면', RULE: '규칙', INPUT: '입력', STATE: '상태', FLOW: '흐름', ROLE: '다른 계정', SIGNAL: '안내',
@@ -34,7 +34,7 @@ const 글인가 = (v: unknown): v is string => typeof v === 'string' && v.trim()
 // in 은 toString 같은 물려받은 이름도 통과시켜 DB CHECK 가 500 을 낸다
 const 종류인가 = (v: unknown): v is 종류 => typeof v === 'string' && Object.hasOwn(배운종류, v);
 // 열쇠 앞머리가 종류다 — 찾기 명령이 열쇠만 보고 종류를 안다. 쪽지는 세션마다 하나라 열쇠가 하나뿐이다
-const 열쇠가맞나 = (kind: 종류, key: string): boolean => (kind === 'NOTE' ? key === 쪽지열쇠 : key.startsWith(`${kind.toLowerCase()}:`) && 열쇠꼴.test(key));
+const 열쇠가맞나 = (kind: 종류, key: string): boolean => (kind === 'NOTE' ? key === 쪽지열쇠 : key.startsWith(`${kind.toLowerCase()}:`) && 열쇠형태.test(key));
 
 function 줄검사(x: unknown, 자리: string, 이미뒤집힌: ReadonlySet<string>): 배운줄 | ReturnType<typeof 틀림> {
   const e = 객체(x);

@@ -273,12 +273,12 @@ export function 보일줄들(
   return { 줄들: 전부.slice(0, 줄최대 - 1), 넘친수: 전부.length - (줄최대 - 1) };
 }
 
-export type 거르개 = 'all' | 'run' | 'authoring' | 'unread';
+export type 필터 = 'all' | 'run' | 'authoring' | 'unread';
 
 /** 서랍 목록 — 새것 먼저. 필터는 종류나 안 읽음 하나 */
-export function 서랍목록(recent: readonly NoticeRecent[], 읽음: ReadonlySet<string>, 거르개: 거르개): NoticeRecent[] {
+export function 서랍목록(recent: readonly NoticeRecent[], 읽음: ReadonlySet<string>, 필터: 필터): NoticeRecent[] {
   return recent
-    .filter((n) => (거르개 === 'all' ? true : 거르개 === 'unread' ? !읽음.has(읽음열쇠(n)) : n.kind === 거르개))
+    .filter((n) => (필터 === 'all' ? true : 필터 === 'unread' ? !읽음.has(읽음열쇠(n)) : n.kind === 필터))
     .sort((a, b) => Date.parse(b.finishedAt) - Date.parse(a.finishedAt));
 }
 

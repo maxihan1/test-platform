@@ -15,7 +15,7 @@ import { TECHNIQUES, type Technique } from '@platform/kit/types';
 import { 두값 } from './authoring-design.js';
 import {
   type 거절축, type 결정규칙, type 상태전이, type 설계거절, type 얼린설계, type 얼린요구, type 요구설계, type 커버리지항목, type 항목축, type 한도방향,
-  거절머리, 영역금지, 영역꼴, 축글자, 축순서,
+  거절머리, 영역금지, 영역형태, 축글자, 축순서,
 } from './authoring-design-ai-types.js';
 
 const 접기 = (s: string) => s.replace(/\s+/g, ' ').trim();
@@ -142,7 +142,7 @@ export function 읽기(원문: unknown): { 요구: 요구설계[]; 오류: strin
     if (본.has(번호)) 오류.push(`${번호} — 요구 번호가 겹친다`);
     본.add(번호);
     const 영역 = typeof 원['영역'] === 'string' && 원['영역'] !== '' ? 원['영역'] : undefined;
-    if (영역 !== undefined && (!영역꼴.test(영역) || (영역금지 as readonly string[]).includes(영역))) 오류.push(`${번호} — 영역 「${영역}」 은 영문 대문자 · 숫자 2~8자이고 ${영역금지.join(' · ')} 는 못 쓴다`);
+    if (영역 !== undefined && (!영역형태.test(영역) || (영역금지 as readonly string[]).includes(영역))) 오류.push(`${번호} — 영역 「${영역}」 은 영문 대문자 · 숫자 2~8자이고 ${영역금지.join(' · ')} 는 못 쓴다`);
     const 항목: 커버리지항목[] = [];
     const 번호들 = new Set<string>();
     for (const 항 of Array.isArray(원['항목']) ? 원['항목'] : (오류.push(`${번호} — 항목 목록이 없다`), [])) {

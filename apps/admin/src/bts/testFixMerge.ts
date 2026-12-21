@@ -8,8 +8,8 @@ import { 뿌리잠그고 } from '../authoring/history.js';
 import { 한건 } from '../authoring/store.js';
 import { BTS부르기, type 부르기함수 } from './client.js';
 import { BTS요청자 } from './close.js';
-import { 게임수정요청자, 기획서변경읽기, 까닭글 } from './gameFixShared.js';
-import { 걸린까닭읽기 } from './testFix.js';
+import { 게임수정요청자, 기획서변경읽기, 이유글 } from './gameFixShared.js';
+import { 걸린이유읽기 } from './testFix.js';
 import { 그만두기, 이슈확인, 종류칸, type 이슈자리 } from './testFixIssue.js';
 import { 댓글한번 } from './testFixQueue.js';
 import { 사람확인글 } from './testFixView.js';
@@ -47,7 +47,7 @@ export async function 테스트수정병합판정(
   결과: unknown,
   부르기: 부르기함수 = BTS부르기,
 ): Promise<'AUTO' | 'PERSON' | null> {
-  const 걸림 = 걸린까닭읽기(결과);
+  const 걸림 = 걸린이유읽기(결과);
   const 기획서 = 기획서변경읽기(결과).length > 0;
   // 반영을 세우기 전에 이슈를 다시 읽는다 — 사람이 옮겼으면 그만, Issue Bunker 에 못 닿으면 60초 점검이 다시 판정한다(testFixRerun.ts) ("테스트 수정 바퀴" 6)
   if (걸림.length === 0 && !기획서) {
@@ -83,7 +83,7 @@ export async function 테스트수정병합판정(
     if (줄 === undefined) return { 끝: null };
     const 이슈들 = [...new Set(적은.flatMap((x) => (x.issue_key === null ? [] : [x.issue_key])))].sort();
     const 사람에게 = (까닭: string[]): 판정끝 => ({ 끝: 'PERSON', projectId: Number(줄.project_id), 이슈들, 게임: 적은.some((x) => x.issue_key === null), 까닭 });
-    if (걸림.length > 0 || 기획서) return 사람에게([...걸림.map((k) => 까닭글[k]), ...(기획서 ? [기획서변경글] : [])]);
+    if (걸림.length > 0 || 기획서) return 사람에게([...걸림.map((k) => 이유글[k]), ...(기획서 ? [기획서변경글] : [])]);
     const 행 = await 한건(요청번호, 손);
     if (행 === null) return { 끝: null };
     const { 누가, 이름 } = 줄.issue_key === null ? { 누가: 게임수정요청자.누가, 이름: 게임수정요청자.이름 } : BTS요청자(줄.issue_key);
@@ -98,15 +98,15 @@ export async function 테스트수정병합판정(
     return 사람에게([막힘글[세움.error] ?? '자동 반영을 세우지 못했어요']);
   });
   if (판정.끝 === 'PERSON') {
-    if (판정.게임) await 까닭적기(뿌리번호, 판정.까닭);
+    if (판정.게임) await 이유적기(뿌리번호, 판정.까닭);
     for (const 키 of 판정.이슈들) await 댓글한번(판정.projectId, 키, `${사람확인글} — ${판정.까닭.join(' · ')}\n${prUrl}`);
   }
   return 판정.끝;
 }
 
 /** 게임 줄은 이슈 댓글이 없다 — 사람 확인이 필요한 이유를 그 요청의 병합 기다림 줄에 적는다(같은 글은 한 번) */
-export async function 까닭적기(뿌리번호: number, 까닭들: string[]): Promise<void> {
-  for (const 글 of 까닭들) {
+export async function 이유적기(뿌리번호: number, 이유들: string[]): Promise<void> {
+  for (const 글 of 이유들) {
     await (await db()).query(
       `UPDATE bts_test_fix SET person_why = array_append(person_why, $2::text), updated_at = now()
         WHERE request_id = $1 AND issue_key IS NULL AND state = 'WAIT_MERGE' AND NOT ($2::text = ANY(person_why))`,
@@ -136,7 +136,7 @@ export async function 자동반영실패(뿌리번호: number): Promise<void> {
     [뿌리번호],
   );
   for (const 줄 of 줄들.rows) {
-    if (줄.issue_key === null) await 까닭적기(뿌리번호, ['자동 반영이 실패했어요']);
+    if (줄.issue_key === null) await 이유적기(뿌리번호, ['자동 반영이 실패했어요']);
     else await 댓글한번(Number(줄.project_id), 줄.issue_key, `${사람확인글} — 자동 반영이 실패했어요\n${줄.pr_url}`);
   }
 }

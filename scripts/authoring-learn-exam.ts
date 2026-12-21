@@ -6,7 +6,7 @@ import { pathToFileURL } from 'node:url';
 
 import { 게임자리, 요소상한 } from './authoring-game.js';
 import { 정리알림 } from './authoring-game-find.js';
-import { 대볼기록들, 랜덤꼴 } from './authoring-learn-check.js';
+import { 대볼기록들, 랜덤형태 } from './authoring-learn-check.js';
 import { type 지도, 목록글, 자름 } from './authoring-learn-map.js';
 import { 가른줄들 } from './authoring-learn-prd.js';
 import { 새로쓰기, 안전히읽기 } from './authoring-screens-keep-io.js';
@@ -34,7 +34,7 @@ export function 시험감고르기(지금: 지도, 자료?: string, 빌드?: str
   const 요구줄 = 자료 === undefined ? undefined : new Set(가른줄들(지금, 빌드, undefined, 대볼기록들(자료)).filter((x) => x.가름.갈래 === '확인').map((x) => x.줄.key));
   const 종류별 = 시험종류.map((k) => 지금.줄들.filter((x) => x.kind === k && x.learned?.belief === 'CONFIRMED' && x.learned.marks?.includes('CHEAT') !== true && (요구줄 === undefined || 요구줄.has(x.key))));
   const 차례 = Array.from({ length: Math.max(0, ...종류별.map((들) => 들.length)) }, (_, i) => 종류별.flatMap((들) => (들[i] === undefined ? [] : [들[i]]))).flat();
-  return 차례.slice(0, 시험감수).map((x) => ({ 열쇠: x.key, 종류: x.kind, 이름: x.name, 문장: x.learned!.text, 랜덤: 랜덤꼴.has(x.learned!.shape ?? ''), 잰것: x.learned!.data ?? null }));
+  return 차례.slice(0, 시험감수).map((x) => ({ 열쇠: x.key, 종류: x.kind, 이름: x.name, 문장: x.learned!.text, 랜덤: 랜덤형태.has(x.learned!.shape ?? ''), 잰것: x.learned!.data ?? null }));
 }
 
 /** 값 하나 · 범위 · 나올 것 목록 가운데 하나 */

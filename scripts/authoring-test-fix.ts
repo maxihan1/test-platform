@@ -8,8 +8,8 @@ import { type 케이스끝, 케이스끝틀 } from '../apps/admin/src/bts/gameFi
 import { type 테스트고침요청, 묶음인가, 테스트고침읽기 } from './authoring-test-fix-request.js';
 import type { 묶음판정 } from './authoring-test-fix-files.js';
 import { 내용때 } from './authoring-file-times.js';
-import { type 걸린까닭, type 잴건, 고장줄읽기, 자동병합재기 } from './authoring-fix-measure.js';
-import { type 돌린판, 끝기록꼴, 돌린기록들, 판들읽기 } from './authoring-gate3.js';
+import { type 걸린이유, type 잴건, 고장줄읽기, 자동병합재기 } from './authoring-fix-measure.js';
+import { type 돌린판, 끝기록형태, 돌린기록들, 판들읽기 } from './authoring-gate3.js';
 import type { 보고손 } from './authoring-io.js';
 import { 사유거르기 } from './authoring-reverse.js';
 import { 흐름풀기 } from './authoring-usage.js';
@@ -24,8 +24,8 @@ export interface 다시돌림 {
 }
 
 /** 폰 돌려 보기 기록(`authoring:run -- 게임` · `앱` — authoring-run3-game) */
-const 폰기록꼴 = /^gate3-(game|app)-.*\.json$/;
-const 센기록꼴 = new RegExp(`${끝기록꼴.source}|${폰기록꼴.source}`);
+const 폰기록형태 = /^gate3-(game|app)-.*\.json$/;
+const 센기록형태 = new RegExp(`${끝기록형태.source}|${폰기록형태.source}`);
 
 /** 케이스 파일을 마지막으로 고친 때 — 돌려 보기와 같이 내용이 바뀐 때다(`내용때`). 못 읽으면 처음부터 센다 */
 function 고친때(결과폴더: string, 트리: string | undefined, 파일: string): number {
@@ -44,16 +44,16 @@ function 고친때(결과폴더: string, 트리: string | undefined, 파일: str
  * 프로시저 안 케이스는 프로시저가 통째로 돌아 파일 이름으로 못 찾는다 — kit 이 남긴 그 케이스의 판정이 든 판을 세고, 앞 케이스에 막혀 못 돈 판은 안 센다
  */
 export function 다시돌림세기(결과폴더: string, tcIds: readonly string[], 트리?: string): 다시돌림 {
-  const 판들 = 판들읽기(돌린기록들(결과폴더, 센기록꼴), true)?.판들 ?? new Map<string, 돌린판[]>();
+  const 판들 = 판들읽기(돌린기록들(결과폴더, 센기록형태), true)?.판들 ?? new Map<string, 돌린판[]>();
   const 기기 = new Map<string, number>();
   for (const [열쇠, 판목록] of 판들) {
     const [파일, 이름] = 열쇠.split('\0') as [string, string];
     for (const tcId of new Set(tcIds)) {
       const 케이스판 = (p: 돌린판) => p.케이스들?.find((k) => k.tcId === tcId);
-      const 옛꼴 = 파일.split('/').pop() === `${tcId}.spec.ts`;
-      if (!옛꼴 && !판목록.some((p) => 케이스판(p) !== undefined)) continue;
+      const 옛형태 = 파일.split('/').pop() === `${tcId}.spec.ts`;
+      if (!옛형태 && !판목록.some((p) => 케이스판(p) !== undefined)) continue;
       // 막힘 · 가운데부터 돌 때 건너뜀은 그 케이스가 안 돈 판이다
-      const 돈판 = 옛꼴 ? 판목록 : 판목록.filter((p) => !['막힘', '건너뜀'].includes(케이스판(p)?.상태 ?? '막힘'));
+      const 돈판 = 옛형태 ? 판목록 : 판목록.filter((p) => !['막힘', '건너뜀'].includes(케이스판(p)?.상태 ?? '막힘'));
       const 끝판 = 돈판.filter((p) => p.끝);
       const 이후 = 고친때(결과폴더, 트리, 파일);
       const 횟수 = 끝판.length > 0 ? 끝판.reduce((a, b) => (b.시작 > a.시작 ? b : a)).상태들.length : 돈판.filter((p) => p.시작 >= 이후).reduce((n, p) => n + p.상태들.length, 0);
@@ -70,7 +70,7 @@ export function 다시돌림세기(결과폴더: string, tcIds: readonly string[
  */
 export function 고친뒤안돌았나(결과폴더: string, 트리: string, 경로: string): boolean {
   const 파일 = 경로.replace(/^tests\//, '');
-  const 판들 = [...(판들읽기(돌린기록들(결과폴더, 센기록꼴), true)?.판들 ?? [])].filter(([열쇠]) => 열쇠.split('\0')[0] === 파일).flatMap(([, 들]) => 들);
+  const 판들 = [...(판들읽기(돌린기록들(결과폴더, 센기록형태), true)?.판들 ?? [])].filter(([열쇠]) => 열쇠.split('\0')[0] === 파일).flatMap(([, 들]) => 들);
   if (판들.length === 0) return false;
   const 이후 = 고친때(결과폴더, 트리, 파일);
   return 판들.every((p) => p.시작 < 이후);
@@ -181,7 +181,7 @@ export function 테스트고침싣는손(
       const 잴것 = 잴케이스들(고침, 자식출력);
       const reruns = 다시돌림세기(결과폴더, 잴것, 트리).횟수;
       // 고친 케이스가 없으면 잴 것이 없다 — 빈 판정이 「자동 반영」으로 읽히지 않게 「재지 못함」
-      const held = 잴것.length === 0 ? (['NOT_MEASURED'] as 걸린까닭[]) : 자동병합재기(잴것.map((tcId) => ({ tcId, ...파일(tcId) })), 자식출력, 바뀐());
+      const held = 잴것.length === 0 ? (['NOT_MEASURED'] as 걸린이유[]) : 자동병합재기(잴것.map((tcId) => ({ tcId, ...파일(tcId) })), 자식출력, 바뀐());
       return 손.끝내기({ ...몸, result: { ...결과, testFix: { summary, reruns, autoMerge: held.length === 0, held, ...(cases === undefined ? {} : { cases }) } } });
     },
   };
@@ -193,7 +193,7 @@ export function 테스트고침싣는손(
  */
 function 묶음결과(판정: 묶음판정, 기획서변경: readonly string[], 결과폴더: string, 트리?: string): Record<string, unknown> {
   const 든 = 판정.files.filter((f) => f.outcome === 'IN_PR');
-  const held = [...new Set(든.flatMap((f) => (f.why === undefined ? [] : [f.why as 걸린까닭])))].sort();
+  const held = [...new Set(든.flatMap((f) => (f.why === undefined ? [] : [f.why as 걸린이유])))].sort();
   return {
     reruns: 다시돌림세기(결과폴더, 판정.든케이스, 트리).횟수,
     ...(든.length === 0 ? {} : { autoMerge: held.length === 0 && 기획서변경.length === 0, held }),

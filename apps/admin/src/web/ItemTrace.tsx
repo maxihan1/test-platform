@@ -3,7 +3,7 @@
 
 import { useState } from 'react';
 
-import { trace없는까닭 } from '../execution/traceReason.js';
+import { trace없는이유 } from '../execution/traceReason.js';
 import type { ItemTrace } from './api.js';
 import { 원문보기 } from './FailureWhy.js';
 import { use말 } from './i18n.js';
@@ -46,7 +46,7 @@ export function 기록없음({ trace }: { trace: ItemTrace | null }) {
       ? [t('아직 없음'), t('기록을 아직 정리하지 않았거나 이 기능이 생기기 전에 실행된 항목입니다 — 방금 종료된 실행이면 잠시 뒤 새로고침해 주세요')]
       : trace.status === 'FAILED'
         ? [t('읽기 실패'), t('기록 파일을 읽지 못했습니다 — 관리자에게 알려 주세요')]
-        : [t('기록 없음§실패 기록'), 없는까닭글(trace.reason, t)];
+        : [t('기록 없음§실패 기록'), 없는이유글(trace.reason, t)];
   return (
     <div className="trace-empty">
       <span className="trace-tag">{꼬리표}</span>
@@ -55,11 +55,11 @@ export function 기록없음({ trace }: { trace: ItemTrace | null }) {
   );
 }
 
-function 없는까닭글(reason: string | null, t: (키: string) => string): string {
-  if (reason === trace없는까닭.앱) return t('Android 앱 실행은 기록을 남기지 않습니다');
-  if (reason === trace없는까닭.PC) return t('Windows PC 게임 실행은 기록을 남기지 않습니다');
-  if (reason === trace없는까닭.끊김) return t('테스트 실행기가 제한 시간 초과나 중단으로 실행을 종료해 기록이 남지 않았습니다');
-  if (reason === trace없는까닭.파일없음) return t('다른 컴퓨터의 테스트 실행기에서 실행되었거나 기록 파일을 옮기지 못해 기록이 없습니다');
+function 없는이유글(reason: string | null, t: (키: string) => string): string {
+  if (reason === trace없는이유.앱) return t('Android 앱 실행은 기록을 남기지 않습니다');
+  if (reason === trace없는이유.PC) return t('Windows PC 게임 실행은 기록을 남기지 않습니다');
+  if (reason === trace없는이유.끊김) return t('테스트 실행기가 제한 시간 초과나 중단으로 실행을 종료해 기록이 남지 않았습니다');
+  if (reason === trace없는이유.파일없음) return t('다른 컴퓨터의 테스트 실행기에서 실행되었거나 기록 파일을 옮기지 못해 기록이 없습니다');
   // 모르는 사유는 원문 그대로 — 빈 칸보다 낫다
   return reason ?? t('기록이 없습니다');
 }

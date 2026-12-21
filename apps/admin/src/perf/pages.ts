@@ -183,7 +183,7 @@ export interface 견줌 {
  * 페이지 실행이면 같은 대상 서버에서 끝난 가장 최근 부하 실행(부하 중 측정 켠 것)의 페이지마다 가상 사용자가 가장 많던 때 LCP,
  * 부하 실행이면 같은 대상 서버의 가장 최근 끝난 단독 측정 (PERF-F1-07 시작 질문)
  */
-export async function 견줄것(run: 표.실행행): Promise<견줌 | null> {
+export async function 비교할것(run: 표.실행행): Promise<견줌 | null> {
   const pool = await 표.풀();
   if (run.kind === 'PAGE') {
     const l = await pool.query<{ id: string }>(

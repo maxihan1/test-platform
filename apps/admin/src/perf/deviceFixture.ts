@@ -72,7 +72,7 @@ export interface 실행끝 {
   config: { devices: { launchMs: number | null; relaunchedLoops?: number[] }[] };
 }
 
-export interface 결과꼴 {
+export interface 결과형태 {
   devices: { serial: string; model: string; where: string; launchMs: number | null; summary: Record<string, number | null>; verdict: string | null }[];
   metrics: { serial: string; sec: number; loop: number | null; segment: string | null; fps: number }[];
   segments: { serial: string; loop: number; segment: string }[];
@@ -231,7 +231,7 @@ export async function 기기차림(접두사: string, api: boolean) {
       }
       throw new Error('실행이 끝나지 않았다');
     },
-    결과: async (runId: number, 쿼리 = '') => (await 판.사람(판.읽기만, 'GET', `/api/perf/runs/${runId}/devices${쿼리}`)).json<결과꼴>(),
+    결과: async (runId: number, 쿼리 = '') => (await 판.사람(판.읽기만, 'GET', `/api/perf/runs/${runId}/devices${쿼리}`)).json<결과형태>(),
     홀드삭제수: (serial: string) => 팜.호출들.filter((h) => h.method === 'DELETE' && h.path === `/api/devices/${serial}/hold`).length,
     async 정리() {
       await 뒷일기다리기();

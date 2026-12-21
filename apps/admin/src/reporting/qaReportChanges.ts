@@ -54,7 +54,7 @@ export interface 변경사항 {
   confirmed: { tcId: string; runId: number; verdict: 'BUG' | 'SCREEN_RIGHT'; byName: string; at: string }[];
 }
 
-export interface 견줄묶음 {
+export interface 비교할묶음 {
   serviceId: number;
   env: string;
   runIds: number[];
@@ -84,7 +84,7 @@ const 항목SQL = (곳: string) => `
 const 마지막커밋 = (줄들: 항목줄[]): string | null =>
   줄들.filter((r) => r.tests_commit !== null).sort((a, b) => b.started_at.getTime() - a.started_at.getTime())[0]?.tests_commit ?? null;
 
-async function 제품(pool: Pool, b: 견줄묶음): Promise<변경사항['product']> {
+async function 제품(pool: Pool, b: 비교할묶음): Promise<변경사항['product']> {
   const 연결 = (
     await pool.query<{ project_id: string; base_url: string; bot_username: string | null }>(
       'SELECT s.project_id, l.base_url, l.bot_username FROM service s JOIN bts_link l ON l.project_id = s.project_id WHERE s.id = $1',
@@ -159,7 +159,7 @@ async function 요구사항(pool: Pool, serviceId: number, 앞때: Date, 이번�
  * 앞 빌드 마지막 실행 시작 뒤 · 이번 빌드 마지막 실행 시작까지 병합된 작성 요청에서 케이스마다 가장 늦은 것.
  * 프로시저 안 케이스의 삭제로 선 작성(procDelete) · 기획서대로 다시 쓰기(specRewrite)는 작성 행이지만 사람에게는 케이스 고치기다 — 지운 번호는 result.cases 에 없다
  */
-async function 까닭들(pool: Pool, serviceId: number, tcIds: string[], 부터: Date, 까지: Date): Promise<Map<string, 까닭>> {
+async function 이유들(pool: Pool, serviceId: number, tcIds: string[], 부터: Date, 까지: Date): Promise<Map<string, 까닭>> {
   if (tcIds.length === 0) return new Map();
   const 목록 = (칸: string) => `jsonb_array_elements(CASE WHEN jsonb_typeof(${칸}) = 'array' THEN ${칸} ELSE '[]'::jsonb END)`;
   const r = await pool.query<{ tc_id: string; root_id: string; kind: string; prd_apply: boolean; issue_key: string | null; test_fix: boolean; pr_url: string | null }>(
@@ -190,7 +190,7 @@ async function 까닭들(pool: Pool, serviceId: number, tcIds: string[], 부터:
   );
 }
 
-async function 테스트(pool: Pool, b: 견줄묶음 & { previousBuildNo: string }, 앞마지막: Date): Promise<NonNullable<변경사항['tests']>> {
+async function 테스트(pool: Pool, b: 비교할묶음 & { previousBuildNo: string }, 앞마지막: Date): Promise<NonNullable<변경사항['tests']>> {
   const 이번 = (await pool.query<항목줄>(항목SQL('r.run_id = ANY($1::bigint[])'), [b.runIds])).rows;
   const 앞 = (
     await pool.query<항목줄>(항목SQL("r.service_id = $1 AND r.env = $2 AND r.build_no = $3 AND r.origin <> 'SINGLE' AND r.status <> 'RUNNING'"), [
@@ -221,7 +221,7 @@ async function 테스트(pool: Pool, b: 견줄묶음 & { previousBuildNo: string
   const removed = 앞.filter((r) => !이번표.has(r.tc_id) && !살아있는.has(r.tc_id));
   // 프로시저 안 케이스는 두 빌드의 줄에 구간 지문이 다 있을 때만 구간 지문으로 비교한다 — 파일 지문은 한 케이스만 고쳐도 그 프로시저의 케이스가 다 바뀐다.
   // 한쪽이라도 없으면(옛 형태 · 이 칸 전 실행 · 옛 형태에서 다시 써서 프로시저가 된 케이스) 지금처럼 파일 지문이다 (§3.17 「프로시저 안 케이스의 지문 둘」)
-  const 견준 = 이번.flatMap((r) => {
+  const 비교한 = 이번.flatMap((r) => {
     const p = 앞표.get(r.tc_id);
     if (p === undefined) return [];
     const 구간으로 = p.seg_sha256 !== null && r.seg_sha256 !== null;
@@ -230,9 +230,9 @@ async function 테스트(pool: Pool, b: 견줄묶음 & { previousBuildNo: string
     const 앞흐름만 = !file && !expected && 구간으로 && p.flow_sha256 !== r.flow_sha256;
     return file || expected || 앞흐름만 ? [{ r, file, expected, 앞흐름만, segment: 구간으로 }] : [];
   });
-  const modified = 견준.filter((m) => !m.앞흐름만);
-  const flowChanged = 견준.filter((m) => m.앞흐름만).map((m) => m.r);
-  const 이유 = await 까닭들(pool, b.serviceId, [...added, ...removed, ...modified.map((m) => m.r), ...flowChanged].map((r) => r.tc_id), 앞마지막, b.lastStartedAt);
+  const modified = 비교한.filter((m) => !m.앞흐름만);
+  const flowChanged = 비교한.filter((m) => m.앞흐름만).map((m) => m.r);
+  const 이유 = await 이유들(pool, b.serviceId, [...added, ...removed, ...modified.map((m) => m.r), ...flowChanged].map((r) => r.tc_id), 앞마지막, b.lastStartedAt);
   const 줄 = (r: 항목줄): 테스트줄 => ({ tcId: r.tc_id, name: r.tc_name, reason: 이유.get(r.tc_id) ?? null });
   return {
     recorded: true,
@@ -257,7 +257,7 @@ async function 확인한케이스(pool: Pool, runIds: number[]): Promise<변경�
 }
 
 /** 빌드 묶음의 변경 사항. 요구사항 · 테스트는 앞 빌드가 있어야 비교하고, 제품 · 확인한 케이스는 이번 빌드만 본다 */
-export async function 변경사항을센다(pool: Pool, b: 견줄묶음): Promise<변경사항> {
+export async function 변경사항을센다(pool: Pool, b: 비교할묶음): Promise<변경사항> {
   // 앞 빌드의 첫 실행 시작(PRD 버전을 읽는 때)과 마지막 실행 시작(이유를 찾기 시작하는 때)
   const 앞빌드 =
     b.previousBuildNo === null

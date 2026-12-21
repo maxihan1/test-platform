@@ -1,12 +1,12 @@
 // 게임 지도 「확인」 줄의 대봄 — 판 기록 · 값 파일로 값을 대조하고 본 횟수를 센다. 정적 줄은 값 파일 한 번이 둘 · 동작 줄은 조건이 다른 두 판 · 돌려준 값만으로는 확인 못 줌 · 곳마다 판 기록 가르기 (도메인/작성 §3.6 「지도 확인 기준」 · 도메인/게임 §3.10 「지도 검증」)
 // authoring-learn-check 가 300줄을 넘어 떼어 냈다(AIM-F6-01)
 import { 요소종류 } from '../apps/admin/src/prd/gameKinds.js';
-import { type 값자리, type 판기록, 값찾기, 같나, 랜덤꼴, 수로 } from './authoring-learn-check.js';
+import { type 값자리, type 판기록, 값찾기, 같나, 랜덤형태, 수로 } from './authoring-learn-check.js';
 
 const 객체 = (v: unknown): Record<string, unknown> => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
 const 글인가 = (v: unknown): v is string => typeof v === 'string' && v.trim() !== '';
 const 수인가 = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
-const 자리꼴 = (v: unknown): v is { 주소: string; 칸?: string } => 글인가(객체(v).주소) && (객체(v).칸 === undefined || 글인가(객체(v).칸));
+const 자리형태 = (v: unknown): v is { 주소: string; 칸?: string } => 글인가(객체(v).주소) && (객체(v).칸 === undefined || 글인가(객체(v).칸));
 
 /** 정해진 값을 기계가 한 번 정확히 읽은 값 파일은 두 번 본 것으로 센다 — 고정 문턱(2)은 채우고 랜덤 문턱(10)은 못 채운다. 「두 번 본다」는 동작을 볼 때의 규칙이다(2026-11-29 사용자).
  * 정적 줄에만 쓴다 — 동작 줄(RULE · CALC …)에서는 값 파일도 한 번이다(2026-11-30 사용자 「고정 값만 한 번 유지」 · 작성-앱-배우기.md §3.6 「지도 확인 기준」 1 · 2) */
@@ -36,21 +36,21 @@ export function 곳가르기(줄들: readonly 곳줄[]): (r: 판기록, 곳: str
   };
 }
 /** 지도 줄 하나의 볼법 — 곳은 지도마다 한 번 지은 곳가르기 */
-export const 줄볼법 = (줄: Pick<곳줄, 'kind' | 'learned'>, 곳: 볼법['곳']): 볼법 => ({ 종류: 줄.kind, 랜덤: 랜덤꼴.has(줄.learned?.shape ?? ''), ...(곳 === undefined ? {} : { 곳 }) });
+export const 줄볼법 = (줄: Pick<곳줄, 'kind' | 'learned'>, 곳: 볼법['곳']): 볼법 => ({ 종류: 줄.kind, 랜덤: 랜덤형태.has(줄.learned?.shape ?? ''), ...(곳 === undefined ? {} : { 곳 }) });
 
 /** 다른 계획(TRIAL)으로 해 본 판 수 — 같은 계획을 다시 한 판은 하나로 센다. 계획 없이 부른 판 · 값 파일은 조건을 몰라 안 센다 */
 const 계획수 = (들: readonly 판기록[]): number => new Set(들.flatMap((r) => (r.값기록 === undefined ? [] : [r.값기록.계획]))).size;
 /** 같은 조건을 몇 번 다시 봐도 한 번이다 — 동작 줄(정적 · 랜덤 아님)만 */
 const 조건따짐 = (법: 볼법): boolean => !정적종류인가(법.종류) && 법.랜덤 !== true;
 
-const 자리읽기 = (v: unknown): 값자리 | null => (글인가(객체(v).값파일) && 글인가(객체(v).칸) ? { 값파일: 객체(v).값파일 as string, 칸: 객체(v).칸 as string } : 글인가(객체(v).돌려준) ? { 돌려준: 객체(v).돌려준 as string } : 자리꼴(v) ? { 주소: v.주소, ...(v.칸 === undefined ? {} : { 칸: v.칸 }) } : null);
+const 자리읽기 = (v: unknown): 값자리 | null => (글인가(객체(v).값파일) && 글인가(객체(v).칸) ? { 값파일: 객체(v).값파일 as string, 칸: 객체(v).칸 as string } : 글인가(객체(v).돌려준) ? { 돌려준: 객체(v).돌려준 as string } : 자리형태(v) ? { 주소: v.주소, ...(v.칸 === undefined ? {} : { 칸: v.칸 }) } : null);
 const 자리글 = (z: 값자리): string => ('값파일' in z ? `값 파일 ${z.값파일} ${z.칸}` : '돌려준' in z ? `돌려준 ${z.돌려준}` : `${z.주소}${z.칸 === undefined ? '' : ` ${z.칸}`}`);
 type 기대값 = string | number | { 아님: string | number };
 const 기대값인가 = (v: unknown): v is 기대값 => typeof v === 'string' || 수인가(v) || (객체(v).아님 !== undefined && (typeof 객체(v).아님 === 'string' || 수인가(객체(v).아님)));
 const 맞나 = (본: unknown, 적은: 기대값): boolean => (typeof 적은 === 'object' ? !같나(본, 적은.아님) : 같나(본, 적은));
 const 값글 = (v: 기대값): string => (typeof v === 'object' ? `${JSON.stringify(v.아님)} 아님` : JSON.stringify(v));
 
-const 대봄꼴 = 'data.대봄 은 { 값: <자리>, 조건?: <자리>, 기대: [{ 조건값?, 값 }] } 이나 { 셈: { 항: [<자리>…], 합: <자리> } } 이나 { 값파일: "<종류>" }(줄 data 의 칸을 값 파일 칸과 통째로) 이다(자리는 { 주소, 칸? } · { 돌려준: "<점 경로 · 배열은 식물들.0.이름>" } · { 값파일: "<종류>", 칸: "<컴포넌트.칸>" }, 값에 { 아님: x } 도 된다 · 곳: "<STAGE 열쇠>" 를 더하면 그 곳에서 한 판만 대조한다)';
+const 대봄형태 = 'data.대봄 은 { 값: <자리>, 조건?: <자리>, 기대: [{ 조건값?, 값 }] } 이나 { 셈: { 항: [<자리>…], 합: <자리> } } 이나 { 값파일: "<종류>" }(줄 data 의 칸을 값 파일 칸과 통째로) 이다(자리는 { 주소, 칸? } · { 돌려준: "<점 경로 · 배열은 식물들.0.이름>" } · { 값파일: "<종류>", 칸: "<컴포넌트.칸>" }, 값에 { 아님: x } 도 된다 · 곳: "<STAGE 열쇠>" 를 더하면 그 곳에서 한 판만 대조한다)';
 
 /** 대봄 { 값파일: <종류> } — 대상 표 줄은 칸이 열댓 개라 칸마다 대봄을 달 수 없다. 줄 data 에 값 파일과 같은 이름으로 적은 칸을 다 대조한다 */
 const 통째인가 = (대: Record<string, unknown>): boolean => 글인가(대.값파일) && 대.칸 === undefined && 대.값 === undefined && 대.셈 === undefined;
@@ -81,7 +81,7 @@ const 조건모자람 = (n: number): string => `동작 줄은 다른 계획(TRIA
  */
 export function 대봄검사(data: unknown, 모든기록: readonly 판기록[], 법: 볼법): string[] {
   const 대 = 객체(객체(data).대봄);
-  if (Object.keys(대).length === 0) return [`확인은 판 기록으로 대 볼 수 있어야 한다 — ${대봄꼴}`];
+  if (Object.keys(대).length === 0) return [`확인은 판 기록으로 대 볼 수 있어야 한다 — ${대봄형태}`];
   const 기록들 = 곳기록(대, 모든기록, 법);
   if (typeof 기록들 === 'string') return [기록들];
   if (통째인가(대)) return 정적종류인가(법.종류) ? 통째검사(객체(data), 대.값파일 as string, 기록들) : [`값 파일 통째는 정적 줄(${[...정적기본종류].join(' · ')} · 게임이 만든 종류)만 쓴다 — 동작 줄은 판 기록 자리로 조건을 바꾼 두 판을 댄다`];
@@ -91,7 +91,7 @@ export function 대봄검사(data: unknown, 모든기록: readonly 판기록[], 
     const 셈 = 객체(대.셈);
     const 항 = Array.isArray(셈.항) ? 셈.항.map(자리읽기) : [];
     const 합 = 자리읽기(셈.합);
-    if (항.length < 2 || 항.some((x) => x === null) || 합 === null) return [대봄꼴];
+    if (항.length < 2 || 항.some((x) => x === null) || 합 === null) return [대봄형태];
     const 판들 = 기록들.flatMap((r) => {
       const 수들 = 항.map((z) => 수로(값찾기(r, z!)));
       const 합수 = 수로(값찾기(r, 합));
@@ -108,7 +108,7 @@ export function 대봄검사(data: unknown, 모든기록: readonly 판기록[], 
   const 값 = 자리읽기(대.값);
   const 조건 = 대.조건 === undefined ? null : 자리읽기(대.조건);
   const 기대들 = Array.isArray(대.기대) ? 대.기대.map(객체) : [];
-  if (값 === null || (대.조건 !== undefined && 조건 === null) || 기대들.length === 0 || 기대들.some((g) => !기대값인가(g.값) || (조건 !== null && !(typeof g.조건값 === 'string' || 수인가(g.조건값))))) return [대봄꼴];
+  if (값 === null || (대.조건 !== undefined && 조건 === null) || 기대들.length === 0 || 기대들.some((g) => !기대값인가(g.값) || (조건 !== null && !(typeof g.조건값 === 'string' || 수인가(g.조건값))))) return [대봄형태];
   if (조건 === null) {
     if (기대들.length !== 1) return ['조건이 없으면 기대는 하나다(늘 이 값)'];
     const 든 = 기록들.filter((r) => 값찾기(r, 값) !== undefined);

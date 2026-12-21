@@ -117,7 +117,7 @@ export function 막음안(모양: 막음모양, p: 점): boolean {
  * 그 곳의 심기 지도가 판을 열기에 모자란 이유 글(아니면 null) — 이 게임에서 맵 훑기를 한 곳이 하나도 없으면(물을 길이 없는 게임) null.
  * 시뮬 계산 · 판 여는 검사(authoring-game-sim-run 못심는곳빼기)와 조작 도우미의 장면 검사(authoring-game-plant-gate)가 같이 부른다
  */
-export function 지도없음까닭(자료: string, 곳: string): string | null {
+export function 지도없음이유(자료: string, 곳: string): string | null {
   const 훑음 = 훑기읽기(자료, 곳);
   if (훑음 === null && !훑은곳있나(자료)) return null;
   const 지도 = 심기지도읽기(자료, 곳);

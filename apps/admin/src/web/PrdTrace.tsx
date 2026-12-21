@@ -13,7 +13,7 @@ import type { 성능칸 } from './prdApi.js';
 /** 케이스 목록이 그 요구로 걸러 열린다 (도메인/카탈로그 §8.1 검색 조건 8) */
 const 케이스주소 = (kind: 'fn' | 'ui', reqId: string) => `#/cases/${kind}/req/${reqId}`;
 
-const 판정꼴 = { PASS: 'v-pass', FAIL: 'v-fail', NA: 'v-na' } as const;
+const 판정형태 = { PASS: 'v-pass', FAIL: 'v-fail', NA: 'v-na' } as const;
 
 // 줄 버튼 밖에 둔다 — 버튼 안에는 고리를 넣을 수 없다
 /** 이 요구를 근거로 든 성능 목표 수와 최근 판정 (도메인/성능 §3.9 「추적표」). 목표가 없으면 칸이 비어 있다 */
@@ -22,7 +22,7 @@ function 성능줄({ 성능 }: { 성능: 성능칸 | undefined }) {
   if (성능 === undefined) return null;
   const 판정 = 성능.verdict;
   const 글 = 판정 === null ? t('Not tested') : 판정 === 'PASS' ? t('Pass') : t('Fail');
-  const 꼴 = `verdict ${판정꼴[판정 ?? 'NA']}`;
+  const 꼴 = `verdict ${판정형태[판정 ?? 'NA']}`;
   return (
     <span className="prd-perf">
       {t('성능 목표 {수}개', { 수: 성능.targets })}
@@ -79,7 +79,7 @@ export function 추적칸({ reqId, 추적, 보류, 성능, 케이스보나 }: { 
       {셈 === null || 판정 === null ? null : 판정 === 'FAIL' && 케이스보나 ? (
         // 실패한 케이스만 거른 목록으로 간다 (점검 8.7). 기능 · UI 양쪽에 실패가 있으면 UI 쪽 고리를 하나 더 단다
         <>
-          <a className={`verdict ${판정꼴[판정]}`} href={`${케이스주소(추적.실패갈래.기능 > 0 ? 'fn' : 'ui', reqId)}?last=FAIL`}>
+          <a className={`verdict ${판정형태[판정]}`} href={`${케이스주소(추적.실패갈래.기능 > 0 ? 'fn' : 'ui', reqId)}?last=FAIL`}>
             {t('Fail {건수} / {전체}', { 건수: 셈.실패, 전체 })}
           </a>
           {추적.실패갈래.기능 > 0 && 추적.실패갈래.UI > 0 ? (
@@ -88,7 +88,7 @@ export function 추적칸({ reqId, 추적, 보류, 성능, 케이스보나 }: { 
         </>
       ) : 판정 === 'NA' && 셈.미실행 === 0 ? null : (
         // 못 읽음만으로 Not tested 가 된 요구사항은 아래 못 읽음 꼬리표 하나만 보인다 — "Not tested 0 / N" 이 나오지 않게
-        <span className={`verdict ${판정꼴[판정]}`}>
+        <span className={`verdict ${판정형태[판정]}`}>
           {판정 === 'FAIL'
             ? t('Fail {건수} / {전체}', { 건수: 셈.실패, 전체 })
             : 판정 === 'PASS'

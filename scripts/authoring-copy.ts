@@ -123,13 +123,13 @@ export function 챗봇상한(env: Record<string, string | undefined>): number | 
 }
 
 /** 이 에이전트가 맡는 요청 — `only` 는 fun QA 측정만, `none` 은 그 밖 전부, 비면 전부(맥 · 에이전트가 하나인 서버) */
-export type 펀QA몫 = '' | 'only' | 'none';
+export type 펀QA담당 = '' | 'only' | 'none';
 
 /**
  * fun QA 전용 에이전트를 따로 띄웠나 (도메인/작성-에이전트 결정 1). 두 에이전트가 같은 계정이라 서버는 누가 맡았는지 이 값으로만 가린다.
  * 틀린 값을 빈 값으로 읽으면 서로의 실행을 끊으므로 켜지 않는다
  */
-export function 펀QA몫읽기(env: Record<string, string | undefined>): 펀QA몫 | { 까닭: string } {
+export function 펀QA담당읽기(env: Record<string, string | undefined>): 펀QA담당 | { 까닭: string } {
   const 값 = env.AUTHORING_FUNQA ?? '';
   return 값 === '' || 값 === 'only' || 값 === 'none' ? 값 : { 까닭: `AUTHORING_FUNQA(${값}) 는 only · none 중 하나이거나 비워 둔다` };
 }
