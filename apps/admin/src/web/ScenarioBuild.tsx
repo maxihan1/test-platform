@@ -25,7 +25,6 @@ import { useScenarioDraft } from './useScenarioDraft.js';
 import { useScenarioRun, 넘겨받은실행글, 넘겨받은실행번호 } from './useScenarioRun.js';
 import { 시험열쇠, 시험열쇠옮기기, useScenarioTrial } from './useScenarioTrial.js';
 
-export type { 조립탭 };
 // 새 것을 처음 저장하면 주소가 바뀌어 화면을 새로 그린다. 고르던 단계를 넘겨 1번으로 바뀌지 않게 한다
 let 넘길고른번호: number | null | undefined;
 

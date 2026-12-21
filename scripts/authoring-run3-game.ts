@@ -30,7 +30,7 @@ import { 실행전준비 } from './authoring-run3-prep-hold.js';
 
 export type { 폰갈래 } from './authoring-run3-env.js';
 export { 앱줄주소, 폰판정들 } from './authoring-run3-env.js';
-export { 돌림상한, 잡은폰, 폰기록, 폰앱링크, 폰판들 } from './authoring-run3-phone-base.js';
+export { 잡은폰 } from './authoring-run3-phone-base.js';
 
 const 멈춘목록 = (멈춘: readonly 멈춘케이스[]) => `${멈춘.slice(0, 10).map(멈춘이름).join(' · ')}${멈춘.length > 10 ? ` · 외 ${멈춘.length - 10}개` : ''}`;
 

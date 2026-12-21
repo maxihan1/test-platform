@@ -21,7 +21,7 @@ import { 떠나기상자 } from './leaveGuard.js';
 import { Modal } from './Modal.js';
 import { Failed, Loading } from './ui.js';
 
-export { 가이드받는종류, 거절사유, 받는종류 } from './authoringNewText.js';
+export { 가이드받는종류, 거절사유 } from './authoringNewText.js';
 
 export function AuthoringNew({
   service,

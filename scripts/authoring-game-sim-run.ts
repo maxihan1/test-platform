@@ -17,7 +17,7 @@ import { type 값연결결과 } from './authoring-game-sim-link.js';
 import { 학습검사하기 } from './authoring-game-sim-plan.js';
 import { 값근거보기, 근거아닌종류, 맵복사, 빌드값글, 빌드글, 빌드읽기, 빌드타입, 자료근거판단 } from './authoring-game-sim-sources.js';
 
-export { type 잰손, 손넣기, 손셈, 행동초첫값, 빌드글 };
+export { 손넣기, 빌드글 };
 
 const 객체 = (v: unknown): Record<string, unknown> => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
 const 수 = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);

@@ -19,7 +19,6 @@ import * as 표 from './store.js';
 import type { PageRunConfig } from './types.js';
 
 export { 도는실행들 } from './state.js';
-export type { Job } from './state.js';
 
 const 글 = (e: unknown) => String(e instanceof Error ? e.message : e);
 

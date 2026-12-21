@@ -15,8 +15,6 @@ import { type 기대, type 볼값, type 값기록, type 판기록, 계산머리,
 import { 계획곳, 곳셈, 곳줄들, 못닿고짐, 시뮬불가읽기 } from './authoring-learn-play.js';
 import { 값근거보기, 맵복사, 빌드값글, 자료근거판단 } from './authoring-game-sim-sources.js';
 
-export { 기대여유 };
-
 type 줄 = Pick<지도줄, 'kind' | 'key' | 'learned'>;
 const 객체 = (v: unknown): Record<string, unknown> => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
 const 칸 = (x: 줄 | undefined): Record<string, unknown> => 객체(x?.learned?.data);

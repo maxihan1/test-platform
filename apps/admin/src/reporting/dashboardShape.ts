@@ -5,7 +5,7 @@ import { 날짜더하기 } from './day.js';
 import { 유형을센다, type 원인, type 유형셈, type 실패유형 } from './failureType.js';
 import { 판정표, type 변화 as 판정변화 } from './insights.js';
 
-export { 히트맵케이스수, type 히트맵줄 } from './dashboardHeat.js';
+export { 히트맵케이스수 } from './dashboardHeat.js';
 
 /** 창 길이 기본값. 부르는 쪽이 `days` 로 7 · 14 · 30 중 고르면 `허용날수` 안에서 바뀐다 */
 export const 창날수 = 14;

@@ -3,8 +3,6 @@
 import { type 노트문서, 노트보관, 노트상한, 늘있는문서 } from '../apps/admin/src/projectNote/note.js';
 import { 끝점검, 막혔을때, 말투, 비밀값, 자료는자료, 제품이름 } from './authoring-prompt-common.js';
 
-export type { 노트문서 };
-
 export interface 노트사건 {
   id: number;
   kind: string;

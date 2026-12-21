@@ -14,7 +14,6 @@ import { 새로쓰기, 안전히읽기 } from './authoring-screens-keep-io.js';
 /** 값을 맞혀 볼 종류 — 앞에 있을수록 승패에 가깝다 */
 const 시험종류 = ['GOAL', 'RULE', 'CALC', 'MATCH', 'BEHAVIOR', 'STAGE', 'TIME', 'GROWTH', 'BOUND', 'MOVE', 'FLOW', 'STATE', 'INPUT', 'SAVE', 'MULTI'];
 const 시험감수 = 8;
-export { 랜덤꼴 };
 const 랜덤틀림최소 = 3;
 
 export interface 시험감 {

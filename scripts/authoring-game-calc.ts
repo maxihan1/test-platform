@@ -11,7 +11,7 @@ import { 값연결하기 } from './authoring-game-sim-link.js';
 import { 세계넣기, 시뮬계산 } from './authoring-game-sim-run.js';
 import { 자료근거판단 } from './authoring-game-sim-sources.js';
 
-export { 원안길이, type 원, type 점 };
+export { 원안길이 };
 
 const 객체 = (v: unknown): Record<string, unknown> => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
 const 수인가 = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);

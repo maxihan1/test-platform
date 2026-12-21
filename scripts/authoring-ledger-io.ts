@@ -21,7 +21,7 @@ import { 프로시저값읽기 } from './authoring-proc-pieces.js';
 import { 절번호들 } from './authoring-proc-table.js';
 import { 안전히읽기, 옛줄들 } from './authoring-old-table.js';
 
-export { 옛줄들, 옛표줄들 } from './authoring-old-table.js';
+export { 옛표줄들 } from './authoring-old-table.js';
 export { 표번호바꾸기 } from './authoring-ledger-table.js';
 import { type 이어작성입력, 남은번호, 넘긴케이스들, 이어작성막힘, 이어작성사본이름 } from './authoring-continue.js';
 import { 옛번호지도, 옮긴것읽기, 판합치기, 표준원장 } from './authoring-prd.js';

@@ -9,7 +9,7 @@ import { 걸음됨, 격자자료로, 길내기, 막힘, 안인가, 칸번호, �
 import { type 맵훑기, 훑기읽기 } from './authoring-game-nav-file.js';
 
 // 격자 위 길 내기는 케이스도 같이 쓰도록 kit 에 있다(2026-11-30 AIM-F2-01) — 이 파일을 가져오던 곳이 그대로 쓰게 다시 내보낸다
-export { 걸음됨, 곧게펴기, 길내기, 길찾기, 맨쌍글, 막힘, 모름, 설수있나, 열린칸, 칸수, 칸크기, 꺾임점, type 격자, type 길결과 } from '@platform/kit/gameplay';
+export { 걸음됨, 곧게펴기, 길내기, 맨쌍글, 막힘, 모름, 설수있나, 칸수, 칸크기, type 격자 } from '@platform/kit/gameplay';
 
 /** 격자가 이만큼 넘게 커지면 안 짓는다 — 걷기 값이 단위가 다른 좌표를 담았을 때 메모리를 다 쓰지 않게 */
 export const 격자상한 = 4_000_000;

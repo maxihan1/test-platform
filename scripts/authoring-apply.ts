@@ -13,7 +13,7 @@ import { 경고줄 } from './authoring-design-check.js';
 import { type 테스트고침요청, 실패trace자리, 테스트고침절 } from './authoring-test-fix-request.js';
 
 // 테스트 수정 요청은 authoring-test-fix-request.ts 로 뗐다 — 가져오는 곳은 그대로 여기서 받는다
-export { type 고침이슈, type 테스트고침요청, 게임실패자리, 묶음인가, 맡은수, 실패자료자리, 실패trace자리, 테스트고침읽기, 테스트고침줄 } from './authoring-test-fix-request.js';
+export { type 테스트고침요청, 게임실패자리, 묶음인가, 실패자료자리, 실패trace자리, 테스트고침읽기, 테스트고침줄 } from './authoring-test-fix-request.js';
 
 /** 자식에게 주는 반영 계획 사본 — 자료 폴더 안. 지울 케이스 확인은 에이전트 메모리의 계획으로 한다 */
 export const 반영사본이름 = 'apply.json';

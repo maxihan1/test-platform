@@ -12,7 +12,7 @@ import type { 첫장 } from './qaReportSummary.js';
 import { 남은리스크, 승인 } from './qaReportTextEnd.js';
 import { 결과글, 종류이름, 품질특성 } from './qaReportWords.js';
 
-export { 결과글, 안정화글, 종류이름, 출처이름, 품질특성 } from './qaReportWords.js';
+export { 결과글, 종류이름, 출처이름, 품질특성 } from './qaReportWords.js';
 
 export interface 표줄 {
   칸: string[];
