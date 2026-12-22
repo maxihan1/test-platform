@@ -151,7 +151,7 @@ export function 노트지시문(자료: 노트자료, 폴더: string, 열쇠있�
   ].join('\n');
 }
 
-export type 출력 = { docs: 노트문서[]; remove?: string[] } | { 까닭: string };
+export type 출력 = { docs: 노트문서[]; remove?: string[] } | { 이유: string };
 
 /** 자식이 쓴 출력 파일 글을 가볍게 읽는다. 상한 · 겹치기 검사는 서버가 한다 — 여기서는 형태만 */
 export function 출력읽기(글: string): 출력 {
@@ -159,19 +159,19 @@ export function 출력읽기(글: string): 출력 {
   try {
     값 = JSON.parse(글);
   } catch {
-    return { 까닭: '출력 파일이 JSON 이 아니다' };
+    return { 이유: '출력 파일이 JSON 이 아니다' };
   }
   const 몸 = 값 as { docs?: unknown; remove?: unknown } | null;
-  if (몸 === null || typeof 몸 !== 'object' || !Array.isArray(몸.docs)) return { 까닭: '출력 파일에 docs 목록이 없다' };
+  if (몸 === null || typeof 몸 !== 'object' || !Array.isArray(몸.docs)) return { 이유: '출력 파일에 docs 목록이 없다' };
   const docs: 노트문서[] = [];
   for (const d of 몸.docs as unknown[]) {
     const 문서 = d as { name?: unknown; summary?: unknown; body?: unknown } | null;
     if (typeof 문서?.name !== 'string' || typeof 문서.summary !== 'string' || typeof 문서.body !== 'string') {
-      return { 까닭: '출력 파일의 문서 하나에 name · summary · body 글이 다 있지 않다' };
+      return { 이유: '출력 파일의 문서 하나에 name · summary · body 글이 다 있지 않다' };
     }
     docs.push({ name: 문서.name, summary: 문서.summary, body: 문서.body });
   }
   if (몸.remove === undefined) return { docs };
-  if (!Array.isArray(몸.remove) || !몸.remove.every((r) => typeof r === 'string')) return { 까닭: '출력 파일의 remove 는 이름 글 목록이어야 한다' };
+  if (!Array.isArray(몸.remove) || !몸.remove.every((r) => typeof r === 'string')) return { 이유: '출력 파일의 remove 는 이름 글 목록이어야 한다' };
   return { docs, remove: 몸.remove as string[] };
 }

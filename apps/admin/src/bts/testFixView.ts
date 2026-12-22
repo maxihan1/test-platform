@@ -10,7 +10,7 @@ async function db(): Promise<Pool> {
   return pool;
 }
 
-/** 사람 확인 댓글의 머리말 — 형태는 `<머리말> — <까닭>` 다음 줄에 PR 주소(testFixMerge.ts 가 단다). needsPerson 이 이 형태로 찾는다 */
+/** 사람 확인 댓글의 머리말 — 형태는 `<머리말> — <이유>` 다음 줄에 PR 주소(testFixMerge.ts 가 단다). needsPerson 이 이 형태로 찾는다 */
 export const 사람확인글 = '사람 확인이 필요해요';
 
 export type 바퀴상태 = 'QUEUED' | 'FIXING' | 'WAIT_MERGE' | 'RERUNNING' | 'PASSED' | 'FAILED' | 'GAVE_UP' | 'FLAKY';

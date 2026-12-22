@@ -9,7 +9,7 @@ import { 백틱벗기기, 표읽기 } from './authoring-md-table.js';
 export const 앱자료환경 = 'AUTHORING_APP_DIR';
 
 /** 환경 이유 머리인가 — 어드민 키 없음은 자식이 받은 환경값(PLATFORM_ADMIN_KEY)에 키가 정말 없을 때만 받는다(키가 있으면 해 본 기록을 대야 한다) */
-const 환경이유인가 = (까닭: string, 키있음: boolean): boolean => 환경이유.test(까닭) && !(키있음 && 까닭.startsWith('어드민 키 없음'));
+const 환경이유인가 = (이유: string, 키있음: boolean): boolean => 환경이유.test(이유) && !(키있음 && 이유.startsWith('어드민 키 없음'));
 
 /** 진행 불가 하나가 대야 하는 기록 수 — 앱 탐색 차례 5 의 「목표마다 3번」 */
 export const 진행불가기록수 = 3;
@@ -24,10 +24,10 @@ export function 앱안해본보류(표글: string, 자료: string, 볼?: Readonl
   const 넘긴 = 넘긴근거들(자료);
   return 표읽기(표글, '요구사항').flatMap((줄) => {
     const tcId = 백틱벗기기(줄['tcId'] ?? '');
-    const 까닭 = /보류 — (.+)$/.exec(줄['출처'] ?? '')?.[1];
-    if (까닭 === undefined || 환경이유인가(까닭, 키있음) || (볼 !== undefined && !볼.has(tcId))) return [];
-    if (댄기록(까닭, new Set([...이번, ...이어받은기록(넘긴, 줄['출처'] ?? '')])).length > 0) return [];
-    return [`요구 ${줄['요구'] ?? '?'}(${tcId}) — 「${까닭}」 보류에 이번 케이스 세션의 해 본 기록이 없다. 폰에서 해 본 기록 명령(scripts/authoring-app-try.ts)으로 해 본 뒤 보류 등록 명령을 --해본 '<app-try 기록 이름>.json · 무엇을 몇 번' 으로 다시 부르거나 보류를 풀고 케이스를 쓴다`];
+    const 이유 = /보류 — (.+)$/.exec(줄['출처'] ?? '')?.[1];
+    if (이유 === undefined || 환경이유인가(이유, 키있음) || (볼 !== undefined && !볼.has(tcId))) return [];
+    if (댄기록(이유, new Set([...이번, ...이어받은기록(넘긴, 줄['출처'] ?? '')])).length > 0) return [];
+    return [`요구 ${줄['요구'] ?? '?'}(${tcId}) — "${이유}" 보류에 이번 케이스 세션의 해 본 기록이 없다. 폰에서 해 본 기록 명령(scripts/authoring-app-try.ts)으로 해 본 뒤 보류 등록 명령을 --해본 '<app-try 기록 이름>.json · 무엇을 몇 번' 으로 다시 부르거나 보류를 풀고 케이스를 쓴다`];
   });
 }
 
@@ -35,9 +35,9 @@ export function 앱안해본보류(표글: string, 자료: string, 볼?: Readonl
 export function 안해본진행불가(표: 앱목표표, 이번: ReadonlySet<string>, 키있음 = false): string[] {
   return 표.목표.flatMap((g) => {
     if (g.결과 !== '진행 불가') return [];
-    const 까닭 = g.까닭?.trim() ?? '';
-    if (까닭 === '' || 환경이유인가(까닭, 키있음)) return [];
-    const 댄 = 댄기록(까닭, 이번).length;
-    return 댄 >= 진행불가기록수 ? [] : [`「${g.기능.slice(0, 40)}」 — 진행 불가 까닭에 이번 해 본 기록이 ${String(댄)}개다 — 해 본 기록 명령으로 세 번 해 보고 「해 본 것: <기록 이름> · <기록 이름> · <기록 이름>」을 붙인다(환경 까닭이면 그 머리로 시작한다)`];
+    const 이유 = g.이유?.trim() ?? '';
+    if (이유 === '' || 환경이유인가(이유, 키있음)) return [];
+    const 댄 = 댄기록(이유, 이번).length;
+    return 댄 >= 진행불가기록수 ? [] : [`「${g.기능.slice(0, 40)}」 — 진행 불가 이유에 이번 해 본 기록이 ${String(댄)}개다 — 해 본 기록 명령으로 세 번 해 보고 「해 본 것: <기록 이름> · <기록 이름> · <기록 이름>」을 붙인다(환경 이유면 그 머리로 시작한다)`];
   });
 }

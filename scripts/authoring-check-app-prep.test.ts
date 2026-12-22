@@ -267,8 +267,8 @@ describe('앱준비결과', () => {
 
   it('바뀐 파일이나 기준 글을 못 읽으면 막지 않고 경고로만 낸다', () => {
     const 트리 = 트리만들기();
-    expect(앱준비결과(트리, { 까닭: '목록 없음' }, 'mta', 'MTA', 자료, () => new Map())).toEqual([expect.objectContaining({ ok: true, 경고: true })]);
-    const 결과들 = 앱준비결과(트리, 바뀐, 'mta', 'MTA', 자료, () => ({ 까닭: '기준 글 없음' }));
+    expect(앱준비결과(트리, { 이유: '목록 없음' }, 'mta', 'MTA', 자료, () => new Map())).toEqual([expect.objectContaining({ ok: true, 경고: true })]);
+    const 결과들 = 앱준비결과(트리, 바뀐, 'mta', 'MTA', 자료, () => ({ 이유: '기준 글 없음' }));
     expect(결과들.map((r) => [r.ok, r.경고])).toEqual([[true, true], [true, true], [true, false]]);
   });
 });

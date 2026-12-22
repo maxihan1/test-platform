@@ -11,7 +11,7 @@ export interface 옮김표 {
   틀림: string | null;
 }
 
-/** 자식이 적은 `game-prd.json` — `{ "옮김": { "<열쇠>": ["<번호>", …] }, "안옮김": { "<열쇠>": "<까닭>" } }`. 없으면 빈 표 */
+/** 자식이 적은 `game-prd.json` — `{ "옮김": { "<열쇠>": ["<번호>", …] }, "안옮김": { "<열쇠>": "<이유>" } }`. 없으면 빈 표 */
 export function 옮김읽기(글: string | null): 옮김표 {
   const 빈 = (틀림: string | null): 옮김표 => ({ 옮김: new Map(), 안옮김: new Map(), 틀림 });
   if (글 === null) return 빈(null);
@@ -27,9 +27,9 @@ export function 옮김읽기(글: string | null): 옮김표 {
     옮김.set(열쇠, [...new Set(번호들)]);
   }
   const 안옮김 = new Map<string, string>();
-  for (const [열쇠, 까닭] of Object.entries(객체(몸.안옮김))) {
-    if (!글인가(까닭)) return 빈(`${게임자리.옮김} 의 ${열쇠} — 안 옮긴 이유를 적는다`);
-    안옮김.set(열쇠, 까닭);
+  for (const [열쇠, 이유] of Object.entries(객체(몸.안옮김))) {
+    if (!글인가(이유)) return 빈(`${게임자리.옮김} 의 ${열쇠} — 안 옮긴 이유를 적는다`);
+    안옮김.set(열쇠, 이유);
   }
   return { 옮김, 안옮김, 틀림: null };
 }

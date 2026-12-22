@@ -8,7 +8,7 @@ import { 거를패키지, 팜주소, 팜폰으로, 폰Chrome으로 } from './far
 import { 사람팜토큰, 사람표시 } from './farmToken.js';
 
 /** 러너에 안 보내고 닫을 때의 답 */
-export type 못감함수 = (까닭: string, stack?: string) => ExecuteResponse;
+export type 못감함수 = (이유: string, stack?: string) => ExecuteResponse;
 export type 폰화면함수 = (url: string | undefined, 이름?: string) => void;
 
 // 러너가 끊긴 실행에 주는 모양과 같다 — 화면이 이 글자로 「중단」을 가른다
@@ -55,7 +55,7 @@ export async function 팜폰에서돌린다(
   }
   // 토큰 · 앱 파일을 고르는 사이에 중단했으면 폰을 잡지 않는다. 잡는 중에 중단하면 잡은 뒤 보내기가 한 번 더 보고 놓는다
   if (멈췄나()) return 못감(중단글);
-  const 못잡음 = (까닭: string): ExecuteResponse => 못감(까닭);
+  const 못잡음 = (이유: string): ExecuteResponse => 못감(이유);
   const 표시 = await 사람표시(사람);
   const 결과 =
     앱재료 === 'chrome'

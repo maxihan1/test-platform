@@ -182,16 +182,16 @@ test('무거운 길은 비밀값 이름 · 증적 형식 목록 대조도 돌고
 
 // 검사는 디스크를 읽는다 — 차선은 올리는 sha 로 골랐어도 디스크가 그 커밋과 다르면 Pass 가 올라가는 코드를 말하지 않는다 (리뷰 L1)
 test('커밋 안 한 새 파일 · 고친 파일이 있거나 올리는 커밋이 HEAD 가 아니면 검사 전에 막는다', () => {
-  for (const 꼴 of ['새 파일', '고친 파일', '다른 커밋']) {
+  for (const 형태 of ['새 파일', '고친 파일', '다른 커밋']) {
     const 저장소 = 임시저장소(['apps/admin/src/web/X.tsx']);
     try {
-      if (꼴 === '새 파일') writeFileSync(join(저장소.뿌리, 'apps/admin/src/web/Y.tsx'), 'z');
-      if (꼴 === '고친 파일') writeFileSync(join(저장소.뿌리, 'apps/admin/src/web/X.tsx'), 'z');
-      if (꼴 === '다른 커밋') execFileSync('git', ['-C', 저장소.뿌리, 'checkout', '-q', '-b', 'other', 'HEAD~1'], { env: 깨끗한환경 });
+      if (형태 === '새 파일') writeFileSync(join(저장소.뿌리, 'apps/admin/src/web/Y.tsx'), 'z');
+      if (형태 === '고친 파일') writeFileSync(join(저장소.뿌리, 'apps/admin/src/web/X.tsx'), 'z');
+      if (형태 === '다른 커밋') execFileSync('git', ['-C', 저장소.뿌리, 'checkout', '-q', '-b', 'other', 'HEAD~1'], { env: 깨끗한환경 });
       const r = 저장소에서돌린다(저장소);
-      assert.equal(r.code, 1, `${꼴} — 디스크가 올리는 커밋과 다른데 통과했다: ${r.out}`);
-      assert.match(r.out, 꼴 === '다른 커밋' ? /HEAD/ : /커밋 안 한/, `${꼴} — 왜 막았는지 안 알렸다: ${r.out}`);
-      assert.equal(불린것(저장소.기록), '', `${꼴} — 막기 전에 검사를 돌렸다`);
+      assert.equal(r.code, 1, `${형태} — 디스크가 올리는 커밋과 다른데 통과했다: ${r.out}`);
+      assert.match(r.out, 형태 === '다른 커밋' ? /HEAD/ : /커밋 안 한/, `${형태} — 왜 막았는지 안 알렸다: ${r.out}`);
+      assert.equal(불린것(저장소.기록), '', `${형태} — 막기 전에 검사를 돌렸다`);
     } finally {
       rmSync(저장소.뿌리, { recursive: true, force: true });
     }

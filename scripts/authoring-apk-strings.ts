@@ -84,7 +84,7 @@ const 꺼내기 = [
 export async function 앱문구받기(링크: string | undefined, 자료: string, 바꾸기: 바꾸기, 알림: (글: string) => void): Promise<string | undefined> {
   const 낼곳 = 앱문구파일(자료);
   const 받을곳 = join(자료, 'app.apk');
-  const 못함 = (까닭: string) => void 알림(`앱 문구를 못 꺼냈다(${까닭}) — 비교 없이 간다`);
+  const 못함 = (이유: string) => void 알림(`앱 문구를 못 꺼냈다(${이유}) — 비교 없이 간다`);
   try {
     // 이어받은 폴더의 앞 실행 것 — 이번에 못 꺼냈는데 옛 문구로 비교하면 안 된다. 앞 자식이 폴더 · 링크를 심어 뒀을 수 있어 통째로 지운다(리뷰 H6)
     rmSync(낼곳, { force: true, recursive: true });
@@ -99,7 +99,7 @@ export async function 앱문구받기(링크: string | undefined, 자료: string
     await pipeline(Readable.fromWeb(답.body as ReadableStream<Uint8Array>), createWriteStream(받을곳, { mode: 0o644, flags: 'wx' }));
     const 꺼냄 = 바꾸기({ 명령: process.execPath, 인자: [...꺼내기, 받을곳, 낼곳] }, 자료);
     // 자식 node 의 stderr 는 스택 전체다 — 오류 줄 하나만 남긴다
-    if (!꺼냄.ok) return 못함(꺼냄.까닭.split('\n').find((줄) => /^\w*Error\b/.test(줄)) ?? (꺼냄.까닭.trim().split('\n')[0] || '이유 없음'));
+    if (!꺼냄.ok) return 못함(꺼냄.이유.split('\n').find((줄) => /^\w*Error\b/.test(줄)) ?? (꺼냄.이유.trim().split('\n')[0] || '이유 없음'));
     return 낼곳;
   } catch (err) {
     const 원인 = err instanceof Error && err.cause instanceof Error ? ` · ${(err.cause as NodeJS.ErrnoException).code ?? err.cause.message}` : '';

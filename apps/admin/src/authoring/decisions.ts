@@ -43,7 +43,7 @@ export interface 부른이 {
 
 const 실패상한 = 20;
 
-const 고름 = (되나: boolean, picks: 고르기[], 까닭: 막힘) => (되나 ? { picks, blockedBy: null } : { picks: [] as 고르기[], blockedBy: 까닭 });
+const 고름 = (되나: boolean, picks: 고르기[], 이유: 막힘) => (되나 ? { picks, blockedBy: null } : { picks: [] as 고르기[], blockedBy: 이유 });
 
 /** ① 반영 대기 · 상세에서 할 일 */
 async function 첫묶음(서비스: number, 누구: 부른이, 열린: number[], 뿌리들: 손남은뿌리[]): Promise<결정항목[]> {

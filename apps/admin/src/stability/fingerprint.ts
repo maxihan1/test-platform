@@ -90,8 +90,8 @@ export function 앱크래시지문(패키지: string, 예외줄: string, 프레�
   };
 }
 
-export function 앱ANR지문(패키지: string, 액티비티: string | null, 까닭: string): 지문 {
-  const 틀 = 메시지틀(까닭);
+export function 앱ANR지문(패키지: string, 액티비티: string | null, 이유: string): 지문 {
+  const 틀 = 메시지틀(이유);
   return {
     source: 'APP_ANR',
     fingerprint: 해시('ANR', 패키지, 액티비티 ?? '', 틀),

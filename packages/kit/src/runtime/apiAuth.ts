@@ -29,7 +29,7 @@ interface 받은토큰 {
 const 기본인증 = (인증: ApiAuth): string => `Basic ${Buffer.from(`${인증.clientId}:${인증.clientSecret}`).toString('base64')}`;
 
 async function 토큰받기(인증: ApiAuth, 원래: APIRequestContext, 비밀: ReadonlySet<string>): Promise<받은토큰> {
-  const 실패 = (까닭: string): Error => new Error(`API 인증 '${인증.name}' 토큰을 받지 못했습니다 — ${까닭}`);
+  const 실패 = (이유: string): Error => new Error(`API 인증 '${인증.name}' 토큰을 받지 못했습니다 — ${이유}`);
   let res: APIResponse;
   try {
     // 상대 주소는 케이스의 요청과 같은 규칙으로 대상 서버 주소에 붙는다 (Playwright baseURL)

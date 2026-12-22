@@ -81,7 +81,7 @@ export function 파일들(dir: string): string[] {
 }
 
 
-const 사유이름 = new Set(['까닭', 'reason', 'error', 'detail', '사유']);
+const 사유이름 = new Set(['이유', 'reason', 'error', 'detail', '사유']);
 const 사유함수 = /실패|끝낸다|그만|알린다|되돌리기|^분석$|^분석보내기$/u;
 // 사람이 PR · 커밋 · Issue Bunker 댓글 · Figma 댓글로 읽는 글을 짓는 함수 · 변수 — 그 안의 글 전부를 본다(2026-12-01 사용자)
 const 사람글함수 = /PR본문|PR제목|커밋메시지|커밋글|본문처리줄|피그마댓글요청/u;

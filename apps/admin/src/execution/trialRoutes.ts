@@ -226,7 +226,7 @@ export default async function trialRoutes(app: FastifyInstance): Promise<void> {
     };
     const 감: 시험감 = {
       요청,
-      못감: (까닭, stack) => 못간답(요청, 까닭, stack),
+      못감: (이유, stack) => 못간답(요청, 이유, stack),
       결과로: 한건,
       명세: [{ paramSchema: schemas.paramSchema, expectedSchema: schemas.expectedSchema, params, expected }],
       판: () => 케이스판(tcId),

@@ -32,7 +32,7 @@ export function 가이드읽기(몸: unknown): 가이드 | null {
   return 파일들.length === g.files.length ? { version: g.version, intro: g.intro, policy: g.policy, rules: g.rules, files: 파일들 } : null;
 }
 
-type 첨부줄 = { 구획: string; 이름: string; 자리: string | null; 까닭?: string };
+type 첨부줄 = { 구획: string; 이름: string; 자리: string | null; 이유?: string };
 
 /**
  * `guide/guide.md` — 구획 글 셋과 첨부 목록. 첫 줄이 버전 번호다(저장소 요약 첫 줄과 같은 형태 — 자식이 비교한다).
@@ -40,14 +40,14 @@ type 첨부줄 = { 구획: string; 이름: string; 자리: string | null; 까닭
  */
 export function 가이드글(g: 가이드, 첨부: 첨부줄[]): string {
   const 구획 = (['intro', 'policy', 'rules'] as const).flatMap((k) => {
-    const 줄들 = 첨부.filter((c) => c.구획 === k).map((c) => (c.자리 === null ? `- 「${c.이름}」 — 못 읽었다: ${c.까닭 ?? ''}` : `- ${c.자리}  (원래 이름: ${c.이름})`));
+    const 줄들 = 첨부.filter((c) => c.구획 === k).map((c) => (c.자리 === null ? `- 「${c.이름}」 — 못 읽었다: ${c.이유 ?? ''}` : `- ${c.자리}  (원래 이름: ${c.이름})`));
     return [`## ${구획이름[k]}`, '', g[k].trim() === '' ? '(글 없음)' : g[k].trim(), ...(줄들.length === 0 ? [] : ['', '첨부:', ...줄들]), ''];
   });
   return [`<!-- guide-version: ${String(g.version)} -->`, `# 서비스 가이드 (판 ${String(g.version)})`, '', ...구획].join('\n');
 }
 
 /** 첨부를 글자로 바꾼다 — 부르는 쪽이 자식 uid · 토큰 없는 환경으로 돌린다(작성 자료와 같은 손) */
-export type 바꾸기 = (변환: { 명령: string; 인자: string[] }, 폴더: string) => { ok: boolean; 까닭: string };
+export type 바꾸기 = (변환: { 명령: string; 인자: string[] }, 폴더: string) => { ok: boolean; 이유: string };
 
 /**
  * 자식을 띄우기 전에 부른다. 받은 버전 번호를 돌려준다 — 0 이면 가이드가 없거나 못 받았다(작성은 간다, 서비스 지도와 같다).
@@ -85,7 +85,7 @@ export async function 가이드받기(
       const 구획 = 구획들.get(c.id) ?? '';
       // 서버의 pandoc 은 옛 워드를 못 읽는다 — 작성 자료는 실패로 끝내지만 가이드는 곁 자료라 적고 간다
       if (플랫폼 !== 'darwin' && extname(c.받을자리) === '.doc') {
-        첨부.push({ 구획, 이름: c.name, 자리: null, 까닭: '옛 워드(.doc)라 서버가 못 읽는다' });
+        첨부.push({ 구획, 이름: c.name, 자리: null, 이유: '옛 워드(.doc)라 서버가 못 읽는다' });
         continue;
       }
       const 받음 = await 한번더건다(() =>
@@ -96,7 +96,7 @@ export async function 가이드받기(
       );
       if (!받음.ok) {
         await 받음.body?.cancel();
-        첨부.push({ 구획, 이름: c.name, 자리: null, 까닭: `서버 ${받음.status}` });
+        첨부.push({ 구획, 이름: c.name, 자리: null, 이유: `서버 ${받음.status}` });
         continue;
       }
       writeFileSync(c.받을자리, Buffer.from(await 받음.arrayBuffer()), { mode: 0o644, flag: 'wx' });
@@ -105,7 +105,7 @@ export async function 가이드받기(
         rmSync(c.받을자리, { force: true });
         if (!바꾼것.ok) {
           rmSync(c.읽을자리, { force: true });
-          첨부.push({ 구획, 이름: c.name, 자리: null, 까닭: `글자로 변환하지 못했다 — ${바꾼것.까닭}` });
+          첨부.push({ 구획, 이름: c.name, 자리: null, 이유: `글자로 변환하지 못했다 — ${바꾼것.이유}` });
           continue;
         }
       }
@@ -116,8 +116,8 @@ export async function 가이드받기(
     writeFileSync(join(폴더, 'guide.md'), 비밀번호형태가리기(가이드글(g, 첨부)), { mode: 0o644, flag: 'wx' });
     return g.version;
   } catch (err) {
-    const 까닭 = 거절말고(err);
-    console.error(`[작성] ${번호}번 — 서비스 가이드를 못 받았다(작성은 간다): ${까닭}`);
+    const 이유 = 거절말고(err);
+    console.error(`[작성] ${번호}번 — 서비스 가이드를 못 받았다(작성은 간다): ${이유}`);
     rmSync(폴더, { recursive: true, force: true });
     return 0;
   }

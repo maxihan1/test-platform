@@ -21,12 +21,12 @@ export function 잡은기록들(폴더: string): string[] | null {
 }
 
 /** 자식이 쓴 기록 — 링크는 따라가지 않고 폰 번호 형태만 받는다. 못 받으면 이유 */
-export function 기록읽기(기록: string): { serial: string; mtimeMs: number } | { 까닭: string } | null {
+export function 기록읽기(기록: string): { serial: string; mtimeMs: number } | { 이유: string } | null {
   try {
     const 정보 = lstatSync(기록);
-    if (!정보.isFile() || 정보.size > 100) return { 까닭: '보통 파일이 아니라' };
+    if (!정보.isFile() || 정보.size > 100) return { 이유: '보통 파일이 아니라' };
     const serial = readFileSync(기록, 'utf8').trim();
-    return 폰번호형태.test(serial) ? { serial, mtimeMs: 정보.mtimeMs } : { 까닭: 번호형태아님 };
+    return 폰번호형태.test(serial) ? { serial, mtimeMs: 정보.mtimeMs } : { 이유: 번호형태아님 };
   } catch {
     return null;
   }
@@ -87,7 +87,7 @@ export function 기록시각맞추기(기록: string, 지금: number, 남은: nu
 
 export function 살아있는기록(기록: string, 지금 = Date.now()): string | null {
   const 읽음 = 기록읽기(기록);
-  if (읽음 === null || '까닭' in 읽음) return null;
+  if (읽음 === null || '이유' in 읽음) return null;
   if (지금 - 읽음.mtimeMs <= 잡기_수명_ms) return 읽음.serial;
   rmSync(기록, { force: true });
   rmSync(번호표파일(기록), { force: true });

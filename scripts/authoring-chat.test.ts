@@ -11,7 +11,7 @@ import { 챗봇인자, 챗봇지시문, 끝몸만들기, 질문풀기, 조각나
 import { 남은챗봇폴더치우기, 챗봇자리돌기, 흘리개, type 챗봇손 } from './authoring-chat.js';
 
 afterEach(() => {
-  멈춤.까닭 = null;
+  멈춤.이유 = null;
   vi.useRealTimers();
 });
 
@@ -215,7 +215,7 @@ describe('챗봇자리돌기 — 가져가기 → 조각 → 끝', () => {
         if (길 === '/chat/agent/claim') {
           const 답 = 답들.shift();
           if (답 === undefined) {
-            멈춤.까닭 = '검사 끝';
+            멈춤.이유 = '검사 끝';
             return { status: 200, 몸: { question: null } };
           }
           return 답;
@@ -278,7 +278,7 @@ describe('챗봇자리돌기 — 가져가기 → 조각 → 끝', () => {
     vi.mocked(손.부른다).mockImplementation(async (_a, _b, 길, 옵션 = {}) => {
       부름.push({ 길, body: 옵션.body });
       if (길 === '/chat/agent/claim') {
-        if (부름.filter((b) => b.길 === 길).length > 1) 멈춤.까닭 = '검사 끝';
+        if (부름.filter((b) => b.길 === 길).length > 1) 멈춤.이유 = '검사 끝';
         return { status: 200, 몸: { question: 부름.filter((b) => b.길 === 길).length > 1 ? null : 질문 } };
       }
       return { status: 길.endsWith('/chunks') ? 409 : 204, 몸: null };
@@ -310,7 +310,7 @@ describe('챗봇자리돌기 — 가져가기 → 조각 → 끝', () => {
       부름.push({ 길, body: 옵션.body });
       if (길 === '/chat/agent/claim') {
         const 처음 = 부름.filter((b) => b.길 === 길).length === 1;
-        if (!처음) 멈춤.까닭 = '검사 끝';
+        if (!처음) 멈춤.이유 = '검사 끝';
         return { status: 200, 몸: { question: 처음 ? 질문 : null } };
       }
       return { status: 길.endsWith('/chunks') ? 502 : 204, 몸: null };
@@ -334,7 +334,7 @@ describe('챗봇자리돌기 — 가져가기 → 조각 → 끝', () => {
     await 챗봇자리돌기('http://admin', 'tpa_x', 0, null, 손);
     expect(손.돌린다).toHaveBeenCalledTimes(1);
     expect(부름.find((b) => b.길.endsWith('/finish'))?.body).toMatchObject({ status: 'FAILED' });
-    expect(멈춤.까닭).toBeNull();
+    expect(멈춤.이유).toBeNull();
   });
 
   it('가져간 뒤 자식을 못 띄울 만큼 깨지면 FAILED 로 닫는다 · 끝을 이미 보냈으면 다시 안 보낸다', async () => {
@@ -343,7 +343,7 @@ describe('챗봇자리돌기 — 가져가기 → 조각 → 끝', () => {
     await 챗봇자리돌기('http://admin', 'tpa_x', 0, null, 손);
     expect(부름.filter((b) => b.길.endsWith('/finish')).map((b) => b.body)).toEqual([expect.objectContaining({ status: 'FAILED' })]);
 
-    멈춤.까닭 = null;
+    멈춤.이유 = null;
     const 둘째 = 손만들기([{ status: 200, 몸: { question: 질문 } }], [끝사건()]);
     let 끝부름 = 0;
     vi.mocked(둘째.손.부른다).mockImplementation(async (_a, _b, 길) => {
@@ -352,7 +352,7 @@ describe('챗봇자리돌기 — 가져가기 → 조각 → 끝', () => {
         throw new Error('fetch failed');
       }
       if (길 === '/chat/agent/claim') {
-        if (끝부름 > 0) 멈춤.까닭 = '검사 끝';
+        if (끝부름 > 0) 멈춤.이유 = '검사 끝';
         return { status: 200, 몸: { question: 끝부름 > 0 ? null : 질문 } };
       }
       return { status: 204, 몸: null };
@@ -374,7 +374,7 @@ describe('챗봇자리돌기 — 가져가기 → 조각 → 끝', () => {
     vi.mocked(손.부른다).mockRejectedValue(new Error('(403) 서버가 거절했다.'));
     await 챗봇자리돌기('http://admin', 'tpa_x', 1, null, 손);
     expect(손.돌린다).not.toHaveBeenCalled();
-    expect(멈춤.까닭).toBeNull();
+    expect(멈춤.이유).toBeNull();
   });
 });
 

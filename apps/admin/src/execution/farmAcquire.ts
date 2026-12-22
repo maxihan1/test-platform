@@ -55,9 +55,9 @@ export async function 조건잡기(
     }
     // 409 는 빈 디바이스가 없는 것이다 — 옛 길(목록 보고 잡기)과 같은 머리라 실패 유형이 그대로 읽는다. 팜의 이유(모두 사용 중 · 그 앱이 남는 디바이스 0대)를 뒤에 붙인다.
     // 다시는 기다리면 풀릴 수 있는 거절이다 — 조건에 맞는 디바이스가 0대(팜 이유 "… 에서 0대")면 기다려도 안 생긴다(VISION acquire 계약 시험)
-    const 까닭 = typeof 몸?.refused === 'string' && 몸.refused !== '' ? 몸.refused : undefined;
-    if (res.status === 409) return { 거절: `Device VISION 에 빈 디바이스가 없습니다${까닭 === undefined ? '' : ` — ${까닭}`}`, 다시: !/에서 0대/.test(까닭 ?? '') };
-    return { 거절: `Device VISION 이 디바이스를 할당하지 않았습니다: ${까닭 ?? `HTTP ${res.status}`}`, 다시: false };
+    const 이유 = typeof 몸?.refused === 'string' && 몸.refused !== '' ? 몸.refused : undefined;
+    if (res.status === 409) return { 거절: `Device VISION 에 빈 디바이스가 없습니다${이유 === undefined ? '' : ` — ${이유}`}`, 다시: !/에서 0대/.test(이유 ?? '') };
+    return { 거절: `Device VISION 이 디바이스를 할당하지 않았습니다: ${이유 ?? `HTTP ${res.status}`}`, 다시: false };
   }
 }
 

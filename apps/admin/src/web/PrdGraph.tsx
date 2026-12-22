@@ -153,8 +153,8 @@ export function PrdGraph({ service, 결과보나 = false, 케이스보나 = fals
         제목={t('기능 그래프')}
         부제={판.data.version === 0 ? t('아직 PRD 가 없습니다') : t('기능 묶음 {묶음}건 · 요구사항 {건수}건 · 케이스 {케이스}건', { 묶음: 셈.묶음, 건수: 셈.요구, 케이스: 셈.케이스 })}
       />
-      {last.error === null ? null : <p className="prd-note bad">{t('마지막 결과를 못 읽었습니다 — {까닭}', { 까닭: last.error })}</p>}
-      {케이스들.error === null ? null : <p className="prd-note bad">{t('케이스 이름을 못 읽었습니다 — {까닭}', { 까닭: 케이스들.error })}</p>}
+      {last.error === null ? null : <p className="prd-note bad">{t('마지막 결과를 못 읽었습니다 — {이유}', { 이유: last.error })}</p>}
+      {케이스들.error === null ? null : <p className="prd-note bad">{t('케이스 이름을 못 읽었습니다 — {이유}', { 이유: 케이스들.error })}</p>}
       {판.data.version === 0 ? (
         <div className="screen">
           <div className="empty">{t('아직 PRD 가 없습니다')}</div>

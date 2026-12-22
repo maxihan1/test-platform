@@ -84,29 +84,29 @@ export function 실행돌리기(runId: number): void {
     .catch(async (e: unknown) => {
       console.error(`[compat] 실행 ${runId} 이 깨졌다: ${글(e)}`);
       // 깨진 채 RUNNING 으로 남으면 알림 줄 · 실행 기록이 영원히 「도는 중」이다. 돌던 케이스도 결과를 받을 쪽이 없어 닫는다
-      const 까닭 = `실행이 중단되었습니다: ${글(e)}`;
-      await 실행멈추기(runId, 까닭).catch(() => undefined);
-      await 안끝난케이스닫기(runId, 까닭).catch(() => undefined);
+      const 이유 = `실행이 중단되었습니다: ${글(e)}`;
+      await 실행멈추기(runId, 이유).catch(() => undefined);
+      await 안끝난케이스닫기(runId, 이유).catch(() => undefined);
     })
     .finally(() => 도는들.delete(runId));
 }
 
-async function 재료읽기(runId: number): Promise<실행재료 | { 까닭: string }> {
+async function 재료읽기(runId: number): Promise<실행재료 | { 이유: string }> {
   const 머리 = await 실행머리읽기(runId);
   if (머리 === null) throw new Error('호환성 실행이 아닙니다');
   const 팜 = 팜주소();
-  if (팜 === undefined) return { 까닭: '이 서버에는 Device VISION(DEVICE_FARM_URL)이 연결되어 있지 않습니다' };
+  if (팜 === undefined) return { 이유: '이 서버에는 Device VISION(DEVICE_FARM_URL)이 연결되어 있지 않습니다' };
   let 토큰: string | undefined;
   try {
     토큰 = await 실행팜토큰(runId);
   } catch (e) {
-    return { 까닭: `누른 사람의 Device VISION 토큰을 받지 못했습니다: ${글(e)}` };
+    return { 이유: `누른 사람의 Device VISION 토큰을 받지 못했습니다: ${글(e)}` };
   }
   const 줄 = await 대상줄읽기(머리.serviceId, 머리.env);
-  if (줄 === null) return { 까닭: `${머리.env} 대상 서버가 없어졌습니다` };
+  if (줄 === null) return { 이유: `${머리.env} 대상 서버가 없어졌습니다` };
   // 실행을 만들 때 NO_PC_BUILD 로 거절했다. 그 뒤 빌드가 지워졌을 때뿐이다
   const PC빌드 = 머리.platform === 'windows' ? await 최신PC빌드파일(머리.serviceId, 머리.env) : undefined;
-  if (PC빌드 === null) return { 까닭: 'Windows 빌드가 없습니다' };
+  if (PC빌드 === null) return { 이유: 'Windows 빌드가 없습니다' };
   const pool = await db();
   const 번호들 = [...new Set((await 케이스들읽기(runId)).map((c) => c.tcId))];
   const [행, 화면] = await Promise.all([
@@ -150,8 +150,8 @@ async function 재료읽기(runId: number): Promise<실행재료 | { 까닭: str
 async function 돌기(runId: number, s: 도는실행): Promise<void> {
   const 재 = await 재료읽기(runId);
   const 상태들 = (await 상태들읽기(runId)).filter((d) => d.state === 'WAIT');
-  if ('까닭' in 재) {
-    for (const d of 상태들) await 상태닫기(runId, d.seq, 'SKIPPED', 재.까닭);
+  if ('이유' in 재) {
+    for (const d of 상태들) await 상태닫기(runId, d.seq, 'SKIPPED', 재.이유);
     await 실행끝내기(runId);
     return;
   }
@@ -159,9 +159,9 @@ async function 돌기(runId: number, s: 도는실행): Promise<void> {
   // 상태마다 못 잡고 기다린 시간 — 다른 상태가 도는 동안은 안 센다 (§3.13 「실행」 3 「한 상태를 30분 넘게 못 잡으면」)
   const 기다림 = new Map<number, number>(상태들.map((d) => [d.seq, 0]));
   const 남은 = [...상태들];
-  const 빼기 = async (seq: number, 까닭: string) => {
+  const 빼기 = async (seq: number, 이유: string) => {
     남은.splice(남은.findIndex((d) => d.seq === seq), 1);
-    await 상태닫기(runId, seq, 'SKIPPED', 까닭);
+    await 상태닫기(runId, seq, 'SKIPPED', 이유);
   };
   while (남은.length > 0 && !s.멈춤) {
     let 돌았다 = false;
@@ -239,8 +239,8 @@ async function 케이스돌기(재: 실행재료, s: 도는실행, seq: number, 
     return;
   }
   const 연결 = await 연결칸(재, 재료.platform, serial);
-  if ('까닭' in 연결) {
-    await 케이스끝(c.id, { status: 'NA', failedStep: null, steps: [], error: { message: 연결.까닭 }, checkState: null });
+  if ('이유' in 연결) {
+    await 케이스끝(c.id, { status: 'NA', failedStep: null, steps: [], error: { message: 연결.이유 }, checkState: null });
     return;
   }
   const 요청: ExecuteRequest = {

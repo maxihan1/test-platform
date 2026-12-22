@@ -367,7 +367,7 @@ describe('실행 보조 — 케이스 모양은 이번에 문장을 바꾼 케�
       깃('commit', '-qm', '기준');
       const 목록글 = 깃('ls-tree', '-r', '-z', 'HEAD', '--', 'tests');
       writeFileSync(join(트리, 'base.z'), 목록글);
-      writeFileSync(join(트리, 기준글이름), JSON.stringify(기준글묶기(목록글, 'x', (입력) => ({ ok: true, 낸것: execFileSync('git', ['cat-file', '--batch'], { cwd: 트리, input: 입력, encoding: 'utf8' }), 까닭: '' }))));
+      writeFileSync(join(트리, 기준글이름), JSON.stringify(기준글묶기(목록글, 'x', (입력) => ({ ok: true, 낸것: execFileSync('git', ['cat-file', '--batch'], { cwd: 트리, input: 입력, encoding: 'utf8' }), 이유: '' }))));
       rmSync(join(트리, '.git'), { recursive: true, force: true });
       const env = { AUTHORING_GATE3_DIR: 트리, AUTHORING_BASE_LIST: join(트리, 'base.z') };
       await 실행(['보조', 파일], 트리, env);
@@ -401,7 +401,7 @@ describe('실행 보조 — 케이스 모양은 이번에 문장을 바꾼 케�
       깃('commit', '-qm', '기준');
       const 목록글 = 깃('ls-tree', '-r', '-z', 'HEAD', '--', 'tests');
       writeFileSync(join(트리, 'base.z'), 목록글);
-      writeFileSync(join(트리, 기준글이름), JSON.stringify(기준글묶기(목록글, 'x', (입력) => ({ ok: true, 낸것: execFileSync('git', ['cat-file', '--batch'], { cwd: 트리, input: 입력, encoding: 'utf8' }), 까닭: '' }))));
+      writeFileSync(join(트리, 기준글이름), JSON.stringify(기준글묶기(목록글, 'x', (입력) => ({ ok: true, 낸것: execFileSync('git', ['cat-file', '--batch'], { cwd: 트리, input: 입력, encoding: 'utf8' }), 이유: '' }))));
       rmSync(join(트리, '.git'), { recursive: true, force: true });
       const env = { AUTHORING_GATE3_DIR: 트리, AUTHORING_BASE_LIST: join(트리, 'base.z') };
       await 실행(['보조', 파일], 트리, env);
@@ -451,7 +451,7 @@ describe('실행 마지막 — 보류 등록 명령 (작성-케이스 "보류는
       깃('commit', '-qm', '기준');
       const 목록글 = 깃('ls-tree', '-r', '-z', 'HEAD', '--', 'tests');
       writeFileSync(join(트리, 'base.z'), 목록글);
-      const 기준글 = JSON.stringify(기준글묶기(목록글, 'x', (입력) => ({ ok: true, 낸것: execFileSync('git', ['cat-file', '--batch'], { cwd: 트리, input: 입력, encoding: 'utf8' }), 까닭: '' })));
+      const 기준글 = JSON.stringify(기준글묶기(목록글, 'x', (입력) => ({ ok: true, 낸것: execFileSync('git', ['cat-file', '--batch'], { cwd: 트리, input: 입력, encoding: 'utf8' }), 이유: '' })));
       rmSync(join(트리, '.git'), { recursive: true, force: true });
       writeFileSync(join(트리, 파일), 옛글.replace('신규 회원 생성', '신규 회원 가입'));
       const env = { AUTHORING_GATE3_DIR: 트리, AUTHORING_BASE_LIST: join(트리, 'base.z') };

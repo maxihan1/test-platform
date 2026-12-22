@@ -109,14 +109,14 @@ async function 한시나리오(줄: 돌때된줄, 보내기: (웹훅: string, �
     }
     const r = await 실행세우기(재료.input, { origin: 'SCHEDULED', triggeredBy: 'schedule', triggeredByName: '스케줄러' });
     if ('runId' in r) return { scenarioId: 줄.id, runId: r.runId };
-    const 까닭 = 이유글(r, 줄.env);
+    const 이유 = 이유글(r, 줄.env);
     if (r.대상서버문제 === true) {
       await (await 표.풀()).query('UPDATE perf_scenario SET schedule_at = NULL, schedule_tz = NULL, schedule_env = NULL WHERE id = $1', [줄.id]);
-      await 알림(`${까닭}. 정기 실행을 껐습니다`);
-      return { scenarioId: 줄.id, 거절: 까닭, 껐다: true };
+      await 알림(`${이유}. 정기 실행을 껐습니다`);
+      return { scenarioId: 줄.id, 거절: 이유, 껐다: true };
     }
-    await 알림(까닭);
-    return { scenarioId: 줄.id, 거절: 까닭 };
+    await 알림(이유);
+    return { scenarioId: 줄.id, 거절: 이유 };
   } catch (e) {
     console.error(`성능 시나리오 ${줄.id} 의 정기 실행을 만들지 못했습니다`, e);
     return { scenarioId: 줄.id, 거절: e instanceof Error ? e.message : String(e) };

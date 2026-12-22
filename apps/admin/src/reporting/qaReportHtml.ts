@@ -156,7 +156,7 @@ function 판정줄(줄: string): string {
 const 수강조 = (글: string): string => 글.replace(/^((?:성능 목표 )?Pass \d+ · )(Fail|미달) ([1-9]\d*)/, '$1<span class="t-fail">$2 $3</span>');
 
 // 미리 — HTML 응답만 긴 표를 앞 미리줄만 보인다. PDF 원본에는 체크 상자 · 버튼을 안 넣는다
-function 표(d: Extract<덩이, { 꼴: '표' }>, 미리: boolean): string[] {
+function 표(d: Extract<덩이, { 형태: '표' }>, 미리: boolean): string[] {
   const 폭 = Math.max(d.머리.length, ...d.줄.map((z) => z.칸.length));
   // 숫자 · 건수만 든 열(「2건」 · 「3개」)은 머리까지 오른쪽으로 붙인다 — 개요 같은 이름-값 표(머리 없음)의 빌드 번호는 글이라 뺀다
   const 본줄 = d.줄.filter((z) => z.결 !== '묶음');
@@ -191,7 +191,7 @@ function 표(d: Extract<덩이, { 꼴: '표' }>, 미리: boolean): string[] {
 }
 
 export function 덩이로(d: 덩이, 절형태 = 'sec', 미리 = false): string[] {
-  switch (d.꼴) {
+  switch (d.형태) {
     case '절':
       return [`<h2 class="${절형태}">${안전(d.글)}</h2>`];
     case '소절':
@@ -209,7 +209,7 @@ export function 덩이로(d: 덩이, 절형태 = 'sec', 미리 = false): string[
     case '표':
       return 표(d, 미리);
     case 'AI상자':
-      return ['<div class="box-ai">', ...d.글들.flatMap((g) => 덩이로({ 꼴: '글', ...g })), '</div>'];
+      return ['<div class="box-ai">', ...d.글들.flatMap((g) => 덩이로({ 형태: '글', ...g })), '</div>'];
     case '흐름':
       return [
         `<div class="flow">${d.단계
@@ -226,7 +226,7 @@ export function 첫장(덩이들: 덩이[], 화면 = false): string[] {
   const 줄: string[] = [];
   let 닫을 = '';
   for (const d of 덩이들) {
-    if (d.꼴 === '절') {
+    if (d.형태 === '절') {
       줄.push(닫을);
       const 단다 = 화면 && d.접기 !== undefined;
       줄.push(...(단다 ? [`<div class="sec-line">`, ...덩이로(d), `<span class="fold-sum">${안전(d.접기?.요약 ?? '')}</span></div>`] : 덩이로(d)));
@@ -252,7 +252,7 @@ export function renderQaReportHtml(재료: 문서재료, format: 'HTML' | 'PDF')
     // 시나리오 제목은 증적 띠가 이미 적는다 — 띠 아래에 흐름 알약을 두고 「단계별 결과」는 소제목으로 낮춘다
     ...(g.시나리오 ?? []).flatMap((s) => {
       const [띠, ...몸] = 시나리오몸(s.doc, (글) => `<h3 class="sub">${글}</h3>`);
-      return [띠 ?? '', ...s.머리.filter((d) => d.꼴 === '흐름').flatMap((d) => 덩이로(d)), ...몸];
+      return [띠 ?? '', ...s.머리.filter((d) => d.형태 === '흐름').flatMap((d) => 덩이로(d)), ...몸];
     }),
   ]);
   return 문서판(리포트제목(r), [

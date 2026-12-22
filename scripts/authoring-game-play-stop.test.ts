@@ -50,7 +50,7 @@ describe('판 중간 멈춤', () => {
     await 쉼(40);
     expect(멈춘).toEqual(['기대 세계수 >= 30 가 30초에 깨짐(세계수 28)']);
     const r = await 고리.끝난다();
-    expect(r.멈춤).toMatchObject({ 까닭: 멈춘[0], 값: { 세계수: 28 } });
+    expect(r.멈춤).toMatchObject({ 이유: 멈춘[0], 값: { 세계수: 28 } });
     expect(r.멈춤!.로그.at(-1)).toMatch(/^0초 Log 악마 \d+ 나옴$/);
     expect(r.사진?.toString()).toBe('사진');
   });

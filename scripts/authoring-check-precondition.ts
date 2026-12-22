@@ -80,7 +80,7 @@ function 케이스지적(경로: string, c: 케이스): 짝지적[] {
 }
 
 /** 이번 작성이 문장을 쓰거나 수정한 케이스인가 — 기준 글과 문장이 같은 케이스는 앞 작성 것이다. 기준 글을 못 읽으면 다 이번 것으로 본다 */
-export function 이번케이스(문장들: readonly 케이스문장[], 기준글: ReadonlyMap<string, string> | { 까닭: string } | null): (tcId: string) => boolean {
+export function 이번케이스(문장들: readonly 케이스문장[], 기준글: ReadonlyMap<string, string> | { 이유: string } | null): (tcId: string) => boolean {
   const 그대로 = 기준글 instanceof Map ? 문장그대로(문장들, 기준글) : new Set<string>();
   return (t) => !그대로.has(t);
 }

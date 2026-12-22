@@ -30,14 +30,14 @@ export default async function btsDraftRoutes(app: FastifyInstance): Promise<void
       prdVersion === 0 ? null : 판하나(서비스, prdVersion),
     ]);
     if (prdVersion > 0 && 판 === null) return reply.code(400).send({ error: 'BAD_DRAFT', detail: 'prdVersion' });
-    const 꼴 = 초안검사(몸, new Set(맡은키들(행.params)), new Set((판?.items ?? []).map((x) => x.reqId)), new Set(접두사들.rows.map((x) => x.prefix)));
-    if (!꼴.ok) return reply.code(400).send({ error: 꼴.error, detail: 꼴.detail });
+    const 형태 = 초안검사(몸, new Set(맡은키들(행.params)), new Set((판?.items ?? []).map((x) => x.reqId)), new Set(접두사들.rows.map((x) => x.prefix)));
+    if (!형태.ok) return reply.code(400).send({ error: 형태.error, detail: 형태.detail });
     // 끝내기와 엇갈려도 끝난 줄에 초안이 붙지 않게 한 문장으로 — 끝내기가 먼저면 0 줄이다
     const r = await pool.query(
       `UPDATE authoring_request SET result = jsonb_build_object('draft', $2::jsonb, 'prdVersion', $3::int) WHERE id = $1 AND status = 'RUNNING'`,
-      [행.id, JSON.stringify(꼴.초안), prdVersion],
+      [행.id, JSON.stringify(형태.초안), prdVersion],
     );
     if (r.rowCount !== 1) return reply.code(409).send({ error: 'NOT_RUNNING', detail: '' });
-    return reply.code(201).send({ rows: 꼴.초안.rows.length });
+    return reply.code(201).send({ rows: 형태.초안.rows.length });
   });
 }

@@ -103,8 +103,8 @@ const 풀기 = (몸: unknown): unknown => (몸 as { value?: unknown } | null)?.v
 
 async function 거절문장(res: Response): Promise<string> {
   const 몸 = 풀기(await res.json().catch(() => null)) as { refused?: unknown; detail?: unknown; message?: unknown; error?: unknown } | null;
-  const 까닭 = [몸?.refused, 몸?.detail, 몸?.message, 몸?.error].find((x) => typeof x === 'string');
-  return typeof 까닭 === 'string' ? 까닭 : `HTTP ${res.status}`;
+  const 이유 = [몸?.refused, 몸?.detail, 몸?.message, 몸?.error].find((x) => typeof x === 'string');
+  return typeof 이유 === 'string' ? 이유 : `HTTP ${res.status}`;
 }
 
 export function 팜기록기(serial: string, 부르기: typeof fetch = fetch): 기록기 {

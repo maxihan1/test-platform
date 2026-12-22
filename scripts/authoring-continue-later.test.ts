@@ -23,10 +23,10 @@ const 기준파일: Record<string, string> = { 'docs/cases/X.md': 기준표, 'te
 const 깃만들기 = (파일들: Record<string, string>) => (인자: string[]) => {
   if (인자[0] === 'ls-tree') return { ok: true, 낸것: Object.keys(파일들).map((f) => `${f}\0`).join('') };
   const 경로 = (인자[1] ?? '').split(':')[1] ?? '';
-  return 경로 in 파일들 ? { ok: true, 낸것: 파일들[경로] ?? '' } : { ok: false, 낸것: '', 까닭: '없음' };
+  return 경로 in 파일들 ? { ok: true, 낸것: 파일들[경로] ?? '' } : { ok: false, 낸것: '', 이유: '없음' };
 };
 const 깃 = 깃만들기(기준파일);
-const 원장 = { 항목: ['X-REQ-001', 'X-REQ-002'].map((번호) => ({ 번호, 자료: 'a', 지문: '0000000000000000' })), 가족: { 'X-REQ': 2 }, 모드: { a: '번호' as const }, 경고: [], 빠진자료: [], 꼴: { a: '.md/그대로' } };
+const 원장 = { 항목: ['X-REQ-001', 'X-REQ-002'].map((번호) => ({ 번호, 자료: 'a', 지문: '0000000000000000' })), 가족: { 'X-REQ': 2 }, 모드: { a: '번호' as const }, 경고: [], 빠진자료: [], 형태: { a: '.md/그대로' } };
 const 기준쓰인 = new Set(['X-FN-001', 'X-FN-004', 'X-FN-005']);
 const 넘긴 = [{ tcId: 'X-FN-004', 번호들: ['X-REQ-002'] }];
 const 다시쓴표 = 표([줄('X-REQ-001', 'X-FN-001'), 줄('X-REQ-002', 'X-FN-005'), 줄('X-REQ-002', 'X-FN-020')]);

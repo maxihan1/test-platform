@@ -128,14 +128,14 @@ async function 초안건(
     // 멈추라 했으면 로그인(길면 1분)을 건너뛴다 — 아래 멈춤 확인이 바로 STOPPED 로 닫는다
     if (로그인재료 !== null && !박동.멈추라했다()) {
       await 손.단계('PRD 초안 쓰는 중 — 대상 서버에 로그인하는 중');
-      const 까닭 = await 미리로그인(로그인재료);
-      if (까닭 === null) 로그인상태 = 로그인재료.상태파일;
-      else console.error(`[초안] ${것.id}번 미리 로그인을 못 해 로그인 없는 화면만 본다 — ${까닭}`);
+      const 이유 = await 미리로그인(로그인재료);
+      if (이유 === null) 로그인상태 = 로그인재료.상태파일;
+      else console.error(`[초안] ${것.id}번 미리 로그인을 못 해 로그인 없는 화면만 본다 — ${이유}`);
     }
     if (자식 !== null) {
       for (const 폴더 of [자리.자료, 자리.집, 자리.임시, 자리.gh]) {
         const r = 친다('chown', ['-hR', `${자식.uid}:${자식.gid}`, 폴더], 자리.뿌리);
-        if (!r.ok) return void (await 손.끝내기({ status: 'FAILED', error: `초안 작업 폴더를 자식에게 못 넘겼다: ${r.까닭}` }));
+        if (!r.ok) return void (await 손.끝내기({ status: 'FAILED', error: `초안 작업 폴더를 자식에게 못 넘겼다: ${r.이유}` }));
       }
     }
     await 손.단계('PRD 초안 쓰는 중 — 이슈와 화면을 보는 중');
@@ -174,7 +174,7 @@ async function 초안건(
       );
     const 돌린것 = await 자식부르기(인자, 초안지시문({ 자료: 것.draft, 서비스, 폴더: 자리.자료, 화면, 로그인상태 }));
     // 서버가 거절해 멈추는 중이면 자식을 죽인 것이다 — 서버도 받지 않으니 보고하지 않는다
-    if (멈춤.까닭 !== null) return;
+    if (멈춤.이유 !== null) return;
     const 안떴다 = 돌린것.코드 === null && !돌린것.시간초과 && !돌린것.멈춤으로죽음;
     // 토큰은 끝내기보다 먼저 알린다 — 끝난 행에는 서버가 409 라 시간초과 건의 토큰이 버려진다
     const 풀린 = 안떴다 ? null : await 사용량보고({ 주소기지, 토큰 }, 서비스, 것.id, 돌린것.낸것);
@@ -190,16 +190,16 @@ async function 초안건(
     if (돌린것.코드 !== 0) return void (await 손.끝내기({ status: 'FAILED', error: `초안을 쓰다 claude 가 ${돌린것.코드 ?? '못 띄움'} 로 종료됐다. 에이전트 기록을 봐라.` }));
 
     const 글 = 출력파일읽기(자리.자료);
-    if (typeof 글 !== 'string') return void (await 손.끝내기({ status: 'FAILED', error: 글.까닭 }));
+    if (typeof 글 !== 'string') return void (await 손.끝내기({ status: 'FAILED', error: 글.이유 }));
     const 첫몸 = 출력읽기(글);
-    if ('까닭' in 첫몸) return void (await 손.끝내기({ status: 'FAILED', error: `초안 출력이 맞지 않는다 — ${첫몸.까닭}` }));
+    if ('이유' in 첫몸) return void (await 손.끝내기({ status: 'FAILED', error: `초안 출력이 맞지 않는다 — ${첫몸.이유}` }));
     // 요구사항 문장은 대상 앱 동작이라 §3, 근거 · E2E 제목 · 단계 글은 §1 (2026-12-01 사용자). 두 번째 토큰은 서버가 한 번만 받아 따로 알리지 않는다
     const 단발 = { 낸것: 돌린것.낸것, 인자, 부르기: 자식부르기, 거두기: () => 자식거두기(자식) };
     const 몸 = await 출력단어되묻기(첫몸, { text: '케이스', basis: '화면', title: '화면', steps: '화면' }, `PRD 초안 ${것.id}번`, 단발, () => {
       const 또글 = 출력파일읽기(자리.자료);
       return 몸만(typeof 또글 === 'string' ? 출력읽기(또글) : null);
     });
-    if (멈춤.까닭 !== null) return;
+    if (멈춤.이유 !== null) return;
     if (몸 === null) return void (await 손.끝내기({ status: 'FAILED', error: '자식이 남긴 프로세스를 거두지 못했다 — 초안을 저장하지 않는다' }));
     if (비밀섞였나(몸, 비밀들)) return void (await 손.끝내기({ status: 'FAILED', error: '초안에 테스트 계정 비밀번호가 들어 있다 — 저장하지 않는다' }));
 
@@ -214,8 +214,8 @@ async function 초안건(
     if (답.status === 201) return void (await 손.끝내기({ status: 'DONE' }));
     // 409 NOT_RUNNING 은 누가 이미 행을 닫았다 — 끝내기도 받아 주지 않는다
     if (답.status === 409) return void console.error(`[초안] ${것.id}번 이미 끝난 요청이라 초안을 올리지 못했다`);
-    const 까닭 = (답.몸 as { error?: unknown; detail?: unknown } | null) ?? {};
-    await 손.끝내기({ status: 'FAILED', error: `초안을 저장하지 못했습니다 — ${typeof 까닭.detail === 'string' ? `${String(까닭.error)} ${까닭.detail}` : `서버가 ${답.status} 를 냈다`}` });
+    const 이유 = (답.몸 as { error?: unknown; detail?: unknown } | null) ?? {};
+    await 손.끝내기({ status: 'FAILED', error: `초안을 저장하지 못했습니다 — ${typeof 이유.detail === 'string' ? `${String(이유.error)} ${이유.detail}` : `서버가 ${답.status} 를 냈다`}` });
   } finally {
     if (await 자식거두기(자식)) 사본치우기(자리);
     도는번호.delete(것.id);
@@ -229,11 +229,11 @@ export function E2E만틀림(답: { status: number; 몸: unknown }): boolean {
 }
 
 /** 자식이 쓴 출력 파일을 읽는다 — 일반 파일이고 작업 폴더 안일 때만(링크로 서버 파일을 읽게 하는 것을 막는다) */
-function 출력파일읽기(자료폴더: string): string | { 까닭: string } {
+function 출력파일읽기(자료폴더: string): string | { 이유: string } {
   const 모양 = 모양보기(자료폴더, 초안파일.출력);
-  if (모양.종류 === '없음') return { 까닭: `자식이 ${초안파일.출력} 을 쓰지 않았다` };
+  if (모양.종류 === '없음') return { 이유: `자식이 ${초안파일.출력} 을 쓰지 않았다` };
   const 거부 = 파일거부사유([모양], realpathSync(자료폴더));
-  if (모양.종류 !== '파일' || 거부 !== null) return { 까닭: '초안 출력 파일이 일반 파일이 아니다' };
-  if (statSync(join(자료폴더, 초안파일.출력)).size > 출력상한) return { 까닭: '초안 출력 파일이 너무 크다' };
+  if (모양.종류 !== '파일' || 거부 !== null) return { 이유: '초안 출력 파일이 일반 파일이 아니다' };
+  if (statSync(join(자료폴더, 초안파일.출력)).size > 출력상한) return { 이유: '초안 출력 파일이 너무 크다' };
   return readFileSync(join(자료폴더, 초안파일.출력), 'utf8');
 }

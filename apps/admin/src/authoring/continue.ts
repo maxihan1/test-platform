@@ -209,8 +209,8 @@ export async function 이어작성세우기(
   const api = await 재실행API(입력.서비스, 원본);
   const 결과 = await 뿌리잠그고(원본.id, async (손): Promise<{ code: number; error: string; detail?: number[] } | Awaited<ReturnType<typeof 이어작성준비>>> => {
     const 상태 = await 이어작성상태읽기(원본.id, 손);
-    const 까닭 = 막는이유(상태);
-    if (까닭 !== null) return { code: 409, error: 까닭 };
+    const 이유 = 막는이유(상태);
+    if (이유 !== null) return { code: 409, error: 이유 };
     // 반영 안 된 다른 작성이 있으면 안 세운다 — 원본은 병합이 끝나 열린 것이 아니다 (§3.6 「★ 결정 목록」 「서버 막기」)
     const 열린 = await 열린작성(입력.서비스, 손);
     if (열린.length > 0) return { code: 409, error: 'AUTHORING_OPEN', detail: 열린 };

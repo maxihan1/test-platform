@@ -186,19 +186,19 @@ describe('가림표케이스 — 케이스에 가림표가 남으면 비밀값 �
     expect(가림표케이스([{ 경로: 'tests/mkt/MKT-001.spec.ts', 글: "fill('••••••')" }])).toContain('TARGET_LOGIN_PASSWORD');
   });
   it('Page Object(.page.ts)에 가림표가 있으면 이유와 그 경로를 낸다', () => {
-    const 까닭 = 가림표케이스([{ 경로: 'tests/mkt/pages/login.page.ts', 글: "fill('••••••')" }]);
-    expect(까닭).toContain('TARGET_LOGIN_PASSWORD');
-    expect(까닭).toContain('tests/mkt/pages/login.page.ts');
+    const 이유 = 가림표케이스([{ 경로: 'tests/mkt/pages/login.page.ts', 글: "fill('••••••')" }]);
+    expect(이유).toContain('TARGET_LOGIN_PASSWORD');
+    expect(이유).toContain('tests/mkt/pages/login.page.ts');
   });
   it('Component(.component.ts)에 가림표가 있으면 이유와 그 경로를 낸다', () => {
-    const 까닭 = 가림표케이스([{ 경로: 'tests/mkt/components/login-form.component.ts', 글: "fill('••••••')" }]);
-    expect(까닭).toContain('TARGET_LOGIN_PASSWORD');
-    expect(까닭).toContain('tests/mkt/components/login-form.component.ts');
+    const 이유 = 가림표케이스([{ 경로: 'tests/mkt/components/login-form.component.ts', 글: "fill('••••••')" }]);
+    expect(이유).toContain('TARGET_LOGIN_PASSWORD');
+    expect(이유).toContain('tests/mkt/components/login-form.component.ts');
   });
   it('Helper(.helper.ts)에 가림표가 있으면 이유와 그 경로를 낸다', () => {
-    const 까닭 = 가림표케이스([{ 경로: 'tests/mkt/helpers/login.helper.ts', 글: "fill('••••••')" }]);
-    expect(까닭).toContain('TARGET_LOGIN_PASSWORD');
-    expect(까닭).toContain('tests/mkt/helpers/login.helper.ts');
+    const 이유 = 가림표케이스([{ 경로: 'tests/mkt/helpers/login.helper.ts', 글: "fill('••••••')" }]);
+    expect(이유).toContain('TARGET_LOGIN_PASSWORD');
+    expect(이유).toContain('tests/mkt/helpers/login.helper.ts');
   });
   it('표(md)가 기획서 문장을 옮긴 가림표는 괜찮다', () => {
     expect(가림표케이스([{ 경로: 'docs/cases/MKT.md', 글: '비밀번호 •••••• 로 로그인' }])).toBeNull();
@@ -362,7 +362,7 @@ describe('줄프롬프트 이어하기 절 — 멈춘 자리부터 이어간다'
     const 글 = 줄프롬프트({ id: 12, kind: 'RERUN', specText: '본문' }, 'PAY', [], undefined, undefined, {
       번호: 9,
       이유: 'REJECTED',
-      까닭: '올릴 것에 테스트 계정 비밀번호가 들어 있다 — 올리지 않는다',
+      오류: '올릴 것에 테스트 계정 비밀번호가 들어 있다 — 올리지 않는다',
     });
     expect(글).toContain('--- 이어하기 ---');
     expect(글).toContain('작성 요청 9');
@@ -375,7 +375,7 @@ describe('줄프롬프트 이어하기 절 — 멈춘 자리부터 이어간다'
     const 글 = 줄프롬프트({ id: 12, kind: 'RERUN', specText: '본문' }, 'PAY', [], undefined, undefined, {
       번호: 9,
       이유: 'TIMEOUT',
-      까닭: null,
+      오류: null,
     });
     expect(글).toContain('시간초과');
   });

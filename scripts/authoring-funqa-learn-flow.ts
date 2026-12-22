@@ -18,7 +18,7 @@ export const 확인표지 = 'fun QA 규칙 확인';
 /** 검사 명령(authoring-funqa.ts <자료> <무엇>)을 자식 계정으로 — 틀린 곳 글 목록 */
 type 검사 = (무엇: '설계' | '측정작전' | '싱크') => Promise<string[]>;
 type 싱크들 = Map<string, 싱크결과 | { 왜: string }>;
-const 까닭 = (e: unknown): string => (e instanceof Error ? e.message : String(e));
+const 이유 = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
 /**
  * 규칙 확인 — 배운 것(리포트 sim.learn)과 띄운 세션. 그침은 사람이 멈췄거나 세션이 그친 것(흐름을 그친다).
@@ -43,7 +43,7 @@ export async function 규칙확인<R>(o: 흐름손<R>, 고른: 선택, 맵이름
     for (const 키 of Object.keys(작전.maps)) rmSync(기록파일(o.자료, 키, '확인'), { force: true });
     해시들 = 따라갈쓰기(o.자료, 작전, o.자식, '확인');
   } catch (e) {
-    return 못함(`규칙 확인 측정을 준비하지 못했습니다: ${까닭(e)}`);
+    return 못함(`규칙 확인 측정을 준비하지 못했습니다: ${이유(e)}`);
   }
   const 플레이 = await o.실제세션(실제프롬프트(o.폴더, o.자료, 작전칸들(작전), 맵이름, '확인'), 규칙확인값.마감ms);
   if (플레이.멈춤) return { 그침: 플레이.띄움 };
@@ -112,7 +112,7 @@ function 설계복원(자료: string, 앞: ReadonlyMap<string, string>): string 
     }
     return null;
   } catch (e) {
-    return 까닭(e);
+    return 이유(e);
   }
 }
 

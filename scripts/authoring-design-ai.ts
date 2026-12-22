@@ -60,8 +60,8 @@ function 글목록(v: unknown, 이름: string, 오류: string[], 앞: string): s
 }
 
 function 항목읽기(원: unknown, 요구번호: string, 오류: string[]): 커버리지항목 | null {
-  const 틀림 = (번호: string, 까닭: string): null => {
-    오류.push(`${요구번호} ${번호} — ${까닭}`);
+  const 틀림 = (번호: string, 이유: string): null => {
+    오류.push(`${요구번호} ${번호} — ${이유}`);
     return null;
   };
   if (!객체인가(원)) {
@@ -109,8 +109,8 @@ function 항목읽기(원: unknown, 요구번호: string, 오류: string[]): 커
 }
 
 function 거절읽기(원: unknown, 요구번호: string, 오류: string[]): 설계거절 | null {
-  const 틀림 = (까닭: string): null => {
-    오류.push(`${요구번호} 거절 — ${까닭}`);
+  const 틀림 = (이유: string): null => {
+    오류.push(`${요구번호} 거절 — ${이유}`);
     return null;
   };
   if (!객체인가(원)) return 틀림('거절이 객체가 아니다');

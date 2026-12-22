@@ -56,10 +56,10 @@ const 모양오류 = (e: z.ZodError) =>
   e.issues.map((i) => `${i.path.map((p, n) => (n === 1 && i.path[0] === 'items' && typeof p === 'number' ? p + 1 : String(p))).join('.')}: ${i.message}`).join(' · ');
 const 없음 = (reply: FastifyReply) => reply.code(404).send({ error: 'NOT_FOUND' });
 /** 디바이스 예약이 저장을 막았다 — 다른 예약 400 DEVICE_RESERVED(conflicts) · 닿지 못함 502 (§7 POST) */
-const 예약막힘답 = (reply: FastifyReply, 까닭: 예약이유) => {
-  if (까닭 === 'FARM_UNREACHABLE') return reply.code(502).send({ error: 'FARM_UNREACHABLE' });
-  if ('conflicts' in 까닭) return reply.code(400).send({ error: 'INVALID_REQUEST', detail: 'DEVICE_RESERVED', conflicts: 까닭.conflicts });
-  return 잘못(reply, `devices: ${까닭.거절.serial} 를 Device VISION 이 예약하지 않았습니다 (${까닭.거절.말})`);
+const 예약막힘답 = (reply: FastifyReply, 이유: 예약이유) => {
+  if (이유 === 'FARM_UNREACHABLE') return reply.code(502).send({ error: 'FARM_UNREACHABLE' });
+  if ('conflicts' in 이유) return reply.code(400).send({ error: 'INVALID_REQUEST', detail: 'DEVICE_RESERVED', conflicts: 이유.conflicts });
+  return 잘못(reply, `devices: ${이유.거절.serial} 를 Device VISION 이 예약하지 않았습니다 (${이유.거절.말})`);
 };
 /** 저장 트랜잭션 안에서 부른다 — 앞으로의 예약을 저장한 세트 값과 맞춘다 */
 const 저장예약 = (c: Parameters<typeof 예약맞추기>[0], id: number) => 예약맞추기(c, id, '저장');

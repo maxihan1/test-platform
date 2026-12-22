@@ -59,10 +59,10 @@ describe('앱항목오류', () => {
 
   it('남의 줄이 스무 줄 넘게 끼어도 ANR 의 Reason 을 찾아 지문이 같다', () => {
     const 머리 = 줄(1000, 'E', 'ActivityManager', 'ANR in org.joinmastodon.android (org.joinmastodon.android/.MainActivity)', 1100);
-    const 까닭 = 줄(1000, 'E', 'ActivityManager', 'Reason: Input dispatching timed out', 1100);
+    const 이유 = 줄(1000, 'E', 'ActivityManager', 'Reason: Input dispatching timed out', 1100);
     const 끼인 = Array.from({ length: 30 }, (_, k) => 줄(2000 + k, 'I', 'chatty', 'uid=1000 expire 3 lines'));
-    const [조용한] = 앱항목오류([머리, 까닭].join('\n'), 앱);
-    const [바쁜] = 앱항목오류([머리, ...끼인, 까닭].join('\n'), 앱);
+    const [조용한] = 앱항목오류([머리, 이유].join('\n'), 앱);
+    const [바쁜] = 앱항목오류([머리, ...끼인, 이유].join('\n'), 앱);
     expect(바쁜?.지문.fingerprint).toBe(조용한?.지문.fingerprint);
   });
 

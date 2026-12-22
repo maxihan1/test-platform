@@ -31,7 +31,7 @@ export interface 시험감 {
  * 자료 폴더를 주면 PRD 로 가 케이스 기대값이 될 확인 줄에서만 고른다 — 지도에만 남는 줄을 시험하느라 기대값이 될 줄을 못 따졌다(2026-11-30 확인 91줄 중 시험 8줄 · AIM-F6-01)
  */
 export function 시험감고르기(지금: 지도, 자료?: string, 빌드?: string): 시험감[] {
-  const 요구줄 = 자료 === undefined ? undefined : new Set(가른줄들(지금, 빌드, undefined, 대볼기록들(자료)).filter((x) => x.가름.갈래 === '확인').map((x) => x.줄.key));
+  const 요구줄 = 자료 === undefined ? undefined : new Set(가른줄들(지금, 빌드, undefined, 대볼기록들(자료)).filter((x) => x.가름.종류 === '확인').map((x) => x.줄.key));
   const 종류별 = 시험종류.map((k) => 지금.줄들.filter((x) => x.kind === k && x.learned?.belief === 'CONFIRMED' && x.learned.marks?.includes('CHEAT') !== true && (요구줄 === undefined || 요구줄.has(x.key))));
   const 차례 = Array.from({ length: Math.max(0, ...종류별.map((들) => 들.length)) }, (_, i) => 종류별.flatMap((들) => (들[i] === undefined ? [] : [들[i]]))).flat();
   return 차례.slice(0, 시험감수).map((x) => ({ 열쇠: x.key, 종류: x.kind, 이름: x.name, 문장: x.learned!.text, 랜덤: 랜덤형태.has(x.learned!.shape ?? ''), 잰것: x.learned!.data ?? null }));
@@ -42,7 +42,7 @@ export type 예측 = { 값: unknown } | { 최소: number; 최대: number } | { �
 export interface 시험답 {
   예측: { 열쇠: string; 조건: string; 예측: 예측 }[];
   결과: { 열쇠: string; 잰값?: unknown[]; 못잼?: string }[];
-  판?: { 끝: boolean; 이김?: boolean; 까닭?: string; 기록?: string };
+  판?: { 끝: boolean; 이김?: boolean; 이유?: string; 기록?: string };
 }
 
 const 같나 = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
@@ -84,7 +84,7 @@ export function 시험줄(점: 채점, 답: 시험답, 판기록있나: boolean)
   const 판 = 답.판;
   const 판글 =
     판 === undefined ? '첫 판 안 해 봄'
-    : !판.끝 ? `첫 판을 끝까지 못 감${글인가(판.까닭) ? `(${자름(판.까닭.replace(/\s+/g, ' ').trim(), 80)})` : ''}`
+    : !판.끝 ? `첫 판을 끝까지 못 감${글인가(판.이유) ? `(${자름(판.이유.replace(/\s+/g, ' ').trim(), 80)})` : ''}`
     : !판기록있나 ? '첫 판을 끝냈다고 했지만 조작 기록 없음'
     : `첫 판 끝까지 감${판.이김 === undefined ? '' : 판.이김 ? '(이김)' : '(짐)'}`;
   const 낱 = [`맞음 ${점.맞음.length}`, `틀림 ${점.틀림.length}`, ...(점.표본.length > 0 ? [`표본에 더함 ${점.표본.length}`] : []), ...(점.못잼.length > 0 ? [`못 잼 ${점.못잼.length}`] : [])].join(' · ');
@@ -100,7 +100,7 @@ const 예측인가 = (v: unknown): v is 예측 => {
 const 판읽기 = (v: unknown): 시험답['판'] | undefined => {
   const p = (typeof v === 'object' && v !== null ? v : {}) as Record<string, unknown>;
   if (typeof p.끝 !== 'boolean' || (p.이김 !== undefined && typeof p.이김 !== 'boolean')) return undefined;
-  return { 끝: p.끝, ...(typeof p.이김 === 'boolean' ? { 이김: p.이김 } : {}), ...(글인가(p.까닭) ? { 까닭: p.까닭 } : {}), ...(글인가(p.기록) ? { 기록: p.기록 } : {}) };
+  return { 끝: p.끝, ...(typeof p.이김 === 'boolean' ? { 이김: p.이김 } : {}), ...(글인가(p.이유) ? { 이유: p.이유 } : {}), ...(글인가(p.기록) ? { 기록: p.기록 } : {}) };
 };
 
 /** 시험 자식이 쓴 답 — 못 읽으면 빈 답이다(전부 못 잼이 된다). 자식이 파일을 직접 고쳤을 수 있어 형태가 틀린 칸은 버린다 */
@@ -133,7 +133,7 @@ export function 답더하기(감들: readonly 시험감[], 앞: 시험답, 무�
   const 열쇠들 = new Set(감들.map((x) => x.열쇠));
   if (무엇 === '판') {
     const 판 = 판읽기(몸);
-    return 판 === undefined ? '판은 { "끝": true, "이김": false, "까닭": "…", "기록": "<game-play 파일 이름>" } 형태다' : { ...앞, 판 };
+    return 판 === undefined ? '판은 { "끝": true, "이김": false, "이유": "…", "기록": "<game-play 파일 이름>" } 형태다' : { ...앞, 판 };
   }
   const 줄들 = (Array.isArray(몸) ? 몸 : [몸]) as Record<string, unknown>[];
   let 답 = 앞;
@@ -149,7 +149,7 @@ export function 답더하기(감들: readonly 시험감[], 앞: 시험답, 무�
       if (답.결과.some((y) => y.열쇠 === 열쇠)) return `${열쇠} — 결과는 한 번만 적는다`;
       if (글인가(x.못잼)) 답 = { ...답, 결과: [...답.결과, { 열쇠, 못잼: x.못잼 }] };
       else if (Array.isArray(x.잰값) && x.잰값.length > 0) 답 = { ...답, 결과: [...답.결과, { 열쇠, 잰값: x.잰값 as unknown[] }] };
-      else return `${열쇠} — 잰값(배열)이나 못잼(까닭)을 적는다`;
+      else return `${열쇠} — 잰값(배열)이나 못잼(이유)을 적는다`;
     }
   }
   return 답;

@@ -57,18 +57,18 @@ export function 박동손(손: 보고손, 간격 = 30_000) {
         멈출?.abort();
       } else if (status !== 200) console.error(`[남김] 신호에 서버가 ${String(status)} 를 냈다`);
     } catch (err) {
-      const 까닭 = err instanceof Error ? err.message : String(err);
-      if (까닭.includes('서버가 거절했다')) {
-        const 범위 = await (손.거절처리?.(까닭, 앞거절) ?? 전체중단(까닭));
+      const 이유 = err instanceof Error ? err.message : String(err);
+      if (이유.includes('서버가 거절했다')) {
+        const 범위 = await (손.거절처리?.(이유, 앞거절) ?? 전체중단(이유));
         앞거절 = true;
-        if (범위 === '모름') return void console.error(`[남김] 신호가 거절됐는데 이유를 못 정해 다음 신호에 다시 본다: ${까닭}`);
+        if (범위 === '모름') return void console.error(`[남김] 신호가 거절됐는데 이유를 못 정해 다음 신호에 다시 본다: ${이유}`);
         if (범위 === '줄') {
           console.error('[남김] 애플리케이션이 맡은 목록에서 빠져 이 건의 자식만 중단한다');
           줄닫힘 = true;
           멈추라 = true;
         }
         멈출?.abort();
-      } else console.error(`[남김] 신호를 못 올렸다: ${까닭}`);
+      } else console.error(`[남김] 신호를 못 올렸다: ${이유}`);
     } finally {
       기록마무리(줄들, 답);
     }

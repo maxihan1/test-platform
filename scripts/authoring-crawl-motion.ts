@@ -28,14 +28,14 @@ const 재료글 = String.raw`(({ 항목, 덮개말 }) => {
   const 영역 = [];
   const 덮개 = [];
   for (const el of 보임) {
-    const 꼴 = getComputedStyle(el);
+    const 스타일 = getComputedStyle(el);
     const 칸 = el.getBoundingClientRect();
-    if (/(auto|scroll)/.test(꼴.overflowY) && el.scrollHeight > el.clientHeight + 20 && el.clientHeight > 100 && 영역.length < 3) {
+    if (/(auto|scroll)/.test(스타일.overflowY) && el.scrollHeight > el.clientHeight + 20 && el.clientHeight > 100 && 영역.length < 3) {
       el.setAttribute('data-crawl-scroll', String(영역.length));
       영역.push({ 이름: el.getAttribute('aria-label') || el.querySelector('h1,h2,h3,[role="heading"]')?.textContent?.replace(/\s+/g, ' ').trim().slice(0, 30) || el.id || '', 줄: el.querySelectorAll(항목).length });
     }
     const 창 = el.matches('[role="dialog"], [role="alertdialog"], dialog[open], [aria-modal="true"]');
-    if ((꼴.position === 'fixed' || 창) && !el.matches('header, nav, [role="banner"], [role="navigation"]') && 덮개.length < 3) {
+    if ((스타일.position === 'fixed' || 창) && !el.matches('header, nav, [role="banner"], [role="navigation"]') && 덮개.length < 3) {
       const 넓이 = Math.round(((Math.max(0, Math.min(칸.right, innerWidth) - Math.max(칸.left, 0)) * Math.max(0, Math.min(칸.bottom, innerHeight) - Math.max(칸.top, 0))) / 창넓이) * 100);
       const 이름 = 글(el);
       if (이름 !== '' && (창 || 넓이 >= 25 || (넓이 >= 3 && 말.test(이름)))) {

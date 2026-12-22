@@ -148,7 +148,7 @@ async function 노트건(
     if (자식 !== null) {
       for (const 폴더 of [자리.자료, 자리.집, 자리.임시, 자리.gh]) {
         const r = 친다('chown', ['-hR', `${자식.uid}:${자식.gid}`, 폴더], 자리.뿌리);
-        if (!r.ok) return void (await 손.끝내기({ status: 'FAILED', error: `노트 작업 폴더를 자식에게 못 넘겼다: ${r.까닭}` }));
+        if (!r.ok) return void (await 손.끝내기({ status: 'FAILED', error: `노트 작업 폴더를 자식에게 못 넘겼다: ${r.이유}` }));
       }
     }
     await 손.단계('노트 고치는 중 — 문서를 쓰는 중');
@@ -179,7 +179,7 @@ async function 노트건(
       );
     const 돌린것 = await 자식부르기(인자, 노트지시문(자료, 자리.자료, 설정파일 !== undefined));
     // 서버가 거절해 멈추는 중이면 자식을 죽인 것이다 — 서버도 받지 않으니 보고하지 않는다
-    if (멈춤.까닭 !== null) return;
+    if (멈춤.이유 !== null) return;
     const 안떴다 = 돌린것.코드 === null && !돌린것.시간초과 && !돌린것.멈춤으로죽음;
     // 토큰은 끝내기보다 먼저 알린다 — 끝난 행에는 서버가 409 라 시간초과 건의 토큰이 버려진다. claude 가 안 떴으면 쓴 토큰이 없다
     const 풀린 = 안떴다 ? null : await 사용량보고({ 주소기지, 토큰 }, 서비스, 것.id, 돌린것.낸것);
@@ -195,25 +195,25 @@ async function 노트건(
     if (돌린것.코드 !== 0) return void (await 손.끝내기({ status: 'FAILED', error: `노트를 수정하다 claude 가 ${돌린것.코드 ?? '못 띄움'} 로 종료됐다. 에이전트 기록을 봐라.` }));
 
     const 글 = 출력파일읽기(자리.자료);
-    if (typeof 글 !== 'string') return void (await 손.끝내기({ status: 'FAILED', error: 글.까닭 }));
+    if (typeof 글 !== 'string') return void (await 손.끝내기({ status: 'FAILED', error: 글.이유 }));
     const 첫몸 = 출력읽기(글);
-    if ('까닭' in 첫몸) return void (await 손.끝내기({ status: 'FAILED', error: `노트 출력이 맞지 않는다 — ${첫몸.까닭}` }));
+    if ('이유' in 첫몸) return void (await 손.끝내기({ status: 'FAILED', error: `노트 출력이 맞지 않는다 — ${첫몸.이유}` }));
     // 노트는 대상 프로젝트의 기능 · 코드를 적는 글이라 §3 (2026-12-01 사용자). 문서 이름은 저장 키라 안 본다
     const 단발 = { 낸것: 돌린것.낸것, 인자, 부르기: 자식부르기, 거두기: () => 자식거두기(자식) };
     const 몸 = await 출력단어되묻기(첫몸, { summary: '케이스', body: '케이스' }, `노트 ${것.id}번`, 단발, () => {
       const 또글 = 출력파일읽기(자리.자료);
       return 몸만(typeof 또글 === 'string' ? 출력읽기(또글) : null);
     });
-    if (멈춤.까닭 !== null) return;
+    if (멈춤.이유 !== null) return;
     if (몸 === null) return void (await 손.끝내기({ status: 'FAILED', error: '자식이 남긴 프로세스를 거두지 못했다 — 노트를 저장하지 않는다' }));
 
     await 손.단계('노트 고치는 중 — 새 버전을 저장하는 중');
     const 답 = await 부른다(주소기지, 토큰, `/authoring/requests/${것.id}/note`, { method: 'POST', body: 몸 });
     if (답.status === 201) return void (await 손.끝내기({ status: 'DONE', result: { version: (답.몸 as { version?: unknown } | null)?.version } }));
-    const 까닭 = (답.몸 as { error?: unknown; detail?: unknown } | null) ?? {};
+    const 이유 = (답.몸 as { error?: unknown; detail?: unknown } | null) ?? {};
     // 이전 버전은 서버가 그대로 둔다. 409 NOT_RUNNING 은 누가 이미 행을 닫았다 — 끝내기도 받아 주지 않는다
     if (답.status === 409) return void console.error(`[노트] ${것.id}번 이미 끝난 요청이라 노트를 올리지 못했다`);
-    await 손.끝내기({ status: 'FAILED', error: `노트를 저장하지 못했습니다 — ${typeof 까닭.detail === 'string' ? 까닭.detail : `서버가 ${답.status} 를 냈다`}` });
+    await 손.끝내기({ status: 'FAILED', error: `노트를 저장하지 못했습니다 — ${typeof 이유.detail === 'string' ? 이유.detail : `서버가 ${답.status} 를 냈다`}` });
   } finally {
     if (await 자식거두기(자식)) 사본치우기(자리);
     도는번호.delete(것.id);
@@ -221,11 +221,11 @@ async function 노트건(
 }
 
 /** 자식이 쓴 출력 파일을 읽는다 — 일반 파일이고 작업 폴더 안일 때만(링크로 서버 파일을 읽게 하는 것을 막는다) */
-function 출력파일읽기(자료폴더: string): string | { 까닭: string } {
+function 출력파일읽기(자료폴더: string): string | { 이유: string } {
   const 모양 = 모양보기(자료폴더, 노트파일.출력);
-  if (모양.종류 === '없음') return { 까닭: `자식이 ${노트파일.출력} 을 쓰지 않았다` };
+  if (모양.종류 === '없음') return { 이유: `자식이 ${노트파일.출력} 을 쓰지 않았다` };
   const 거부 = 파일거부사유([모양], realpathSync(자료폴더));
-  if (모양.종류 !== '파일' || 거부 !== null) return { 까닭: `노트 출력 파일이 일반 파일이 아니다` };
-  if (statSync(join(자료폴더, 노트파일.출력)).size > 출력상한) return { 까닭: '노트 출력 파일이 너무 크다' };
+  if (모양.종류 !== '파일' || 거부 !== null) return { 이유: `노트 출력 파일이 일반 파일이 아니다` };
+  if (statSync(join(자료폴더, 노트파일.출력)).size > 출력상한) return { 이유: '노트 출력 파일이 너무 크다' };
   return readFileSync(join(자료폴더, 노트파일.출력), 'utf8');
 }

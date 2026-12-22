@@ -16,7 +16,7 @@ export const 첫값유예ms = 10_000;
  */
 export const 앞판장면ms = 20_000;
 
-const 까닭 = (e: unknown): string => (e instanceof Error ? e.message : String(e));
+const 이유 = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
 type 읽을게임 = Pick<Game, 'get' | 'text' | 'screenshot'> & Partial<Pick<Game, 'scenes'>>;
 
@@ -58,7 +58,7 @@ async function 한번읽기(게임: 읽을게임, 볼: readonly 볼값[]): Promi
       값[b.이름] = 수로(b.칸 === undefined ? await 게임.text(b.주소) : await 게임.get(b.주소, b.칸));
     } catch (e) {
       값[b.이름] = null;
-      못함 ??= `${b.이름}: ${까닭(e)}`;
+      못함 ??= `${b.이름}: ${이유(e)}`;
     }
     if (b.화면 === undefined) continue;
     try {
@@ -116,7 +116,7 @@ export function 값읽기시작(게임: 읽을게임, 계획: string, 볼: reado
       // 위치는 숫자와 같이 읽는다 — 뒤에 따로 읽으면 기대 확인 · 어긋난 순간 사진이 늦고 위치 간격도 흔들린다
       const [r, 위치답, 장면] = await Promise.all([
         한번읽기(게임, 볼),
-        위치 === undefined ? undefined : 게임.get(위치.주소, 위치.칸).then((v) => ({ v: 세수로(v), 못함: null }), (e: unknown) => ({ v: null, 못함: 까닭(e) })),
+        위치 === undefined ? undefined : 게임.get(위치.주소, 위치.칸).then((v) => ({ v: 세수로(v), 못함: null }), (e: unknown) => ({ v: null, 못함: 이유(e) })),
         초 * 1000 < 앞판장면ms ? 장면읽기() : Promise.resolve(null),
       ]);
       // 못 읽거나 세 수로 못 바꾸면 null — 서 있던 비율은 둘 다 읽힌 쌍만 센다. 이유는 못함으로 알린다(주소 · 칸을 틀리게 적었을 수 있다)
@@ -153,7 +153,7 @@ export function 값읽기시작(게임: 읽을게임, 계획: string, 볼: reado
       try {
         사진 = await 게임.screenshot();
       } catch (e) {
-        첫못함 ??= `어긋난 순간 사진: ${까닭(e)}`;
+        첫못함 ??= `어긋난 순간 사진: ${이유(e)}`;
       }
     }
   })();

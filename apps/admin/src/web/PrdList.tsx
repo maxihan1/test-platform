@@ -273,7 +273,7 @@ export function PrdList({
           key={정리묶음.feature}
           feature={정리묶음.feature}
           항목들={정리묶음.items}
-          까닭={정리이유(t, 문제.get(정리묶음.feature) ?? null) ?? ''}
+          이유={정리이유(t, 문제.get(정리묶음.feature) ?? null) ?? ''}
           옮길곳들={옮길곳들}
           쓰나={쓰나}
           on옮기기={(to) => 옮기기(정리묶음.feature, to)}

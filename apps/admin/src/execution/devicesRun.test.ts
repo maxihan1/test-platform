@@ -222,7 +222,7 @@ describe('디바이스로돌린다', () => {
     );
 
     expect(돈것.map(([id]) => id)).toEqual([1]);
-    expect(vi.mocked(단위를닫는다).mock.calls.map(([u, 까닭]) => [u.execId, 까닭])).toEqual([[2, '예약 시간이 지나 실행하지 못했습니다']]);
+    expect(vi.mocked(단위를닫는다).mock.calls.map(([u, 이유]) => [u.execId, 이유])).toEqual([[2, '예약 시간이 지나 실행하지 못했습니다']]);
   });
 
   it('이 실행의 연장이 거절돼도 1분 점검이 먼저 연장했으면(같은 번호표로 다시 요청한 할당의 끝이 남음) 다음 단위를 그대로 보낸다', async () => {
@@ -249,7 +249,7 @@ describe('디바이스로돌린다', () => {
 
     expect(돌기).not.toHaveBeenCalled();
     expect(설정값.쉬기).not.toHaveBeenCalled();
-    expect(vi.mocked(단위를닫는다).mock.calls.map(([u, 까닭]) => [u.execId, 까닭])).toEqual([[1, '예약 시간이 지나 실행하지 못했습니다']]);
+    expect(vi.mocked(단위를닫는다).mock.calls.map(([u, 이유]) => [u.execId, 이유])).toEqual([[1, '예약 시간이 지나 실행하지 못했습니다']]);
   });
 
   it('선택한 디바이스가 모두 사용 중이면 러너에 안 보내고 Device VISION 의 거절 이유로 닫는다', async () => {
@@ -257,7 +257,7 @@ describe('디바이스로돌린다', () => {
     await 디바이스로돌린다([항목(1, undefined, { 고른: ['A', 'B'] })].map(단위), 설정(팜가짜.부르기));
 
     expect(돌기).not.toHaveBeenCalled();
-    expect(vi.mocked(단위를닫는다).mock.calls.map(([u, 까닭]) => [u.execId, 까닭])).toEqual([[1, 'Device VISION 이 디바이스를 할당하지 않았습니다: 사용 중(lee)']]);
+    expect(vi.mocked(단위를닫는다).mock.calls.map(([u, 이유]) => [u.execId, 이유])).toEqual([[1, 'Device VISION 이 디바이스를 할당하지 않았습니다: 사용 중(lee)']]);
   });
 
   it('선택한 디바이스를 이 서버의 다른 실행이 먼저 잠갔으면 다음 선택 디바이스를 할당하고, 못 쓴 할당은 할당해 보기를 마친 뒤 반납한다 (LEFT-F1-08)', async () => {
@@ -315,7 +315,7 @@ describe('디바이스로돌린다', () => {
 
     expect(쉬기).not.toHaveBeenCalled();
     expect(돌기).not.toHaveBeenCalled();
-    expect(vi.mocked(단위를닫는다).mock.calls.map(([u, 까닭]) => [u.execId, 까닭])).toEqual([[1, 'Device VISION 이 디바이스를 할당하지 않았습니다: 디바이스가 지금 연결돼 있지 않습니다']]);
+    expect(vi.mocked(단위를닫는다).mock.calls.map(([u, 이유]) => [u.execId, 이유])).toEqual([[1, 'Device VISION 이 디바이스를 할당하지 않았습니다: 디바이스가 지금 연결돼 있지 않습니다']]);
   });
 
   it('한 대도 못 잡으면 러너에 안 보내고 팜의 이유로 닫는다', async () => {
@@ -323,7 +323,7 @@ describe('디바이스로돌린다', () => {
     await 디바이스로돌린다([항목(1), 항목(2)].map(단위), 설정(팜가짜.부르기));
 
     expect(돌기).not.toHaveBeenCalled();
-    expect(vi.mocked(단위를닫는다).mock.calls.map(([u, 까닭]) => [u.execId, 까닭])).toEqual([
+    expect(vi.mocked(단위를닫는다).mock.calls.map(([u, 이유]) => [u.execId, 이유])).toEqual([
       [1, 'Device VISION 에 빈 디바이스가 없습니다 — 모두 사용 중(kim)'],
       [2, 'Device VISION 에 빈 디바이스가 없습니다 — 모두 사용 중(kim)'],
     ]);
@@ -422,7 +422,7 @@ describe('디바이스로돌린다', () => {
 
     expect(돌기).not.toHaveBeenCalled();
     expect(쉬기.mock.calls.filter(([ms]) => ms === 60_000)).toHaveLength(30);
-    expect(vi.mocked(단위를닫는다).mock.calls.map(([u, 까닭]) => [u.execId, 까닭])).toEqual([
+    expect(vi.mocked(단위를닫는다).mock.calls.map(([u, 이유]) => [u.execId, 이유])).toEqual([
       [1, 두대못받음],
       [2, 두대못받음],
     ]);
@@ -471,7 +471,7 @@ describe('디바이스로돌린다', () => {
     await 디바이스로돌린다([단위(항목(1, { 대수: 2, 멀티: true }, { app: 'com.shop.app' }))], 설정(팜가짜.부르기, { 쉬기 }));
 
     expect(쉬기).not.toHaveBeenCalledWith(60_000);
-    expect(vi.mocked(단위를닫는다).mock.calls.map(([u, 까닭]) => [u.execId, 까닭])).toEqual([[1, 'Device VISION 에 빈 디바이스가 없습니다 — app=com.shop.app 에서 0대']]);
+    expect(vi.mocked(단위를닫는다).mock.calls.map(([u, 이유]) => [u.execId, 이유])).toEqual([[1, 'Device VISION 에 빈 디바이스가 없습니다 — app=com.shop.app 에서 0대']]);
   });
 
   it('한 대도 못 잡았는데 이 서버의 다른 실행이 디바이스를 쥐었으면 놓일 때까지 다시 잡아 본다 — 옛 전역 줄에서 기다리던 것과 같다', async () => {
@@ -511,7 +511,7 @@ describe('디바이스로돌린다', () => {
     await 디바이스로돌린다([단위(항목(1, { 대수: 2, 멀티: true, 닫을까닭: '멀티 디바이스 케이스의 두 계정 아이디가 같습니다' }))], 설정(팜가짜.부르기));
 
     expect(팜가짜.불림).toEqual([]);
-    expect(vi.mocked(단위를닫는다).mock.calls.map(([u, 까닭]) => [u.execId, 까닭])).toEqual([[1, '멀티 디바이스 케이스의 두 계정 아이디가 같습니다']]);
+    expect(vi.mocked(단위를닫는다).mock.calls.map(([u, 이유]) => [u.execId, 이유])).toEqual([[1, '멀티 디바이스 케이스의 두 계정 아이디가 같습니다']]);
   });
 
   it('제 할당을 다 돈 디바이스는 남은 시간이 가장 긴 디바이스의 맨 뒤 묶음을 가져간다', async () => {

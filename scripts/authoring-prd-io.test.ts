@@ -14,7 +14,7 @@ const 서버 = { 주소기지: 'http://admin:3000', 토큰: 't' };
 const 답 = (status: number, 몸: unknown = {}) => new Response(JSON.stringify(몸), { status });
 const 있던 = { reqId: 'MKT-REQ-001', feature: '회원가입', text: '아이디는 4자 이상', basis: [{ from: '기획서.docx', ref: 'REQ-1', quote: '아이디 4자 이상' }], status: 'CONFIRMED' };
 const 앞 = { version: 2, 번호들: ['MKT-REQ-001', 'MKT-REQ-003'], items: [] };
-const 원장하나: 원장 = { 항목: [{ 번호: 'REQ-1', 자료: '기획서.docx' }, { 번호: 'REQ-2', 자료: '기획서.docx' }], 가족: {}, 모드: {}, 경고: [], 빠진자료: [], 꼴: {} };
+const 원장하나: 원장 = { 항목: [{ 번호: 'REQ-1', 자료: '기획서.docx' }, { 번호: 'REQ-2', 자료: '기획서.docx' }], 가족: {}, 모드: {}, 경고: [], 빠진자료: [], 형태: {} };
 
 let 폴더 = '';
 let 자리: 사본;
@@ -73,8 +73,8 @@ describe('판받기', () => {
   });
 
   it('현재 버전 · 기준 버전에 남은 「비밀번호: 값」 형태도 같은 손으로 가린다 — 결과 파일만 가리면 문장 짝짓기가 같은 요구를 새 요구로 본다 (PRD-F9-23)', async () => {
-    const 꼴 = { ...있던, text: '관리자 비밀번호: Admin!234 로 로그인' };
-    vi.stubGlobal('fetch', async () => 답(200, { version: 3, items: [꼴], base: { version: 2, items: [꼴] } }));
+    const 형태 = { ...있던, text: '관리자 비밀번호: Admin!234 로 로그인' };
+    vi.stubGlobal('fetch', async () => 답(200, { version: 3, items: [형태], base: { version: 2, items: [형태] } }));
     const r = await 판받기(서버, 'MKT', 7, 자리.자료);
     expect('앞판' in r && r.앞판.items[0]?.text).toBe('관리자 비밀번호: •••••• 로 로그인');
     expect('기준판' in r && r.기준판?.items[0]?.text).toBe('관리자 비밀번호: •••••• 로 로그인');
@@ -99,7 +99,7 @@ describe('판받기', () => {
 
   it('못 받으면 이유를 돌려준다 — 작성은 표준 기획서만 읽어 부르는 쪽이 실패로 끝낸다. 거절은 던진다', async () => {
     vi.stubGlobal('fetch', async () => 답(500));
-    expect(await 판받기(서버, 'MKT', 7, 자리.자료)).toEqual({ 까닭: '표준 기획서 지금 버전을 못 읽었다 (500)' });
+    expect(await 판받기(서버, 'MKT', 7, 자리.자료)).toEqual({ 이유: '표준 기획서 지금 버전을 못 읽었다 (500)' });
     vi.stubGlobal('fetch', async () => 답(403));
     await expect(판받기(서버, 'MKT', 7, 자리.자료)).rejects.toThrow(/403/);
   });

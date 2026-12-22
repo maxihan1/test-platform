@@ -39,7 +39,7 @@ export async function PC준비(runId: number, drive: DeviceRunConfig['drive'], p
   // 잡은 주인과 같은 토큰이어야 VISION 이 깔기 · 켜기를 받는다
   const 토큰 = await d.rec.팜토큰();
   const 깔음 = await 깐다(팜, d.serial, pc.zip, 토큰);
-  if ('까닭' in 깔음) throw new Error(깔음.까닭);
+  if ('이유' in 깔음) throw new Error(깔음.이유);
   pc.게임 = 깔음.게임;
   await 표.로그(runId, `Windows 빌드를 설치했습니다 — ${d.model}`);
   if (drive === 'MANUAL') await 켠다(팜, d.serial, 깔음.게임, 토큰);

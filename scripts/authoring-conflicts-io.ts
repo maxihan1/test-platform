@@ -72,7 +72,7 @@ export function 겹침판읽기(
   const 자식 = 자식커밋찾기(깃, 입력.머리, mainSha);
   if (자식 === null) return { 사유: 'PR 헤드에서 자식이 끝낸 커밋을 못 찾았다' };
   const 바탕 = 깃(['merge-base', 자식, mainSha]);
-  if (!바탕.ok) return { 사유: `main 과 갈라진 자리를 못 찾았다: ${바탕.까닭 ?? ''}` };
+  if (!바탕.ok) return { 사유: `main 과 갈라진 자리를 못 찾았다: ${바탕.이유 ?? ''}` };
   const 종류점 = 바탕.낸것.trim();
   const 폴더길 = `tests/${폴더}/`;
   const 목록 = (인자: string[]): string[] | null => {
@@ -192,11 +192,11 @@ export async function 겹침보기(
   const 뺀것 = new Set(보류 ? Object.entries(held).filter(([, v]) => v.removed === true).map(([id]) => id) : []);
   const 읽음 = await 줄(async () => {
     const 메인 = 진짜main받기(원천, 호스트로);
-    if ('까닭' in 메인) return { 사유: `최신 main 을 못 받아 겹치는 케이스를 못 봤다: ${메인.까닭}` };
+    if ('이유' in 메인) return { 사유: `최신 main 을 못 받아 겹치는 케이스를 못 봤다: ${메인.이유}` };
     if (!친다('git', ['cat-file', '-e', `${머리}^{commit}`], 원천).ok) {
       // 서버 저장소에 쓰므로 호스트 계정으로 받는다 — root 로 받으면 사람이 git pull 을 못 한다
       const 받기 = 친다('git', ['fetch', 'origin', 머리], 원천, undefined, 120_000, 호스트로);
-      if (!받기.ok) return { 사유: `PR 헤드를 못 받았다: ${받기.까닭}` };
+      if (!받기.ok) return { 사유: `PR 헤드를 못 받았다: ${받기.이유}` };
     }
     return 겹침판읽기((인자) => 친다('git', 인자, 원천), { 머리, mainSha: 메인.sha, 폴더, 표경로: `docs/cases/${준비.서비스}.md`, 뺀것 });
   });

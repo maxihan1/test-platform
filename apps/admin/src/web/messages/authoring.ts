@@ -311,7 +311,7 @@ export const 작성말: Record<string, string> = {
   '제외 {수} (다음 작성 {다음})': 'excluded {수} (next authoring {다음})',
   '제외 {수}': 'excluded {수}',
   'PRD 밖 자료 {수}': 'files outside the PRD {수}',
-  '집계 없음 — {까닭}': 'no tally — {까닭}',
+  '집계 없음 — {이유}': 'no tally — {이유}',
   // 계정이 없어 보류된 요구 (도메인/작성 §3.6 「★ 역할별 계정」 「작성 결과 카드」)
   // 남은 요구로 이어 작성 (도메인/작성 §3.6 「★ 원장」) — 영어는 follow-up. continue 는 이어서 작성(재개)에만 쓴다
   '남은 요구사항으로 이어 작성': 'Follow up on remaining requirements',

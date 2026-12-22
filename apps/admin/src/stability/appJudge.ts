@@ -76,10 +76,10 @@ export function 앱항목오류(logcat: string, 패키지들: ReadonlySet<string
     const 뒤 = 줄들.slice(i, i + ANR훑기).filter((x) => x.tid === l.tid && x.태그 === l.태그).slice(0, ANR덩어리);
     const 끝 = 뒤.findIndex((x, k) => k > 0 && ANR줄.test(x.글));
     const 덩어리 = 끝 === -1 ? 뒤 : 뒤.slice(0, 끝);
-    const 까닭 = 덩어리.map((x) => /^Reason: (.*)$/.exec(x.글)?.[1]).find((r) => r !== undefined) ?? '';
+    const 이유 = 덩어리.map((x) => /^Reason: (.*)$/.exec(x.글)?.[1]).find((r) => r !== undefined) ?? '';
     // 괄호 안 화면 `com.x/.MainActivity` 의 `/` 뒤 — 없으면 null
     const 화면 = m[2]?.split('/')[1] ?? null;
-    더한다(앱ANR지문(패키지만(m[1]!), 화면, 까닭), 덩어리.map((x) => x.원문).join('\n'));
+    더한다(앱ANR지문(패키지만(m[1]!), 화면, 이유), 덩어리.map((x) => x.원문).join('\n'));
   });
   return [...모음.values()];
 }

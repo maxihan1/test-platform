@@ -34,7 +34,7 @@ import { 비밀가리기 } from './authoring-reverse.js';
 /** 보낸 명령의 답을 기다리는 한도 — 팜이 명령 하나를 20초 안에 끊는다. 답 전에 거두면 늦게 닿은 누르기가 눌린 채 남는다 */
 const 답기다림ms = 20_000;
 
-const 까닭 = (e: unknown): string => (e instanceof Error ? e.message : String(e));
+const 이유 = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 const 쉼 = (ms: number): Promise<void> => new Promise((깨운다) => setTimeout(깨운다, ms));
 
 export type { 조작결과 } from './authoring-game-play-result.js';
@@ -59,7 +59,7 @@ export async function 돌린다(길: Link, 함수: (game: unknown) => unknown, �
     try {
       return await 재.재서(c.cmd, () => 길(cmd));
     } catch (e) {
-      통신오류 ??= 까닭(e);
+      통신오류 ??= 이유(e);
       throw e;
     } finally {
       보내는중 -= 1;
@@ -72,7 +72,7 @@ export async function 돌린다(길: Link, 함수: (game: unknown) => unknown, �
     try {
       return await 일();
     } catch (e) {
-      못한것.push(`${무엇}: ${까닭(e)}`);
+      못한것.push(`${무엇}: ${이유(e)}`);
       return null;
     }
   };
@@ -86,7 +86,7 @@ export async function 돌린다(길: Link, 함수: (game: unknown) => unknown, �
   const 풀림 = await 풀기(맨게임, 덧?.자료, 앞.배율, 해본다);
   const { 배율 } = 풀림;
   // 함수가 따로 띄운 일이 던지면 node 가 바로 꺼져 거두지 못한다 — 적어 두고 거두기까지 간다
-  const 버려진 = (e: unknown): void => void 못한것.push(`기다리지 않은 일이 던짐: ${까닭(e)}`);
+  const 버려진 = (e: unknown): void => void 못한것.push(`기다리지 않은 일이 던짐: ${이유(e)}`);
   process.on('unhandledRejection', 버려진);
   const 시작 = Date.now();
   재.켠다(시작);
@@ -122,7 +122,7 @@ export async function 돌린다(길: Link, 함수: (game: unknown) => unknown, �
     });
     if (돌릴까) 값 = await Promise.race([Promise.resolve().then(() => 함수(game)), 넘음]);
   } catch (e) {
-    오류 = 까닭(e);
+    오류 = 이유(e);
   } finally {
     clearTimeout(시계);
   }
@@ -143,7 +143,7 @@ export async function 돌린다(길: Link, 함수: (game: unknown) => unknown, �
     await 맨게임.resetInput();
   } catch (e) {
     입력못놓음 = true;
-    오류 = `${오류 === undefined ? '' : `${오류} · `}입력을 못 놓았습니다(${까닭(e)}) — control-cli input-reset 으로 놓습니다`;
+    오류 = `${오류 === undefined ? '' : `${오류} · `}입력을 못 놓았습니다(${이유(e)}) — control-cli input-reset 으로 놓습니다`;
   }
   // 정말 멈췄을 때만 안 되돌린다 — 멈추라 했는데 못 멈춘 판(거절 · 표시를 못 씀)에 함수가 바꾼 배율이 남으면 게임이 그 속도로 계속 흐른다
   if (배율바꿈 && 배율 !== null && 멈춤?.멈춘뒤배율 !== 0) await 해본다('시간 배율 되돌리기', () => 맨게임.setTimeScale(배율));
@@ -219,7 +219,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
   try {
     링크 = 길 ?? (await gameLink(환경));
   } catch (e) {
-    console.error(`[조작 도우미] 게임에 못 붙었다 — ${비밀가리기(까닭(e), 비밀들)}`);
+    console.error(`[조작 도우미] 게임에 못 붙었다 — ${비밀가리기(이유(e), 비밀들)}`);
     return 2;
   }
   // 학습 세션만 — 놓기가 있는 맵 장면은 심기 지도를 만든 뒤에 연다
@@ -248,7 +248,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
   try {
     r = await 돌린다(링크, 함수, 환경, 초 * 1000, 끊기.signal, { 도중화면ms: (것.화면초 ?? 기본화면초) * 1000, 멈춤: 것.멈춤 || 펀 !== null, 자료, 판장면멈춤: true, 부름: 부름글(이름, 넘길), ...(막 === null ? {} : { 볼: 막 }) });
   } catch (e) {
-    console.error(`[조작 도우미] 게임에 못 붙었다 — ${비밀가리기(까닭(e), 비밀들)}`);
+    console.error(`[조작 도우미] 게임에 못 붙었다 — ${비밀가리기(이유(e), 비밀들)}`);
     return 2;
   } finally {
     process.off('SIGTERM', 끊음);

@@ -39,7 +39,7 @@ describe('지도열쇠들', () => {
   it('지도 글의 요소 줄 열쇠(빈칸이 든 것도)와 이번 요소 파일 열쇠를 합치고, 이번에 지우는 열쇠는 뺀다', () => {
     const r = 지도열쇠들(지도글, JSON.stringify({ elements: [{ kind: 'WORLD', key: 'zone:Dungeon', name: '던전' }], remove: ['zone:Town'] }));
     expect([...r.열쇠].sort()).toEqual(['item:sword_long', 'move:성향 선량→보라', 'zone:Dungeon']);
-    expect(r.까닭).toBeUndefined();
+    expect(r.이유).toBeUndefined();
   });
 
   it('지도 글 머리 · 묶음 제목은 열쇠가 아니다 · 둘 다 없으면 빈 지도', () => {
@@ -56,7 +56,7 @@ describe('지도열쇠들', () => {
   it('요소 파일이 JSON 이 아니면 지난 지도만 쓰고 이유를 남긴다', () => {
     const r = 지도열쇠들(지도글, '{');
     expect(r.열쇠.size).toBe(3);
-    expect(r.까닭).toMatch(/JSON/);
+    expect(r.이유).toMatch(/JSON/);
   });
 });
 

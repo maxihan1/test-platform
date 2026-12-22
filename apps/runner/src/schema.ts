@@ -254,8 +254,8 @@ export const scenarioRequest = z
   // 앱 단계의 Appium 연결과 폰 Chrome 연결이 한 폰을 같이 못 쓴다 — VISION 이 둘 중 하나를 거절한다
   .refine((r) => r.cdpUrl === undefined || !r.parts.some((p) => p.kind === 'case' && p.appStep === true), '디바이스 Chrome 시나리오(cdpUrl)에는 앱 · 게임 단계를 넣지 못한다')
   .superRefine((r, ctx) => {
-    const 까닭 = 앱단계에못거는것(r.parts);
-    if (까닭 !== undefined) ctx.addIssue({ code: 'custom', message: 까닭 });
+    const 이유 = 앱단계에못거는것(r.parts);
+    if (이유 !== undefined) ctx.addIssue({ code: 'custom', message: 이유 });
   });
 
 // 실행 묶음 전체를 끊는 일은 admin이 자기가 아는 historyId를 하나씩 부르는 것으로 한다.

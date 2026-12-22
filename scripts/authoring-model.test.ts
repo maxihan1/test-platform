@@ -15,13 +15,13 @@ describe('모델설정 — .env 에서 읽는다', () => {
   });
 
   it('effort 가 CLI 가 받는 다섯 밖이면 거부 사유를 낸다', () => {
-    expect(모델설정({ AUTHORING_EFFORT: 'ultra' })).toEqual({ 까닭: expect.stringContaining('AUTHORING_EFFORT') });
+    expect(모델설정({ AUTHORING_EFFORT: 'ultra' })).toEqual({ 이유: expect.stringContaining('AUTHORING_EFFORT') });
   });
 
   it('모델 이름에 공백·세미콜론 같은 글자가 있으면 거부한다', () => {
-    expect(모델설정({ AUTHORING_MODEL: 'opus; rm -rf /' })).toEqual({ 까닭: expect.stringContaining('AUTHORING_MODEL') });
+    expect(모델설정({ AUTHORING_MODEL: 'opus; rm -rf /' })).toEqual({ 이유: expect.stringContaining('AUTHORING_MODEL') });
     expect(모델설정({ AUTHORING_FALLBACK_MODEL: 'son net' })).toEqual({
-      까닭: expect.stringContaining('AUTHORING_FALLBACK_MODEL'),
+      이유: expect.stringContaining('AUTHORING_FALLBACK_MODEL'),
     });
   });
 

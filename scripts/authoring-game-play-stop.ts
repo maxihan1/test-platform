@@ -11,12 +11,12 @@ const 돌아볼초 = 20;
 const 실을로그 = 30;
 const 실을종류 = 20;
 
-const 까닭 = (e: unknown): string => (e instanceof Error ? e.message : String(e));
+const 이유 = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
 /** 멈춘 순간 — 기록 json 의 멈춤 칸. 사진은 기록이 남길 때 파일 이름으로 바뀐다 */
 export interface 멈춤보고 {
   초: number;
-  까닭: string;
+  이유: string;
   /** 그 순간 볼값(마지막 2초 읽기) */
   값: Record<string, number | null>;
   /** 20초 앞과 비교해 수가 바뀐 종류 — [앞, 뒤] */
@@ -55,7 +55,7 @@ export function 멈춤보기시작(
   게임: Pick<Game, 'logs' | 'screenshot'>,
   시작: number,
   볼: { 값: () => 값기록; 나온: () => 나온것 | null; 로그앞: number | null },
-  멈춘다: (까닭: string) => void,
+  멈춘다: (이유: string) => void,
   간격ms = 멈춤간격ms,
   기대멈춤 = true,
 ): 멈춤고리 {
@@ -75,7 +75,7 @@ export function 멈춤보기시작(
       로그자리 = r.last;
       for (const l of r.logs) 로그들.push({ 초, 줄: `${l.type} ${l.message}` });
     } catch (e) {
-      못함 ??= `게임 로그 모으기: ${까닭(e)}`;
+      못함 ??= `게임 로그 모으기: ${이유(e)}`;
       로그자리 = null;
     }
   };
@@ -91,13 +91,13 @@ export function 멈춤보기시작(
     const 왜 = 기대멈춤 && 기.어긋남 !== null ? `기대 ${기.어긋남.기대} 가 ${기.어긋남.초.toFixed(0)}초에 깨짐(${기.어긋남.값이름} ${기.어긋남.값})` : 새것.length > 0 ? `처음 보는 오브젝트 ${새것.join(' · ')}` : null;
     if (왜 === null) return;
     const 초 = (Date.now() - 시작) / 1000;
-    멈춤 = { 초, 까닭: 왜, 값: { ...(기.때.at(-1)?.값 ?? {}) }, 바뀐것: 바뀐것(나온, 초), 로그: 로그들.filter((x) => x.초 >= 초 - 돌아볼초).slice(-실을로그).map((x) => `${x.초.toFixed(0)}초 ${x.줄}`) };
+    멈춤 = { 초, 이유: 왜, 값: { ...(기.때.at(-1)?.값 ?? {}) }, 바뀐것: 바뀐것(나온, 초), 로그: 로그들.filter((x) => x.초 >= 초 - 돌아볼초).slice(-실을로그).map((x) => `${x.초.toFixed(0)}초 ${x.줄}`) };
     서있다 = false;
     멈춘다(왜);
     try {
       사진 = await 게임.screenshot();
     } catch (e) {
-      못함 ??= `멈춘 순간 사진: ${까닭(e)}`;
+      못함 ??= `멈춘 순간 사진: ${이유(e)}`;
     }
   };
   const 고리 = (async (): Promise<void> => {

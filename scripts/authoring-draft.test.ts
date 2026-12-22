@@ -118,9 +118,9 @@ describe('출력읽기', () => {
   });
 
   it('JSON 이 아니거나 rows 가 없거나 e2e 가 목록이 아니면 이유를 낸다', () => {
-    expect(출력읽기('rows')).toEqual({ 까닭: '출력 파일이 JSON 이 아니다' });
-    expect(출력읽기('{}')).toEqual({ 까닭: '출력 파일에 rows 목록이 없다' });
-    expect(출력읽기('{"rows":[],"e2e":{}}')).toEqual({ 까닭: '출력 파일의 e2e 는 목록이어야 한다' });
+    expect(출력읽기('rows')).toEqual({ 이유: '출력 파일이 JSON 이 아니다' });
+    expect(출력읽기('{}')).toEqual({ 이유: '출력 파일에 rows 목록이 없다' });
+    expect(출력읽기('{"rows":[],"e2e":{}}')).toEqual({ 이유: '출력 파일의 e2e 는 목록이어야 한다' });
   });
 
   it('낸 초안에 비밀번호가 섞였는지 본다', () => {

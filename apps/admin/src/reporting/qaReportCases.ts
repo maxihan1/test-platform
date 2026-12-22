@@ -223,9 +223,9 @@ async function 가른다(pool: Pool, 묶음: 묶음재료, 대상: (Omit<실패�
     const i = 이슈.get(d.tcId);
     // DUPLICATE 는 판정이 아니라 이슈 정리다 — 원래 이슈를 몰라 규칙으로 넘긴다
     if (i !== undefined && i.resolution !== 'DUPLICATE') {
-      const 갈래: 실패갈래 =
+      const 종류: 실패갈래 =
         i.closed_at === null || i.resolution === 'FIXED' ? 'PRODUCT' : i.resolution === 'ENV' ? 'ENV' : i.resolution === null ? 'UNCLASSIFIED' : 'TEST';
-      if (갈래 !== 'UNCLASSIFIED') return { ...d, class: 갈래, by: 'ISSUE', issueKey: i.issue_key };
+      if (종류 !== 'UNCLASSIFIED') return { ...d, class: 종류, by: 'ISSUE', issueKey: i.issue_key };
     }
     return 환경 ? { ...d, class: 'ENV', by: 'RULE', issueKey: null } : { ...d, class: 'UNCLASSIFIED', by: null, issueKey: null };
   });

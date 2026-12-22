@@ -99,11 +99,11 @@ export async function 기기채우기(runId: number, seq: number, 기기: object
 }
 
 /** 시작했지만 결과가 안 온 케이스를 미실행으로 닫는다 — 엔진이 깨졌거나 admin 이 다시 켜져 결과를 받을 쪽이 없다 */
-export async function 안끝난케이스닫기(runId: number | null, 까닭: string): Promise<void> {
+export async function 안끝난케이스닫기(runId: number | null, 이유: string): Promise<void> {
   await (await db()).query(
     `UPDATE compat_run_case SET status = 'NA', check_state = NULL, error = jsonb_build_object('message', $2::text), finished_at = now()
       WHERE ($1::bigint IS NULL OR run_id = $1) AND started_at IS NOT NULL AND finished_at IS NULL`,
-    [runId, 까닭],
+    [runId, 이유],
   );
 }
 
@@ -205,7 +205,7 @@ export async function 실행끝내기(runId: number): Promise<void> {
  * 중단 — 남은 상태(WAIT · RUNNING)는 STOPPED, 실행은 바로 ABORTED. 점검 중인 상태는 점검을 마저 받는다.
  * 잡혀 있는 serial 과 그 상태 차례를 돌려준다(차례로 번호표를 다시 만든다). 도는 실행이 아니면 null
  */
-export async function 실행멈추기(runId: number, 까닭: string): Promise<{ held: { serial: string; seq: number }[]; 시작: Date } | null> {
+export async function 실행멈추기(runId: number, 이유: string): Promise<{ held: { serial: string; seq: number }[]; 시작: Date } | null> {
   const c = await (await db()).connect();
   try {
     await c.query('BEGIN');
@@ -217,7 +217,7 @@ export async function 실행멈추기(runId: number, 까닭: string): Promise<{ 
     const 잡음 = await c.query<{ held_serial: string; seq: number }>('SELECT held_serial, seq FROM compat_run_device WHERE run_id = $1 AND held_serial IS NOT NULL', [runId]);
     await c.query(
       `UPDATE compat_run_device SET state = 'STOPPED', skip_reason = $2, finished_at = now() WHERE run_id = $1 AND state IN ('WAIT', 'RUNNING')`,
-      [runId, 까닭],
+      [runId, 이유],
     );
     await c.query(`UPDATE test_run SET status = 'ABORTED', finished_at = now() WHERE run_id = $1`, [runId]);
     await c.query('COMMIT');
@@ -244,8 +244,8 @@ export async function 호환성정리(): Promise<{ runId: number; serial: string
     if (멈춤 === null) continue;
     for (const x of 멈춤.held) 놓을.push({ runId: Number(run_id), ...x, 시작: 멈춤.시작 });
   }
-  const 까닭 = '서버가 다시 켜져 실행이 중단되었습니다';
-  await 안끝난케이스닫기(null, 까닭);
+  const 이유 = '서버가 다시 켜져 실행이 중단되었습니다';
+  await 안끝난케이스닫기(null, 이유);
   await pool.query(`UPDATE compat_run_case SET check_state = 'missing' WHERE check_state = 'checking'`);
   // 점검을 마저 받던 상태도 끝나지 않은 상태라 STOPPED 다 — 받은 점검 화면은 남는다 (§3.13 「실행」 6)
   await pool.query(
@@ -254,7 +254,7 @@ export async function 호환성정리(): Promise<{ runId: number; serial: string
             skip_reason = CASE WHEN state = 'CHECKING' THEN $1 ELSE skip_reason END,
             finished_at = COALESCE(finished_at, now())
       WHERE held_serial IS NOT NULL OR state = 'CHECKING'`,
-    [까닭],
+    [이유],
   );
   return 놓을;
 }

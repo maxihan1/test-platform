@@ -99,12 +99,12 @@ export async function testCase<P, E>(케이스: CaseHandle<P, E>, 본문: (args:
     return;
   }
 
-  let 깨짐: { 까닭: unknown } | undefined;
+  let 깨짐: { 이유: unknown } | undefined;
   proc.구간안 = true;
   try {
     await 본문(resolveInputs(케이스, 입력값(proc.받은, 케이스.tcId)));
   } catch (thrown) {
-    깨짐 = { 까닭: thrown };
+    깨짐 = { 이유: thrown };
   } finally {
     proc.구간안 = false;
   }
@@ -120,7 +120,7 @@ export async function testCase<P, E>(케이스: CaseHandle<P, E>, 본문: (args:
     케이스를닫는다(run, proc, 실패있음 ? { status: 'FAIL' } : { status: 'NA', error: { message: UNREAD } });
   } else if (깨짐 !== undefined || run.stopped) {
     // 케이스 구간 안에서 깨졌거나 blocker 가 틀렸다 — 그 케이스만 닫고 다음 케이스로 간다. 본문이 삼킨 예외는 멈춤 표시로만 남는다
-    멈춤을가른다(run, proc, 깨짐 === undefined ? new StopTest() : 깨짐.까닭, false);
+    멈춤을가른다(run, proc, 깨짐 === undefined ? new StopTest() : 깨짐.이유, false);
     run.stopped = false;
     proc.이어돎 = true;
   } else {

@@ -10,7 +10,7 @@ import type { 돌린판 } from './authoring-gate3.js';
 import type { 빨강줄 } from './authoring-proc-rerun.js';
 import { 빈값인가, 화면글말 } from './authoring-screen-text.js';
 
-type 갈래 = '앱' | '게임';
+type 종류 = '앱' | '게임';
 
 /** Fail 하나 — 프로시저의 케이스 판정(케이스판)이나 옛 형태 파일의 실행 한 번(돌린판) */
 export type Fail판 = Pick<돌린판, '오류' | '재료'>;
@@ -67,7 +67,7 @@ const 게임규칙: readonly 규칙[] = [
   ['그 밖', false, () => true],
 ];
 
-const 규칙들: Record<갈래, readonly 규칙[]> = { 앱: 앱규칙, 게임: 게임규칙 };
+const 규칙들: Record<종류, readonly 규칙[]> = { 앱: 앱규칙, 게임: 게임규칙 };
 
 /** 가이드에 `/gm killall` 처럼 적힌 준비 명령이 화면과 도우미 오류에 남긴 글(`[GM] …` · `/gm …` · `GM …`). 앞말은 게임마다 다르다. 적힌 명령이 없으면 null */
 export function 준비명령형태(가이드: string): RegExp | null {
@@ -80,11 +80,11 @@ export function 가이드접두사(판들: ReadonlyMap<string, readonly Pick<돌
   return [...판들.values()].flat().flatMap((p) => p.케이스들 ?? [])[0]?.tcId.split('-')[0] || 폴더.toUpperCase();
 }
 
-export const Fail이유 = (갈래: 갈래, f: Fail판, 명령: RegExp | null = null): string =>
-  규칙들[갈래].find(([, , 맞나]) => 맞나({ 오류: f.오류 ?? '', 확인: f.재료?.확인, 명령 }))![0];
+export const Fail이유 = (종류: 종류, f: Fail판, 명령: RegExp | null = null): string =>
+  규칙들[종류].find(([, , 맞나]) => 맞나({ 오류: f.오류 ?? '', 확인: f.재료?.확인, 명령 }))![0];
 
 /** 수정 없이 한 번 더 실행해 볼 이유인가. 표에 없는 이름(이름이 변경된 옛 줄)은 아니다 */
-export const 다시볼이유 = (갈래: 갈래, 이유: string): boolean => 규칙들[갈래].some(([이름, 다시]) => 이름 === 이유 && 다시);
+export const 다시볼이유 = (종류: 종류, 이유: string): boolean => 규칙들[종류].some(([이름, 다시]) => 이름 === 이유 && 다시);
 
 /** 케이스 탓이 아닌 이유. 서로 다른 파일(프로시저) 셋이 이 이유로 Fail 이면 케이스를 수정하지 않고 서버 · 디바이스 상태부터 본다(authoring-same-error 같은연결이유) */
 export const 연결이유들: ReadonlySet<string> = new Set(['연결이 끊김', '게임이 꺼짐']);
@@ -93,16 +93,16 @@ export const 연결이유들: ReadonlySet<string> = new Set(['연결이 끊김',
  * 화면 값을 읽지 못한 이유. 기획서 값과 비교할 수 없어 기획서와 다름 표시를 받지 않는다(작성-앱-배우기.md "네 가지 확인" ②).
  * 게임은 null · 빈 글 · "-" · 참/거짓 · 준비 명령 글이다(BRMO FAINT-013 · 014 · 017 · GUILD-008). 앱은 null · 빈 글로 Fail 한 55번이 모두 다름이 아니었고, 참/거짓은 네 가지 확인에 맡긴다
  */
-export const 못읽은이유들: Record<갈래, ReadonlySet<string>> = {
+export const 못읽은이유들: Record<종류, ReadonlySet<string>> = {
   앱: new Set(['값을 못 읽음']),
   게임: new Set(['값을 못 읽음', '값이 아직 안 뜸', '시간을 재는 확인', '참/거짓만 남음', '준비 명령 글을 읽음']),
 };
 
 /** 판정이 다른 디바이스 · 계정 · 혼자로 다시 볼지 정할 때 쓰는 함수 — 그 Fail 의 이유가 다시 볼 이유인가 */
-export const 다시볼판 = (갈래: 갈래, 명령: RegExp | null): ((f: Fail판) => boolean) => (f) => 다시볼이유(갈래, Fail이유(갈래, f, 명령));
+export const 다시볼판 = (종류: 종류, 명령: RegExp | null): ((f: Fail판) => boolean) => (f) => 다시볼이유(종류, Fail이유(종류, f, 명령));
 
 /** 혼자 다시 실행 전에 그 Fail 이 연결이 끊긴 것인지 보는 함수. 서버 · 디바이스 문제라 혼자 실행해도 알 것이 없다 */
-export const 연결판 = (갈래: 갈래, 명령: RegExp | null): ((f: Fail판) => boolean) => (f) => 연결이유들.has(Fail이유(갈래, f, 명령));
+export const 연결판 = (종류: 종류, 명령: RegExp | null): ((f: Fail판) => boolean) => (f) => 연결이유들.has(Fail이유(종류, f, 명령));
 
 /** `부터` 뒤에 그 케이스가 Fail 한 실행 — 찍힌 오류와 같은 것, 없으면 가장 늦은 것이다. 판정을 못 남기고 죽은 케이스는 실행 한 번의 오류를 쓴다. 오류가 null 이면(다시 판정은 오류 글이 없다) 가장 늦은 것이다 */
 export function Fail찾기(판들: readonly 돌린판[] | undefined, 부터: number, tcId: string | null, 오류: string | null): Fail판 | undefined {
@@ -117,11 +117,11 @@ export function Fail찾기(판들: readonly 돌린판[] | undefined, 부터: num
 }
 
 /** Fail 줄 밑에 붙이는 말. 오류 줄이 뒤에 난 예외면 먼저 Fail 한 확인 문장도 적는다. 사진은 작업 폴더부터의 경로다 */
-export function 이유말(갈래: 갈래, f: Fail판, tcId: string | null, 트리: string, 명령: RegExp | null = null): string {
+export function 이유말(종류: 종류, f: Fail판, tcId: string | null, 트리: string, 명령: RegExp | null = null): string {
   const { 확인, 사진 } = f.재료 ?? {};
   const 앞문장 = 확인 === undefined || /^(?:Error: )?검증 실패:/.test(f.오류 ?? '') ? null : `먼저 Fail 한 확인 문장 "${String(확인.statement)}"${값꼬리(확인)}`;
-  const 화면 = 사진 === undefined ? null : 화면글말(갈래, 확인, 사진, tcId);
-  return `  ${[Fail이유(갈래, f, 명령), 앞문장, 사진 === undefined ? null : `사진 ${relative(트리, 사진)}`, 화면].filter((x) => x !== null).join(' · ')}`;
+  const 화면 = 사진 === undefined ? null : 화면글말(종류, 확인, 사진, tcId);
+  return `  ${[Fail이유(종류, f, 명령), 앞문장, 사진 === undefined ? null : `사진 ${relative(트리, 사진)}`, 화면].filter((x) => x !== null).join(' · ')}`;
 }
 
 /** 웹 · API Fail 줄 밑에 붙이는 말. 이유 표는 앱 · 게임만이라 웹은 단계 사진과 화면 글, API 는 그 단계의 요청과 응답 한 줄이다. 웹도 그 단계가 요청을 보냈으면 요청 줄이 앞에 붙는다. 붙일 것이 없으면 null */

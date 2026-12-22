@@ -212,7 +212,7 @@ describe('학습하기 — 세션을 잇는다', () => {
     rmSync(join(자료, 'game-learn.json'));
     const 곳 = { kind: 'STAGE', key: 'stage:첫 맵', name: '첫 맵', learned: { text: 'ㄱ', belief: 'SEEN', data: { 상태: '가봄', 장면: 'Map1', 맵: Object.fromEntries(맵종류.map((k) => [k, { 없음: '메뉴만 있다' }])), 안옮김: '진행 기록' } } };
     const 나아감 = { kind: 'GOAL', key: 'goal:나아감', name: '깬 맵 수', learned: { text: 'ㄱ', belief: 'SEEN', data: { 주소: 'ClearCount', 안옮김: '진행 기록' } } };
-    const 꼭 = ['GOAL', 'MOVE', 'FLOW', 'BOUND'].map((k) => ({ kind: k, key: `${k.toLowerCase()}:없음`, name: '없음', learned: { text: `${k} 없음`, belief: 'SEEN', data: { 까닭: '메뉴만 있다' } } }));
+    const 꼭 = ['GOAL', 'MOVE', 'FLOW', 'BOUND'].map((k) => ({ kind: k, key: `${k.toLowerCase()}:없음`, name: '없음', learned: { text: `${k} 없음`, belief: 'SEEN', data: { 이유: '메뉴만 있다' } } }));
     const 다 = 손([() => 적기(곳, 나아감, ...꼭), () => undefined]);
     await 학습하기(다.o);
     expect(vi.mocked(다.o.한번).mock.calls.map((c) => c[3] === true)).toEqual([false, false]);
@@ -519,7 +519,7 @@ describe('학습하기 — 시험', () => {
     // 같은 이름으로 남는 화면 파일은 기록이 아니다
     쓰기('game-play/새것-005s.jpg', 'x');
     expect(await 성적({ 끝: true, 기록: '새것-005s.jpg' })).toContain('조작 기록 없음');
-    expect(await 성적({ 끝: false, 까닭: `${'가'.repeat(76)}pw-secret-1` }, ['pw-secret-1'])).not.toContain('pw-');
+    expect(await 성적({ 끝: false, 이유: `${'가'.repeat(76)}pw-secret-1` }, ['pw-secret-1'])).not.toContain('pw-');
   });
 
   it('다 맞히면 다시 배우지 않는다', async () => {

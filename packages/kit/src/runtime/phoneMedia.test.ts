@@ -24,10 +24,10 @@ function 가짜폰(scanMedia: 'ok' | 'fail' = 'ok', 셸실패: string[] = []) {
 
 describe('폰에파일넣기', () => {
   it('종류마다 사진첩 · 영상 · 다운로드 폴더에 qa- 이름으로 넣고 미디어 훑기를 부른다', async () => {
-    for (const [종류, 꼴] of [['사진', /^\/sdcard\/Pictures\/qa-[a-z0-9]+-[a-z0-9]+\.png$/], ['영상', /^\/sdcard\/Movies\/qa-.+\.mp4$/], ['파일', /^\/sdcard\/Download\/qa-.+\.txt$/]] as const) {
+    for (const [종류, 형태] of [['사진', /^\/sdcard\/Pictures\/qa-[a-z0-9]+-[a-z0-9]+\.png$/], ['영상', /^\/sdcard\/Movies\/qa-.+\.mp4$/], ['파일', /^\/sdcard\/Download\/qa-.+\.txt$/]] as const) {
       const { driver, 부름 } = 가짜폰();
       const 파일 = await 폰에파일넣기(driver, 종류);
-      expect(파일.경로).toMatch(꼴);
+      expect(파일.경로).toMatch(형태);
       expect(부름.map((b) => b.명령)).toEqual(['push', 'mobile: scanMedia']);
       expect(부름[1]?.값).toEqual({ remotePath: 파일.경로 });
     }

@@ -218,7 +218,7 @@ export function 다름카드({
           {단추('TEST', t('테스트 수정'), 모두('TEST'), () => 답하기('TEST'))}
         </span>
       )}
-      {첫.picks.length > 0 && 첫.blockedBy !== 'NO_RUN_WRITE' ? null : <막힘줄 까닭={첫.blockedBy} open={[]} />}
+      {첫.picks.length > 0 && 첫.blockedBy !== 'NO_RUN_WRITE' ? null : <막힘줄 이유={첫.blockedBy} open={[]} />}
     </div>
   );
 }

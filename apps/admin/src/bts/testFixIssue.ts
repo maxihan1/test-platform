@@ -94,14 +94,14 @@ async function 닫힘확인(자리: 이슈자리, issueKey: string, 종류: 줄�
 }
 
 /** 닫기 사유 줄의 복원 댓글 — 이슈가 닫혀 있어 상태는 그대로 두고 알리기만 한다. 이유 둘째 줄(실행 주소)은 끝에 붙인다 ("테스트 수정 묶음" 8) */
-export function 닫힌복원글(까닭: string): string {
-  const [첫, ...뒤] = 까닭.split('\n');
+export function 닫힌복원글(이유: string): string {
+  const [첫, ...뒤] = 이유.split('\n');
   return `테스트를 수정하지 못했어요 — ${첫 ?? ''}. 다음 실행에서 다시 실패하면 신규 이슈로 등록돼요${뒤.length === 0 ? '' : `\n${뒤.join('\n')}`}`;
 }
 
 /** 도는 줄을 그만둔다 — Issue Bunker 에는 아무것도 안 보낸다. 열린 PR · 작성은 그대로 둔다 */
-export async function 그만두기(id: number | string, 까닭: string): Promise<void> {
-  await (await db()).query(`UPDATE bts_test_fix SET state = 'GAVE_UP', reason = $2, updated_at = now() WHERE id = $1 AND state = ANY($3)`, [id, 까닭, 도는상태]);
+export async function 그만두기(id: number | string, 이유: string): Promise<void> {
+  await (await db()).query(`UPDATE bts_test_fix SET state = 'GAVE_UP', reason = $2, updated_at = now() WHERE id = $1 AND state = ANY($3)`, [id, 이유, 도는상태]);
 }
 
 /** 보낼 줄에 바로 넣는다 — 줄 상태를 바꾸는 트랜잭션 안에서 같이 넣으려고 보낼줄넣기(outbox.ts) 대신 쓴다 */
@@ -113,10 +113,10 @@ export async function 줄넣기(손: 질의, projectId: number | string, kind: '
  * 「QA 검토」로 옮기고 담당자를 「테스트 수정」으로 옮긴 사람으로 되돌린 뒤 이유 댓글. 같은 이슈의 보낼 줄은 넣은 차례대로 간다(outbox.ts).
  * 다시 고치지 않는다 — 사람이 다시 「테스트 수정」으로 옮기면 새 줄로 돈다(「테스트 수정 바퀴」 5)
  */
-export async function 되돌림넣기(손: 질의, projectId: number | string, issueKey: string, 검토키: string, 옮긴사람: string | null, 까닭: string): Promise<void> {
+export async function 되돌림넣기(손: 질의, projectId: number | string, issueKey: string, 검토키: string, 옮긴사람: string | null, 이유: string): Promise<void> {
   if (검토키 !== '') await 줄넣기(손, projectId, 'TRANSITION', issueKey, { toStatusKey: 검토키 });
   if (옮긴사람 !== null) await 줄넣기(손, projectId, 'ASSIGN', issueKey, { assigneeId: 옮긴사람 });
-  await 줄넣기(손, projectId, 'COMMENT', issueKey, { body: 까닭 });
+  await 줄넣기(손, projectId, 'COMMENT', issueKey, { body: 이유 });
 }
 
 /** 한 이슈의 줄들을 한 번에 하나씩 끝낸다 — 두 테스트가 같이 끝나 닫기와 되돌리기가 엇갈려 가지 않게 */

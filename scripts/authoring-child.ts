@@ -23,13 +23,13 @@ export async function 사본만들기(
   원격주소: string,
   sha: string,
   자식: 계정 | null,
-): Promise<{ 자리: 사본 } | { 까닭: string }> {
+): Promise<{ 자리: 사본 } | { 이유: string }> {
   const 자리 = 사본자리(번호, 바탕);
   try {
-    const 까닭 = await 만들기(자리, 원천, 원격주소, sha, 자식);
-    if (까닭 === null) return { 자리 };
+    const 이유 = await 만들기(자리, 원천, 원격주소, sha, 자식);
+    if (이유 === null) return { 자리 };
     사본치우기(자리);
-    return { 까닭 };
+    return { 이유 };
   } catch (err) {
     사본치우기(자리);
     throw err;
@@ -56,7 +56,7 @@ async function 만들기(자리: 사본, 원천: string, 원격주소: string, s
     for (const 폴더 of [자리.트리, 자리.집, 자리.자료, 자리.gh, 자리.임시]) {
       // -h 는 링크 자체만, -R 의 기본(-P)은 링크를 따라 들어가지 않는다
       const r = 친다('chown', ['-hR', `${자식.uid}:${자식.gid}`, 폴더], 자리.뿌리);
-      if (!r.ok) return `사본을 자식에게 못 넘겼다: ${r.까닭}`;
+      if (!r.ok) return `사본을 자식에게 못 넘겼다: ${r.이유}`;
     }
     try {
       자리폴더열기(자리폴더, true);
@@ -98,7 +98,7 @@ export async function 자식거두기(자식: 계정 | null): Promise<boolean> {
       const 자리들 = ['/tmp', '/var/tmp', '/dev/shm', '/run/lock'].filter((자리) => existsSync(자리));
       const 지움 = 친다('find', [...자리들, '-xdev', '-user', String(자식.uid), '-delete'], '/', undefined, 60_000);
       if (지움.ok) return true;
-      return 못거둠(`자리 uid ${자식.uid} 가 공용 임시에 남긴 것을 못 지웠다: ${지움.까닭}`);
+      return 못거둠(`자리 uid ${자식.uid} 가 공용 임시에 남긴 것을 못 지웠다: ${지움.이유}`);
     }
     await 쉬기(200);
   }
@@ -109,9 +109,9 @@ export async function 자식거두기(자식: 계정 | null): Promise<boolean> {
  * 못 거뒀으면 **그 자리를 다시 쓰지 않는다** — 살아남은 것이 그 자리를 받은 다음 건의 environ(피그마 토큰)을 읽는다.
  * 에이전트를 멈춘다. 컨테이너가 다시 켜지며 프로세스가 다 죽고 남은 사본도 지워진다 (2026-09-24 재검사)
  */
-function 못거둠(까닭: string): false {
-  console.error(`[멈춤] ${까닭} — 에이전트를 멈춘다`);
-  멈춤.까닭 = 까닭;
+function 못거둠(이유: string): false {
+  console.error(`[멈춤] ${이유} — 에이전트를 멈춘다`);
+  멈춤.이유 = 이유;
   for (const 자식 of 도는자식) 자식.kill('SIGKILL');
   return false;
 }

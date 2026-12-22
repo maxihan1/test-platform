@@ -106,7 +106,7 @@ export function 설명판정({ x, 고른, on고름, 편집, on편집 }: { x: 설
         </>
       )}
       {적던 !== undefined || 저장함 === null ? null : <저장한문장 글={저장함} on다시={() => on편집(x.key, 저장함)} />}
-      {x.picks.length > 0 && x.blockedBy !== 'NO_RUN_WRITE' ? null : <막힘줄 까닭={x.blockedBy} open={[]} />}
+      {x.picks.length > 0 && x.blockedBy !== 'NO_RUN_WRITE' ? null : <막힘줄 이유={x.blockedBy} open={[]} />}
     </div>
   );
 }

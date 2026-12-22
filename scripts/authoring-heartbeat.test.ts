@@ -35,7 +35,7 @@ const 괜찮음 = () => ({ status: 200, 몸: { ok: true, stop: false } });
 
 describe('박동손 — 집은 뒤부터 끝내기 전까지 신호를 보낸다', () => {
   afterEach(() => {
-    멈춤.까닭 = null;
+    멈춤.이유 = null;
     vi.restoreAllMocks();
   });
 
@@ -124,7 +124,7 @@ describe('박동손 — 집은 뒤부터 끝내기 전까지 신호를 보낸다
     expect(박동.멈추라했다()).toBe(true);
   });
 
-  it('거절이면 멈춤.까닭 을 채우고 자식을 멈춘다 · 다른 오류는 로그만', async () => {
+  it('거절이면 멈춤.이유 를 채우고 자식을 멈춘다 · 다른 오류는 로그만', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const { 손 } = 가짜손((n) =>
       n === 2 ? new Error('fetch failed') : n >= 3 ? new Error('(401) 서버가 거절했다.') : 괜찮음(),
@@ -134,7 +134,7 @@ describe('박동손 — 집은 뒤부터 끝내기 전까지 신호를 보낸다
     const 결과 = await 박동.자식동안(() => 진척값, 멈출때까지);
     await 박동.멈추기();
     expect(결과.멈춤으로죽음).toBe(true);
-    expect(멈춤.까닭).toContain('서버가 거절했다');
+    expect(멈춤.이유).toContain('서버가 거절했다');
   });
 
   it('애플리케이션만 빠진 거절이면 이 건의 자식만 멈추고 에이전트는 중단하지 않는다', async () => {
@@ -150,7 +150,7 @@ describe('박동손 — 집은 뒤부터 끝내기 전까지 신호를 보낸다
     // 그사이 다시 활성이 되면 서버는 중단 요청 없는 USER 를 거절한다(BAD_STOP)
     await 박동.손.끝내기({ status: 'STOPPED', stopReason: 'USER' });
     expect(끝낸것).toEqual([{ status: 'STOPPED', stopReason: 'AGENT_RESTART' }]);
-    expect(멈춤.까닭).toBeNull();
+    expect(멈춤.이유).toBeNull();
   });
 
   it('거절됐는데 이유를 못 정했으면 자식을 두고 다음 신호에 다시 본다', async () => {
@@ -162,7 +162,7 @@ describe('박동손 — 집은 뒤부터 끝내기 전까지 신호를 보낸다
     await 박동.자식동안(() => 진척값, 멈출때까지);
     await 박동.멈추기();
     expect(거듭들).toEqual([false, true, true]);
-    expect(멈춤.까닭).toBeNull();
+    expect(멈춤.이유).toBeNull();
   });
 
   it('앞 틱이 떠 있으면 겹쳐 보내지 않는다', async () => {

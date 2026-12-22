@@ -34,7 +34,7 @@ export interface 케이스줄 {
   /** 완료한 때 — 점검 진행 표시의 "3분째" 가 여기서 센다 (§3.13 "점검 진행 표시") */
   finishedAt: string | null;
   /** 케이스가 남긴 오류 문장 — 못 돌린 이유(Chrome 을 못 켬 · 케이스가 없어짐 · 서버가 다시 켜짐)를 미점검 칸에 보인다 */
-  까닭: string | null;
+  이유: string | null;
   /** 프로시저 안 케이스 줄만 — 같은 프로시저의 줄이 나눠 든 실행 단위 번호. 옛 형태 케이스는 null */
   execId: number | null;
   /** 앞 케이스에 막혀 못 돈 케이스(Blocked)만 — 막은 케이스 번호 */
@@ -105,12 +105,12 @@ function 칸(재: 결과재료, 상태: 상태줄, key: string, 화면: 저장�
   const 막힌 = 지난케이스.find((c) => c.blockedBy !== null);
   if (막힌?.blockedBy != null) {
     const 막은 = 재.케이스들.find((c) => c.seq === 상태.seq && c.tcId === 막힌.blockedBy);
-    const 시간초과 = 막은 !== undefined && 판정아닌이유를가른다(막은.status, 막은.까닭) === 'TIMEOUT';
+    const 시간초과 = 막은 !== undefined && 판정아닌이유를가른다(막은.status, 막은.이유) === 'TIMEOUT';
     return { value: 'UNCHECKED', reason: `${막힌.tcId} Blocked · ${막힘사유(막힌.blockedBy, 막은 === undefined ? undefined : { status: 막은.status, notRunReason: 시간초과 ? 시간초과글 : null })}` };
   }
   // 프로시저 안 케이스는 못 간 줄도 그 프로시저의 점검 상태를 같이 든다 — 미실행이면 점검 이유보다 못 돈 이유가 먼저다
   const 못돈 = 지난케이스.find((c) => !c.started || (c.status === 'NA' && (c.checkState === null || c.execId !== null)));
-  if (못돈 !== undefined) return { value: 'UNCHECKED', reason: (못돈.started ? 못돈.까닭 : null) ?? 상태.skipReason ?? 못돈.까닭 ?? '케이스를 실행하지 못했습니다' };
+  if (못돈 !== undefined) return { value: 'UNCHECKED', reason: (못돈.started ? 못돈.이유 : null) ?? 상태.skipReason ?? 못돈.이유 ?? '케이스를 실행하지 못했습니다' };
   // 여러 케이스가 지나면 limit → failed → missing 차례로 앞엣것 하나다
   const 점검 = (['limit', 'failed', 'missing'] as const).find((v) => 지난케이스.some((c) => c.checkState === v));
   if (점검 !== undefined) return { value: 'UNCHECKED', reason: 점검이유[점검]! };

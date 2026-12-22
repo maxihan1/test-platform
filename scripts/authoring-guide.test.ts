@@ -33,7 +33,7 @@ const 서버답 = (가이드: unknown, 파일들: Record<number, string | number
   });
   return 건것;
 };
-const 안바꿈 = () => ({ ok: true, 까닭: '' });
+const 안바꿈 = () => ({ ok: true, 이유: '' });
 const 글 = (이름: string) => readFileSync(join(자료, 'guide', 이름), 'utf8');
 
 describe('가이드읽기', () => {
@@ -52,7 +52,7 @@ describe('가이드글', () => {
   it('첫 줄이 버전 번호 · 구획 셋 · 빈 구획은 글 없음 · 첨부는 구획 아래 읽을 자리와 원래 이름, 못 읽은 것은 이유', () => {
     const 글 = 가이드글(판, [
       { 구획: 'policy', 이름: '결제.docx', 자리: '/자료/guide/7.txt' },
-      { 구획: 'policy', 이름: '옛.doc', 자리: null, 까닭: '옛 워드' },
+      { 구획: 'policy', 이름: '옛.doc', 자리: null, 이유: '옛 워드' },
     ]);
     expect(글.split('\n')[0]).toBe('<!-- guide-version: 3 -->');
     expect(글).toContain('## 서비스 소개\n\n데모마켓 쇼핑몰');
@@ -85,7 +85,7 @@ describe('가이드받기', () => {
     const 바꾸기 = (변환: { 명령: string; 인자: string[] }) => {
       바꾼것.push(변환.인자);
       writeFileSync(join(자료, 'guide', '12.txt'), '결제는 테스트 카드만 · 비밀번호: card9999z');
-      return { ok: true, 까닭: '' };
+      return { ok: true, 이유: '' };
     };
     expect(await 가이드받기(서버, 'MKT', 7, 자료, 바꾸기, null, 'linux')).toBe(3);
     expect(건것.slice(1)).toEqual([
@@ -104,7 +104,7 @@ describe('가이드받기', () => {
       { ...판, files: [{ id: 1, name: 'a.pdf', section: 'rules' }, { id: 2, name: 'b.docx', section: 'rules' }, { id: 3, name: 'c.doc', section: 'rules' }] },
       { 1: 404, 2: 'PK' },
     );
-    expect(await 가이드받기(서버, 'MKT', 7, 자료, () => ({ ok: false, 까닭: '깨진 파일' }), null, 'linux')).toBe(3);
+    expect(await 가이드받기(서버, 'MKT', 7, 자료, () => ({ ok: false, 이유: '깨진 파일' }), null, 'linux')).toBe(3);
     expect(readdirSync(join(자료, 'guide'))).toEqual(['guide.md']);
     expect(글('guide.md')).toContain('- 「a.pdf」 — 못 읽었다: 서버 404\n- 「b.docx」 — 못 읽었다: 글자로 변환하지 못했다 — 깨진 파일\n- 「c.doc」 — 못 읽었다: 옛 워드(.doc)라 서버가 못 읽는다');
   });

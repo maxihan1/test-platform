@@ -73,7 +73,7 @@ async function 짝닫기(손: Pick<PoolClient, 'query'>, projectId: number, issu
   ).rows;
 }
 
-/** 세운 작성 요청 번호들과, 닫기만 하고 요청을 못 세운 케이스(까닭) — 받는 쪽이 로그에 남긴다 */
+/** 세운 작성 요청 번호들과, 닫기만 하고 요청을 못 세운 케이스(이유) — 받는 쪽이 로그에 남긴다 */
 export interface 닫기결과 {
   요청들: number[];
   기록만: string[];

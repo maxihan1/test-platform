@@ -14,6 +14,7 @@ import { 백틱벗기기, 표읽기 } from './authoring-md-table.js';
 import { 케이스조각들 } from './authoring-proc-pieces.js';
 import { type 멈춘케이스, type 빨강줄, 빨강줄읽기 } from './authoring-proc-rerun.js';
 import { 안전히읽기 } from './authoring-screens-keep-io.js';
+import { 옛칸읽기 } from './authoring-old-keys.js';
 
 /** 결과 폴더의 표시 파일 — phone-split-off.txt 처럼 기록(.json) 이 아니라 돌린 기록으로 안 읽힌다 */
 export const 다름이름 = 'spec-differs.txt';
@@ -57,7 +58,7 @@ export function 비교다름들(비교글: string | null, 케이스표: (접두�
     return new Map();
   }
   if (!Array.isArray(항목)) return new Map();
-  const 다름 = new Set(항목.flatMap((x: { 요구?: unknown; 갈래?: unknown }) => (x?.갈래 === '다름' && typeof x.요구 === 'string' && 요구번호형태.test(x.요구) ? [x.요구] : [])));
+  const 다름 = new Set(항목.map((x: Record<string, unknown>) => 옛칸읽기(x)).flatMap((x: { 요구?: unknown; 종류?: unknown }) => (x?.종류 === '다름' && typeof x.요구 === 'string' && 요구번호형태.test(x.요구) ? [x.요구] : [])));
   const 출처들 = new Map<string, string[]>();
   for (const 접두사 of new Set([...다름].map((r) => 요구번호형태.exec(r)![1]!))) {
     const 표글 = 케이스표(접두사);
@@ -156,8 +157,8 @@ export function 다름기준밖이유(줄: 기준줄 | undefined, 출처들: rea
   if (줄 === undefined) return null;
   if (줄.오류 === null) return '마지막 판정이 Pass 다';
   if (!/^(?:Error: )?검증 실패:/.test(줄.오류)) return `마지막 Fail 이 확인 문장 Fail 이 아니다(${줄.오류.split('\n')[0]!.slice(0, 80)})`;
-  const 갈래 = 기록종류[줄.머리 ?? ''];
-  return 갈래 !== undefined && 줄.이유 !== undefined && 못읽은이유들[갈래].has(줄.이유) ? `화면 값을 읽지 못한 Fail 이다(${줄.이유}). 기획서 값과 비교할 수 없어 읽는 자리 · 시점 · 준비를 수정한다` : null;
+  const 종류 = 기록종류[줄.머리 ?? ''];
+  return 종류 !== undefined && 줄.이유 !== undefined && 못읽은이유들[종류].has(줄.이유) ? `화면 값을 읽지 못한 Fail 이다(${줄.이유}). 기획서 값과 비교할 수 없어 읽는 자리 · 시점 · 준비를 수정한다` : null;
 }
 
 /**
@@ -262,6 +263,6 @@ export function 다름케이스들(표시: ReadonlySet<string>, 대상: Record<s
 /** 명령 출력에 한 줄 — 어느 파일에 적었는지 같이 알려 AI 가 틀리게 표시했으면 줄을 지우게 한다. `비교` 는 그 가운데 실행 명령이 비교 표에서 가린 건수, `이어받은` 은 앞 작성에서 이어받은 건수, `또` 는 수정한 뒤 또 Fail 해 명령이 적은 건수다 */
 export const 다름말 = (건수: number, 결과폴더: string, 비교 = 0, 이어받은 = 0, 또 = 0): string =>
   `기획서와 다름 ${건수}건은 다시 실행하지 않는다. 그 프로시저의 최종 확인이 남았으면 한 번만 같이 실행하고 그 확인 문장 Fail 은 세지 않는다. 표시 파일: ${다름파일(결과폴더)} (표시를 취소하려면 그 줄을 지운다)` +
-  (비교 === 0 ? '' : `. 그 가운데 ${비교}건은 기획서 비교 표(app-compare.json)에서 다름인 요구사항만 커버하는 케이스라 명령이 ${비교다름파일(결과폴더)} 에 적었다. spec-differs.txt 에 다시 적지 않는다. 취소하려면 비교 표의 갈래를 수정한다`) +
+  (비교 === 0 ? '' : `. 그 가운데 ${비교}건은 기획서 비교 표(app-compare.json)에서 다름인 요구사항만 커버하는 케이스라 명령이 ${비교다름파일(결과폴더)} 에 적었다. spec-differs.txt 에 다시 적지 않는다. 취소하려면 비교 표의 종류를 수정한다`) +
   (이어받은 === 0 ? '' : `. 그 가운데 ${이어받은}건은 앞 작성이 정한 것을 빌드 · 기획서 문장 · 케이스 내용이 그대로라 이어받았다(${이어받은다름파일(결과폴더)}). 취소하려면 그 파일의 줄을 삭제한다`) +
   (또 === 0 ? '' : `. 그 가운데 ${또}건은 수정한 뒤 같은 확인 문장이 또 Fail 해 명령이 ${또Fail다름파일(결과폴더)} 에 적었다. 취소하지 못하고 작성이 완료되면 사용자가 [결함 판정]에서 정한다`);

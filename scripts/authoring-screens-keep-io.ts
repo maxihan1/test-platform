@@ -137,7 +137,7 @@ export async function 저장본넣기(통로: 화면통로, 자료: string, 있�
   const 넣을곳 = join(자료, 'kept');
   if (있으면둠 && lstatSync(넣을곳, { throwIfNoEntry: false }) !== undefined) return 0;
   // 못 받아도 작성은 간다 — 이유는 로그에 남긴다(매번 전부 훑게 되는 것을 사람이 찾게)
-  const 못받음 = (까닭: string) => (console.error(`[작성] ${통로.번호}번 — 화면 기록 저장본을 못 받아 전부 훑는다: ${까닭}`), 0);
+  const 못받음 = (이유: string) => (console.error(`[작성] ${통로.번호}번 — 화면 기록 저장본을 못 받아 전부 훑는다: ${이유}`), 0);
   try {
     const 답 = await 부른다(통로.주소기지, 통로.토큰, `/authoring/requests/${통로.번호}/screens`);
     if (답.status !== 200) return 못받음(`서버 ${답.status}`);

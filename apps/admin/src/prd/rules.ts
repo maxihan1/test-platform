@@ -48,7 +48,7 @@ export function 번호수(reqId: string): number {
 export function 항목검사(값: unknown, 접두사: string): { items: 들어온항목[] } | 판짓기오류 {
   if (!Array.isArray(값)) return { error: 'BAD_PRD', detail: 'items' };
   if (값.length > 상한.항목) return { error: 'PRD_FULL', detail: String(값.length) };
-  const 꼴 = 번호형태(접두사);
+  const 형태 = 번호형태(접두사);
   const 본번호 = new Set<string>();
   const items: 들어온항목[] = [];
   for (const [i, 항목] of 값.entries()) {
@@ -57,7 +57,7 @@ export function 항목검사(값: unknown, 접두사: string): { items: 들어�
     const x = 항목 as Record<string, unknown>;
     // 번호가 없거나 null 이면 새 항목이다 — 화면 폼은 빈 번호를 null 로 보내기 쉽다
     if (x.reqId !== undefined && x.reqId !== null) {
-      if (typeof x.reqId !== 'string' || !꼴.test(x.reqId) || 번호수(x.reqId) === 0) return 틀림('reqId');
+      if (typeof x.reqId !== 'string' || !형태.test(x.reqId) || 번호수(x.reqId) === 0) return 틀림('reqId');
       if (본번호.has(x.reqId)) return 틀림('reqId');
       본번호.add(x.reqId);
     }

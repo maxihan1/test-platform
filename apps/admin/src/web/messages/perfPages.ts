@@ -16,7 +16,7 @@ export const 성능페이지말: Record<string, string> = {
   '페이지 선택': 'Choose pages',
   '대상 서버를 선택해 주세요': 'Choose a target server',
   '측정이 오류로 종료되었습니다': 'The measurement ended with an error',
-  '측정이 오류로 종료되었습니다 — {까닭}': 'The measurement ended with an error — {까닭}',
+  '측정이 오류로 종료되었습니다 — {이유}': 'The measurement ended with an error — {이유}',
   '아직 측정 결과가 없습니다. 측정을 누르면 페이지마다 속도를 잽니다': 'No results yet. Press Measure to time each page',
   // 기본 페이지 이름 — 서버에 저장되는 값이라 번역하지 않는다
   메인: 'Home',
@@ -69,5 +69,5 @@ export const 성능페이지말: Record<string, string> = {
   '측정을 중단할까요?': 'Stop measuring?',
   '이번 측정 결과는 남지 않습니다': 'This measurement leaves no result',
   '측정을 중단했습니다': 'Measuring stopped',
-  '측정이 중단되었습니다 — {까닭}': 'Measuring was stopped — {까닭}',
+  '측정이 중단되었습니다 — {이유}': 'Measuring was stopped — {이유}',
 };

@@ -93,7 +93,7 @@ export function 건너뛰기를정한다(proc: ProcScope, 지킨다: boolean): v
  * 깨진 것을 지금 케이스의 판정으로 가른다 (공통/2 §4 「케이스 판정」 표). 멈춘다 가 거짓이면 케이스 구간 안이라 그 케이스만 닫고 흐름은 이어 간다.
  * 판정이 이미 났으면 아무것도 안 한다 — 한도에 끊겨 정리 단계에서 가른 뒤에 본문의 예외가 뒤늦게 올라온다
  */
-export function 멈춤을가른다(run: RunScope, proc: ProcScope, 까닭: unknown, 멈춘다 = true): void {
+export function 멈춤을가른다(run: RunScope, proc: ProcScope, 이유: unknown, 멈춘다 = true): void {
   // 첫 test.case 전에 멈췄다 — 공통 준비 구간에서 깨졌으니 그 실패는 시작 케이스 것이다(공통 준비 구간에 절차가 없는 옛 파일이면 첫 케이스 것이다)
   if (proc.구간시작 === undefined) 건너뛰기를정한다(proc, 공통준비가있나(run, proc));
   if (!proc.열림) return;
@@ -107,12 +107,12 @@ export function 멈춤을가른다(run: RunScope, proc: ProcScope, 까닭: unkno
     return;
   }
   const 막은 = 막은케이스(proc, k);
-  const blocker틀림 = 까닭 instanceof StopTest && 절차들.some((s) => s.assertions.some((a) => a.blocker === true));
+  const blocker틀림 = 이유 instanceof StopTest && 절차들.some((s) => s.assertions.some((a) => a.blocker === true));
   // 판정이 아니라 깨진 것이면 그 오류를 처음 것 하나만 남긴다 — 본문이 삼킨 예외는 그 절차에 남은 오류다
-  if (!blocker틀림) proc.첫깨짐 ??= 까닭 === 한도초과 ? { message: proc.한도글 ?? `Test timeout of ${String(proc.한도)}ms exceeded.` } : 깨진글(절차들, 까닭);
+  if (!blocker틀림) proc.첫깨짐 ??= 이유 === 한도초과 ? { message: proc.한도글 ?? `Test timeout of ${String(proc.한도)}ms exceeded.` } : 깨진글(절차들, 이유);
   // 준비 구간(첫 판정 확인 전)에서 깨졌거나 시작 상태 확인(blocker)이 틀렸고 앞에 통과가 아닌 케이스가 있으면 그 케이스 탓이다
   if (run.phase?.judged !== true && 막은 !== undefined) {
-    케이스를닫는다(run, proc, { status: 'NA', error: { message: BLOCKED }, blockedBy: 막은 }, 까닭 === 한도초과);
+    케이스를닫는다(run, proc, { status: 'NA', error: { message: BLOCKED }, blockedBy: 막은 }, 이유 === 한도초과);
     return;
   }
   // 멈춤 신호는 blocker 확인이 틀렸을 때도, 본문이 삼킨 예외 뒤에 다음 절차를 돌리려 할 때도 온다.
@@ -123,14 +123,14 @@ export function 멈춤을가른다(run: RunScope, proc: ProcScope, 까닭: unkno
   }
   // 한도 초과는 옛 형태 케이스의 제한 시간 초과와 같은 글이다 — 화면이 이 형태를 읽는다. Playwright 가 내는 글의 숫자는 합친 값이라 케이스 한도로 적는다.
   // E2E 단계는 그 단계의 글을 쓴다 (도메인/시나리오 §3.7 결정 17 「제한 시간은 케이스마다 건다」)
-  const 한도 = 까닭 === 한도초과;
-  케이스를닫는다(run, proc, { status: 한도 ? 'NA' : 'FAIL', error: 한도 ? { message: proc.한도글 ?? `Test timeout of ${String(proc.한도)}ms exceeded.` } : 깨진글(절차들, 까닭) }, 한도);
+  const 한도 = 이유 === 한도초과;
+  케이스를닫는다(run, proc, { status: 한도 ? 'NA' : 'FAIL', error: 한도 ? { message: proc.한도글 ?? `Test timeout of ${String(proc.한도)}ms exceeded.` } : 깨진글(절차들, 이유) }, 한도);
 }
 
 /** 깨진 사유 — 본문이 삼킨 예외는 멈춤 신호로만 올라와 그 절차에 남은 오류가 사유다 */
-function 깨진글(절차들: ProcScope['steps'][number], 까닭: unknown): { message: string; stack?: string } {
-  const 삼킨 = 까닭 instanceof StopTest ? 절차들.filter((s) => s.status === 'FAIL' && s.error !== undefined).at(-1)?.error : undefined;
-  const err = 까닭 instanceof Error ? 까닭 : new Error(String(까닭));
+function 깨진글(절차들: ProcScope['steps'][number], 이유: unknown): { message: string; stack?: string } {
+  const 삼킨 = 이유 instanceof StopTest ? 절차들.filter((s) => s.status === 'FAIL' && s.error !== undefined).at(-1)?.error : undefined;
+  const err = 이유 instanceof Error ? 이유 : new Error(String(이유));
   return 삼킨 ?? { message: err.message, ...(err.stack === undefined ? {} : { stack: err.stack }) };
 }
 

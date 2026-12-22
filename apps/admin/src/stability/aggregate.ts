@@ -138,8 +138,8 @@ async function trace를기다린다(pool: Pool, 번호들: number[], 상한ms: n
         )
       ).rows[0]!.n,
     );
-  const 기록없음 = (n: number, 까닭: string): void =>
-    console.warn(`[stability] 실행 ${번호들.join(' · ')} — trace 상태 줄이 없는 항목 ${String(n)}건은 기록 없음으로 센다(${까닭})`);
+  const 기록없음 = (n: number, 이유: string): void =>
+    console.warn(`[stability] 실행 ${번호들.join(' · ')} — trace 상태 줄이 없는 항목 ${String(n)}건은 기록 없음으로 센다(${이유})`);
   for (;;) {
     const 남은 = await 남은수();
     if (남은 === 0) return;

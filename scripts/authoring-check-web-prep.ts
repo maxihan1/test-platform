@@ -241,8 +241,8 @@ export function 후보있는보류(표글: string, 지도글: string, 볼?: Read
   if (후보 === 0) return [];
   return 표읽기(표글, '요구사항').flatMap((줄) => {
     const tcId = 백틱벗기기(줄['tcId'] ?? '');
-    const 까닭 = /보류 — (.+)$/.exec(줄['출처'] ?? '')?.[1];
-    if (까닭 === undefined || /계정 미등록/.test(까닭) || (볼 !== undefined && !볼.has(tcId))) return [];
+    const 이유 = /보류 — (.+)$/.exec(줄['출처'] ?? '')?.[1];
+    if (이유 === undefined || /계정 미등록/.test(이유) || (볼 !== undefined && !볼.has(tcId))) return [];
     return [`요구 ${줄['요구'] ?? '?'}(${tcId}). 보류 전에 애플리케이션 지도(${지도이름})의 만들기 · 변경 · 삭제 줄 ${String(후보)}개를 준비 후보로 봤는지 확인한다. 그 데이터를 만드는 줄이 있으면 준비 도우미로 만들어 표본 실행한 뒤 케이스를 쓴다`];
   });
 }
@@ -260,15 +260,15 @@ interface 결과 {
  */
 export function 웹준비결과(
   트리: string,
-  바뀐: string[] | { 까닭: string } | null,
+  바뀐: string[] | { 이유: string } | null,
   폴더: string,
   접두사: string,
   자료: string,
   결과폴더: string | undefined,
-  기준읽기: (경로들: string[]) => Map<string, string> | { 까닭: string },
+  기준읽기: (경로들: string[]) => Map<string, string> | { 이유: string },
   볼?: ReadonlySet<string>,
 ): 결과[] {
-  if (바뀐 === null || '까닭' in 바뀐) return [{ 이름: '웹 준비 도우미', ok: true, 경고: true, 줄들: [`바뀐 파일을 못 읽어 건너뛰었다${바뀐 === null ? '' : `. ${바뀐.까닭}`}`] }];
+  if (바뀐 === null || '이유' in 바뀐) return [{ 이름: '웹 준비 도우미', ok: true, 경고: true, 줄들: [`바뀐 파일을 못 읽어 건너뛰었다${바뀐 === null ? '' : `. ${바뀐.이유}`}`] }];
   const 도우미경로 = 바뀐.filter((f) => f.startsWith(`tests/${폴더}/helpers/`) && f.endsWith('.ts') && !f.endsWith('.test.ts') && existsSync(join(트리, f)));
   const 기준 = 기준읽기(도우미경로);
   const 못가림 = !(기준 instanceof Map);

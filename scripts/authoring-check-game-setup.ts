@@ -13,7 +13,7 @@ import { 안전히읽기 } from './authoring-screens-keep-io.js';
 import { 읽기 } from './authoring-held-apply.js';
 
 const 객체 = (v: unknown): Record<string, unknown> => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
-const 까닭 = (e: unknown): string => (e instanceof Error ? e.message : String(e));
+const 이유 = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
 /** 상태 설정 행의 동작이 게임 함수 부르기 글(`/<주소>|<컴포넌트.메서드>[|<인자,…>]`)인가 — GM · 어드민 API 행과 가른다 */
 export const 게임함수행인가 = (action: string): boolean => action.startsWith('/') && 부름읽기(action) !== null;
@@ -34,7 +34,7 @@ export function 불러본함수(자료: string): { 배운: string[]; 웨이브: 
     try {
       몸 = 객체(JSON.parse(readFileSync(join(폴더, x), 'utf8')));
     } catch (e) {
-      못읽음.push(`${게임자리.조작기록}/${x}: ${까닭(e)}`);
+      못읽음.push(`${게임자리.조작기록}/${x}: ${이유(e)}`);
       continue;
     }
     if (!Array.isArray(몸.call)) continue;

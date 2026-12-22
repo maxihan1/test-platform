@@ -377,12 +377,12 @@ test('막기 표시는 playwright 세션 공간 단위다 — 같은 설치(또�
   const { mkdtempSync, mkdirSync, writeFileSync, existsSync, chmodSync, rmSync, symlinkSync } = await import('node:fs');
   const { tmpdir } = await import('node:os');
   const 가드 = new URL('./guard.mjs', import.meta.url).pathname;
-  for (const 꼴 of ['설치 연결', '.playwright']) {
+  for (const 형태 of ['설치 연결', '.playwright']) {
     const 자리 = mkdtempSync(`${tmpdir()}/scan-guard-`);
     writeFileSync(`${자리}/npx`, '#!/bin/sh\necho "$@" >> "$NPX_LOG"\nexit "$NPX_CODE"\n');
     chmodSync(`${자리}/npx`, 0o755);
     for (const 폴더 of ['a', 'b']) mkdirSync(`${자리}/${폴더}`);
-    if (꼴 === '.playwright') mkdirSync(`${자리}/.playwright`);
+    if (형태 === '.playwright') mkdirSync(`${자리}/.playwright`);
     else {
       for (const 이름 of ['playwright', 'playwright-core']) {
         mkdirSync(`${자리}/install/node_modules/${이름}`, { recursive: true });
@@ -396,9 +396,9 @@ test('막기 표시는 playwright 세션 공간 단위다 — 같은 설치(또�
       env: { PATH: `${자리}:${process.env.PATH}`, TMPDIR: 자리, NPX_LOG: 기록, NPX_CODE: String(코드) },
     });
     assert.equal(부른다('a', 0).status, 0);
-    assert.equal(부른다('b', 1).status, 0, `${꼴} — 같은 공간의 같은 세션은 이미 걸려 있다`);
+    assert.equal(부른다('b', 1).status, 0, `${형태} — 같은 공간의 같은 세션은 이미 걸려 있다`);
     assert.equal(부른다('b', 0, 'npx playwright cli -s=rev-1-0 open').status, 0);
-    assert.equal(부른다('a', 1).status, 2, `${꼴} — b 가 새로 연 브라우저를 a 가 막기 없이 움직였다`);
+    assert.equal(부른다('a', 1).status, 2, `${형태} — b 가 새로 연 브라우저를 a 가 막기 없이 움직였다`);
     assert.ok(existsSync(기록));
     rmSync(자리, { recursive: true, force: true });
   }

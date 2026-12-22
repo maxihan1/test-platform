@@ -343,8 +343,8 @@ describe('피그마를 미리 막는다 (점검 11.5)', () => {
     ['NO_TOKEN', /토큰이 등록되지 않아 피그마 주소를 사용할 수 없습니다/],
     ['TOKEN', /토큰이 잘못됐거나 만료됐거나 읽기 권한이 없습니다\. 관리자에게 피그마 토큰 재등록을 요청하세요/],
     ['FILE:https://www.figma.com/design/A/', /파일이 없거나 토큰에 열람 권한이 없습니다 \(https:\/\/www\.figma\.com\/design\/A\/\)/],
-  ])('서버가 %s 로 거절하면 사람 말로 알리고 줄에 안 세운다', async (까닭, 문구) => {
-    만들기답 = Promise.reject(new ApiError(400, 'FIGMA_DENIED', 까닭));
+  ])('서버가 %s 로 거절하면 사람 말로 알리고 줄에 안 세운다', async (이유, 문구) => {
+    만들기답 = Promise.reject(new ApiError(400, 'FIGMA_DENIED', 이유));
     자료단계로(<AuthoringNew service="PAY" on넣었다={() => {}} />);
     피그마를적는다('https://www.figma.com/design/A/');
     시작한다();

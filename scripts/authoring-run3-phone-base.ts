@@ -20,7 +20,7 @@ export const 종류들 = {
 } as const;
 
 /** 폰 돌려 보기 기록 — 웹 3번 판정(`gate3-final` · `gate3-part-`)에 안 섞인다. 이어하기가 넘기는 형태는 authoring-gate3 `기록남기며비우기` 에 따로 적혀 있다(그쪽이 이 파일을 못 부른다) */
-export const 기록형태 = (갈래: 폰갈래) => new RegExp(`^${종류들[갈래].기록}-.*\\.json$`);
+export const 기록형태 = (종류: 폰갈래) => new RegExp(`^${종류들[종류].기록}-.*\\.json$`);
 /**
  * Playwright 한 번의 전체 상한 — 정식 실행과 같은 케이스 한도(앱 · 게임 2분 · 윈도우 PC 10분 — admin scenario/procStep)를 케이스 수만큼, 띄우고 닫는 할당분을 더한다.
  * 케이스마다 끊는 것은 프로젝트 한도 · kit 이 한다. 이 값은 어디서 굳어도 끝나게 하는 안전판이다(명령은 뒤에서 돈다 — authoring-run3-bg)
@@ -59,19 +59,19 @@ export const 멈춘것읽기 = (결과폴더: string, 기록머리: string, 대�
  * 자식이 쓴 파일이지만 이 명령도 자식이 돌린다 — 링크만 따라가지 않는다(에이전트의 잡은폰놓기와 같은 검사).
  * 30분 넘은 기록은 지우고 null — VISION 이 이미 푼 할당을 늘리거나 AI 의 release 가 반납하지 않게 한다(AFX-F10-01 3-1)
  */
-export const 잡은폰 = (트리: string, 갈래: 폰갈래 = '게임'): string | null => 살아있는기록(join(트리, `.${종류들[갈래].도구}`, 'held'));
+export const 잡은폰 = (트리: string, 종류: 폰갈래 = '게임'): string | null => 살아있는기록(join(트리, `.${종류들[종류].도구}`, 'held'));
 
 /**
  * 폰 기록을 파일마다 — 깨진 기록은 빼고 본다(그 파일을 다시 돌리면 된다).
  * PC 게임의 윈도우 값(패드마다 프로젝트 하나)은 한 파일로 모은다 — 패드는 기록 이름의 PC 번호 꼬리(`pc-pc1:ps5`)로 갈려 판정에서 섞이지 않는다
  */
-export function 폰판들(결과폴더: string, 갈래: 폰갈래 = '게임'): Map<string, 돌린판[]> {
-  return 폰기록(결과폴더, 갈래).판들;
+export function 폰판들(결과폴더: string, 종류: 폰갈래 = '게임'): Map<string, 돌린판[]> {
+  return 폰기록(결과폴더, 종류).판들;
 }
 
-/** 폰 기록의 판과 끊긴 판(전체 상한에 걸리거나 도중에 꺼져 끝까지 못 돈 것)을 파일마다. `꼴` 을 주면 그 이름의 기록만 읽는다(프로시저 하나가 끝날 때) */
-export function 폰기록(결과폴더: string, 갈래: 폰갈래 = '게임', 꼴: { test: (이름: string) => boolean } = 기록형태(갈래)): { 판들: Map<string, 돌린판[]>; 끊김: Map<string, 끊긴판[]> } {
-  const 읽음 = 판들읽기(돌린기록들(결과폴더, 꼴), true);
+/** 폰 기록의 판과 끊긴 판(전체 상한에 걸리거나 도중에 꺼져 끝까지 못 돈 것)을 파일마다. `형태` 를 주면 그 이름의 기록만 읽는다(프로시저 하나가 끝날 때) */
+export function 폰기록(결과폴더: string, 종류: 폰갈래 = '게임', 형태: { test: (이름: string) => boolean } = 기록형태(종류)): { 판들: Map<string, 돌린판[]>; 끊김: Map<string, 끊긴판[]> } {
+  const 읽음 = 판들읽기(돌린기록들(결과폴더, 형태), true);
   const 파일로 = <T>(판들: Map<string, T[]> | undefined): Map<string, T[]> => {
     const 모음 = new Map<string, T[]>();
     for (const [열쇠, 판] of 판들 ?? []) {

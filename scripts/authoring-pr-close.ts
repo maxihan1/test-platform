@@ -1,7 +1,7 @@
 // 다시 배포로 거둔 롤백 되돌림 요청의 PR 을 닫고, 수정 AI PR 의 병합 · 닫힘을 서버에 적는다 — 작성 에이전트가 서비스마다 1분에 한 번 부른다. 서버는 GitHub 열쇠가 없다 (도메인/BTS §7 「닫을 PR」 · 「수정 PR 상태」 · BTS-F7-01 · F8-01)
 
 type 부르기 = (길: string, 옵션?: { method: string; body?: unknown }) => Promise<{ status: number; 몸: unknown }>;
-type 치기 = (인자: string[]) => { ok: boolean; 낸것: string; 까닭: string };
+type 치기 = (인자: string[]) => { ok: boolean; 낸것: string; 이유: string };
 
 const 닫는글 = '롤백 뒤 다시 배포되어 이 되돌림 PR 은 쓰지 않습니다 (Test Commander)';
 
@@ -22,7 +22,7 @@ export async function 닫을PR처리(서비스: string, 부른다: 부르기, gh
     if (!친것.ok) {
       const 상태 = gh(['pr', 'view', prUrl, '--json', 'state', '-q', '.state']);
       if (!상태.ok || !['CLOSED', 'MERGED'].includes(상태.낸것.trim())) {
-        console.error(`[작성] ${서비스} 되돌림 PR ${prUrl} 을 못 닫았다 — 다음에 다시: ${친것.까닭}`);
+        console.error(`[작성] ${서비스} 되돌림 PR ${prUrl} 을 못 닫았다 — 다음에 다시: ${친것.이유}`);
         continue;
       }
     }

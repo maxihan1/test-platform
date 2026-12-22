@@ -12,30 +12,30 @@ export function 거절된보고대신(
   답몸: unknown,
   보낸것: Record<string, unknown>,
 ): Record<string, unknown> | null {
-  const 까닭 = (답몸 as { error?: unknown } | null)?.error;
+  const 이유 = (답몸 as { error?: unknown } | null)?.error;
   const 결과 = 보낸것.result;
   const 실렸나 = (키: string) => typeof 결과 === 'object' && 결과 !== null && 키 in 결과;
   // 만든 케이스(result.cases)도 같다 — BAD_CASES 면 목록만 뺀다 (§7 finish)
   // 413 은 본문 상한이다 — 셈이 실린 몸이면 셈이 넘친 것이라 셈만 뺀다. 둘 다 실렸으면 큰 쪽인 케이스 목록을 먼저 뺀다. 아무것도 없는 413 은 전처럼 그대로 돌려준다
-  const 작전뺄것 = (상태 === 413 || (상태 === 400 && 까닭 === 'BAD_RESULT' && (답몸 as { detail?: unknown } | null)?.detail === 'funQaPlans')) && 실렸나('funQaPlans');
+  const 작전뺄것 = (상태 === 413 || (상태 === 400 && 이유 === 'BAD_RESULT' && (답몸 as { detail?: unknown } | null)?.detail === 'funQaPlans')) && 실렸나('funQaPlans');
   // fun QA 최선 작전도 같다 — 빼고 보내면 리포트는 남고 실제 플레이만 다시 하기만 못 한다 (게임-플레이 "fun QA 작성"). 413 이면 리포트보다 먼저 뺀다
   const 뺄것 = 작전뺄것
     ? 'funQaPlans'
-    : 상태 === 400 && 까닭 === 'BAD_COVERAGE' && 실렸나('coverage')
+    : 상태 === 400 && 이유 === 'BAD_COVERAGE' && 실렸나('coverage')
       ? 'coverage'
-      : 상태 === 400 && 까닭 === 'BAD_CASES' && 실렸나('cases')
+      : 상태 === 400 && 이유 === 'BAD_CASES' && 실렸나('cases')
         ? 'cases'
         : // 「테스트 수정」 고친 곳 · 다시 돌린 횟수도 같다 — 빼고 보내면 PR 은 남고 이슈 댓글만 「고친 곳」 없이 간다 (도메인/BTS §7)
-          상태 === 400 && 까닭 === 'BAD_RESULT' && (답몸 as { detail?: unknown } | null)?.detail === 'testFix' && 실렸나('testFix')
+          상태 === 400 && 이유 === 'BAD_RESULT' && (답몸 as { detail?: unknown } | null)?.detail === 'testFix' && 실렸나('testFix')
           ? 'testFix'
           : // 병합 뒤 올릴 돌발 팝업 행도 같다 — 빼고 보내면 PR 은 남고 팝업 행만 다음 작성이 다시 적는다 (도메인/게임 §3.10 · GAME-F5-15)
-            상태 === 400 && 까닭 === 'BAD_RESULT' && (답몸 as { detail?: unknown } | null)?.detail === 'popupRows' && 실렸나('popupRows')
+            상태 === 400 && 이유 === 'BAD_RESULT' && (답몸 as { detail?: unknown } | null)?.detail === 'popupRows' && 실렸나('popupRows')
             ? 'popupRows'
             : // 영역 목록도 같다 — 빼고 보내면 PR 은 남고 새 영역만 서비스 설정에 안 더해진다 (도메인/작성 §3.6 「영역 번호」)
-              상태 === 400 && 까닭 === 'BAD_RESULT' && (답몸 as { detail?: unknown } | null)?.detail === 'caseAreas' && 실렸나('caseAreas')
+              상태 === 400 && 이유 === 'BAD_RESULT' && (답몸 as { detail?: unknown } | null)?.detail === 'caseAreas' && 실렸나('caseAreas')
               ? 'caseAreas'
               : // 기획서와 다름 목록도 같다 — 빼고 보내면 PR 은 남고 [결함 판정]에만 안 선다(반영 뒤 정식 실행 Fail 로 온다 · 작성-결정.md "작성 결과의 기획서와 다름 판정")
-                상태 === 400 && 까닭 === 'BAD_RESULT' && (답몸 as { detail?: unknown } | null)?.detail === 'specDiffers' && 실렸나('specDiffers')
+                상태 === 400 && 이유 === 'BAD_RESULT' && (답몸 as { detail?: unknown } | null)?.detail === 'specDiffers' && 실렸나('specDiffers')
                 ? 'specDiffers'
                 : 상태 === 413
                 ? // 기획서와 다름은 500 × 1,000자까지라 본문 상한을 넘길 수 있다 — 케이스 목록보다 먼저 뺀다(빼도 반영 뒤 정식 실행 Fail 로 온다)
@@ -58,5 +58,5 @@ export function 거절된보고대신(
   }
   if (상태 !== 400) return null;
   const pr = typeof 보낸것.prUrl === 'string' ? ` — PR ${보낸것.prUrl}` : '';
-  return { status: 'FAILED', error: `종료 보고가 서버에서 거절됐다 (${String(까닭 ?? 400)})${pr}` };
+  return { status: 'FAILED', error: `종료 보고가 서버에서 거절됐다 (${String(이유 ?? 400)})${pr}` };
 }

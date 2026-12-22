@@ -148,8 +148,8 @@ async function 묶기(서비스: number, 정각: Date, 부르기: 부르기함�
     const 아직 = new Set(
       (await 손.query<{ id: string }>(`SELECT id FROM bts_test_fix WHERE id = ANY($1::bigint[]) AND state = 'QUEUED' FOR UPDATE`, [줄들.map((x) => x.id)])).rows.map((r) => r.id),
     );
-    const 끝내기 = (id: string, 까닭: string) =>
-      손.query(`UPDATE bts_test_fix SET state = 'GAVE_UP', reason = $2, updated_at = now() WHERE id = $1 AND state = 'QUEUED'`, [id, 까닭]);
+    const 끝내기 = (id: string, 이유: string) =>
+      손.query(`UPDATE bts_test_fix SET state = 'GAVE_UP', reason = $2, updated_at = now() WHERE id = $1 AND state = 'QUEUED'`, [id, 이유]);
     const 묶을: { 줄: 대기줄; runId: number }[] = [];
     for (const x of 줄들.filter((y) => 아직.has(y.id))) {
       const 이슈 = 읽음.find((i) => i.키 === x.issue_key);

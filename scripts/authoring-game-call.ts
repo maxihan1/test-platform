@@ -20,7 +20,7 @@ const 부름상한 = 5;
 const 읽기상한 = 10;
 const 쓰는법 = "쓰는 법: npx tsx scripts/authoring-game-call.ts <자료 폴더> --call '<주소>|<컴포넌트.메서드>[|<인자1>,<인자2>]' [--call …] [--read '<주소>|<컴포넌트.칸>' …]";
 
-const 까닭 = (e: unknown): string => (e instanceof Error ? e.message : String(e));
+const 이유 = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
 export interface 부르기깃발 {
   자료: string;
@@ -87,7 +87,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     비밀들 = 환경비밀번호들(env);
     game = new Game(길 ?? (await gameLink({ ...env, ...게임환경(폰), PLATFORM_PAD: '', PLATFORM_GAME_POPUPS: 돌발팝업값(자료) })));
   } catch (e) {
-    console.error(`[함수 부르기] 게임에 못 붙었다 — ${까닭(e)}`);
+    console.error(`[함수 부르기] 게임에 못 붙었다 — ${이유(e)}`);
     return 2;
   }
   const 못한것: string[] = [];
@@ -98,7 +98,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
         값들.push(값글(await game.get(x.주소, x.칸)));
       } catch (e) {
         값들.push('못 읽음');
-        못한것.push(`읽기 ${x.주소}|${x.칸}: ${까닭(e)}`);
+        못한것.push(`읽기 ${x.주소}|${x.칸}: ${이유(e)}`);
       }
     }
     return 값들;
@@ -114,7 +114,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
       결과.push(`${부름글(부)} → ${값글(답)}`);
     } catch (e) {
       // "<부름글>: " 로 시작해야 배운 준비 함수(authoring-check-game-setup)가 실패한 함수를 뺀다
-      못한것.push(`${부름글(부)}: ${까닭(e)}`);
+      못한것.push(`${부름글(부)}: ${이유(e)}`);
     }
   }
   const 뒤 = await 다읽기();

@@ -37,7 +37,7 @@ function 결과() {
     상태들: 자료.상태들.map((d) => ({ seq: d.seq, serial: d.serial, heldSerial: null, model: d.model, name: d.name, os: null, fold: null, state: d.state, skipReason: d.skip_reason })),
     케이스들: 자료.케이스들.map((c) => ({
       id: c.id, seq: c.seq, tcId: c.tc_id, name: c.tc_name, status: c.status, failedStep: c.failed_step, checkState: c.check_state, started: c.started, startedAt: null,
-      finished: c.finished, finishedAt: null, 까닭: c.message, execId: c.exec_id, blockedBy: c.blocked_by, checkCap: c.check_cap,
+      finished: c.finished, finishedAt: null, 이유: c.message, execId: c.exec_id, blockedBy: c.blocked_by, checkCap: c.check_cap,
     })),
     화면들: 자료.화면들.map((s) => ({ id: s.id, caseRunId: s.case_run_id, seq: s.seq, key: s.screen_key, step: s.step, status: s.status, issues: s.issues, before: s.before })),
     판정들: [],

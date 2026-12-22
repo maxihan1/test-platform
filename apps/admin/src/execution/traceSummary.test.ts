@@ -45,7 +45,7 @@ describe('가르기', () => {
       }),
       [단계(1), 단계(2, { status: 'FAIL', error: 'locator.click: Timeout 5000ms exceeded.' })],
     );
-    expect(r).toMatchObject({ 가름: '깨짐', 까닭: '기다리다 시간 초과', 한도의심: null });
+    expect(r).toMatchObject({ 가름: '깨짐', 이유: '기다리다 시간 초과', 한도의심: null });
     expect(r.실패조작?.title).toBe('Click getByRole(button)');
     expect(r.앞조작.map((a) => a.title)).toEqual(['Click getByRole(link)']);
   });
@@ -54,12 +54,12 @@ describe('가르기', () => {
     const r = 가르기(풀림({ actions: [조작(1, 'Click', { error: 'strict mode violation: getByText(저장) resolved to 2 elements' })] }), [
       단계(1, { status: 'FAIL', error: 'strict mode violation' }),
     ]);
-    expect(r).toMatchObject({ 가름: '깨짐', 까닭: '같은 이름 요소가 여럿' });
+    expect(r).toMatchObject({ 가름: '깨짐', 이유: '같은 이름 요소가 여럿' });
   });
 
   it('조작은 다 됐는데 판정이 틀리면 값 다름 — 문장 · 기대 · 실제를 싣는다', () => {
     const r = 가르기(풀림(), [단계(1, { status: 'FAIL', failed: [{ statement: '합계가 보인다', expected: '1,000원', actual: '900원' }] })]);
-    expect(r).toMatchObject({ 가름: '값 다름', 까닭: '「합계가 보인다」 기대 "1,000원" · 실제 "900원"' });
+    expect(r).toMatchObject({ 가름: '값 다름', 이유: '「합계가 보인다」 기대 "1,000원" · 실제 "900원"' });
   });
 
   it('판정만 틀린 단계는 케이스가 잡아 삼킨 조작 오류가 있어도 값 다름이다', () => {
@@ -77,7 +77,7 @@ describe('가르기', () => {
       }),
       [단계(1, { status: 'FAIL', error: 'Timeout' })],
     );
-    expect(r).toMatchObject({ 가름: '서버 오류(5xx)', 까닭: 'POST /api/orders?x=1 503' });
+    expect(r).toMatchObject({ 가름: '서버 오류(5xx)', 이유: 'POST /api/orders?x=1 503' });
   });
 
   it('실패 뒤에 난 5xx · 다시 불러 성공한 5xx 는 탓하지 않는다', () => {
@@ -96,7 +96,7 @@ describe('가르기', () => {
     const r = 가르기(풀림({ network: [요청(1, 'GET', 'http://a/api/me', null, { failure: 'net::ERR_CONNECTION_RESET' })] }), [
       단계(1, { status: 'FAIL', failed: [{ statement: '이름이 보인다', expected: 'a', actual: '' }] }),
     ]);
-    expect(r).toMatchObject({ 가름: '끊김', 까닭: 'GET /api/me 응답 없음 — net::ERR_CONNECTION_RESET' });
+    expect(r).toMatchObject({ 가름: '끊김', 이유: 'GET /api/me 응답 없음 — net::ERR_CONNECTION_RESET' });
   });
 
   it('4xx 는 가르지 않고 근거 줄로만 싣는다 — 입력 오류 케이스는 4xx 가 정상이다', () => {

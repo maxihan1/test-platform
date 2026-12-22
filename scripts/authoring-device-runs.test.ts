@@ -40,7 +40,7 @@ describe('디바이스나누기', () => {
       ],
       (f) => 보류.get(f) ?? new Map(),
     );
-    expect(셈).toEqual({ 갈래: '게임', 실행: 2, 안돈: ['g/G-TP-001.spec.ts G-FN-002', 'g/G-FN-004.spec.ts'], 실행못함: ['g/G-TP-001.spec.ts G-FN-003', 'g/G-FN-006.spec.ts'], 실행못함이유: ['디바이스를 할당하지 못함', '앱 설치 실패'], 보류안돈: 1 });
+    expect(셈).toEqual({ 종류: '게임', 실행: 2, 안돈: ['g/G-TP-001.spec.ts G-FN-002', 'g/G-FN-004.spec.ts'], 실행못함: ['g/G-TP-001.spec.ts G-FN-003', 'g/G-FN-006.spec.ts'], 실행못함이유: ['디바이스를 할당하지 못함', '앱 설치 실패'], 보류안돈: 1 });
   });
 });
 
@@ -59,7 +59,7 @@ describe('디바이스실행셈 — 이번에 쓰거나 수정한 디바이스 �
     writeFileSync(join(결과폴더, 'gate3-game-1.json'), 결과({ 'g/G-FN-001.spec.ts': 'expected' }, '2999-01-01T00:00:00.000Z'));
     const 바뀐 = ['tests/g/G-FN-001.spec.ts', 'tests/g/G-FN-002.spec.ts', 'tests/g/G-FN-003.spec.ts', 'tests/g/helpers/login.ts'];
 
-    expect(디바이스실행셈(결과폴더, 트리, 'g', 바뀐, '게임')).toEqual({ 갈래: '게임', 실행: 1, 안돈: ['g/G-FN-002.spec.ts'], 실행못함: ['g/G-FN-003.spec.ts'], 실행못함이유: ['디바이스를 할당하지 못함'], 보류안돈: 0 });
-    expect(디바이스실행셈(결과폴더, 트리, 'g', 바뀐, '앱')).toEqual({ 갈래: '앱', 실행: 0, 안돈: ['g/G-FN-001.spec.ts', 'g/G-FN-002.spec.ts'], 실행못함: ['g/G-FN-003.spec.ts'], 실행못함이유: ['디바이스를 할당하지 못함'], 보류안돈: 0 });
+    expect(디바이스실행셈(결과폴더, 트리, 'g', 바뀐, '게임')).toEqual({ 종류: '게임', 실행: 1, 안돈: ['g/G-FN-002.spec.ts'], 실행못함: ['g/G-FN-003.spec.ts'], 실행못함이유: ['디바이스를 할당하지 못함'], 보류안돈: 0 });
+    expect(디바이스실행셈(결과폴더, 트리, 'g', 바뀐, '앱')).toEqual({ 종류: '앱', 실행: 0, 안돈: ['g/G-FN-001.spec.ts', 'g/G-FN-002.spec.ts'], 실행못함: ['g/G-FN-003.spec.ts'], 실행못함이유: ['디바이스를 할당하지 못함'], 보류안돈: 0 });
   });
 });

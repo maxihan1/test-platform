@@ -26,24 +26,24 @@ import { type 폰갈래, 고칠케이스더하기, 고칠케이스환경, 앱줄
 import { 종류들, 멈춘것읽기, 보류번호들, 잡은폰, 파일글, 폰기록, 폰앱링크, 폰판들 } from './authoring-run3-phone-base.js';
 
 /** 1단계 — 못 돌리면 끝 코드(0 돌릴 것 없음 · 2 돌릴 수 없음)를, 돌릴 수 있으면 다음 단계가 쓸 값을 돌려준다 */
-export function 폰확인(갈래: 폰갈래, 폴더: string | undefined, 트리: string, env: NodeJS.ProcessEnv, 지정: readonly string[] = []) {
+export function 폰확인(종류: 폰갈래, 폴더: string | undefined, 트리: string, env: NodeJS.ProcessEnv, 지정: readonly string[] = []) {
   const 결과폴더 = env.AUTHORING_GATE3_DIR;
-  const 머리 = `[${갈래} 돌려 보기]`;
-  const { 기록, 도구, 세션 } = 종류들[갈래];
+  const 머리 = `[${종류} 돌려 보기]`;
+  const { 기록, 도구, 세션 } = 종류들[종류];
   // 테스트 수정 묶음은 파일마다 수정 전 1번 · 수정 후 1번만 실행한다 — 다시 보기 · 3차 · 최종 확인을 열지 않는다 (도메인/BTS §3.12 "테스트 수정 묶음" 4)
   const 묶음 = env[테스트수정환경] === '1';
   if (폴더 === undefined || !/^[A-Za-z0-9._-]+$/.test(폴더) || !결과폴더) {
-    console.error(`쓰는 법: npm run authoring:run -- ${갈래} <테스트 폴더> [케이스 파일…] (파일 지정은 테스트 수정 묶음만 · 작성 에이전트가 준 AUTHORING_GATE3_DIR 가 있어야 한다)`);
+    console.error(`쓰는 법: npm run authoring:run -- ${종류} <테스트 폴더> [케이스 파일…] (파일 지정은 테스트 수정 묶음만 · 작성 에이전트가 준 AUTHORING_GATE3_DIR 가 있어야 한다)`);
     return 2;
   }
   // 게임 작성의 android 케이스는 게임 케이스다 — 앱 종류로 돌리면 kit 이 게임 설정 없이 붙는다
-  if (갈래 === '게임' ? !env[게임자료환경] : env[게임자료환경]) {
-    console.error(갈래 === '게임' ? `${머리} 게임 작성이 아니다 — 앱 케이스는 \`앱 ${폴더}\` 로 돌린다` : `${머리} 게임 작성이다 — \`게임 ${폴더}\` 로 돌린다`);
+  if (종류 === '게임' ? !env[게임자료환경] : env[게임자료환경]) {
+    console.error(종류 === '게임' ? `${머리} 게임 작성이 아니다 — 앱 케이스는 \`앱 ${폴더}\` 로 돌린다` : `${머리} 게임 작성이다 — \`게임 ${폴더}\` 로 돌린다`);
     return 2;
   }
   // 파일 지정은 묶음만 — 일부러 고장 내 보기 뒤 복원한 파일이 다음 파일을 실행할 때 또 실행되지 않게 한다. 일반 작성은 바뀐 파일을 다 실행해야 차수 · 최종 확인이 맞다
   if (지정.length > 0 && !묶음) {
-    console.error(`${머리} 파일 지정은 테스트 수정 묶음에서만 쓴다 — \`${갈래} ${폴더}\` 로 부른다`);
+    console.error(`${머리} 파일 지정은 테스트 수정 묶음에서만 쓴다 — \`${종류} ${폴더}\` 로 부른다`);
     return 2;
   }
   const 모름 = 지정.filter((f) => !f.startsWith(`${폴더}/`) || !existsSync(join(트리, 'tests', f)));
@@ -52,34 +52,34 @@ export function 폰확인(갈래: 폰갈래, 폴더: string | undefined, 트리:
     return 2;
   }
   const 목록 = 지정.length > 0 ? 지정.map((f) => `tests/${f}`) : 바뀐것(트리, env.AUTHORING_BASE_LIST);
-  if ('까닭' in 목록) {
-    console.error(`바뀐 파일을 못 읽었다: ${목록.까닭}`);
+  if ('이유' in 목록) {
+    console.error(`바뀐 파일을 못 읽었다: ${목록.이유}`);
     return 2;
   }
   const 고를 = 지정.length > 0 ? 목록 : 고칠케이스더하기(목록, env[고칠케이스환경], () => 케이스파일읽기(트리, 폴더));
-  const { 대상, 뺀기존, 초록유지, 옛 } = 폰고르기(트리, 폴더, 고를, 폰판들(결과폴더, 갈래), 결과폴더, 갈래 === '게임', env.AUTHORING_BASE_LIST);
+  const { 대상, 뺀기존, 초록유지, 옛 } = 폰고르기(트리, 폴더, 고를, 폰판들(결과폴더, 종류), 결과폴더, 종류 === '게임', env.AUTHORING_BASE_LIST);
   const 셈 = 케이스세기((f) => 파일글(트리, f));
-  if (뺀기존.length > 0) console.log(`${머리} ${표본말(셈.수(뺀기존), 셈.수(Object.keys(대상).filter((f) => !초록유지.includes(f))), 갈래).slice(3)}`);
-  if (초록유지.length > 0) console.log(`${머리} ${초록유지말(셈.수(초록유지), 갈래).slice(3)}`);
+  if (뺀기존.length > 0) console.log(`${머리} ${표본말(셈.수(뺀기존), 셈.수(Object.keys(대상).filter((f) => !초록유지.includes(f))), 종류).slice(3)}`);
+  if (초록유지.length > 0) console.log(`${머리} ${초록유지말(셈.수(초록유지), 종류).slice(3)}`);
   if (Object.keys(대상).length === 0) {
-    console.log(`${머리} 돌릴 ${갈래} 케이스가 없다`);
+    console.log(`${머리} 돌릴 ${종류} 케이스가 없다`);
     return 0;
   }
   if (!env.PLATFORM_APPIUM_URL || !env.PLATFORM_APP) {
     console.error(`${머리} 디바이스 팜이 안 붙어 폰에서 못 돌린다 — 결과 요약 「3번 돌려 보기」 줄에 \`안 돌림(디바이스 팜 없음)\` 을 적는다`);
     return 2;
   }
-  const 주소 = 앱줄주소(env, 갈래 === '앱');
+  const 주소 = 앱줄주소(env, 종류 === '앱');
   if (주소 === null) {
     console.error(`${머리} 앱 줄을 모른다(어드민 키 · 계정이 없다) — 폰에서 못 돌린다. 결과 요약 「3번 돌려 보기」 줄에 \`안 돌림(앱 줄 모름)\` 을 적는다`);
     return 2;
   }
   // PC 게임은 잡은 PC 한 대에서만 돈다 — 덤 PC 를 잡지 않는다 (도메인/게임 §3.10 「작성 — PC 게임은 PC 에서 읽고 돌려 본다」)
-  const pc = 갈래 === '게임' && env[PC게임환경] === 'windows';
-  const 폰 = 잡은폰(트리, 갈래);
+  const pc = 종류 === '게임' && env[PC게임환경] === 'windows';
+  const 폰 = 잡은폰(트리, 종류);
   if (폰 === null) {
     // 게임은 선택한 디바이스를 차례로 할당해 보는 명령으로 잡는다 (authoring-game-hold · AFX-F10-01 3-2)
-    const 잡기명령 = 갈래 === '게임' ? `npx tsx scripts/authoring-game-hold.ts${pc ? ' --pc' : ''}` : `npx ${도구} hold --minutes 30`;
+    const 잡기명령 = 종류 === '게임' ? `npx tsx scripts/authoring-game-hold.ts${pc ? ' --pc' : ''}` : `npx ${도구} hold --minutes 30`;
     console.error(`${머리} 잡은 ${pc ? 'PC' : '폰'}이 없다 — \`${잡기명령}\` 으로 잡고, 열어 둔 CLI 세션은 \`npx ${도구} -s=${세션} close\` 로 닫은 뒤 다시 부른다(케이스가 같은 ${pc ? 'PC' : '폰'}에 새로 붙는다)`);
     return 2;
   }
@@ -96,14 +96,14 @@ export function 폰확인(갈래: 폰갈래, 폴더: string | undefined, 트리:
     console.error(`${머리} PC 게임인데 platforms 에 윈도우 값이 없는 케이스 ${값없음.length}건 — ${값없음.join(' · ')}. 빠른 검사대로 platforms 를 고친 뒤 다시 부른다`);
     return 2;
   }
-  return { 갈래, 폴더, 트리, env, 결과폴더, 머리, 기록, 도구, 대상, 옛, 셈, 주소, pc, 폰, PC게임, PC값들, 팜주소: env.PLATFORM_APPIUM_URL, 묶음 };
+  return { 종류, 폴더, 트리, env, 결과폴더, 머리, 기록, 도구, 대상, 옛, 셈, 주소, pc, 폰, PC게임, PC값들, 팜주소: env.PLATFORM_APPIUM_URL, 묶음 };
 }
 
 export type 폰확인됨 = Exclude<ReturnType<typeof 폰확인>, number>;
 
 /** 2단계 — 팜 · 계정 · 묶음 계획을 읽고, 이번에 돌 일과 더 잡을 디바이스 수를 어림한다. 아직 아무것도 잡지 않는다 */
 export async function 폰계획(c: 폰확인됨, 부르기: typeof fetch) {
-  const { 갈래, 폴더, 트리, env, 결과폴더, 머리, 기록, 도구, 대상, 옛, 셈, 주소, pc, 폰, PC값들, 팜주소, 묶음 } = c;
+  const { 종류, 폴더, 트리, env, 결과폴더, 머리, 기록, 도구, 대상, 옛, 셈, 주소, pc, 폰, PC값들, 팜주소, 묶음 } = c;
   // 덤 디바이스도 AI 가 hold 로 잡은 디바이스처럼 VISION 에 요청한 사람과 테스트 작성을 보인다 (러너 §5.2 "요청한 사람 · 용도")
   const 팜: 팜 = { 부르기, 주소: 팜주소.replace(/\/wd\/hub\/?$/, ''), 토큰: env.PLATFORM_APPIUM_TOKEN, 표시: 표시본문(env.PLATFORM_APPIUM_REQUESTED_BY, env.PLATFORM_APPIUM_PURPOSE) };
   const 앱 = 폰앱링크(env);
@@ -118,11 +118,11 @@ export async function 폰계획(c: 폰확인됨, 부르기: typeof fetch) {
   // 잡은 폰이 끊겼으면 덤 폰으로만 돈다 — AI 가 놓고 다시 잡을 때까지 기다리지 않는다
   const 주폰 = 끊겼나(팜목록, 폰) ? null : 폰;
   const 혼자맵 = new Map(Object.keys(대상).map((f) => [f, 혼자도나(파일글(트리, f))]));
-  const 앞기록 = 폰기록(결과폴더, 갈래);
+  const 앞기록 = 폰기록(결과폴더, 종류);
   const 앞판들 = 앞기록.판들;
   // 이전 내용으로 복원한 파일은 그 내용일 때 실행한 기록으로 판정해 도중에 다시 실행하지 않는다. 최종 확인 · Fail 누적 · 차수는 지금처럼 고친 때로 본다 (작성-운영.md "이전 내용으로 복원하면 그 내용일 때 결과를 쓴다" · 작성 하네스 개선 8번)
   const 복원 = 옛판으로(대상, 앞판들, 옛).쓴;
-  if (복원.length > 0) console.log(`${머리} 이전 내용으로 복원한 ${갈래} 파일 ${복원.length}개는 그 내용일 때 실행한 기록으로 판정한다. 최종 확인은 그대로 실행한다: ${복원.slice(0, 10).join(' · ')}${복원.length > 10 ? ` · 외 ${복원.length - 10}개` : ''}`);
+  if (복원.length > 0) console.log(`${머리} 이전 내용으로 복원한 ${종류} 파일 ${복원.length}개는 그 내용일 때 실행한 기록으로 판정한다. 최종 확인은 그대로 실행한다: ${복원.slice(0, 10).join(' · ')}${복원.length > 10 ? ` · 외 ${복원.length - 10}개` : ''}`);
   // 앞 부름 끝에 끊긴 프로시저는 이번에 그것만 폰마다 하나씩 혼자 돈다. 혼자 돌고도 끊긴 것은 다시 안 돌린다 (작성 §3.6 「★ 테스트 프로시저 작성」 「돌려 보기」)
   const 프로시저인가 = (f: string) => 셈.목록(f) !== null;
   const 끊긴 = 끊긴프로시저들(대상, 앞판들, 앞기록.끊김, 프로시저인가);
@@ -131,7 +131,7 @@ export async function 폰계획(c: 폰확인됨, 부르기: typeof fetch) {
   비교다름적기(결과폴더, 트리, env[앱자료환경]);
   // AI 가 적은 표시 가운데 확인 문장 Fail 이 아니거나 오류 추정 · 보류 · 모킹 줄은 뺀다. 다시 실행해 Fail 로 센다 (6-gates.md "Fail 을 가르는 순서" 3)
   // 화면 값을 못 읽은 Fail 과 출처가 화면에서 배운 값뿐인 케이스도 뺀다. 기획서와 비교할 수 없다 (작성-앱-배우기.md "네 가지 확인")
-  const 뺀표시 = 다름표시거르기(결과폴더, 트리, 기록, env[갈래 === '게임' ? 게임자료환경 : 앱자료환경]);
+  const 뺀표시 = 다름표시거르기(결과폴더, 트리, 기록, env[종류 === '게임' ? 게임자료환경 : 앱자료환경]);
   if (뺀표시.length > 0) console.log(`${머리} 기획서와 다름 표시 ${뺀표시.length}건은 기준 밖이라 표시 파일에서 뺐다. 다시 실행하고 Fail 로 센다: ${뺀표시.slice(0, 10).join(' · ')}${뺀표시.length > 10 ? ` · 외 ${뺀표시.length - 10}건` : ''}`);
   const { 멈춤, 다름 } = 멈춘것읽기(결과폴더, 기록, 대상, 트리, 앞판들, 셈.목록);
   다름알림(머리, 다름, 결과폴더);
@@ -147,9 +147,9 @@ export async function 폰계획(c: 폰확인됨, 부르기: typeof fetch) {
   const 일고르기 = (판들: Map<string, 돌린판[]>, 있는폰들: readonly string[]): { 일들: 일[]; 끝: boolean; 차수: 차수판단 } => {
     const 성질 = (파일: string) => ({ 혼자: 혼자맵.get(파일)!, 멀티: 멀티맵.get(파일)! });
     // Fail 한 케이스는 Fail 이유가 다시 볼 이유일 때만 다른 디바이스 · 계정으로 다시 본다 (작성-기획서.md "Fail 한 케이스는 이유에 따라 한 번 다시 본다")
-    const 명령 = 갈래 === '게임' ? 준비명령형태(파일글(트리, `../docs/cases/${가이드접두사(판들, 폴더)}.guide.md`)) : null;
+    const 명령 = 종류 === '게임' ? 준비명령형태(파일글(트리, `../docs/cases/${가이드접두사(판들, 폴더)}.guide.md`)) : null;
     const 그때 = 옛판으로(대상, 판들, 옛);
-    const 전체중간 = 폰판정들(그때.대상, 그때.판들, 있는폰들, 판정계정들, PC값들, 셈.목록, (f) => 보류번호들(트리, f), 다시볼판(갈래, 명령)).flatMap(([파일, p]): 일[] =>
+    const 전체중간 = 폰판정들(그때.대상, 그때.판들, 있는폰들, 판정계정들, PC값들, 셈.목록, (f) => 보류번호들(트리, f), 다시볼판(종류, 명령)).flatMap(([파일, p]): 일[] =>
       끊긴.못끝냄.has(파일) || 멈춤.has(파일) || 못돌림.has(파일) ? [] : p.상태 === '안돎' ? [{ 파일, 계정: null, 뺄폰: null, ...성질(파일) }] : p.상태 === '다시' ? [{ 파일, 계정: p.계정, 뺄폰: p.뺄폰, ...(p.쓸폰 === undefined ? {} : { 쓸폰: p.쓸폰 }), ...성질(파일) }] : [],
     );
     const 차수 = 차수판단하기(판들, 전체중간.map((j) => j.파일));

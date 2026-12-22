@@ -84,7 +84,7 @@ export async function 반영작업방(
   const 받은보류 = 준비.것.held;
   const held = 보류있나(받은보류) ? 받은보류 : null;
   const 비밀 = 비밀번호들(준비.것);
-  const 실패 = async (까닭: string) => (await 손.끝내기({ status: 'FAILED', error: 사유거르기(까닭, 비밀) }), null);
+  const 실패 = async (이유: string) => (await 손.끝내기({ status: 'FAILED', error: 사유거르기(이유, 비밀) }), null);
   const 채움 = held !== null && Object.values(held).some((입력) => 입력.removed !== true);
   const 대상사유 = 채움 ? (준비.것.target === undefined ? '반영할 대상 서버가 없다' : 대상점검(준비.것.target)) : null;
   if (대상사유 !== null) return 실패(대상사유);
@@ -95,13 +95,13 @@ export async function 반영작업방(
   // 훑기가 도는 반영의 작업방을 지우지 않게 — 3회 실행은 한 시간 훑기 간격에 걸칠 수 있다
   도는번호.add(준비.것.id);
   const 만든것 = await 사본만들기(준비.것.id, 준비.판.바탕, 준비.판.원천, 준비.판.원격주소, 머리, 준비.자식);
-  if ('까닭' in 만든것) {
+  if ('이유' in 만든것) {
     도는번호.delete(준비.것.id);
-    return 실패(만든것.까닭);
+    return 실패(만든것.이유);
   }
   const 자리 = 만든것.자리;
   const 깃 = (인자: string[]) => 친다('git', 인자, 자리.트리, undefined, 120_000, { env: 사본환경(자리) });
-  const 그만 = async (까닭: string) => (await 반영치우기(자리, 준비.것.id, 준비.자식), 실패(까닭));
+  const 그만 = async (이유: string) => (await 반영치우기(자리, 준비.것.id, 준비.자식), 실패(이유));
 
   const 자식커밋 = 겹침?.자식커밋 ?? 자식커밋찾기(깃, 'HEAD');
   if (자식커밋 === null) return 그만('헤드에서 자식이 끝낸 커밋을 못 찾았다');
@@ -128,7 +128,7 @@ export async function 반영작업방(
     if (!깃(['diff', '--cached', '--quiet']).ok) {
       // 제목은 에이전트 커밋 모양 그대로 — 이어하기·덮어쓰기 검사가 에이전트 것으로 읽는다
       const r = 깃(['commit', '-q', '-m', 메시지, '-m', 반영표시]);
-      if (!r.ok) return 그만(`반영 커밋을 못 만들었다: ${r.까닭}`);
+      if (!r.ok) return 그만(`반영 커밋을 못 만들었다: ${r.이유}`);
     }
   }
   // 합칠까는 main 이 자식이 끝낸 커밋에 아직 없다는 뜻이다. 이 애플리케이션을 안 건드렸어도 합친다(작성-케이스.md "main 을 먼저 적용")
@@ -205,15 +205,15 @@ export async function 반영올리기(
   cwd: string,
   처리줄: string | null = null,
 ): Promise<string | null> {
-  const 실패 = async (까닭: string) => (await 손.끝내기({ status: 'FAILED', error: 까닭 }), null);
+  const 실패 = async (이유: string) => (await 손.끝내기({ status: 'FAILED', error: 이유 }), null);
   const 깃 = (명령: string, 인자: string[]) => 친다(명령, 인자, 자리.트리, undefined, 120_000, { env: 사본환경(자리) });
   const 올린 = 깃('git', ['rev-parse', 'HEAD']).낸것.trim();
   // 다시 지은 트리가 PR 머리와 같다 — 올릴 것이 없다
   if (올린 === 옛머리) return 옛머리;
   const 남의것 = 덮어쓸수없는이유(깃, 뿌리);
-  if (남의것 !== null) return 실패(남의것.까닭);
+  if (남의것 !== null) return 실패(남의것.이유);
   const r = 깃('git', 반영푸시인자(뿌리, 옛머리));
-  if (!r.ok) return 실패(`값 커밋을 푸시하지 못했다: ${r.까닭}`);
+  if (!r.ok) return 실패(`값 커밋을 푸시하지 못했다: ${r.이유}`);
   for (let 시도 = 0; 시도 < 10; 시도 += 1) {
     const 뷰 = 친다('gh', ['pr', 'view', prUrl, '--json', 'headRefOid'], cwd);
     if (뷰.ok) {
@@ -234,7 +234,7 @@ function PR본문에처리줄(prUrl: string, 줄: string, cwd: string): void {
   const 뷰 = 친다('gh', ['pr', 'view', prUrl, '--json', 'body'], cwd);
   const 본문 = 뷰.ok ? ((JSON.parse(뷰.낸것) as { body?: string }).body ?? '') : null;
   const 고침 = 본문 === null ? 뷰 : 친다('gh', ['pr', 'edit', prUrl, '--body', 본문처리줄(본문, 줄)], cwd);
-  if (!고침.ok) console.error(`[반영] PR 본문에 겹침 처리 줄을 못 달았다: ${고침.까닭}`);
+  if (!고침.ok) console.error(`[반영] PR 본문에 겹침 처리 줄을 못 달았다: ${고침.이유}`);
 }
 
 export async function 반영치우기(자리: 사본, 번호: number, 자식: 계정 | null): Promise<void> {

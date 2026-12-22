@@ -51,8 +51,8 @@ export async function 꺼진뒤다시열기(driver: AppDriver): Promise<void> {
   try {
     await driver.waitUntil(껐나, { timeout: 5_000, interval: 300 });
   } catch (err) {
-    const 까닭 = err instanceof Error ? err.message : String(err);
-    throw new Error(`꺼진뒤다시열기 — 5초 안에 ${꾸러미} 프로세스를 끄지 못했다. 디바이스 셸이 막혔으면 Device VISION 이 adb_shell 을 열어야 한다: ${까닭}`);
+    const 이유 = err instanceof Error ? err.message : String(err);
+    throw new Error(`꺼진뒤다시열기 — 5초 안에 ${꾸러미} 프로세스를 끄지 못했다. 디바이스 셸이 막혔으면 Device VISION 이 adb_shell 을 열어야 한다: ${이유}`);
   }
   await driver.activateApp(꾸러미);
 }

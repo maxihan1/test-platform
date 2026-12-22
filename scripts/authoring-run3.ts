@@ -114,8 +114,8 @@ export function 회차어림(그파일: readonly 돌린판[] | undefined, 전체
 
 /** 같은 머리 기록 가운데 다음 번호 — 휴대폰 기록(`-mobile`) · 일반 회원 N 기록(`~계정<N>`)은 PC · 원래 계정과 번호를 같이 쓴다 */
 export function 다음번호(이름들: readonly string[], 머리: string): number {
-  const 꼴 = new RegExp(`^${머리}-(\\d+)(?:-mobile)?(?:~계정\\d+)?\\.json$`);
-  return Math.max(0, ...이름들.map((n) => Number(꼴.exec(n)?.[1] ?? 0))) + 1;
+  const 형태 = new RegExp(`^${머리}-(\\d+)(?:-mobile)?(?:~계정\\d+)?\\.json$`);
+  return Math.max(0, ...이름들.map((n) => Number(형태.exec(n)?.[1] ?? 0))) + 1;
 }
 
 /**
@@ -351,8 +351,8 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
   let 바뀐: Set<string>;
   if (모드 === '마지막' && !(한번만 && 나머지.length > 0)) {
     const 목록 = 바뀐것(트리, env.AUTHORING_BASE_LIST);
-    if ('까닭' in 목록) {
-      console.error(`바뀐 파일을 못 읽었다: ${목록.까닭}`);
+    if ('이유' in 목록) {
+      console.error(`바뀐 파일을 못 읽었다: ${목록.이유}`);
       return 2;
     }
     바뀐 = new Set(목록.filter((p) => p.startsWith('tests/')).map((p) => p.slice('tests/'.length)));

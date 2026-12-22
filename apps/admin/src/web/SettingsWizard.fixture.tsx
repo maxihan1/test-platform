@@ -44,7 +44,7 @@ export function 그린다(덧: { 새프로젝트?: boolean; 기본프로젝트?:
 export const 다음 = () => fireEvent.click(screen.getByRole('button', { name: '다음' }));
 export const 종류카드들 = () => within(screen.getByRole('group', { name: '종류' })).getAllByRole('button');
 export const 종류를고른다 = (이름: string) => fireEvent.click(종류카드들().find((it) => it.querySelector('.wz-kind-h')?.textContent === 이름)!);
-export const 까닭 = () => screen.getByRole('alert').textContent;
+export const 이유 = () => screen.getByRole('alert').textContent;
 export const 단계들 = () => [...document.querySelectorAll('.wz-steps .wz-stepbtn')].map((it) => it.textContent);
 
 export function 이름을채운다(접두사: string, 이름: string) {

@@ -53,7 +53,7 @@ describe('PC로', () => {
 
   it('조건 할당의 답을 못 받으면 같은 번호표로 한 번 더 보내 받은 PC 를 반납하고 닿지 못했다로 끝난다 (LEFT-F1-47)', async () => {
     const { 호출, 부르기 } = 가짜팜([new Error('The operation was aborted due to timeout'), 잡음]);
-    const 결과 = await PC로(팜, zip, { 기다림ms: 0, 멈췄나: () => false, 토큰: async () => undefined, 부르기 }, async () => '돌았다', (까닭) => 까닭);
+    const 결과 = await PC로(팜, zip, { 기다림ms: 0, 멈췄나: () => false, 토큰: async () => undefined, 부르기 }, async () => '돌았다', (이유) => 이유);
     expect(결과).toBe('Device VISION 에 닿지 못했습니다: The operation was aborted due to timeout');
     expect(호출.map((h) => `${h.method} ${h.path}`)).toEqual(['POST /api/devices/acquire', 'POST /api/devices/acquire', 'DELETE /api/devices/pc-pc1/hold']);
     expect(new Set(호출.map((h) => (JSON.parse(h.body!) as { ticket: string }).ticket)).size).toBe(1);
@@ -68,7 +68,7 @@ describe('PC로', () => {
   it('정식 실행은 빈 PC 가 없으면 1분마다 다시 잡는다', async () => {
     const { 호출, 부르기 } = 가짜팜([없음, 없음, 잡음]);
     const 쉼: [number, boolean][] = [];
-    const 결과 = await PC로(팜, zip, { 기다림ms: PC기다림_ms, 멈췄나: () => false, 토큰: async () => undefined, 부르기, 쉬기: async (ms) => void 쉼.push([ms, PC기다리는실행있나()]) }, async () => (PC기다리는실행있나() ? '기다림' : '돌았다'), (까닭) => 까닭);
+    const 결과 = await PC로(팜, zip, { 기다림ms: PC기다림_ms, 멈췄나: () => false, 토큰: async () => undefined, 부르기, 쉬기: async (ms) => void 쉼.push([ms, PC기다리는실행있나()]) }, async () => (PC기다리는실행있나() ? '기다림' : '돌았다'), (이유) => 이유);
     expect(결과).toBe('돌았다');
     // 기다리는 동안만 「기다리는 실행이 있다」 — 게임을 배우는 작성이 보고 비켜 준다
     expect(쉼).toEqual([[60_000, true], [60_000, true]]);
@@ -78,10 +78,10 @@ describe('PC로', () => {
 
   it('테스트 실행은 기다리지 않고 이유로 닫는다 · 409 밖의 거절은 다시 잡지 않는다', async () => {
     const 바로 = 가짜팜([없음]);
-    expect(await PC로(팜, zip, { 기다림ms: 0, 멈췄나: () => false, 토큰: async () => undefined, 부르기: 바로.부르기 }, async () => '돌았다', (까닭) => 까닭)).toBe('빈 Windows PC 가 없습니다 — 맞는 폰 1대 모두 잡힘(kim)');
+    expect(await PC로(팜, zip, { 기다림ms: 0, 멈췄나: () => false, 토큰: async () => undefined, 부르기: 바로.부르기 }, async () => '돌았다', (이유) => 이유)).toBe('빈 Windows PC 가 없습니다 — 맞는 폰 1대 모두 잡힘(kim)');
 
     const 권한 = 가짜팜([{ status: 401, body: { value: { refused: '토큰' } } }]);
-    const 결과 = await PC로(팜, zip, { 기다림ms: PC기다림_ms, 멈췄나: () => false, 토큰: async () => undefined, 부르기: 권한.부르기, 쉬기: async () => undefined }, async () => '돌았다', (까닭) => 까닭);
+    const 결과 = await PC로(팜, zip, { 기다림ms: PC기다림_ms, 멈췄나: () => false, 토큰: async () => undefined, 부르기: 권한.부르기, 쉬기: async () => undefined }, async () => '돌았다', (이유) => 이유);
     expect(결과).toBe('Device VISION 이 Windows PC 를 할당하지 않았습니다: 토큰');
     expect(권한.호출).toHaveLength(1);
   });
@@ -89,13 +89,13 @@ describe('PC로', () => {
   it('기다리는 사이 멈추면 그만둔다', async () => {
     let 멈춤 = false;
     const { 부르기 } = 가짜팜([없음, 잡음]);
-    const 결과 = await PC로(팜, zip, { 기다림ms: PC기다림_ms, 멈췄나: () => 멈춤, 토큰: async () => undefined, 부르기, 쉬기: async () => void (멈춤 = true) }, async () => '돌았다', (까닭) => 까닭);
+    const 결과 = await PC로(팜, zip, { 기다림ms: PC기다림_ms, 멈췄나: () => 멈춤, 토큰: async () => undefined, 부르기, 쉬기: async () => void (멈춤 = true) }, async () => '돌았다', (이유) => 이유);
     expect(결과).toBe('중단된 실행이라 Windows PC 를 할당하지 않았습니다');
   });
 
   it('깔기에 실패해도 PC 를 놓고 이유를 넘긴다', async () => {
     const { 호출, 부르기 } = 가짜팜([잡음], { status: 422, body: { value: { error: 'unknown error', message: 'zip 안에 exe 가 없습니다' } } });
-    const 결과 = await PC로(팜, zip, { 기다림ms: 0, 멈췄나: () => false, 토큰: async () => 'pat_x', 부르기 }, async () => '돌았다', (까닭) => 까닭);
+    const 결과 = await PC로(팜, zip, { 기다림ms: 0, 멈췄나: () => false, 토큰: async () => 'pat_x', 부르기 }, async () => '돌았다', (이유) => 이유);
     expect(결과).toBe('Device VISION 이 Windows 빌드를 설치하지 못했습니다: zip 안에 exe 가 없습니다');
     expect(호출.at(-1)).toMatchObject({ method: 'DELETE', path: '/api/devices/pc-pc1/hold' });
   });

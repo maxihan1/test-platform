@@ -8,7 +8,7 @@ import { api, ApiError } from './api.js';
 import { useHash, 떠나기막기 } from './leaveGuard.js';
 import { prdApi } from './prdApi.js';
 import { SettingsWizard } from './SettingsWizard.js';
-import { 그린다, 까닭, 다음, 단계들, 서버를더한다, 이름을채운다, 종류를고른다, 종류카드들, 확인까지 } from './SettingsWizard.fixture.js';
+import { 그린다, 이유, 다음, 단계들, 서버를더한다, 이름을채운다, 종류를고른다, 종류카드들, 확인까지 } from './SettingsWizard.fixture.js';
 import { 물음누름 } from './startConfirm.fixture.js';
 
 afterEach(() => {
@@ -85,16 +85,16 @@ describe('애플리케이션만 더하기', () => {
     다음();
 
     다음();
-    expect(까닭()).toBe('무엇을 테스트할지 하나 선택해 주세요');
+    expect(이유()).toBe('무엇을 테스트할지 하나 선택해 주세요');
     종류를고른다('Android 앱');
     다음();
 
     이름을채운다('1AB', '앱');
     다음();
-    expect(까닭()).toContain('대문자로 시작하는');
+    expect(이유()).toContain('대문자로 시작하는');
     이름을채운다('MKW', '앱');
     다음();
-    expect(까닭()).toBe('이미 「데모마켓 웹」에서 쓰는 접두사입니다. 다른 접두사를 적어 주세요');
+    expect(이유()).toBe('이미 「데모마켓 웹」에서 쓰는 접두사입니다. 다른 접두사를 적어 주세요');
     expect(screen.getByText('이름과 번호를 정합니다')).toBeTruthy();
   });
 
@@ -142,7 +142,7 @@ describe('애플리케이션만 더하기', () => {
     물음누름('만들기');
 
     await waitFor(() => expect(screen.getByText('이름과 번호를 정합니다')).toBeTruthy());
-    expect(까닭()).toBe('그 접두사는 이미 다른 애플리케이션이 쓰고 있습니다');
+    expect(이유()).toBe('그 접두사는 이미 다른 애플리케이션이 쓰고 있습니다');
   });
 
   it('서버 오류로 마법사가 단계를 되돌려도 기록을 쌓지 않고 주소만 그 단계로 덮는다 (WEB-F8-01 검토)', async () => {
@@ -201,7 +201,7 @@ describe('프로젝트부터 만들기', () => {
 
     expect(screen.getByRole('dialog', { name: '새 프로젝트' })).toBeTruthy();
     다음();
-    expect(까닭()).toBe('프로젝트 이름을 입력해 주세요');
+    expect(이유()).toBe('프로젝트 이름을 입력해 주세요');
     fireEvent.change(screen.getByLabelText('프로젝트 이름'), { target: { value: ' 새 제품 ' } });
     다음();
     종류를고른다('Android 앱');

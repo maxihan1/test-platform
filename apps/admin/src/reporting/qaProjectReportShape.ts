@@ -183,7 +183,7 @@ export function 회차수(세트: { days: number[] | null; onceOn: string | null
 }
 
 /** 만들기 창의 빠른 기간 — 이번 주는 월요일부터 오늘, 이번 달은 1일부터 오늘 */
-export function 빠른기간(오늘: string, 꼴: 'week' | 'month'): { from: string; to: string } {
-  if (꼴 === 'month') return { from: `${오늘.slice(0, 8)}01`, to: 오늘 };
+export function 빠른기간(오늘: string, 형태: 'week' | 'month'): { from: string; to: string } {
+  if (형태 === 'month') return { from: `${오늘.slice(0, 8)}01`, to: 오늘 };
   return { from: 날짜더하기(오늘, -((요일(오늘) + 6) % 7)), to: 오늘 };
 }

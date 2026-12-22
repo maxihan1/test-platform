@@ -92,7 +92,7 @@ export function 시험결과({ 시험, 케이스들, env, mobileOn }: { 시험: 
                 <span className="dur">{칸.줄.종류 === 'done' ? 걸린글(걸린ms(칸.줄), 언어) : ''}</span>
                 <판정 줄={칸.줄} />
               </div>
-              <까닭 줄={칸.줄} tcId={칸.케이스.tcId} 막은글={막은글(칸)} 펼침={칸 === 첫실패 || 편.has(열쇠)} on펼침={() => set편((전) => new Set([...전, 열쇠]))} on접음={() => set편((전) => new Set([...전].filter((k) => k !== 열쇠)))} 첫={칸 === 첫실패} />
+              <이유 줄={칸.줄} tcId={칸.케이스.tcId} 막은글={막은글(칸)} 펼침={칸 === 첫실패 || 편.has(열쇠)} on펼침={() => set편((전) => new Set([...전, 열쇠]))} on접음={() => set편((전) => new Set([...전].filter((k) => k !== 열쇠)))} 첫={칸 === 첫실패} />
             </li>
           );
         })}
@@ -127,7 +127,7 @@ function 받은값({ 단계 }: { 단계: TrialResult['steps'][number] | undefine
  * 실패 카드 안 — ① 몇째 단계 · 제목 · 유형 ② 한국어 한 줄 ③ 원문 보기 하나 ④ 단계 목록 (§8.16 ④ · 점검표 D14 · B4).
  * 실패 순간 화면 고리는 없다 — 시험 실행 사진을 화면이 열 통로가 서버에 없다(점검표 D15 · 범위 밖)
  */
-function 까닭({ 줄, tcId, 막은글, 펼침, 첫, on펼침, on접음 }: { 줄: 시험줄; tcId: string; 막은글: string | null; 펼침: boolean; 첫: boolean; on펼침: () => void; on접음: () => void }) {
+function 이유({ 줄, tcId, 막은글, 펼침, 첫, on펼침, on접음 }: { 줄: 시험줄; tcId: string; 막은글: string | null; 펼침: boolean; 첫: boolean; on펼침: () => void; on접음: () => void }) {
   const t = use말();
   if (줄.종류 === 'notice') return <div className="why"><span>{줄.글}</span></div>;
   if (줄.종류 !== 'done' || 줄.결과.status === 'PASS' || 중단됐나(줄.결과)) return null;

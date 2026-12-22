@@ -61,15 +61,15 @@ export function 링크주소(대상: string, btsUrl: string | null): string | nu
 }
 
 export type 글조각 = { 글: string; 주소?: string; 굵게?: boolean; 코드?: boolean };
-export type 덩이 = { 꼴: 'para'; 줄: 글조각[] } | { 꼴: 'list'; rows: { 배지: string | null; 글: 글조각[] }[] };
+export type 덩이 = { 형태: 'para'; 줄: 글조각[] } | { 형태: 'list'; rows: { 배지: string | null; 글: 글조각[] }[] };
 
 /** 한 줄 안의 링크 · 굵게 · 코드만 푼다. 나머지 마크다운 기호는 글자 그대로 둔다 */
 export function 줄풀기(줄: string, btsUrl: string | null): 글조각[] {
   const 조각들: 글조각[] = [];
   // 역따옴표는 \x60 으로 적는다 — 화면 글자 훑개(messages.test.ts)가 정규식 안의 역따옴표를 템플릿 문자열로 읽는다
-  const 꼴 = /\[([^\]\n]+)\]\(([^)\s]+)\)|\*\*([^*\n]+)\*\*|\x60([^\x60\n]+)\x60/g;
+  const 형태 = /\[([^\]\n]+)\]\(([^)\s]+)\)|\*\*([^*\n]+)\*\*|\x60([^\x60\n]+)\x60/g;
   let 앞 = 0;
-  for (const m of 줄.matchAll(꼴)) {
+  for (const m of 줄.matchAll(형태)) {
     if (m.index > 앞) 조각들.push({ 글: 줄.slice(앞, m.index) });
     if (m[1] !== undefined) {
       const 주소 = 링크주소(m[2]!, btsUrl);
@@ -98,12 +98,12 @@ export function 답풀기(답: string, btsUrl: string | null): 덩이[] {
   const 목록에 = (배지: string | null, 글: string) => {
     const 끝 = 덩이들.at(-1);
     const 줄 = { 배지, 글: 줄풀기(글, btsUrl) };
-    if (끝?.꼴 === 'list') 끝.rows.push(줄);
-    else 덩이들.push({ 꼴: 'list', rows: [줄] });
+    if (끝?.형태 === 'list') 끝.rows.push(줄);
+    else 덩이들.push({ 형태: 'list', rows: [줄] });
   };
   let 문단: string[] = [];
   const 문단닫기 = () => {
-    if (문단.length > 0) 덩이들.push({ 꼴: 'para', 줄: 줄풀기(문단.join(' '), btsUrl) });
+    if (문단.length > 0) 덩이들.push({ 형태: 'para', 줄: 줄풀기(문단.join(' '), btsUrl) });
     문단 = [];
   };
   줄들.forEach((줄, i) => {

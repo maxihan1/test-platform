@@ -37,7 +37,7 @@ export const 풀기 = (글: string): string => {
 
 const 해시라우트 = (해시: string): boolean => 해시.startsWith('#/') || 해시.startsWith('#!');
 
-type 판정 = { 주소: string } | { 까닭: '위험 글자' | '동작 낱말' | '내려받기' } | null;
+type 판정 = { 주소: string } | { 이유: '위험 글자' | '동작 낱말' | '내려받기' } | null;
 
 function 가르기(href: string, 글자: string, 기준: string): 판정 {
   let u: URL;
@@ -49,11 +49,11 @@ function 가르기(href: string, 글자: string, 기준: string): 판정 {
   if (u.protocol !== 'http:' && u.protocol !== 'https:') return null;
   if (u.origin !== new URL(기준).origin) return null;
   if (!해시라우트(u.hash)) u.hash = '';
-  if (내려받기.test(u.pathname)) return { 까닭: '내려받기' };
+  if (내려받기.test(u.pathname)) return { 이유: '내려받기' };
   // 버튼 글자는 짧다 — 긴 글자는 글 제목이라 「추천」이 들어 있어도 따라간다
-  if (글자.trim().length <= 12 && 위험글자.test(글자)) return { 까닭: '위험 글자' };
+  if (글자.trim().length <= 12 && 위험글자.test(글자)) return { 이유: '위험 글자' };
   const 경로 = 풀기(u.pathname) + u.search + u.hash;
-  if (위험단어.test(경로) || 위험파일.test(풀기(u.pathname)) || 동작인자.test(u.search)) return { 까닭: '동작 낱말' };
+  if (위험단어.test(경로) || 위험파일.test(풀기(u.pathname)) || 동작인자.test(u.search)) return { 이유: '동작 낱말' };
   return { 주소: u.toString() };
 }
 
@@ -66,7 +66,7 @@ export function 주소고르기(href: string, 글자: string, 기준: string): s
 /** 같은 사이트 링크를 거른 이유 — 다른 출처 · 못 읽는 주소 · 따라가는 주소는 null */
 export function 걸러진이유(href: string, 글자: string, 기준: string): string | null {
   const 판 = 가르기(href, 글자, 기준);
-  return 판 !== null && '까닭' in 판 ? 판.까닭 : null;
+  return 판 !== null && '이유' in 판 ? 판.이유 : null;
 }
 
 const 마디정리 = (경로: string): string =>
@@ -304,5 +304,5 @@ export function 뺄경로읽기(argv: readonly string[]): string[] | string {
     줄들.push(값);
   }
   const 정리 = 제외경로정리(줄들);
-  return '값' in 정리 ? 정리.값 : `--exclude 값이 틀렸다(${정리.까닭}): ${정리.틀린줄}`;
+  return '값' in 정리 ? 정리.값 : `--exclude 값이 틀렸다(${정리.이유}): ${정리.틀린줄}`;
 }

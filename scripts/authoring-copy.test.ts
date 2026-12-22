@@ -26,9 +26,9 @@ describe('동시상한 — 동시에 도는 작업 수', () => {
   it('비면 2 다 (2026-09-24 게이트 1) · 1~8 만 받는다', () => {
     expect(동시상한({})).toBe(2);
     expect(동시상한({ AUTHORING_MAX_PARALLEL: '3' })).toBe(3);
-    expect(동시상한({ AUTHORING_MAX_PARALLEL: '0' })).toEqual({ 까닭: expect.stringContaining('AUTHORING_MAX_PARALLEL') });
+    expect(동시상한({ AUTHORING_MAX_PARALLEL: '0' })).toEqual({ 이유: expect.stringContaining('AUTHORING_MAX_PARALLEL') });
     expect(동시상한({ AUTHORING_MAX_PARALLEL: 'lots' })).toEqual({
-      까닭: expect.stringContaining('AUTHORING_MAX_PARALLEL'),
+      이유: expect.stringContaining('AUTHORING_MAX_PARALLEL'),
     });
   });
 });
@@ -37,7 +37,7 @@ describe('챗봇상한 — Scout 챗봇 자리 수', () => {
   it('비면 2 다 · 1~8 만 받는다', () => {
     expect(챗봇상한({})).toBe(2);
     expect(챗봇상한({ CHAT_MAX_PARALLEL: '4' })).toBe(4);
-    expect(챗봇상한({ CHAT_MAX_PARALLEL: '0' })).toEqual({ 까닭: expect.stringContaining('CHAT_MAX_PARALLEL') });
+    expect(챗봇상한({ CHAT_MAX_PARALLEL: '0' })).toEqual({ 이유: expect.stringContaining('CHAT_MAX_PARALLEL') });
   });
 });
 
@@ -50,7 +50,7 @@ describe('펀QA담당읽기 — fun QA 전용 에이전트를 따로 띄웠나',
   });
 
   it('틀린 값이면 켜지지 않는다 — 전부로 읽으면 다른 에이전트가 실행 중인 요청을 닫는다', () => {
-    expect(펀QA담당읽기({ AUTHORING_FUNQA: 'true' })).toEqual({ 까닭: expect.stringContaining('AUTHORING_FUNQA') });
+    expect(펀QA담당읽기({ AUTHORING_FUNQA: 'true' })).toEqual({ 이유: expect.stringContaining('AUTHORING_FUNQA') });
   });
 });
 
@@ -87,29 +87,29 @@ describe('계정들 — 자리마다 자식 uid 를 따로, 서버 저장소 일
   });
 
   it('챗봇 자리 uid 도 같은 겹침 검사를 받는다', () => {
-    expect(계정들({ ...env, AUTHORING_CHILD_UID: '499' }, 1, 0, 3)).toEqual({ 까닭: expect.stringContaining('501') });
+    expect(계정들({ ...env, AUTHORING_CHILD_UID: '499' }, 1, 0, 3)).toEqual({ 이유: expect.stringContaining('501') });
     expect(계정들({ AUTHORING_CHILD_UID: '20000', HOST_UID: '1000', HOST_GID: '20003' }, 2, 0, 2)).toEqual({
-      까닭: expect.stringContaining('HOST_GID'),
+      이유: expect.stringContaining('HOST_GID'),
     });
   });
 
   it('root 인데 자식 uid 칸이 비면 거부한다 — 자식이 root 로 돌면 격리가 조용히 꺼진다', () => {
-    expect(계정들({ HOST_UID: '501' }, 2, 0)).toEqual({ 까닭: expect.stringContaining('AUTHORING_CHILD_UID') });
+    expect(계정들({ HOST_UID: '501' }, 2, 0)).toEqual({ 이유: expect.stringContaining('AUTHORING_CHILD_UID') });
   });
 
   it('root 인데 호스트 uid 가 비면 거부한다 — 병합 뒤 당기기가 root 소유 파일을 남긴다', () => {
-    expect(계정들({ AUTHORING_CHILD_UID: '20000' }, 2, 0)).toEqual({ 까닭: expect.stringContaining('HOST_UID') });
+    expect(계정들({ AUTHORING_CHILD_UID: '20000' }, 2, 0)).toEqual({ 이유: expect.stringContaining('HOST_UID') });
   });
 
   it('자식 gid 가 호스트 gid 와 겹치면 거부한다 — 서버 저장소의 그룹 쓰기 파일에 쓴다', () => {
     expect(계정들({ AUTHORING_CHILD_UID: '20000', HOST_UID: '1000', HOST_GID: '20001' }, 2, 0)).toEqual({
-      까닭: expect.stringContaining('HOST_GID'),
+      이유: expect.stringContaining('HOST_GID'),
     });
   });
 
   it('자식 uid 가 0 이나 호스트 uid 와 겹치면 거부한다', () => {
-    expect(계정들({ ...env, AUTHORING_CHILD_UID: '0' }, 1, 0)).toEqual({ 까닭: expect.any(String) });
-    expect(계정들({ ...env, AUTHORING_CHILD_UID: '500' }, 2, 0)).toEqual({ 까닭: expect.stringContaining('501') });
+    expect(계정들({ ...env, AUTHORING_CHILD_UID: '0' }, 1, 0)).toEqual({ 이유: expect.any(String) });
+    expect(계정들({ ...env, AUTHORING_CHILD_UID: '500' }, 2, 0)).toEqual({ 이유: expect.stringContaining('501') });
   });
 
   it('HOST_GID 가 비면 HOST_UID 와 같게 둔다', () => {

@@ -79,10 +79,10 @@ describe.skipIf(연결 === undefined)('Issue Bunker 테스트 수정 다시 실�
     (await pool.query<{ state: string; reason: string | null; rerun_id: string | null }>('SELECT state, reason, rerun_id FROM bts_test_fix WHERE id = $1', [id])).rows[0]!;
   const 보낼것 = async (key: string) =>
     (await pool.query<{ kind: string; payload: Record<string, unknown> }>('SELECT kind, payload FROM bts_outbox WHERE project_id = $1 AND issue_key = $2 ORDER BY id', [프로젝트, key])).rows;
-  const 되돌림 = (까닭: string) => [
+  const 되돌림 = (이유: string) => [
     { kind: 'TRANSITION', payload: { toStatusKey: 'qa_review' } },
     { kind: 'ASSIGN', payload: { assigneeId: 'u-qa' } },
-    { kind: 'COMMENT', payload: { body: 까닭 } },
+    { kind: 'COMMENT', payload: { body: 이유 } },
   ];
 
   beforeAll(async () => {
@@ -216,9 +216,9 @@ describe.skipIf(연결 === undefined)('Issue Bunker 테스트 수정 다시 실�
     expect(await 실패등록(다시, 0)).toBe(0);
     await 테스트수정실행뒤(다시, 답());
     // 한 건 실행은 결과 화면이 없어 붙은 실행 번호 · 화면으로 알린다
-    const 까닭 = `PC 에서 통과하지 못했어요 · RUN ${String(실패)}\n${공개}/#/runs/${String(실패)}`;
-    expect(await 줄(id)).toMatchObject({ state: 'FAILED', reason: 까닭 });
-    expect(await 보낼것('DM-2')).toEqual(되돌림(까닭));
+    const 이유 = `PC 에서 통과하지 못했어요 · RUN ${String(실패)}\n${공개}/#/runs/${String(실패)}`;
+    expect(await 줄(id)).toMatchObject({ state: 'FAILED', reason: 이유 });
+    expect(await 보낼것('DM-2')).toEqual(되돌림(이유));
 
     const 옮김 = await 바퀴('DM-3', 'XQR-FN-003', 실패, { 반영: true });
     await 다시실행걸기(옮김, 답('qa_review'));
@@ -234,9 +234,9 @@ describe.skipIf(연결 === undefined)('Issue Bunker 테스트 수정 다시 실�
     await pool.query(`UPDATE run_item SET status = 'NA', error = '{"message":"PREP_FAILED"}', finished_at = now() WHERE run_id = $1`, [다시]);
     await pool.query(`UPDATE test_run SET status = 'PREP_FAILED', prep_note = 'HTTP 503 · seed down' WHERE run_id = $1`, [다시]);
     await 테스트수정실행뒤(다시, 답());
-    const 까닭 = '테스트 데이터 준비에 실패해 확인하지 못했어요. 수정한 테스트는 반영됐어요 — 준비가 되면 그 테스트를 다시 실행해 주세요\nHTTP 503 · seed down';
-    expect(await 줄(id)).toMatchObject({ state: 'FAILED', reason: 까닭 });
-    expect(await 보낼것('DM-12')).toEqual(되돌림(까닭));
+    const 이유 = '테스트 데이터 준비에 실패해 확인하지 못했어요. 수정한 테스트는 반영됐어요 — 준비가 되면 그 테스트를 다시 실행해 주세요\nHTTP 503 · seed down';
+    expect(await 줄(id)).toMatchObject({ state: 'FAILED', reason: 이유 });
+    expect(await 보낼것('DM-12')).toEqual(되돌림(이유));
   });
 
   it('한 건 실행에서 실패해 올린 이슈도 다시 실행을 건다 — 한 건에는 붙일 수 없어 붙을 곳은 실행 쪽이 고른다', async () => {

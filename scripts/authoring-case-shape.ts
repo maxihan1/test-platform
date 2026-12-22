@@ -9,7 +9,7 @@ import { 낱말표, 정본 } from '../apps/admin/src/wordTable.fixture.js';
 
 export type 모양종류 = '기다림' | '화면 요소' | '문구';
 export interface 모양지적 {
-  갈래: 모양종류;
+  종류: 모양종류;
   줄: number;
   글: string;
 }
@@ -56,14 +56,14 @@ function 절차기다림(몸: ts.Block, sf: ts.SourceFile, 상태: { 조작뒤: 
     const 읽기 = 부름.filter((c) => 바로읽기.has(부른이름(c) ?? ''));
     const 짚은 = new Set<ts.CallExpression>();
     if (상태.조작뒤 && !기다림 && 읽기[0] !== undefined) {
-      지적.push({ 갈래: '기다림', 줄: 줄번호(읽기[0], sf), 글: `「${짧게(읽기[0], sf)}」 — 조작 뒤 기다림 없이 바로 읽는다. 바뀔 값으로 waitFor 를 먼저 둔다(R13)` });
+      지적.push({ 종류: '기다림', 줄: 줄번호(읽기[0], sf), 글: `「${짧게(읽기[0], sf)}」 — 조작 뒤 기다림 없이 바로 읽는다. 바뀔 값으로 waitFor 를 먼저 둔다(R13)` });
       짚은.add(읽기[0]);
       상태.조작뒤 = false;
     }
     for (const c of 읽기) {
       const 쪽 = 받는쪽(c, sf);
       if (!짚은.has(c) && 쪽 !== null && 상태.기다린.has(쪽) && verify안인가(c))
-        지적.push({ 갈래: '기다림', 줄: 줄번호(c, sf), 글: `「${짧게(c, sf)}」 — 기다린 그 요소를 그대로 판정한다. 뜨는 것 자체가 판정이면 waitFor({ timeout: 10_000 }).then(() => true, () => false) 값을 판정한다(R13)` });
+        지적.push({ 종류: '기다림', 줄: 줄번호(c, sf), 글: `「${짧게(c, sf)}」 — 기다린 그 요소를 그대로 판정한다. 뜨는 것 자체가 판정이면 waitFor({ timeout: 10_000 }).then(() => true, () => false) 값을 판정한다(R13)` });
     }
     const 조작함 = 부름.some((c) => 조작.has(부른이름(c) ?? '') && 받는쪽(c, sf) !== null);
     // 조작 뒤에는 앞서 기다린 것이 다시 바뀔 수 있어 「기다린 그 요소」가 아니다
@@ -86,7 +86,7 @@ export function 코드모양(sf: ts.SourceFile): 모양지적[] {
       const 함수 = n.arguments[1];
       if (이름 === 'step' && 쪽 === 'test' && 함수 !== undefined && (ts.isArrowFunction(함수) || ts.isFunctionExpression(함수)) && ts.isBlock(함수.body)) 지적.push(...절차기다림(함수.body, sf, 상태));
       if (쪽 !== null && ((이름 !== null && 찾기.has(이름)) || (이름 === 'goto' && 쪽 === 'page')))
-        지적.push({ 갈래: '화면 요소', 줄: 줄번호(n, sf), 글: `「${짧게(n, sf)}」 — 화면 요소 찾기 · 화면 주소는 Page Object 에 둔다(4-selector.md)` });
+        지적.push({ 종류: '화면 요소', 줄: 줄번호(n, sf), 글: `「${짧게(n, sf)}」 — 화면 요소 찾기 · 화면 주소는 Page Object 에 둔다(4-selector.md)` });
     }
     ts.forEachChild(n, 훑기);
   };
@@ -142,7 +142,7 @@ const 케이스단어 = () => {
  */
 export function 문구모양(c: { tcId: string; name: string | null; 전제: readonly string[]; 절차: readonly string[]; 판정: readonly string[] }): 모양지적[] {
   const 지적: 모양지적[] = [];
-  const 문구 = (글: string) => 지적.push({ 갈래: '문구', 줄: 0, 글 });
+  const 문구 = (글: string) => 지적.push({ 종류: '문구', 줄: 0, 글 });
   const 전부 = [...new Set([c.name ?? '', ...c.전제, ...c.절차, ...c.판정])].filter((x) => x !== '');
   for (const 문장 of 전부) {
     if (/[「」]/u.test(문장)) 문구(`「${문장}」 — 화면 글자는 [ ](버튼 · 메뉴 · 탭 · 팝업 · 화면 이름) 와 " "(문구) 로 감싼다`);
@@ -167,5 +167,5 @@ export function 문구모양(c: { tcId: string; name: string | null; 전제: rea
 
 /** 관문 줄 — `볼` 이 있으면 그 tcId 만(이번 작성이 바꾼 케이스). 앞 작성의 케이스는 이번 요청 밖이라 고치게 하지 않는다 */
 export function 모양확인들(케이스들: readonly { tcId: string; 모양: readonly 모양지적[] }[], 볼?: ReadonlySet<string>): string[] {
-  return 케이스들.filter((c) => 볼 === undefined || 볼.has(c.tcId)).flatMap((c) => c.모양.map((x) => `${c.tcId} ${x.줄 > 0 ? `${x.줄}줄 ` : ''}[${x.갈래}] ${x.글}`));
+  return 케이스들.filter((c) => 볼 === undefined || 볼.has(c.tcId)).flatMap((c) => c.모양.map((x) => `${c.tcId} ${x.줄 > 0 ? `${x.줄}줄 ` : ''}[${x.종류}] ${x.글}`));
 }

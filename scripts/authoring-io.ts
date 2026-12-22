@@ -156,14 +156,14 @@ export function 친다(명령: string, 인자: string[], cwd: string, input?: st
   const r = spawnSync(명령, 인자, { cwd, input, encoding: 'utf8', timeout: 제한, env, uid: 선택.uid, gid: 선택.gid, maxBuffer: 64 * 1024 * 1024 });
   // 시간 초과는 오류 글이 `spawnSync git ETIMEDOUT` 뿐이라 사람이 못 알아본다
   const 시간초과 = (r.error as NodeJS.ErrnoException | undefined)?.code === 'ETIMEDOUT';
-  const 까닭 = 시간초과
+  const 이유 = 시간초과
     ? `시간 초과 — ${명령} 이 ${제한 / 1000}초 안에 안 끝났다`
     : (r.error?.message ?? (r.stderr ?? '').trim().split('\n')[0] ?? '');
   return {
     ok: r.status === 0 && r.error === undefined,
     코드: r.error === undefined ? r.status : null,
     낸것: r.stdout ?? '',
-    까닭,
+    이유,
     오류: r.stderr ?? '',
     시간초과,
   };
@@ -205,26 +205,26 @@ export function 자리들(상한: number) {
 }
 
 /** GitHub 이 말하는 main SHA 를 묻기만 한다. 서버 저장소에 아무것도 안 쓴다 — 작성은 사본에서 받는다 */
-export function 진짜main묻기(cwd: string): { sha: string } | { 까닭: string } {
+export function 진짜main묻기(cwd: string): { sha: string } | { 이유: string } {
   const 물음 = 친다('git', 진짜main인자, cwd);
   const sha = 물음.ok ? 진짜main풀기(물음.낸것) : null;
-  return sha === null ? { 까닭: `GitHub 의 main 을 못 읽었다: ${물음.까닭 || 물음.낸것.trim()}` } : { sha };
+  return sha === null ? { 이유: `GitHub 의 main 을 못 읽었다: ${물음.이유 || 물음.낸것.trim()}` } : { sha };
 }
 
 /** GitHub 이 말하는 main SHA. 로컬에 없으면 그 SHA 를 받아 둔다 — 판정·커밋수·작업방의 기준이 이것이다 */
-export function 진짜main받기(cwd: string, 선택: 칠때 = {}): { sha: string } | { 까닭: string } {
+export function 진짜main받기(cwd: string, 선택: 칠때 = {}): { sha: string } | { 이유: string } {
   const 물음 = 진짜main묻기(cwd);
-  if ('까닭' in 물음) return 물음;
+  if ('이유' in 물음) return 물음;
   return 커밋받기(cwd, 물음.sha, 'main', 선택);
 }
 
 /** 커밋이 로컬에 없으면 받아 둔다. SHA 형태만 받는다 — 빈 값이나 `-` 로 시작하는 값이 git 인자로 읽히지 않게 */
-export function 커밋받기(cwd: string, sha: string, 이름: string, 선택: 칠때 = {}): { sha: string } | { 까닭: string } {
-  if (!/^[0-9a-f]{40}$/.test(sha)) return { 까닭: `${이름} 이 커밋 SHA 형태가 아니다 (${sha})` };
+export function 커밋받기(cwd: string, sha: string, 이름: string, 선택: 칠때 = {}): { sha: string } | { 이유: string } {
+  if (!/^[0-9a-f]{40}$/.test(sha)) return { 이유: `${이름} 이 커밋 SHA 형태가 아니다 (${sha})` };
   if (친다('git', ['cat-file', '-e', `${sha}^{commit}`], cwd).ok) return { sha };
   // 서버 저장소에 쓰므로 호스트 계정으로 받는다 — root 로 받으면 사람이 git pull 을 못 한다
   const 받기 = 친다('git', ['fetch', 'origin', sha], cwd, undefined, 120_000, 선택);
-  return 받기.ok ? { sha } : { 까닭: `${이름}(${sha}) 을 못 받았다: ${받기.까닭}` };
+  return 받기.ok ? { sha } : { 이유: `${이름}(${sha}) 을 못 받았다: ${받기.이유}` };
 }
 
 export type 판정기 = (파일들: string[], 기준: string, cwd: string, env?: Record<string, string>) => boolean;
@@ -251,7 +251,7 @@ export function 판정기만들기(스크립트자리: string): 판정기 {
   };
 }
 
-type 실패 = { 까닭: string; 그만?: boolean };
+type 실패 = { 이유: string; 그만?: boolean };
 
 /** 보고와 같은 간격으로 다시 해 본다. 끝내 안 되거나 `그만` 이 붙은 실패면 그 이유를 낸다 */
 export async function 다시하며<T>(설명: string, 한번: () => { 값: T } | 실패): Promise<{ 값: T } | 실패> {
@@ -260,7 +260,7 @@ export async function 다시하며<T>(설명: string, 한번: () => { 값: T } |
     if ('값' in 결과 || 결과.그만 === true) return 결과;
     const 간격 = 보고간격(시도);
     if (간격 === null) return 결과;
-    console.error(`[기다림] ${설명}이 실패했다 (${결과.까닭}). ${간격 / 1000}초 뒤 다시 한다.`);
+    console.error(`[기다림] ${설명}이 실패했다 (${결과.이유}). ${간격 / 1000}초 뒤 다시 한다.`);
     await 쉬기(간격);
   }
 }

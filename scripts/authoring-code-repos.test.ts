@@ -53,8 +53,8 @@ describe('코드저장소받기 — 게임 코드 저장소를 자료 폴더에 
     const 폴더 = join(자료, 'code', '1-a__game');
     expect(받은것).toEqual([
       { 주소: 'https://github.com/a/game', 폴더 },
-      { 주소: 'file:///etc', 까닭: 'github.com 주소가 아니라 받지 않았다' },
-      { 주소: 'https://github.com/b/missing', 까닭: '못 받았다 — fatal: repository not found' },
+      { 주소: 'file:///etc', 이유: 'github.com 주소가 아니라 받지 않았다' },
+      { 주소: 'https://github.com/b/missing', 이유: '못 받았다 — fatal: repository not found' },
     ]);
     expect(existsSync(join(폴더, 'README.md'))).toBe(true);
     expect(existsSync(join(폴더, '.git'))).toBe(false);

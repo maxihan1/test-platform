@@ -30,7 +30,7 @@ function 판(작업폴더식 = false) {
       encoding: 'utf8',
       env: 환경,
     });
-    return { ok: r.status === 0, 낸것: r.stdout, 까닭: r.stderr };
+    return { ok: r.status === 0, 낸것: r.stdout, 이유: r.stderr };
   };
   const 깃 = (인자: string[]) => 친다('git', 인자);
   친다('git', ['init', '-q', '--bare', '-b', 'main', 원격], 뿌리);
@@ -95,15 +95,15 @@ describe('덮어쓰기 검사: main 을 적용하기만 한 merge 커밋 (ARL D1
     const g = 판();
     g.갱신();
     g.올리기();
-    const 막힘 = (명령: string, 인자: string[]) => (인자.includes('worktree') && 인자.includes('add') ? { ok: false, 낸것: '', 까닭: '디스크가 찼다' } : g.친다(명령, 인자));
-    expect(덮어쓸수없는이유(막힘, 5)).toMatchObject({ 그만: false, 까닭: expect.stringContaining('디스크가 찼다') });
+    const 막힘 = (명령: string, 인자: string[]) => (인자.includes('worktree') && 인자.includes('add') ? { ok: false, 낸것: '', 이유: '디스크가 찼다' } : g.친다(명령, 인자));
+    expect(덮어쓸수없는이유(막힘, 5)).toMatchObject({ 그만: false, 이유: expect.stringContaining('디스크가 찼다') });
   });
 
   it('merge 하면서 사람이 내용을 수정했으면 덮어쓰지 않는다', () => {
     const g = 판();
     g.갱신(() => writeFileSync(join(g.트리, 'PAY-002.spec.ts'), '사람이 수정한 케이스\n'));
     g.올리기();
-    expect(덮어쓸수없는이유(g.친다, 5)).toMatchObject({ 그만: true, 까닭: expect.stringContaining('사람이 푸시한') });
+    expect(덮어쓸수없는이유(g.친다, 5)).toMatchObject({ 그만: true, 이유: expect.stringContaining('사람이 푸시한') });
   });
 
   it('둘째 부모가 main 에 없는 merge 커밋은 덮어쓰지 않는다', () => {

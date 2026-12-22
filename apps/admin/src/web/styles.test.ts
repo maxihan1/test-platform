@@ -44,7 +44,7 @@ describe('화면 토큰 (DESIGN.md)', () => {
     // 2026-10-07 토큰 교체 때 이 검사가 styles.css 만 읽어서 authoringStatus.css 와 인라인 `var(--rule)` 이 빠져나갔다
     // 그 파일이 스스로 선언한 지역 변수(CSS `--x:`)도 정의된 것이다 — Scout 버튼 자리처럼 규칙끼리 값을 나눌 때 쓴다.
     // 화면 코드가 인라인 style 로 넣는 값(`'--x':`)은 다른 파일에서 쓰이므로 기본값을 단 `var(--x, …)` 일 때만 받는다 — 빠져도 무효가 되지 않는다 (SCOUT-F1-06)
-    const 선언 = (글: string, 꼴: RegExp) => [...글.matchAll(꼴)].map((m) => m[1]!);
+    const 선언 = (글: string, 형태: RegExp) => [...글.matchAll(형태)].map((m) => m[1]!);
     const 인라인 = new Set(화면원본들().flatMap(([, 글]) => 선언(글, /['"](--[\w-]+)['"]\s*:/g)));
     const 루트 = new Set(Object.keys(토큰들()));
     const 없는것 = 화면원본들().flatMap(([이름, 글]) =>

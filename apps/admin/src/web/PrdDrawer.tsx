@@ -104,7 +104,7 @@ export function 요구서랍({
         <>
           <div className="dm-status">
             <span className="lbl">{t('마지막 결과')}</span>
-            {꼬리 === null ? null : <span className={꼬리.꼴}>{꼬리.글}</span>}
+            {꼬리 === null ? null : <span className={꼬리.형태}>{꼬리.글}</span>}
             {쓰나 && !고치나 ? (
               <button type="button" className="btn ghost" onClick={on고치기}>
                 {t('수정')}

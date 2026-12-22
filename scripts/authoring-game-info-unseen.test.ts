@@ -72,15 +72,15 @@ describe('열림조건 · 안 본 프리팹', () => {
   });
 
   it('다 봤으면 지금처럼 닫는다', () => {
-    expect(열림조건(줄들, [끝까지(1)], 'stage:둘째', 있음, () => [])).toEqual({ 열림: false, 까닭: expect.stringContaining('맵마다 한 번') });
+    expect(열림조건(줄들, [끝까지(1)], 'stage:둘째', 있음, () => [])).toEqual({ 열림: false, 이유: expect.stringContaining('맵마다 한 번') });
   });
 
   it('한 번 더 넘겨 끝까지 간 기록이 있으면 안 본 프리팹이 남아도 닫고 남은 이름을 안펼침 이유로 옮기게 알린다', () => {
     expect(열림조건(줄들, [끝까지(1), 끝까지(2)], 'stage:둘째', 있음, 남음)).toMatchObject({ 열림: true });
     expect(열림조건(줄들, [깬판, 끝까지(1, ['Hero', 'Walker'])], 'stage:둘째', 있음, 남음)).toMatchObject({ 열림: false });
     const r = 열림조건(줄들, [끝까지(1), 끝까지(2, ['Walker', 'Hero'])], 'stage:둘째', 있음, 남음);
-    expect(r).toEqual({ 열림: false, 까닭: expect.stringContaining('다시 넘겼는데도 안 본 프리팹 2건(Walker · Hero)') });
-    expect(r).toEqual({ 열림: false, 까닭: expect.stringContaining('data.안펼침') });
+    expect(r).toEqual({ 열림: false, 이유: expect.stringContaining('다시 넘겼는데도 안 본 프리팹 2건(Walker · Hero)') });
+    expect(r).toEqual({ 열림: false, 이유: expect.stringContaining('data.안펼침') });
   });
 
   it('마지막으로 다시 넘긴 기록에서 일부라도 펼쳤으면 남은 것으로 한 번 더 연다 · 그다음 다시 넘기기에서 펼친 것이 없으면 닫는다 · 새 값 파일 참조로 처음 나온 것이 있어도 연다', () => {
@@ -88,7 +88,7 @@ describe('열림조건 · 안 본 프리팹', () => {
     expect(열림조건(줄들, 진전, 'stage:둘째', 있음, 남음)).toEqual({ 열림: true, 끝웨이브: 3, 장면: 'S', 안본: ['Walker', 'Hero'] });
     expect(열림조건(줄들, [끝까지(1), 끝까지(2, ['Walker'])], 'stage:둘째', 있음, 남음)).toEqual({ 열림: true, 끝웨이브: 3, 장면: 'S', 안본: ['Walker', 'Hero'] });
     const r = 열림조건(줄들, [...진전, 끝까지(3, ['Walker', 'Hero'])], 'stage:둘째', 있음, 남음);
-    expect(r).toEqual({ 열림: false, 까닭: expect.stringContaining('다시 넘겼는데도 안 본 프리팹 2건(Walker · Hero)') });
+    expect(r).toEqual({ 열림: false, 이유: expect.stringContaining('다시 넘겼는데도 안 본 프리팹 2건(Walker · Hero)') });
   });
 });
 

@@ -17,10 +17,10 @@ describe('케이스끝들', () => {
         { tcId: 'XQI-3', outcome: 'NOT_FOUND', note: '가'.repeat(300) },
       ]),
     );
-    expect(끝?.get('XQI-1')).toEqual({ 끝: 'FAILED', 까닭: '시간 안에 수정하지 못했어요 — 확인 대기 시간을 10초로 늘려 봤어요' });
-    expect(끝?.get('XQI-2')).toEqual({ 끝: 'FAILED', 까닭: '시간 안에 수정하지 못했어요' });
-    expect(끝?.get('XQI-3')).toMatchObject({ 끝: 'FAILED', 까닭: expect.stringMatching(/^시간 안에 수정하지 못했어요 — 가+$/) });
-    expect((끝?.get('XQI-3') as { 까닭: string }).까닭).toHaveLength(300);
-    expect(끝?.get('XQI-4')).toEqual({ 끝: 'FAILED', 까닭: '시간 안에 수정하지 못했어요' });
+    expect(끝?.get('XQI-1')).toEqual({ 끝: 'FAILED', 이유: '시간 안에 수정하지 못했어요 — 확인 대기 시간을 10초로 늘려 봤어요' });
+    expect(끝?.get('XQI-2')).toEqual({ 끝: 'FAILED', 이유: '시간 안에 수정하지 못했어요' });
+    expect(끝?.get('XQI-3')).toMatchObject({ 끝: 'FAILED', 이유: expect.stringMatching(/^시간 안에 수정하지 못했어요 — 가+$/) });
+    expect((끝?.get('XQI-3') as { 이유: string }).이유).toHaveLength(300);
+    expect(끝?.get('XQI-4')).toEqual({ 끝: 'FAILED', 이유: '시간 안에 수정하지 못했어요' });
   });
 });

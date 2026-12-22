@@ -73,34 +73,34 @@ export function 푸시인자(번호: number): string[] {
   return ['push', '--force', 'origin', `HEAD:refs/heads/${올릴브랜치(번호)}`];
 }
 
-type 치기 = (명령: string, 인자: string[]) => { ok: boolean; 낸것: string; 까닭?: string };
+type 치기 = (명령: string, 인자: string[]) => { ok: boolean; 낸것: string; 이유?: string };
 
 /**
  * 덮어써도 되나 — 원격 머리 커밋이 **이 요청 번호로** 에이전트가 올린 모양(`커밋메시지`)일 때만 (2026-09-29 계획 검토 · 검사).
  * `그만` 은 다시 해도 같은 것(사람 커밋 · 이상한 머리) — 못 읽은 것은 네트워크일 수 있어 `다시하며` 가 다시 해 본다
  */
-export function 덮어쓸수없는이유(친다: 치기, 번호: number): { 까닭: string; 그만: boolean } | null {
+export function 덮어쓸수없는이유(친다: 치기, 번호: number): { 이유: string; 그만: boolean } | null {
   const 브랜치 = 올릴브랜치(번호);
   const 원격 = 친다('git', ['ls-remote', 'origin', `refs/heads/${브랜치}`]);
-  if (!원격.ok) return { 까닭: `원격 ${브랜치} 를 못 읽었다: ${원격.까닭 ?? ''}`, 그만: false };
+  if (!원격.ok) return { 이유: `원격 ${브랜치} 를 못 읽었다: ${원격.이유 ?? ''}`, 그만: false };
   const 머리 = 원격.낸것.split('\t')[0]?.trim() ?? '';
   if (머리 === '') return null;
   // 인자로 넘기기 전에 모양을 본다 — `-` 로 시작하면 옵션으로 읽힌다
-  if (!/^[0-9a-f]{40}$/.test(머리)) return { 까닭: `원격 ${브랜치} 헤드가 커밋 번호 형태가 아니다`, 그만: true };
+  if (!/^[0-9a-f]{40}$/.test(머리)) return { 이유: `원격 ${브랜치} 헤드가 커밋 번호 형태가 아니다`, 그만: true };
   const 받음 = 친다('git', ['fetch', '--quiet', 'origin', 머리]);
-  if (!받음.ok) return { 까닭: `원격 ${브랜치} 헤드를 못 받았다: ${받음.까닭 ?? ''}`, 그만: false };
+  if (!받음.ok) return { 이유: `원격 ${브랜치} 헤드를 못 받았다: ${받음.이유 ?? ''}`, 그만: false };
   const 제목 = 친다('git', ['log', '-1', '--format=%s', 머리]);
-  if (!제목.ok) return { 까닭: `원격 ${브랜치} 헤드 커밋을 못 읽었다: ${제목.까닭 ?? ''}`, 그만: false };
+  if (!제목.ok) return { 이유: `원격 ${브랜치} 헤드 커밋을 못 읽었다: ${제목.이유 ?? ''}`, 그만: false };
   const 에이전트것 = (글: string) => new RegExp(`^\\[WS-작성\\] \\S+ 작성 요청 ${String(번호)}번 케이스$`).test(글.trim());
   if (에이전트것(제목.낸것)) return null;
-  const 사람것 = { 까닭: `${브랜치} 의 마지막 커밋이 에이전트 것이 아니다(사람이 푸시한 커밋) — 대체하지 않는다. 사람이 그 커밋을 PR 에 포함시키거나 브랜치에서 뺀 뒤 다시 이어서 작성한다`, 그만: true };
+  const 사람것 = { 이유: `${브랜치} 의 마지막 커밋이 에이전트 것이 아니다(사람이 푸시한 커밋) — 대체하지 않는다. 사람이 그 커밋을 PR 에 포함시키거나 브랜치에서 뺀 뒤 다시 이어서 작성한다`, 그만: true };
   // main 을 적용하기만 한 merge 커밋([Update branch])은 첫째 부모로 거슬러 가 에이전트 커밋이면 덮어쓴다 (작성-케이스.md "main 을 먼저 적용" · ARL D11)
   if (!merge커밋인가(친다, 머리)) return 사람것;
   const 메인 = 친다('git', 진짜main인자);
   const mainSha = 메인.ok ? 진짜main풀기(메인.낸것) : null;
-  if (mainSha === null || !친다('git', ['fetch', '--quiet', 'origin', mainSha]).ok) return { 까닭: `main 을 못 받아 ${브랜치} 헤드의 merge 커밋을 확인하지 못했다`, 그만: false };
+  if (mainSha === null || !친다('git', ['fetch', '--quiet', 'origin', mainSha]).ok) return { 이유: `main 을 못 받아 ${브랜치} 헤드의 merge 커밋을 확인하지 못했다`, 그만: false };
   const 결과 = main만적용거슬러(친다, 머리, mainSha, (c) => 에이전트것(친다('git', ['log', '-1', '--format=%s', c]).낸것));
-  return 결과 === true ? null : 결과 === false ? 사람것 : { 까닭: 결과.까닭, 그만: false };
+  return 결과 === true ? null : 결과 === false ? 사람것 : { 이유: 결과.이유, 그만: false };
 }
 
 /** 이미 열린 PR 을 이어 쓸 때 본문(요구사항 표 · 작성 요약)을 이번 실행 것으로 바꾼다 */
@@ -256,15 +256,15 @@ export function 한줄(err: unknown): string {
 }
 
 /** 훅이 막은 push 인가. 막힌 이유는 다시 해도 같다 — 간격 두고 다시 하면 사람만 기다린다 */
-export function 차단됐나(까닭: string): boolean {
-  return 까닭.includes('[차단]');
+export function 차단됐나(이유: string): boolean {
+  return 이유.includes('[차단]');
 }
 
 /** push 실패를 `다시하며` 의 한 번 결과로. 시간 초과는 원격에 이미 닿았을 수 있어 다시 하면 겹친다 */
-export function push실패(r: { 시간초과: boolean; 까닭: string; 오류: string }): { 까닭: string; 그만: boolean } {
-  if (r.시간초과) return { 까닭: `${r.까닭} — 원격에 닿았을 수 있다 — PR 목록을 확인하라`, 그만: true };
-  const 까닭 = 실패이유(r.오류) || r.까닭;
-  return { 까닭, 그만: 차단됐나(까닭) };
+export function push실패(r: { 시간초과: boolean; 이유: string; 오류: string }): { 이유: string; 그만: boolean } {
+  if (r.시간초과) return { 이유: `${r.이유} — 원격에 닿았을 수 있다 — PR 목록을 확인하라`, 그만: true };
+  const 이유 = 실패이유(r.오류) || r.이유;
+  return { 이유, 그만: 차단됐나(이유) };
 }
 
 /** push 가 왜 실패했나. 첫 줄은 훅의 머리말이라 쓸모없다 — 훅의 `[차단]` 줄이 먼저, 없으면 git 의 마지막 두 줄 */

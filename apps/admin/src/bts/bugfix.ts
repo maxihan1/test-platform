@@ -143,8 +143,8 @@ export async function 수정집기칸읽기(서비스: number, params: Record<st
 export function 수정PR주소인가(prUrl: unknown, params: Record<string, unknown>): boolean {
   const 저장소 = 수정집기칸(params).repo?.url.replace(/\/+$/, '').replace(/\.git$/, '');
   if (typeof prUrl !== 'string' || 저장소 === undefined || !/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+$/.test(저장소)) return false;
-  const 꼴 = /^https:\/\/github\.com\/([\w.-]+)\/([\w.-]+)\/pull\/\d+$/.exec(prUrl);
-  return 꼴 !== null && `https://github.com/${꼴[1]!}/${꼴[2]!}`.toLowerCase() === 저장소.toLowerCase();
+  const 형태 = /^https:\/\/github\.com\/([\w.-]+)\/([\w.-]+)\/pull\/\d+$/.exec(prUrl);
+  return 형태 !== null && `https://github.com/${형태[1]!}/${형태[2]!}`.toLowerCase() === 저장소.toLowerCase();
 }
 
 export const 수정있나 = (result: unknown): boolean => typeof result === 'object' && result !== null && 'bugfix' in result;
@@ -153,7 +153,7 @@ export const 수정있나 = (result: unknown): boolean => typeof result === 'obj
  * 재검증에서 또 실패 — 수정 PR 을 올리고 끝난 일 뒤에 그 이슈를 배포가 다시 맡았는데(bts_claim) 실패했다.
  * AI 는 다시 안 맡고 넘겼던 사람에게 담당자를 돌리며 댓글 한 번(결정 11 · 시작 질문 6). 한 번만 — handedBack 표시를 UPDATE 가 돌려준 줄에만 건다
  */
-export async function 재검증실패넘기기(projectId: number, issueKey: string, 까닭: string, runId: number, 부르기: 부르기함수 = BTS부르기): Promise<boolean> {
+export async function 재검증실패넘기기(projectId: number, issueKey: string, 이유: string, runId: number, 부르기: 부르기함수 = BTS부르기): Promise<boolean> {
   const r = await (await db()).query<{ pr_url: string; owner: string | null; files: string[] | null }>(
     `UPDATE authoring_request r SET result = jsonb_set(r.result, '{bugfix,handedBack}', 'true'::jsonb)
        FROM service s
@@ -176,7 +176,7 @@ export async function 재검증실패넘기기(projectId: number, issueKey: stri
   await 넘기기(
     projectId,
     issueKey,
-    [`수정 PR ${줄.pr_url} 을 배포했는데 재검증에서 또 실패했어요 — Issue Bunker 에이전트는 다시 맡지 않고 사람에게 넘겨요`, '', `실패 이유: ${까닭}`, `Test Commander 실행 ${String(runId)}`, ...(파일.length === 0 ? [] : ['', '수정한 파일', ...파일])].join('\n'),
+    [`수정 PR ${줄.pr_url} 을 배포했는데 재검증에서 또 실패했어요 — Issue Bunker 에이전트는 다시 맡지 않고 사람에게 넘겨요`, '', `실패 이유: ${이유}`, `Test Commander 실행 ${String(runId)}`, ...(파일.length === 0 ? [] : ['', '수정한 파일', ...파일])].join('\n'),
     사람,
   );
   return true;

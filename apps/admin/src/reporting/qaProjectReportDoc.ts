@@ -38,9 +38,9 @@ export function 프로젝트리포트제목(r: Pick<프로젝트리포트응답,
 function 개요(r: 프로젝트리포트응답): 덩이[] {
   const b = r.body;
   return [
-    { 꼴: '절', 글: '개요' },
+    { 형태: '절', 글: '개요' },
     {
-      꼴: '표',
+      형태: '표',
       머리: [],
       줄: [
         { 칸: ['프로젝트', r.projectName] },
@@ -54,7 +54,7 @@ function 개요(r: 프로젝트리포트응답): 덩이[] {
 }
 
 function 앱상태(b: 몸): 덩이[] {
-  if (b.apps.length === 0) return [{ 꼴: '절', 글: '애플리케이션별 상태' }, { 꼴: '글', 글: '활성 애플리케이션이 없습니다', 결: '흐림' }];
+  if (b.apps.length === 0) return [{ 형태: '절', 글: '애플리케이션별 상태' }, { 형태: '글', 글: '활성 애플리케이션이 없습니다', 결: '흐림' }];
   const 요약줄: 표줄[] = b.apps.flatMap((a): 표줄[] => {
     const 결과 = a.last === null ? [] : [...a.last.results.functional, ...a.last.results.nonFunctional].filter((x) => x.result !== null);
     const 머리 = a.last === null ? `${a.name} · 기간 안 리포트 없음` : `${a.name} · ${a.last.buildNo === null ? `리포트 ${a.last.id}` : `빌드 ${a.last.buildNo}`}`;
@@ -69,9 +69,9 @@ function 앱상태(b: 몸): 덩이[] {
     ];
   });
   return [
-    { 꼴: '절', 글: '애플리케이션별 상태' },
+    { 형태: '절', 글: '애플리케이션별 상태' },
     {
-      꼴: '표',
+      형태: '표',
       // 폰 폭에서 표 안이 옆으로 넘치지 않게 칸을 셋으로 — 빌드 · 회귀 실패 · 결함 · 리포트는 한 칸에 줄을 바꿔 적는다
       머리: ['애플리케이션', '기간 판정 (기능 · UI)', '빌드 · 결함 · 리포트'],
       줄: b.apps.map((a) => ({
@@ -86,8 +86,8 @@ function 앱상태(b: 몸): 덩이[] {
         ],
       })),
     },
-    { 꼴: '소절', 글: '기간 안 마지막 애플리케이션 리포트의 결과 요약' },
-    { 꼴: '표', 머리: ['종류', '결과'], 줄: 요약줄 },
+    { 형태: '소절', 글: '기간 안 마지막 애플리케이션 리포트의 결과 요약' },
+    { 형태: '표', 머리: ['종류', '결과'], 줄: 요약줄 },
   ];
 }
 
@@ -99,9 +99,9 @@ function 이번기간(b: 몸): 덩이[] {
     return c.points.length === 0 ? `${c.name} ${글(끝)} (기간 안 작성 없음)` : `${c.name} ${글(c.start)} → ${글(끝)}`;
   });
   return [
-    { 꼴: '절', 글: '이번 기간' },
+    { 형태: '절', 글: '이번 기간' },
     {
-      꼴: '표',
+      형태: '표',
       머리: [],
       줄: [
         { 칸: ['기능 · UI 판정', `${판정글(b.passRate.current)}\n바로 앞 같은 길이 기간: ${판정글(b.passRate.previous)}`] },
@@ -114,49 +114,49 @@ function 이번기간(b: 몸): 덩이[] {
 }
 
 function 결함추이(b: 몸): 덩이[] {
-  const 절: 덩이 = { 꼴: '절', 글: '결함 추이' };
-  if (b.defects === null) return [절, { 꼴: '글', 글: 'Issue Bunker 미연결', 결: '흐림' }];
+  const 절: 덩이 = { 형태: '절', 글: '결함 추이' };
+  if (b.defects === null) return [절, { 형태: '글', 글: 'Issue Bunker 미연결', 결: '흐림' }];
   const d = b.defects;
   return [
     절,
-    { 꼴: '글', 글: `신규 ${d.opened} · 해결 ${d.closed} · 열린 결함 ${d.start} → ${d.days.at(-1)?.open ?? d.start}` },
-    { 꼴: '글', 글: `날마다 그날 끝에 열린 결함: ${바뀐날글(d.days.map((x) => ({ day: x.day, 값: x.open })))}`, 결: '흐림' },
+    { 형태: '글', 글: `신규 ${d.opened} · 해결 ${d.closed} · 열린 결함 ${d.start} → ${d.days.at(-1)?.open ?? d.start}` },
+    { 형태: '글', 글: `날마다 그날 끝에 열린 결함: ${바뀐날글(d.days.map((x) => ({ day: x.day, 값: x.open })))}`, 결: '흐림' },
   ];
 }
 
 /** 게임 애플리케이션의 fun QA 줄 — 게임이 아니면(null) · 그 전에 굳힌 body(칸 없음)는 아무것도 안 선다 (§3.17 결정 20) */
 export function 펀QA표(f: 몸['nonFunctional'][number]['funQa']): 덩이[] {
   if (f == null) return [];
-  if (f.length === 0) return [{ 꼴: '글', 글: '사용성 — 기간 안 기록 없음', 결: '흐림' }];
+  if (f.length === 0) return [{ 형태: '글', 글: '사용성 — 기간 안 기록 없음', 결: '흐림' }];
   return [
-    { 꼴: '글', 글: 'fun QA (사용성)', 결: '머리' },
+    { 형태: '글', 글: 'fun QA (사용성)', 결: '머리' },
     {
-      꼴: '표',
+      형태: '표',
       머리: ['날짜', 'fun QA · 빌드', '클리어한 스테이지', '플레이 횟수'],
       줄: f.map((x) => ({
         칸: [짧은날(x.day), `#${x.requestId}${x.buildNo === null ? '' : ` · 빌드 ${x.buildNo}`}`, `${x.cleared} / ${x.stages} (플레이한 스테이지 ${x.played})`, `${x.plays}회`],
       })),
     },
-    { 꼴: '글', 글: '스테이지별 지표는 그 빌드의 애플리케이션 QA 리포트와 fun QA 화면에서 볼 수 있습니다', 결: '흐림' },
+    { 형태: '글', 글: '스테이지별 지표는 그 빌드의 애플리케이션 QA 리포트와 fun QA 화면에서 볼 수 있습니다', 결: '흐림' },
   ];
 }
 
 function 비기능품질(b: 몸): 덩이[] {
   const 성능종류 = { LOAD: '부하', PAGE: '페이지', DEVICE: '디바이스' } as const;
   return [
-    { 꼴: '절', 글: '비기능 품질' },
+    { 형태: '절', 글: '비기능 품질' },
     ...b.nonFunctional.flatMap((a): 덩이[] => {
-      const 머리: 덩이 = { 꼴: '소절', 글: a.name };
+      const 머리: 덩이 = { 형태: '소절', 글: a.name };
       // 게임은 성능 · 안정화 · fun QA 세 줄이 늘 서서 무엇이 비었는지 보이게 한다 (§3.17 「비기능 품질」 fun QA)
       // 그 전에 굳힌 body(funQa 칸 없음)는 옛 모양 그대로 그린다
-      if ((a.kind !== 'GAME' || a.funQa === undefined) && a.perf.length === 0 && a.stab === null) return [머리, { 꼴: '글', 글: '기간 안 기록 없음', 결: '흐림' }];
+      if ((a.kind !== 'GAME' || a.funQa === undefined) && a.perf.length === 0 && a.stab === null) return [머리, { 형태: '글', 글: '기간 안 기록 없음', 결: '흐림' }];
       const 성능: 덩이[] =
         a.perf.length === 0
-          ? [{ 꼴: '글', 글: '성능 효율성 — 기간 안 기록 없음', 결: '흐림' }]
+          ? [{ 형태: '글', 글: '성능 효율성 — 기간 안 기록 없음', 결: '흐림' }]
           : [
-              { 꼴: '글', 글: '성능 효율성 · 성능 목표 달성 추이', 결: '머리' },
+              { 형태: '글', 글: '성능 효율성 · 성능 목표 달성 추이', 결: '머리' },
               {
-                꼴: '표',
+                형태: '표',
                 머리: ['날짜', '실행', '성능 목표'],
                 줄: a.perf.map((p) => ({ 칸: [짧은날(p.day), `PRF-${String(p.runId).padStart(4, '0')} · ${성능종류[p.kind]}`, `Pass ${p.pass} · 미달 ${p.fail}`] })),
               },
@@ -164,18 +164,18 @@ function 비기능품질(b: 몸): 덩이[] {
       const s = a.stab;
       const 안정화: 덩이[] =
         s === null
-          ? [{ 꼴: '글', 글: a.kind === 'API' ? '신뢰성 — API 애플리케이션은 안정화 집계가 없습니다' : '신뢰성 — 기간 안 기록 없음', 결: '흐림' }]
+          ? [{ 형태: '글', 글: a.kind === 'API' ? '신뢰성 — API 애플리케이션은 안정화 집계가 없습니다' : '신뢰성 — 기간 안 기록 없음', 결: '흐림' }]
           : [
-              { 꼴: '글', 글: '신뢰성 · 안정화 (판정은 통과했지만 오류가 난 케이스)', 결: '머리' },
+              { 형태: '글', 글: '신뢰성 · 안정화 (판정은 통과했지만 오류가 난 케이스)', 결: '머리' },
               {
-                꼴: '표',
+                형태: '표',
                 // 웹은 크래시 칸이 없다 — 그 칸을 빼 폰 폭에 넷 아래로 둔다
                 머리: ['날짜', '오류 발생 케이스', ...(a.kind === 'SCREEN' ? [] : ['크래시']), '잔여 오류'],
                 줄: s.days.map((x) => ({
                   칸: [짧은날(x.day), `${x.passErrorCases} / ${x.cases} (${비율(x.passErrorCases, x.cases)})`, ...(a.kind === 'SCREEN' ? [] : [x.crashes === null ? '—' : String(x.crashes)]), String(x.residual)],
                 })),
               },
-              { 꼴: '글', 글: `기간 안 신규 ${s.newErrors} · 재발 ${s.reopened} · 해결 확인 ${s.confirmed} — 날마다의 오류 종류는 안정화 지표 화면에서 봅니다`, 결: '흐림' },
+              { 형태: '글', 글: `기간 안 신규 ${s.newErrors} · 재발 ${s.reopened} · 해결 확인 ${s.confirmed} — 날마다의 오류 종류는 안정화 지표 화면에서 봅니다`, 결: '흐림' },
             ];
       return [머리, ...성능, ...안정화, ...펀QA표(a.funQa)];
     }),
@@ -183,12 +183,12 @@ function 비기능품질(b: 몸): 덩이[] {
 }
 
 function 막힌것(b: 몸): 덩이[] {
-  const 절: 덩이 = { 꼴: '절', 글: '진행을 막은 것' };
-  if (b.blocked.length === 0) return [절, { 꼴: '글', 글: '기간 안 중단된 실행 · 준비 실패 · 성능 실행 오류 없음', 결: '흐림' }];
+  const 절: 덩이 = { 형태: '절', 글: '진행을 막은 것' };
+  if (b.blocked.length === 0) return [절, { 형태: '글', 글: '기간 안 중단된 실행 · 준비 실패 · 성능 실행 오류 없음', 결: '흐림' }];
   return [
     절,
     {
-      꼴: '표',
+      형태: '표',
       머리: ['애플리케이션', '중단된 실행', '준비 실패', '성능 실행 오류'],
       줄: b.blocked.map((x) => ({ 칸: [x.name, `${x.aborted}회`, `${x.prepFailed}회`, `${x.perfErrors}회`] })),
     },
@@ -204,15 +204,15 @@ export function 다음예정(b: Pick<몸, 'upcoming'>): 덩이[] {
     return 날 === null ? [] : [{ ...s, 날 }];
   });
   return [
-    { 꼴: '절', 글: '다음 기간 예정' },
-    { 꼴: '글', 글: `${u.from} ~ ${u.to}`, 결: '흐림' },
+    { 형태: '절', 글: '다음 기간 예정' },
+    { 형태: '글', 글: `${u.from} ~ ${u.to}`, 결: '흐림' },
     세트.length === 0
-      ? { 꼴: '글', 글: '이 기간에 실행되는 정기 실행 세트 없음', 결: '흐림' }
-      : { 꼴: '표', 머리: ['정기 실행 세트', '반복', '회차'], 줄: 세트.map((s) => ({ 칸: [s.name, `${반복글(s)} (${s.tz})`, `${s.runs}회`] })) },
+      ? { 형태: '글', 글: '이 기간에 실행되는 정기 실행 세트 없음', 결: '흐림' }
+      : { 형태: '표', 머리: ['정기 실행 세트', '반복', '회차'], 줄: 세트.map((s) => ({ 칸: [s.name, `${반복글(s)} (${s.tz})`, `${s.runs}회`] })) },
     ...(리포트.length === 0
       ? []
       : [{
-          꼴: '표' as const,
+          형태: '표' as const,
           머리: ['리포트 일정', '담을 기간', '다음 자동'],
           줄: 리포트.map((s) => ({ 칸: [s.name, s.report === 'MONTH' ? '이번 달' : '이번 주', `${짧은날(s.날)} ${s.at} (${s.tz})`] })),
         }]),
@@ -220,12 +220,12 @@ export function 다음예정(b: Pick<몸, 'upcoming'>): 덩이[] {
 }
 
 function 부록(b: 몸): 덩이[] {
-  const 절: 덩이 = { 꼴: '절', 글: '부록 · 이 기간의 애플리케이션 리포트' };
-  if (b.appendix.length === 0) return [절, { 꼴: '글', 글: '기간 안 애플리케이션 리포트 없음', 결: '흐림' }];
+  const 절: 덩이 = { 형태: '절', 글: '부록 · 이 기간의 애플리케이션 리포트' };
+  if (b.appendix.length === 0) return [절, { 형태: '글', 글: '기간 안 애플리케이션 리포트 없음', 결: '흐림' }];
   return [
     절,
     {
-      꼴: '표',
+      형태: '표',
       머리: ['애플리케이션', '리포트', '버전', '상태'],
       줄: b.appendix.flatMap((a) =>
         a.reports.map((r) => ({
@@ -250,13 +250,13 @@ export function 프로젝트리포트글(r: 프로젝트리포트응답): 덩이
     ...남은리스크(r, '지난 리포트 대비 리스크'),
     ...다음예정(r.body),
     ...부록(r.body),
-  ].map((d) => (d.꼴 === '절' ? { ...d, 글: `${++번호}. ${d.글}` } : d));
+  ].map((d) => (d.형태 === '절' ? { ...d, 글: `${++번호}. ${d.글}` } : d));
 }
 
 export function renderProjectReportHtml(r: 프로젝트리포트응답, format: 'HTML' | 'PDF' = 'HTML'): string {
   const 제목 = 프로젝트리포트제목(r);
   // PDF 는 앱 밖에서 열려 상대 주소 링크가 아무 데도 안 간다 — 글만 남긴다
-  const 덩이들 = 프로젝트리포트글(r).map((d) => (format === 'PDF' && d.꼴 === '표' ? { ...d, 줄: d.줄.map(({ 고리: _, ...z }) => z) } : d));
+  const 덩이들 = 프로젝트리포트글(r).map((d) => (format === 'PDF' && d.형태 === '표' ? { ...d, 줄: d.줄.map(({ 고리: _, ...z }) => z) } : d));
   return 문서판(제목, [
     리포트스타일,
     `<header class="cover">`,
@@ -269,7 +269,7 @@ export function renderProjectReportHtml(r: 프로젝트리포트응답, format: 
 export function renderProjectReportDocx(r: 프로젝트리포트응답): Promise<Buffer> {
   return 워드파일(
     [
-      문단(프로젝트리포트제목(r), { 꼴: 'Title' }),
+      문단(프로젝트리포트제목(r), { 형태: 'Title' }),
       문단(`${시각(r.createdAt)} 기준 집계`, { 꾸밈: `<w:color w:val="${흐린글색}"/>` }),
       ...프로젝트리포트글(r).map(워드덩이),
     ].join(''),

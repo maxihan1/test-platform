@@ -22,7 +22,7 @@ function 판() {
       encoding: 'utf8',
       env: 깨끗한환경,
     });
-    return { ok: r.status === 0, 낸것: r.stdout, 까닭: r.stderr };
+    return { ok: r.status === 0, 낸것: r.stdout, 이유: r.stderr };
   };
   깃(['init', '-q', '-b', 'main']);
   const 쓰기 = (경로: string, 글: string) => {

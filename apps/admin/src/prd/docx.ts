@@ -30,8 +30,8 @@ function 런(글: string, 꾸밈 = ''): string {
   return `<w:r>${꾸밈 === '' ? '' : `<w:rPr>${꾸밈}</w:rPr>`}${속}</w:r>`;
 }
 
-export function 문단(글: string, { 꼴, 꾸밈 }: { 꼴?: string; 꾸밈?: string } = {}): string {
-  return `<w:p>${꼴 === undefined ? '' : `<w:pPr><w:pStyle w:val="${꼴}"/></w:pPr>`}${런(글, 꾸밈)}</w:p>`;
+export function 문단(글: string, { 형태, 꾸밈 }: { 형태?: string; 꾸밈?: string } = {}): string {
+  return `<w:p>${형태 === undefined ? '' : `<w:pPr><w:pStyle w:val="${형태}"/></w:pPr>`}${런(글, 꾸밈)}</w:p>`;
 }
 
 export function 칸(폭: number, 속: string, 바탕?: string): string {
@@ -144,10 +144,10 @@ export async function 워드만들기(자료: 워드자료, 비밀번호들: str
   const 확인수 = items.filter((x) => x.status === 'NEEDS_CHECK').length;
   const 머리글 = `버전 ${String(자료.version)} · 요구사항 ${String(items.length)}건 · 확인 필요 ${String(확인수)}건 · ${자료.generatedAt} 다운로드`;
   const 몸 =
-    문단(`${자료.service} 표준 기획서`, { 꼴: 'Title' }) +
+    문단(`${자료.service} 표준 기획서`, { 형태: 'Title' }) +
     문단(머리글, { 꾸밈: `<w:color w:val="${흐린글색}"/>` }) +
     묶음들(items)
-      .map((g) => 문단(g.feature, { 꼴: 'Heading1' }) + 표(g.items))
+      .map((g) => 문단(g.feature, { 형태: 'Heading1' }) + 표(g.items))
       .join('');
   return 워드파일(몸);
 }

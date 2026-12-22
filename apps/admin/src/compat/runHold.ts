@@ -53,7 +53,7 @@ export async function 상태재료(재: 실행재료, serial: string, 케이스�
   if (재.PC빌드 === undefined) return 재;
   const 깔음 = await 깐다(재.팜, serial, 재.PC빌드, 재.토큰);
   if ('게임' in 깔음) return { ...재, app: 깔음.게임 };
-  for (const c of 케이스들) await 케이스끝(c.id, { status: 'NA', failedStep: null, steps: [], error: { message: 깔음.까닭 }, checkState: null });
+  for (const c of 케이스들) await 케이스끝(c.id, { status: 'NA', failedStep: null, steps: [], error: { message: 깔음.이유 }, checkState: null });
   return null;
 }
 

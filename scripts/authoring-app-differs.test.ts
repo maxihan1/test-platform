@@ -74,7 +74,7 @@ describe('다름말', () => {
 
   it('명령이 비교 표에서 적은 것이 있으면 그 수와 취소하는 법을 덧붙인다', () => {
     expect(다름말(3, '/w/gate3', 2)).toBe(
-      '기획서와 다름 3건은 다시 실행하지 않는다. 그 프로시저의 최종 확인이 남았으면 한 번만 같이 실행하고 그 확인 문장 Fail 은 세지 않는다. 표시 파일: /w/gate3/spec-differs.txt (표시를 취소하려면 그 줄을 지운다). 그 가운데 2건은 기획서 비교 표(app-compare.json)에서 다름인 요구사항만 커버하는 케이스라 명령이 /w/gate3/spec-differs-compare.txt 에 적었다. spec-differs.txt 에 다시 적지 않는다. 취소하려면 비교 표의 갈래를 수정한다',
+      '기획서와 다름 3건은 다시 실행하지 않는다. 그 프로시저의 최종 확인이 남았으면 한 번만 같이 실행하고 그 확인 문장 Fail 은 세지 않는다. 표시 파일: /w/gate3/spec-differs.txt (표시를 취소하려면 그 줄을 지운다). 그 가운데 2건은 기획서 비교 표(app-compare.json)에서 다름인 요구사항만 커버하는 케이스라 명령이 /w/gate3/spec-differs-compare.txt 에 적었다. spec-differs.txt 에 다시 적지 않는다. 취소하려면 비교 표의 종류를 수정한다',
     );
   });
 
@@ -105,10 +105,10 @@ const 케이스표 = [
 ].join('\n');
 const 비교 = JSON.stringify({
   항목: [
-    { 요구: 'MDA-REQ-001', 갈래: '다름' },
-    { 요구: 'MDA-REQ-002', 갈래: '같음' },
-    { 요구: 'MDA-REQ-003', 갈래: '기획서에만' },
-    { 요구: 'MDA-REQ-004', 갈래: '다름' },
+    { 요구: 'MDA-REQ-001', 종류: '다름' },
+    { 요구: 'MDA-REQ-002', 종류: '같음' },
+    { 요구: 'MDA-REQ-003', 종류: '기획서에만' },
+    { 요구: 'MDA-REQ-004', 종류: '다름' },
   ],
   앱에만: [],
 });
@@ -121,7 +121,7 @@ describe('비교다름들 — 기획서 비교 표의 다름 요구사항을 출
   it('표가 없거나 깨졌거나 다름 항목이 없으면 빈 목록이다', () => {
     expect(비교다름들(null, () => 케이스표)).toEqual(new Map());
     expect(비교다름들('{깨짐', () => 케이스표)).toEqual(new Map());
-    expect(비교다름들(JSON.stringify({ 항목: [{ 요구: 'MDA-REQ-001', 갈래: '같음' }] }), () => 케이스표)).toEqual(new Map());
+    expect(비교다름들(JSON.stringify({ 항목: [{ 요구: 'MDA-REQ-001', 종류: '같음' }] }), () => 케이스표)).toEqual(new Map());
     expect(비교다름들(비교, () => null)).toEqual(new Map());
   });
 });
@@ -166,11 +166,11 @@ describe('비교다름적기 — 실행 명령이 표시 파일에 적는다', (
     expect(다름읽기(결과폴더)).toEqual(new Set());
   });
 
-  it('표의 갈래를 수정하면 다음 부름에서 빠진다. 자료 폴더가 없으면(게임 · 웹) 파일을 안 건드린다', () => {
+  it('표의 종류를 수정하면 다음 부름에서 빠진다. 자료 폴더가 없으면(게임 · 웹) 파일을 안 건드린다', () => {
     const { 결과폴더, 트리, 자료 } = 준비();
     빨강줄적기(결과폴더, 'gate3-app', [줄('MDA-FN-COMPOSE-071', '검증 실패: 문구가 노출된다 (기대 3 · 화면 2)')]);
     비교다름적기(결과폴더, 트리, 자료);
-    writeFileSync(join(자료, 'app-compare.json'), JSON.stringify({ 항목: [{ 요구: 'MDA-REQ-001', 갈래: '같음' }] }));
+    writeFileSync(join(자료, 'app-compare.json'), JSON.stringify({ 항목: [{ 요구: 'MDA-REQ-001', 종류: '같음' }] }));
     expect(비교다름적기(결과폴더, 트리, undefined)).toEqual([]);
     expect(다름읽기(결과폴더)).toEqual(new Set(['MDA-FN-COMPOSE-071']));
     비교다름적기(결과폴더, 트리, 자료);

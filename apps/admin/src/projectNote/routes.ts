@@ -46,8 +46,8 @@ export default async function projectNoteRoutes(app: FastifyInstance): Promise<v
     // 프로젝트 칸은 NOTE 와 그 RERUN 에만 찬다(authoring_request_project_kind_check)
     const projectId = 행.projectId;
     if (projectId === null || 행.status !== 'RUNNING') return reply.code(409).send({ error: 'NOT_RUNNING', detail: 행.status });
-    const 꼴 = 몸형태.safeParse(req.body);
-    if (!꼴.success) return reply.code(400).send({ error: 'BAD_NOTE', detail: 꼴.error.issues[0]?.path.join('.') ?? '' });
+    const 형태 = 몸형태.safeParse(req.body);
+    if (!형태.success) return reply.code(400).send({ error: 'BAD_NOTE', detail: 형태.error.issues[0]?.path.join('.') ?? '' });
 
     const 손 = await (await db()).connect();
     try {
@@ -62,7 +62,7 @@ export default async function projectNoteRoutes(app: FastifyInstance): Promise<v
         return reply.code(409).send({ error: 'NOT_RUNNING', detail: 지금.rows[0]?.status ?? '' });
       }
       const 앞 = await 지금노트(projectId, 손);
-      const 겹침 = 노트겹치기(앞?.docs ?? [], 꼴.data.docs, 꼴.data.remove ?? []);
+      const 겹침 = 노트겹치기(앞?.docs ?? [], 형태.data.docs, 형태.data.remove ?? []);
       if (!겹침.ok) {
         await 손.query('ROLLBACK');
         return reply.code(400).send({ error: 겹침.error, detail: 겹침.detail });

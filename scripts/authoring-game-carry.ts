@@ -16,12 +16,12 @@ import { 새로쓰기, 안전히읽기, 폴더인가 } from './authoring-screens
  * 시뮬 입력은 AI 가 쓴 입력이라 늘 받는다 — 판 여는 검사가 입력 해시 · 엔진판 · 손을 다시 본다. 10판 기록은 작성마다 새로 센다(명세)라 안 넘긴다. 화면 사진(jpg)은 크고 검사가 안 읽어 뺀다
  */
 const 종류들 = [
-  { 폴더: 게임자리.조작기록, 꼴: /\.json$/, 빌드따라: true },
-  { 폴더: 'game-calc', 꼴: /\.(json|js)$/, 빌드따라: false },
-  { 폴더: 게임자리.값파일, 꼴: /\.json$/, 빌드따라: true },
-  { 폴더: 'game-nav', 꼴: /\.json$/, 빌드따라: true },
+  { 폴더: 게임자리.조작기록, 형태: /\.json$/, 빌드따라: true },
+  { 폴더: 'game-calc', 형태: /\.(json|js)$/, 빌드따라: false },
+  { 폴더: 게임자리.값파일, 형태: /\.json$/, 빌드따라: true },
+  { 폴더: 'game-nav', 형태: /\.json$/, 빌드따라: true },
   // 계획(TRIAL) 줄 — 서버 지도에 안 올린다. AI 가 쓴 것이라 빌드와 상관없다(AIM-F6-01)
-  { 폴더: 게임자리.계획폴더, 꼴: /\.json$/, 빌드따라: false },
+  { 폴더: 게임자리.계획폴더, 형태: /\.json$/, 빌드따라: false },
 ] as const;
 type 종류 = (typeof 종류들)[number];
 
@@ -56,7 +56,7 @@ export function 남긴빌드(o: 이어받기자리): string | undefined {
 }
 /** 둘 다 알 때만 다르다고 본다 — 모르면 빌드 다름을 안 본다(배운 것을 PRD · 테스트로 「빌드」와 같다) */
 const 빌드다름 = (앞: string | undefined, 지금: string | undefined): boolean => 앞 !== undefined && 지금 !== undefined && 앞 !== 지금;
-const 이름들 = (자리: string, k: 종류): string[] => (폴더인가(자리) ? readdirSync(자리).filter((n) => 이름형태.test(n) && k.꼴.test(n)).sort() : []);
+const 이름들 = (자리: string, k: 종류): string[] => (폴더인가(자리) ? readdirSync(자리).filter((n) => 이름형태.test(n) && k.형태.test(n)).sort() : []);
 const 셈글 = (셈: Map<string, number>): string[] => [...셈].filter(([, n]) => n > 0).map(([폴더, n]) => `${폴더} ${String(n)}`);
 
 /** 수정 시각을 지켜 옮긴다 — 「이번 세션 판」을 시각으로 가르는 검사(authoring-learn 이번기록인가 · authoring-check-game-held)가 옛 판을 새 판으로 읽지 않게 */

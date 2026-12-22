@@ -27,23 +27,23 @@ function 디바이스글(d: 호환성재료['devices'][number], platform: 호환
 }
 
 function 호환성세트(s: 호환성재료): 덩이[] {
-  const 덩이들: 덩이[] = [{ 꼴: '소절', 글: `${s.setName} · RUN ${s.runId}` }];
+  const 덩이들: 덩이[] = [{ 형태: '소절', 글: `${s.setName} · RUN ${s.runId}` }];
   const 이름 = new Map(s.devices.map((d) => [d.seq, `${d.seq}. ${d.model}`]));
-  if (s.rows.length === 0) 덩이들.push({ 꼴: '글', 글: 빈글.모든화면이상없음 });
+  if (s.rows.length === 0) 덩이들.push({ 형태: '글', 글: 빈글.모든화면이상없음 });
   else {
     덩이들.push({
-      꼴: '표',
+      형태: '표',
       격자: true,
       머리: ['화면', ...s.devices.map((d) => 디바이스글(d, s.platform))],
       줄: s.rows.map((r) => ({ 칸: [r.name, ...s.devices.map((d) => { const c = r.cells.find((x) => x.seq === d.seq); return c === undefined ? 빈글.기록없음 : 격자칸[c.value]; })] })),
     });
-    덩이들.push({ 꼴: '글', 글: `칸 — 결함 의심: AI 가 찾고 사람이 아직 판정하지 않음 · 결함 · 결함 아님: 사람이 판정함 · 미점검: 점검하지 못함 · ${빈글.기록없음}: 그 디바이스가 지나지 않은 화면`, 결: '흐림' });
+    덩이들.push({ 형태: '글', 글: `칸 — 결함 의심: AI 가 찾고 사람이 아직 판정하지 않음 · 결함 · 결함 아님: 사람이 판정함 · 미점검: 점검하지 못함 · ${빈글.기록없음}: 그 디바이스가 지나지 않은 화면`, 결: '흐림' });
   }
-  if (s.hiddenOk > 0) 덩이들.push({ 꼴: '글', 글: `이상 없는 화면 ${s.hiddenOk}개는 표에서 뺐습니다`, 결: '흐림' });
+  if (s.hiddenOk > 0) 덩이들.push({ 형태: '글', 글: `이상 없는 화면 ${s.hiddenOk}개는 표에서 뺐습니다`, 결: '흐림' });
   if (s.cards.length > 0) {
-    덩이들.push({ 꼴: '글', 글: 'UI 결함 의심', 결: '머리' });
+    덩이들.push({ 형태: '글', 글: 'UI 결함 의심', 결: '머리' });
     덩이들.push({
-      꼴: '표',
+      형태: '표',
       머리: ['화면', '디바이스', '케이스', '의심', '판정'],
       줄: s.cards.map((c) => ({
         칸: [c.screen, 이름.get(c.seq) ?? String(c.seq), c.tcId, c.issues.map((i) => `${의심이름[i.kind] ?? i.kind} — ${i.note}`).join('\n'), c.verdict === null ? '판정 전' : 격자칸[c.verdict]],
@@ -52,15 +52,15 @@ function 호환성세트(s: 호환성재료): 덩이[] {
     });
   }
   // 미점검 칸은 이유가 같은 것끼리 디바이스마다 한 줄로 — 디바이스를 못 잡으면 화면마다 같은 이유가 수십 줄 선다
-  const 미점검 = new Map<string, { seq: number; 까닭: string; 수: number }>();
+  const 미점검 = new Map<string, { seq: number; 이유: string; 수: number }>();
   for (const r of s.rows)
     for (const c of r.cells.filter((x) => x.value === 'UNCHECKED')) {
       const 열쇠 = `${c.seq}\u0000${c.reason ?? ''}`;
-      미점검.set(열쇠, { seq: c.seq, 까닭: c.reason ?? 빈글.까닭없음, 수: (미점검.get(열쇠)?.수 ?? 0) + 1 });
+      미점검.set(열쇠, { seq: c.seq, 이유: c.reason ?? 빈글.까닭없음, 수: (미점검.get(열쇠)?.수 ?? 0) + 1 });
     }
   if (미점검.size > 0) {
-    덩이들.push({ 꼴: '글', 글: '미점검 사유', 결: '머리' });
-    덩이들.push({ 꼴: '표', 머리: ['디바이스', '사유', '화면 수'], 줄: [...미점검.values()].map((m) => ({ 칸: [이름.get(m.seq) ?? String(m.seq), m.까닭, `${m.수}개`] })) });
+    덩이들.push({ 형태: '글', 글: '미점검 사유', 결: '머리' });
+    덩이들.push({ 형태: '표', 머리: ['디바이스', '사유', '화면 수'], 줄: [...미점검.values()].map((m) => ({ 칸: [이름.get(m.seq) ?? String(m.seq), m.이유, `${m.수}개`] })) });
   }
   return 덩이들;
 }
@@ -107,9 +107,9 @@ function 성능실행(r: 성능재료): 덩이[] {
   // 도는 중인 실행은 판정이 비어 성능 PDF 글자로는 「중단」이 된다 — 승인 전 리포트는 도는 실행도 담는다
   const 판정 = ['QUEUED', 'SMOKE', 'RUNNING'].includes(r.status) ? 빈글.진행중 : 판정글(r.verdict, r.status);
   const 덩이들: 덩이[] = [
-    { 꼴: '소절', 글: `${실행번호글(r.id)} ${r.title === '' ? 성능종류이름[r.kind] : r.title}` },
+    { 형태: '소절', 글: `${실행번호글(r.id)} ${r.title === '' ? 성능종류이름[r.kind] : r.title}` },
     {
-      꼴: '글',
+      형태: '글',
       글: [r.kind === 'LOAD' ? (유형글[r.testType ?? ''] ?? '서버 부하') : 성능종류이름[r.kind], r.startedAt === null ? null : `시작 ${시각(r.startedAt)}`, `판정 ${판정}`]
         .filter((x) => x !== null)
         .join(' · ') + (r.testType === 'STRESS' && r.peakVus !== null ? `\n최대 동시 사용자 ${r.peakVus}명` : ''),
@@ -118,9 +118,9 @@ function 성능실행(r: 성능재료): 덩이[] {
   // 목표 판정은 「Pass · 미달」 — 결과 요약의 「성능 목표 통과 N · 미달 N」과 같은 말이다
   덩이들.push(
     r.targets.length === 0
-      ? { 꼴: '글', 글: 빈글.성능목표없음 }
+      ? { 형태: '글', 글: 빈글.성능목표없음 }
       : {
-          꼴: '표',
+          형태: '표',
           머리: ['지표', '대상', '목표', '잰 값', '판정', '근거'],
           판정칸: 4,
           줄: r.targets.map((t) => ({
@@ -128,15 +128,15 @@ function 성능실행(r: 성능재료): 덩이[] {
           })),
         },
   );
-  덩이들.push({ 꼴: '글', 글: 'AI 분석', 결: '머리' });
-  덩이들.push(r.ai === null ? { 꼴: '글', 글: 빈글.AI분석없음, 결: '흐림' } : { 꼴: '글', 글: [r.ai.title, ...r.ai.items.map((i) => `· ${i}`)].join('\n') });
+  덩이들.push({ 형태: '글', 글: 'AI 분석', 결: '머리' });
+  덩이들.push(r.ai === null ? { 형태: '글', 글: 빈글.AI분석없음, 결: '흐림' } : { 형태: '글', 글: [r.ai.title, ...r.ai.items.map((i) => `· ${i}`)].join('\n') });
   // 시간대별 추이 · 트랜잭션별은 서버 부하에만 있다. 성능 PDF 는 AI 분석이 맨 앞이지만 리포트는 목표 표를 먼저 둔다(이 구획이 답하는 것이 목표 달성이라)
   if (r.kind === 'LOAD') {
-    덩이들.push({ 꼴: '글', 글: '시간대별 추이', 결: '머리' }, { 꼴: '추이', rows: r.rows });
+    덩이들.push({ 형태: '글', 글: '시간대별 추이', 결: '머리' }, { 형태: '추이', rows: r.rows });
     if (r.txs.length > 0) {
-      덩이들.push({ 꼴: '글', 글: '트랜잭션별 결과', 결: '머리' });
+      덩이들.push({ 형태: '글', 글: '트랜잭션별 결과', 결: '머리' });
       덩이들.push({
-        꼴: '표',
+        형태: '표',
         머리: ['트랜잭션', '요청 수', '에러율', '95% 응답시간'],
         줄: r.txs.map((x) => ({ 칸: [x.tx, x.requests.toLocaleString('en'), 부하값글('ERROR_RATE', x.requests === 0 ? null : (x.errors / x.requests) * 100), 부하값글('P95', percentile(x.hist, 0.95))] })),
       });
@@ -148,12 +148,12 @@ function 성능실행(r: 성능재료): 덩이[] {
 const 상태이름 = { NEW: '신규', UP: '증가', REOPENED: '재발', ONGOING: '기존' } as const;
 
 function 안정화몸(a: 안정화재료): 덩이[] {
-  const 덩이들: 덩이[] = [{ 꼴: '글', 글: '신규 · 증가 · 재발 오류 종류', 결: '머리' }];
+  const 덩이들: 덩이[] = [{ 형태: '글', 글: '신규 · 증가 · 재발 오류 종류', 결: '머리' }];
   덩이들.push(
     a.errors.length === 0
-      ? { 꼴: '글', 글: 빈글.오류종류없음 }
+      ? { 형태: '글', 글: 빈글.오류종류없음 }
       : {
-          꼴: '표',
+          형태: '표',
           머리: ['구분', '오류 종류', '출처', '최초 발생', '발생 케이스', 'Issue Bunker'],
           줄: a.errors.map((e) => ({
             칸: [
@@ -167,17 +167,17 @@ function 안정화몸(a: 안정화재료): 덩이[] {
           })),
         },
   );
-  덩이들.push({ 꼴: '글', 글: 'AI 실행 요약', 결: '머리' });
+  덩이들.push({ 형태: '글', 글: 'AI 실행 요약', 결: '머리' });
   const s = a.summary;
-  if (s === null) return [...덩이들, { 꼴: '글', 글: 빈글.AI요약없음, 결: '흐림' }];
-  if (s.결과 === null) return [...덩이들, { 꼴: '글', 글: s.status === 'FAILED' ? 빈글.AI요약실패 : 빈글.AI요약작성중, 결: '흐림' }];
+  if (s === null) return [...덩이들, { 형태: '글', 글: 빈글.AI요약없음, 결: '흐림' }];
+  if (s.결과 === null) return [...덩이들, { 형태: '글', 글: s.status === 'FAILED' ? 빈글.AI요약실패 : 빈글.AI요약작성중, 결: '흐림' }];
   // 안정화 화면의 요약 판(StabilitySummary.tsx)과 같은 칸 — 문단은 다시 쓰지 않고 그대로 싣는다 (§3.17 결정 18)
   const 줄 = (k: string, v: string): 표줄 => ({ 칸: [k, v] });
   return [
     ...덩이들,
-    { 꼴: '글', 글: s.결과.headline },
+    { 형태: '글', 글: s.결과.headline },
     {
-      꼴: '표',
+      형태: '표',
       머리: [],
       줄: [
         줄('주요 변화', s.changes.length === 0 ? 빈글.변화없음 : s.changes.map((c) => `${상태이름[c.state as keyof typeof 상태이름] ?? c.state} — ${c.text}`).join('\n')),
@@ -194,41 +194,41 @@ const 적은횟수 = 3;
 
 /** fun QA 구획 — 머리 · AI 요약 · 스테이지별 표 · 스테이지마다 지표 표. 로그와 측정 방법은 fun QA 화면에서 본다 (§3.17 「fun QA — 묶음 · 결과 요약 · 구획」) */
 function 펀QA몸(f: 펀QA재료): 덩이[] {
-  const 머리: 덩이 = { 꼴: '글', 글: [`fun QA #${f.requestId}`, `${f.startedAt === null ? 빈글.기록없음 : 시각(f.startedAt)} ~ ${f.finishedAt === null ? 빈글.진행중 : 시각(f.finishedAt)}`, ...(f.buildNo === null ? [] : [`빌드 ${f.buildNo}`])].join(' · ') };
+  const 머리: 덩이 = { 형태: '글', 글: [`fun QA #${f.requestId}`, `${f.startedAt === null ? 빈글.기록없음 : 시각(f.startedAt)} ~ ${f.finishedAt === null ? 빈글.진행중 : 시각(f.finishedAt)}`, ...(f.buildNo === null ? [] : [`빌드 ${f.buildNo}`])].join(' · ') };
   const r = f.리포트;
-  if (r === null) return [머리, { 꼴: '글', 글: 빈글.펀QA못읽음 }];
-  const AI상자: 덩이 = { 꼴: 'AI상자', 글들: [{ 글: 'AI 요약', 결: '머리' }, { 글: r.summary }, ...(r.caveat === undefined ? [] : [{ 글: r.caveat, 결: '흐림' as const }])] };
+  if (r === null) return [머리, { 형태: '글', 글: 빈글.펀QA못읽음 }];
+  const AI상자: 덩이 = { 형태: 'AI상자', 글들: [{ 글: 'AI 요약', 결: '머리' }, { 글: r.summary }, ...(r.caveat === undefined ? [] : [{ 글: r.caveat, 결: '흐림' as const }])] };
   // 시뮬 리포트(결정 47)는 난이도 곡선 한 장이 본문이다. 칸별 표는 그림의 숫자를 읽는 자리로 남기고 항목 표는 fun QA 화면에서 본다 (2026-12-08 사용자 "이 차트 하나면 되겠다")
   if (곡선있음(r.stages)) {
     return [
       머리,
       AI상자,
-      { 꼴: '소절', 글: '난이도 곡선 (Difficulty Curve)' },
-      { 꼴: '글', 글: 곡선요약(r.stages) ?? '' },
-      { 꼴: '난이도곡선', stages: r.stages },
-      { 꼴: '표', 머리: ['맵 · 인원', '난이도', '요구 전력', '요약'], 줄: r.stages.map((s) => ({ 칸: [s.name, s.level ?? 빈글.기록없음, s.power === undefined ? '건너뜀' : s.power === null ? '128× 초과' : `${s.power}×`, s.line ?? s.note ?? 빈글.기록없음] })) },
+      { 형태: '소절', 글: '난이도 곡선 (Difficulty Curve)' },
+      { 형태: '글', 글: 곡선요약(r.stages) ?? '' },
+      { 형태: '난이도곡선', stages: r.stages },
+      { 형태: '표', 머리: ['맵 · 인원', '난이도', '요구 전력', '요약'], 줄: r.stages.map((s) => ({ 칸: [s.name, s.level ?? 빈글.기록없음, s.power === undefined ? '건너뜀' : s.power === null ? '128× 초과' : `${s.power}×`, s.line ?? s.note ?? 빈글.기록없음] })) },
       // 설치물이 없는 게임은 화면에 로드아웃 순위 구획이 없다(2026-12-20 사용자)
-      { 꼴: '글', 글: 설치물없음(r) ? '팀 구성 · 웨이브별 값은 Test Commander [fun QA] 화면에서 볼 수 있습니다' : '팀 구성 · 로드아웃 · 웨이브별 값은 Test Commander [fun QA] 화면에서 볼 수 있습니다', 결: '흐림' },
+      { 형태: '글', 글: 설치물없음(r) ? '팀 구성 · 웨이브별 값은 Test Commander [fun QA] 화면에서 볼 수 있습니다' : '팀 구성 · 로드아웃 · 웨이브별 값은 Test Commander [fun QA] 화면에서 볼 수 있습니다', 결: '흐림' },
     ];
   }
   return [
     머리,
     AI상자,
-    { 꼴: '소절', 글: '스테이지별' },
-    { 꼴: '표', 머리: ['스테이지', '플레이 횟수', '클리어 횟수', '요약'], 줄: r.stages.map((s) => ({ 칸: [s.name, `${s.plays}회`, `${s.cleared}회`, s.line ?? s.note ?? 빈글.기록없음] })) },
+    { 형태: '소절', 글: '스테이지별' },
+    { 형태: '표', 머리: ['스테이지', '플레이 횟수', '클리어 횟수', '요약'], 줄: r.stages.map((s) => ({ 칸: [s.name, `${s.plays}회`, `${s.cleared}회`, s.line ?? s.note ?? 빈글.기록없음] })) },
     ...r.stages.flatMap((s): 덩이[] => {
       const 항목 = r.items.filter((i) => i.stage === s.key);
       if (항목.length === 0) return [];
       return [
-        { 꼴: '소절', 글: s.name },
+        { 형태: '소절', 글: s.name },
         {
-          꼴: '표',
+          형태: '표',
           머리: ['번호', '항목', '값', 'AI 해석'],
           줄: 항목.map((i) => ({ 칸: [i.id, i.name, `${i.value} (${i.plays}회 플레이${i.plays < 적은횟수 ? ' · 횟수 적음' : ''})`, i.ai] })),
         },
       ];
     }),
-    { 꼴: '글', 글: '측정 방법과 로그는 Test Commander 「fun QA」 화면에서 볼 수 있습니다', 결: '흐림' },
+    { 형태: '글', 글: '측정 방법과 로그는 Test Commander 「fun QA」 화면에서 볼 수 있습니다', 결: '흐림' },
   ];
 }
 
@@ -237,10 +237,10 @@ export function 비기능구획(kinds: readonly string[], 줄들: 비기능줄[]
   const 선다 = 줄들.filter((x) => x.kind === 'STAB' || kinds.includes(x.kind));
   if (선다.length === 0) return [];
   return [
-    { 꼴: '구분', 글: '비기능 검증' },
+    { 형태: '구분', 글: '비기능 검증' },
     ...선다.flatMap((x): 덩이[] => [
-      { 꼴: '절', 글: `${x.kind === 'STAB' ? '안정화 · 오류 종류' : 종류이름[x.kind]} — 품질 특성 ${품질특성[x.quality]}` },
-      { 꼴: '글', 글: 결과글(x) },
+      { 형태: '절', 글: `${x.kind === 'STAB' ? '안정화 · 오류 종류' : 종류이름[x.kind]} — 품질 특성 ${품질특성[x.quality]}` },
+      { 형태: '글', 글: 결과글(x) },
       ...(x.kind === 'COMPAT'
         ? 재료.호환성.flatMap(호환성세트)
         : x.kind === 'PERF'

@@ -50,7 +50,7 @@ export async function PC에서돌린다(
         PC화면을단다(영상열쇠, { serial: pc.serial, 토큰 });
         return 보내기({ ...요청, udid: pc.serial, app: pc.게임, ...(토큰 !== undefined && { farmToken: 토큰 }) });
       },
-      (까닭) => 못감(까닭),
+      (이유) => 못감(이유),
     );
   } finally {
     // PC 를 놓고 돌아왔다 — 결과를 적기 전 틈에 닫힌 링크 · 화면을 내지 않는다

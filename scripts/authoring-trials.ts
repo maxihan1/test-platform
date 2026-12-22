@@ -145,16 +145,16 @@ export function 케이스목록읽기(트리: string): (파일: string) => strin
  * 결과 폴더(`AUTHORING_GATE3_DIR`)의 기록을 읽어 센다. 못 읽으면 이유를 돌려준다 — 올리기가 이 읽기로 죽으면 안 되고,
  * 이유는 로그에 남기고 부르는 쪽이 PR 머리에도 싣는다. 트리를 주면 프로시저 파일의 케이스 목록을 읽어 판정을 못 남긴 케이스도 센다
  */
-export function 돌려보기읽기(결과폴더: string, 트리?: string): 돌려보기결과 | { 까닭: string } {
+export function 돌려보기읽기(결과폴더: string, 트리?: string): 돌려보기결과 | { 이유: string } {
   try {
     const 읽음 = 판들읽기(돌린기록들(결과폴더, 기록형태), true);
-    if (읽음 === null) return { 까닭: '실행해 보기 기록을 읽지 못했다' };
+    if (읽음 === null) return { 이유: '실행해 보기 기록을 읽지 못했다' };
     const 다시 = 다시실행읽기(결과폴더);
     const 또 = 또Fail읽기(결과폴더).size;
     return { ...시도세기(읽음.판들, 트리 === undefined ? undefined : 케이스목록읽기(트리)), ...(다시 === null ? {} : { reruns: 다시 }), ...(또 === 0 ? {} : { refailAsked: 또 }) };
   } catch (e) {
-    const 까닭 = e instanceof Error ? e.message : String(e);
-    console.error(`[작성] 돌려 보기 기록을 못 세어 trials 를 싣지 않는다: ${까닭}`);
-    return { 까닭 };
+    const 이유 = e instanceof Error ? e.message : String(e);
+    console.error(`[작성] 돌려 보기 기록을 못 세어 trials 를 싣지 않는다: ${이유}`);
+    return { 이유 };
   }
 }

@@ -117,14 +117,14 @@ describe('흐름다듬기', () => {
 
   it('게임 애플리케이션이면 게임 화면 단계가 없는 후보를 버리고 버린 이유를 모은다', () => {
     const 게임재료 = { ...재료, game: true, cases: 재료.cases.map((c) => ({ ...c, gameScreen: c.tcId === 'MKT-FN-003' })) };
-    const 까닭 = new Set<string>();
+    const 이유 = new Set<string>();
     const 결과 = 흐름다듬기(게임재료, [
       후보({ name: 'API 만', tcIds: ['MKT-FN-001', 'MKT-FN-002'] }),
       후보({ name: '게임 화면 낌', tcIds: ['MKT-FN-001', 'MKT-FN-003'] }),
       후보({ name: '하나뿐', tcIds: ['MKT-FN-003', 'MKT-FN-999'] }),
-    ], 지도, 입력칸, 까닭);
+    ], 지도, 입력칸, 이유);
     expect(결과.map((c) => c.name)).toEqual(['게임 화면 낌']);
-    expect([...까닭]).toEqual(['게임 화면을 여는 단계가 없다', '재료에 있는 케이스가 둘보다 적다']);
+    expect([...이유]).toEqual(['게임 화면을 여는 단계가 없다', '재료에 있는 케이스가 둘보다 적다']);
     // 게임이 아니면 게임 화면을 안 본다
     expect(흐름다듬기(재료, [후보({ tcIds: ['MKT-FN-001', 'MKT-FN-002'] })], 지도, 입력칸)).toHaveLength(1);
   });

@@ -12,7 +12,7 @@ export interface 요구줄 {
 }
 
 /** 케이스가 바뀐 이유 — 앞 빌드 첫 실행 뒤 · 이번 빌드 마지막 실행 전에 병합된 작성 요청. 못 찾으면 null(「사유 기록 없음」) */
-export interface 까닭 {
+export interface 이유 {
   kind: 'TEST_FIX' | 'EDIT' | 'PRD_APPLY' | 'AUTHOR';
   requestId: number;
   issueKey: string | null;
@@ -22,7 +22,7 @@ export interface 까닭 {
 export interface 테스트줄 {
   tcId: string;
   name: string;
-  reason: 까닭 | null;
+  reason: 이유 | null;
 }
 
 export interface 변경사항 {
@@ -159,7 +159,7 @@ async function 요구사항(pool: Pool, serviceId: number, 앞때: Date, 이번�
  * 앞 빌드 마지막 실행 시작 뒤 · 이번 빌드 마지막 실행 시작까지 병합된 작성 요청에서 케이스마다 가장 늦은 것.
  * 프로시저 안 케이스의 삭제로 선 작성(procDelete) · 기획서대로 다시 쓰기(specRewrite)는 작성 행이지만 사람에게는 케이스 고치기다 — 지운 번호는 result.cases 에 없다
  */
-async function 이유들(pool: Pool, serviceId: number, tcIds: string[], 부터: Date, 까지: Date): Promise<Map<string, 까닭>> {
+async function 이유들(pool: Pool, serviceId: number, tcIds: string[], 부터: Date, 까지: Date): Promise<Map<string, 이유>> {
   if (tcIds.length === 0) return new Map();
   const 목록 = (칸: string) => `jsonb_array_elements(CASE WHEN jsonb_typeof(${칸}) = 'array' THEN ${칸} ELSE '[]'::jsonb END)`;
   const r = await pool.query<{ tc_id: string; root_id: string; kind: string; prd_apply: boolean; issue_key: string | null; test_fix: boolean; pr_url: string | null }>(

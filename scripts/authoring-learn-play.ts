@@ -162,7 +162,7 @@ export function 곳셈(줄들: readonly 줄[], 기록들: readonly 판기록[]):
     const d = 칸(x);
     const 불가 = 시뮬불가읽기(d);
     const 맞추기시도 = 기록들.filter((r) => r.값기록 !== undefined && r.치트 !== true && 계획곳(줄들, r.값기록.계획) === x.key && typeof 객체(r.따라감).맞추기판 === 'string' && 객체(r.따라감).이어 === undefined).length;
-    return [{ 열쇠: x.key, 판: 들.length, 놀이: 판들.length, 시도: Math.max(판들.length, 맞추기시도), 깸: 판들.filter((v) => v.결 === '깸').length, ...(d.상태 === '못깸' && 글인가(d.까닭) ? { 못깸: d.까닭 } : {}), ...(불가 === null || typeof 불가 === 'string' ? {} : { 시뮬불가: { 글: `${불가.웨이브} · ${불가.모자람}`, 다시봄: 불가.다시봄 } }) }];
+    return [{ 열쇠: x.key, 판: 들.length, 놀이: 판들.length, 시도: Math.max(판들.length, 맞추기시도), 깸: 판들.filter((v) => v.결 === '깸').length, ...(d.상태 === '못깸' && 글인가(d.이유) ? { 못깸: d.이유 } : {}), ...(불가 === null || typeof 불가 === 'string' ? {} : { 시뮬불가: { 글: `${불가.웨이브} · ${불가.모자람}`, 다시봄: 불가.다시봄 } }) }];
   });
 }
 

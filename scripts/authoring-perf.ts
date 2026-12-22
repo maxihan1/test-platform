@@ -59,7 +59,7 @@ export async function 성능일하기(일: 성능일, 손: 성능손 = 기본손
   const 프롬프트 = 성능프롬프트(일.kind, 일.input);
   if (프롬프트 === null) return { error: `이 에이전트가 모르는 일: ${일.kind}` };
   const 모델 = 모델설정(process.env);
-  if ('까닭' in 모델) return { error: 모델.까닭 };
+  if ('이유' in 모델) return { error: 모델.이유 };
   // 도구를 막아도 cwd 는 비워 둔다 — 저장소 파일이 프롬프트에 섞이지 않게
   const 폴더 = mkdtempSync(join(tmpdir(), 'authoring-perf-'));
   try {
@@ -106,7 +106,7 @@ export async function 성능일하기(일: 성능일, 손: 성능손 = 기본손
  * 거절(401·403)은 작성 고리와 같이 멈춤 이유에 적고 끝낸다 — 기다려도 안 풀린다
  */
 export async function 성능일돌기(주소: string, 토큰: string, 신호?: AbortSignal, 손: 성능손 = 기본손): Promise<void> {
-  while (신호?.aborted !== true && 멈춤.까닭 === null) {
+  while (신호?.aborted !== true && 멈춤.이유 === null) {
     try {
       const 답 = await 손.부른다(주소, 토큰, '/perf/ai-jobs/claim', { method: 'POST' });
       const 일 = (답.몸 as { job?: 성능일 | null } | null)?.job;

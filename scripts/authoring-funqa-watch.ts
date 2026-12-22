@@ -21,7 +21,7 @@ export function 지켜볼것읽기(손: unknown): 지켜볼것 | null {
 interface 변경 { seq: number; occurredAt: string; target?: string; prop: string; value: unknown }
 interface 지켜볼게임 { watch(주소: string, 칸: string): Promise<unknown>; changes(since?: number): Promise<{ changes: 변경[]; last?: number }> }
 type 칸 = keyof 지켜볼것;
-const 까닭 = (e: unknown): string => (e instanceof Error ? e.message : String(e));
+const 이유 = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 /** changes 를 다시 부르는 최소 간격 — 상태 읽기마다 부르면 PC 왕복이 두 배가 된다. SDK 는 변경을 500건까지 들고 있다 */
 export const 모으기간격ms = 1000;
 
@@ -54,7 +54,7 @@ export async function 변경기록(game: unknown, 볼: 지켜볼것, 지금: () 
       if (Number.isFinite(v)) 처음.push(k === '지킬것' ? [지금(), v, null] : [지금(), null, v]);
     }
   } catch (e) {
-    return `watch 를 걸지 못했다: ${까닭(e)}`;
+    return `watch 를 걸지 못했다: ${이유(e)}`;
   }
   const 모은: { pc: number; 모은때: number; 칸: 칸; 값: number }[] = [];
   let 앞때 = -Infinity;
@@ -67,7 +67,7 @@ export async function 변경기록(game: unknown, 볼: 지켜볼것, 지금: () 
       앞때 = t;
       // 모으기가 틀려도 플레이는 이어 간다 — 그 사이 변경은 상태를 읽은 줄이 메운다(합치기). 이유는 끝에 알린다.
       // 500줄을 넘겨 밀렸으면 같은 번호로는 계속 던지므로 번호 없이 남은 줄을 받는다
-      const r = await g.changes!(앞seq).catch((e: unknown) => ((문제 ??= `changes 를 읽지 못했다: ${까닭(e)}`), g.changes!().catch(() => null)));
+      const r = await g.changes!(앞seq).catch((e: unknown) => ((문제 ??= `changes 를 읽지 못했다: ${이유(e)}`), g.changes!().catch(() => null)));
       if (r === null || !Array.isArray(r.changes)) return;
       const 모은때 = 지금();
       const 앞 = 앞seq;

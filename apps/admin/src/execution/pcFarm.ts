@@ -43,12 +43,12 @@ async function 잡는다(팜: string, 토큰: string | undefined, 부르기: typ
   if (res.ok && typeof 몸?.held?.serial === 'string' && 몸.held.serial !== '') return { 잡음: { serial: 몸.held.serial, 화면: 웹주소(몸.held.screen) } };
   // 200 인데 번호가 없으면(본문을 읽다 끊김) · 중간 서버의 5xx 면 답을 못 받은 것과 같아 PC로 가 같은 번호표로 반납한다
   if (res.ok || res.status >= 500) throw new Error(`HTTP ${String(res.status)}`);
-  const 까닭 = typeof 몸?.refused === 'string' ? 몸.refused : `HTTP ${String(res.status)}`;
-  return { 거절: res.status === 409 ? `빈 Windows PC 가 없습니다 — ${까닭}` : `Device VISION 이 Windows PC 를 할당하지 않았습니다: ${까닭}`, 다시: res.status === 409 };
+  const 이유 = typeof 몸?.refused === 'string' ? 몸.refused : `HTTP ${String(res.status)}`;
+  return { 거절: res.status === 409 ? `빈 Windows PC 가 없습니다 — ${이유}` : `Device VISION 이 Windows PC 를 할당하지 않았습니다: ${이유}`, 다시: res.status === 409 };
 }
 
 /** 고정한 zip 을 잡은 PC 에 깐다 — 본문은 zip 바이트 그대로. 깐 게임 이름(exe 이름)이나 거절 문장 */
-export async function 깐다(팜: string, serial: string, zip: string, 토큰: string | undefined, 부르기: typeof fetch = fetch): Promise<{ 게임: string } | { 까닭: string }> {
+export async function 깐다(팜: string, serial: string, zip: string, 토큰: string | undefined, 부르기: typeof fetch = fetch): Promise<{ 게임: string } | { 이유: string }> {
   try {
     const 크기 = (await stat(zip)).size;
     const res = await 부르기(`${팜}/api/devices/${encodeURIComponent(serial)}/install`, {
@@ -61,10 +61,10 @@ export async function 깐다(팜: string, serial: string, zip: string, 토큰: s
     } as RequestInit);
     const 몸 = ((await res.json().catch(() => null)) as { value?: { game?: unknown; message?: unknown; refused?: unknown } } | null)?.value;
     if (res.ok && typeof 몸?.game === 'string' && 몸.game !== '') return { 게임: 몸.game };
-    const 까닭 = typeof 몸?.message === 'string' ? 몸.message : typeof 몸?.refused === 'string' ? 몸.refused : `HTTP ${String(res.status)}`;
-    return { 까닭: `Device VISION 이 Windows 빌드를 설치하지 못했습니다: ${까닭}` };
+    const 이유 = typeof 몸?.message === 'string' ? 몸.message : typeof 몸?.refused === 'string' ? 몸.refused : `HTTP ${String(res.status)}`;
+    return { 이유: `Device VISION 이 Windows 빌드를 설치하지 못했습니다: ${이유}` };
   } catch (err) {
-    return { 까닭: `Windows 빌드를 설치하지 못했습니다: ${err instanceof Error ? err.message : String(err)}` };
+    return { 이유: `Windows 빌드를 설치하지 못했습니다: ${err instanceof Error ? err.message : String(err)}` };
   }
 }
 
@@ -81,8 +81,8 @@ export async function 켠다(팜: string, serial: string, 게임: string, 토큰
   });
   if (res.ok) return;
   const 몸 = ((await res.json().catch(() => null)) as { value?: { message?: unknown; refused?: unknown } } | null)?.value;
-  const 까닭 = typeof 몸?.message === 'string' ? 몸.message : typeof 몸?.refused === 'string' ? 몸.refused : `HTTP ${String(res.status)}`;
-  throw new Error(`Device VISION 이 게임을 켜지 못했습니다: ${까닭}`);
+  const 이유 = typeof 몸?.message === 'string' ? 몸.message : typeof 몸?.refused === 'string' ? 몸.refused : `HTTP ${String(res.status)}`;
+  throw new Error(`Device VISION 이 게임을 켜지 못했습니다: ${이유}`);
 }
 
 // 빈 PC 를 기다리는 정식 실행 수 — 게임을 배우느라 PC 를 쥔 작성 에이전트가 비켜 줄지 본다 (도메인/게임 §3.10 「게임 배우기」)
@@ -105,7 +105,7 @@ export interface PC잡기설정 {
  * 빈 PC 를 잡아 zip 을 깔고 일을 맡긴 뒤, 일이 어떻게 끝나든 놓는다. 못 잡거나 못 깔면 이유를 넘긴다 — 던지지 않는다.
  * 놓으면 VISION 이 게임을 끄고 Unity 데이터를 지운다. 깐 빌드는 PC 에 남는다(다음 실행이 덮는다)
  */
-export async function PC로<T>(팜: string, zip: string, 설정: PC잡기설정, 일: (pc: 잡은PC) => Promise<T>, 못잡음: (까닭: string) => T | Promise<T>): Promise<T> {
+export async function PC로<T>(팜: string, zip: string, 설정: PC잡기설정, 일: (pc: 잡은PC) => Promise<T>, 못잡음: (이유: string) => T | Promise<T>): Promise<T> {
   const 부르기 = 설정.부르기 ?? fetch;
   const 쉬기 = 설정.쉬기 ?? ((ms: number) => new Promise<void>((깨운다) => setTimeout(깨운다, ms)));
   const 처음 = await 설정.토큰();
@@ -142,7 +142,7 @@ export async function PC로<T>(팜: string, zip: string, 설정: PC잡기설정,
   }
   try {
     const 깔음 = await 깐다(팜, 잡음.serial, zip, await 설정.토큰().catch(() => 처음), 부르기);
-    if ('까닭' in 깔음) return 못잡음(깔음.까닭);
+    if ('이유' in 깔음) return 못잡음(깔음.이유);
     return await 일({ serial: 잡음.serial, 번호표, 게임: 깔음.게임, 화면: 잡음.화면 });
   } finally {
     await 폰을돌려준다(팜, 잡음.serial, 부르기, await 설정.토큰().catch(() => 처음), 번호표);

@@ -112,12 +112,12 @@ export async function 질문답하기(주소: string, 토큰: string, q: 챗봇�
   const 흘림 = 흘리개(
     async (조각들) => {
       for (let 시도 = 1; ; 시도 += 1) {
-        let 까닭: string;
+        let 이유: string;
         try {
           const 답 = await 손.부른다(주소, 토큰, `/chat/agent/questions/${String(q.id)}/chunks`, { method: 'POST', body: { chunks: 조각들 } });
           if (답.status === 204) return 'ok';
           if (답.status === 409) return 'stopped';
-          까닭 = `${String(답.status)} 를 냈다`;
+          이유 = `${String(답.status)} 를 냈다`;
           // 400 은 몸이 틀린 것이라 다시 걸어도 같다
           if (답.status === 400) 시도 = 조각재시도;
         } catch (err) {
@@ -126,10 +126,10 @@ export async function 질문답하기(주소: string, 토큰: string, q: 챗봇�
             거절 = true;
             return 'stopped';
           }
-          까닭 = err instanceof Error ? err.message : String(err);
+          이유 = err instanceof Error ? err.message : String(err);
         }
         if (시도 >= 조각재시도) {
-          console.error(`[Scout] ${String(q.id)}번 조각을 못 보내 답을 멈춘다: ${까닭}`);
+          console.error(`[Scout] ${String(q.id)}번 조각을 못 보내 답을 멈춘다: ${이유}`);
           잃음 = true;
           return 'stopped';
         }
@@ -171,7 +171,7 @@ export async function 질문답하기(주소: string, 토큰: string, q: 챗봇�
       await 끝알리기({ status: 'FAILED', error: '답을 쓴 프로세스를 거두지 못했다', usage: 빈사용량(가져간때) });
       return false;
     }
-    if (멈춤.까닭 !== null) return true;
+    if (멈춤.이유 !== null) return true;
     if (거절) throw new Error('서버가 거절했다 — 조각 보내기');
     const 흐름 = 흐름풀기(돌린것.낸것);
     const 몸 = 끝몸만들기({
@@ -215,7 +215,7 @@ const 빈사용량 = (가져간때: number) => ({ tokensInput: 0, tokensOutput: 
  * 작성 · 성능 AI 자리와 따로 돈다. 거절(401 · 403)과 거두지 못한 자리는 이 고리만 끝낸다 — 질문 하나 때문에 몇 시간짜리 작성 자식들을 죽이지 않는다
  */
 export async function 챗봇자리돌기(주소: string, 토큰: string, 번호: number, 자식: 계정 | null, 손: 챗봇손 = 기본손): Promise<void> {
-  while (멈춤.까닭 === null) {
+  while (멈춤.이유 === null) {
     let 쉴때 = 1000;
     try {
       const 답 = await 손.부른다(주소, 토큰, '/chat/agent/claim', { method: 'POST' });

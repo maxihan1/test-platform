@@ -17,7 +17,7 @@ export function 정리이유(t: (키: string) => string, 문제: 이름문제 | 
 export function 묶음정리서랍({
   feature,
   항목들,
-  까닭,
+  이유,
   옮길곳들,
   쓰나,
   on옮기기,
@@ -25,7 +25,7 @@ export function 묶음정리서랍({
 }: {
   feature: string;
   항목들: PrdItem[];
-  까닭: string;
+  이유: string;
   /** 이름 규칙에 맞는 묶음들 */
   옮길곳들: string[];
   쓰나: boolean;
@@ -51,7 +51,7 @@ export function 묶음정리서랍({
         <p className="prd-warn">
           <b>{t('이 묶음 이름은 목차 규칙에 맞지 않습니다')}</b>
           <br />
-          {까닭}
+          {이유}
         </p>
         <section>
           <h3>{t('지금 이름')}</h3>

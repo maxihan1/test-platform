@@ -77,7 +77,7 @@ const 온이름 = (x: 지도줄): string => 배움떼기(x.line).앞.slice(`${x.
  * 에이전트 — 확인한 값을 지도 줄 글에 적용해 저장하고 리포트 주의 문장을 돌려준다(수정할 것이 없으면 빈 글). 저장하지 않은 값 · 줄도 이유와 같이 적는다. 이전 값 · 식 · 근거 · 실측 · 빌드 · 요청 번호는 줄의 data.정정 에 쌓는다.
  * 기획서 값과 믿음은 변경하지 않는다. 저장하지 못해도 측정은 계속한다 — 몇 시간 걸리는 시뮬을 지도 저장 하나로 버리지 않게
  */
-export async function 지도업데이트(o: { 통로: 화면통로; 자료: string; 비밀: readonly string[]; 빌드: string | undefined; 지도받기: () => Promise<{ 글: string } | { 까닭: string }>; 비교: () => Promise<string[]>; 알린다: (글: string) => void }): Promise<string> {
+export async function 지도업데이트(o: { 통로: 화면통로; 자료: string; 비밀: readonly string[]; 빌드: string | undefined; 지도받기: () => Promise<{ 글: string } | { 이유: string }>; 비교: () => Promise<string[]>; 알린다: (글: string) => void }): Promise<string> {
   const 수정들: unknown = 읽기<설계>(설계파일(o.자료))?.지도수정 ?? [];
   if (!수정형태맞나(수정들) || 수정들.length === 0) return '';
   rmSync(실측파일(o.자료), { force: true });
@@ -96,7 +96,7 @@ export async function 지도업데이트(o: { 통로: 화면통로; 자료: stri
   if (할.length === 0) return 주의();
   // 서버는 줄의 배운 것을 통째로 대체한다 — 보내기 바로 전에 다시 받은 지도에 적용한다
   const 지도 = await o.지도받기();
-  if ('까닭' in 지도) return 못함(`지도를 다시 받지 못했다 · ${지도.까닭}`);
+  if ('이유' in 지도) return 못함(`지도를 다시 받지 못했다 · ${지도.이유}`);
   const { 줄들 } = 지도읽기(지도.글);
   const 종류들 = new Map(줄들.map((x) => [x.kind, [] as string[]]));
   const elements: Record<string, unknown>[] = [];

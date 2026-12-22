@@ -44,7 +44,7 @@ export function 잡는분(timeoutMs: number): number {
 }
 
 /** 러너에 못 보냈을 때 — 첫 단계가 이유를 지닌 NA, 뒤 단계는 안 돈 NA(NOT_RUN)다 */
-export function 못돌린응답(단계수: number, 까닭: string): ScenarioExecuteResponse {
+export function 못돌린응답(단계수: number, 이유: string): ScenarioExecuteResponse {
   return {
     status: 'NA',
     durationMs: 0,
@@ -54,9 +54,9 @@ export function 못돌린응답(단계수: number, 까닭: string): ScenarioExec
       durationMs: 0,
       steps: [],
       mocks: [],
-      error: { message: i === 0 ? 까닭 : 'NOT_RUN' },
+      error: { message: i === 0 ? 이유 : 'NOT_RUN' },
     })),
-    error: { message: 까닭 },
+    error: { message: 이유 },
   };
 }
 
@@ -101,7 +101,7 @@ export async function 팜폰으로돌린다(
     return 못돌린응답(요청.parts.length, `누른 사람의 Device VISION 토큰을 받지 못했습니다: ${err instanceof Error ? err.message : String(err)}`);
   }
   // 예약 구간이 지난 뒤 VISION 이 할당을 거절했으면 다음 예약이 가져간 것이다. 닿지 못함 · 앱 파일 오류는 그 이유 그대로다
-  const 못잡음 = (까닭: string) => 못돌린응답(요청.parts.length, 까닭.startsWith(할당거절) && 예약이지났나(고정?.예약) ? 예약지남 : 까닭);
+  const 못잡음 = (이유: string) => 못돌린응답(요청.parts.length, 이유.startsWith(할당거절) && 예약이지났나(고정?.예약) ? 예약지남 : 이유);
   if (폰 === 'chrome') {
     return 폰Chrome으로(
       팜,

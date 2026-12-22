@@ -112,7 +112,7 @@ export function 문장그대로(
 /** 문장이 기준과 같은 케이스는 문구 형태를 빼고 돌려준다 — 같은 파일의 옛 케이스까지 새 형태로 다시 쓰게 하지 않는다. 기준 글을 못 읽었으면(null) 다 본다 */
 export function 옛문구빼기(문장들: readonly 케이스문장[], 기준글: ReadonlyMap<string, string> | null): 케이스문장[] {
   const 그대로 = 기준글 === null ? new Set<string>() : 문장그대로(문장들, 기준글);
-  return 문장들.map((c) => (그대로.has(c.tcId) ? { ...c, 모양: c.모양.filter((x) => x.갈래 !== '문구') } : c));
+  return 문장들.map((c) => (그대로.has(c.tcId) ? { ...c, 모양: c.모양.filter((x) => x.종류 !== '문구') } : c));
 }
 
 /** 확인 하나에 값 하나(`tpx-cases` `references/5-writing.md` 「확인 하나에 값 하나」) — `볼` 이 있으면 그 tcId 만 본다 */

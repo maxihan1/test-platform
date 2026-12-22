@@ -54,7 +54,7 @@ export function 팜증적({ 주소, files, 보일 }: { 주소: (name: string) =>
 export function 통과영상({ runId, historyId }: { runId: number; historyId: number }) {
   const t = use말();
   const [열림, set열림] = useState(false);
-  const [까닭, set까닭] = useState<string | null>(null);
+  const [이유, set이유] = useState<string | null>(null);
   const 주소 = api.farmVideo(runId, historyId);
   const 이유를읽는다 = (): void => {
     // 200 이면 영상 몸통(100MB 넘게)이라 읽지 않고 끊는다 — 이유 글은 404 에만 있다
@@ -67,14 +67,14 @@ export function 통과영상({ runId, historyId }: { runId: number; historyId: n
         return ((await res.json()) as { detail?: unknown }).detail;
       })
       .catch(() => undefined)
-      .then((detail) => set까닭(typeof detail === 'string' ? detail : t('영상을 열지 못했습니다')));
+      .then((detail) => set이유(typeof detail === 'string' ? detail : t('영상을 열지 못했습니다')));
   };
   return (
     <div className="farm-ev">
       <div className="farm-ev-row">
         <span className="farm-ev-label">{t('화면 영상')}</span>
-        {까닭 !== null ? (
-          <span className="hint">{까닭}</span>
+        {이유 !== null ? (
+          <span className="hint">{이유}</span>
         ) : 열림 ? (
           <video className="farm-ev-video" controls autoPlay src={주소} aria-label={t('화면 영상')} onError={이유를읽는다} />
         ) : (

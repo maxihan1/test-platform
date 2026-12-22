@@ -13,6 +13,7 @@ import { 앱에만근거글, 여러화면묶음 } from './authoring-app-compare-
 import { type 대조근거, 대조틀림 } from './authoring-app-judge.js';
 import { type 해본기록, 기록읽기상한, 해본기록읽기 } from './authoring-app-try.js';
 import { 넘긴근거들 } from './authoring-held-carried.js';
+import { 옛칸읽기 } from './authoring-old-keys.js';
 import { 자름 } from './authoring-learn-map.js';
 import { type 옮긴항목, 옮긴것읽기 } from './authoring-prd.js';
 import { type 화면통로, 새로쓰기, 안전히읽기 } from './authoring-screens-keep-io.js';
@@ -32,7 +33,7 @@ export const 기록형태 = /\d{17}-[\p{L}\p{N}_-]{1,60}\.json/gu;
 const 기록이름형태 = /^\d{17}-[\p{L}\p{N}_-]{1,60}\.json$/u;
 
 /** 이유 — 「기획서에만」을 해 볼 수 없는 환경(앱 서버에 못 닿음 등)일 때만 쓴다. 대조 — 판정 명령(authoring-app-judge.ts)이 해 본 기록으로 정한 근거 */
-export interface 비교항목 { 요구: string; 갈래: (typeof 종류들)[number]; 배운줄: string[]; 해본것: string[]; 까닭?: string; 대조?: 대조근거 }
+export interface 비교항목 { 요구: string; 종류: (typeof 종류들)[number]; 배운줄: string[]; 해본것: string[]; 이유?: string; 대조?: 대조근거 }
 export interface 앱에만줄 { 배운줄: string; 요구?: string; 안옮김?: string }
 export interface 비교표 { 항목: 비교항목[]; 앱에만: 앱에만줄[] }
 /** 에이전트가 시작 표시에 적는 이번 범위 — 이어 작성 · 반영은 맡은 요구만, 화면만은 이번 결과 항목만 본다 */
@@ -51,7 +52,7 @@ const JSON읽기 = (자리: string, 이름: string, 상한: number): unknown => 
 /** 표를 읽는다. 없거나 형태가 틀리면 이유 글 */
 export function 비교표읽기(글: string | null): 비교표 | string {
   const 이름 = 앱비교자리.표;
-  if (글 === null) return `${이름} 이 없거나 1MB 를 넘는다 — 표준 기획서 항목마다 갈래를 적는다`;
+  if (글 === null) return `${이름} 이 없거나 1MB 를 넘는다 — 표준 기획서 항목마다 종류를 적는다`;
   let 몸: { 항목?: unknown; 앱에만?: unknown } | null;
   try {
     몸 = JSON.parse(글) as typeof 몸;
@@ -60,17 +61,18 @@ export function 비교표읽기(글: string | null): 비교표 | string {
   }
   if (!Array.isArray(몸?.항목) || (몸.앱에만 !== undefined && !Array.isArray(몸.앱에만))) return `${이름} 에 「항목」 배열이 없다`;
   const 항목: 비교항목[] = [];
-  for (const [i, x] of (몸.항목 as Record<string, unknown>[]).entries()) {
-    if (!글인가(x?.요구) || !(종류들 as readonly unknown[]).includes(x.갈래) || (x.배운줄 !== undefined && !글목록인가(x.배운줄)) || (x.해본것 !== undefined && !글목록인가(x.해본것)) || (x.까닭 !== undefined && !글인가(x.까닭))) {
-      return `${이름} 항목 ${String(i + 1)} 의 형태가 틀렸다 — 요구 · 갈래(「같음」 · 「다름」 · 「기획서에만」) · 배운줄(열쇠 배열) · 해본것(기록 이름 배열)`;
+  for (const [i, 원래] of (몸.항목 as Record<string, unknown>[]).entries()) {
+    const x = 옛칸읽기(원래);
+    if (!글인가(x?.요구) || !(종류들 as readonly unknown[]).includes(x.종류) || (x.배운줄 !== undefined && !글목록인가(x.배운줄)) || (x.해본것 !== undefined && !글목록인가(x.해본것)) || (x.이유 !== undefined && !글인가(x.이유))) {
+      return `${이름} 항목 ${String(i + 1)} 의 형태가 틀렸다 — 요구 · 종류(「같음」 · 「다름」 · 「기획서에만」) · 배운줄(열쇠 배열) · 해본것(기록 이름 배열)`;
     }
     // 대조는 검사가 기록을 다시 읽어 맞춰 보니 여기서는 객체인지만 본다
-    항목.push({ 요구: x.요구, 갈래: x.갈래 as 비교항목['갈래'], 배운줄: (x.배운줄 as string[] | undefined) ?? [], 해본것: (x.해본것 as string[] | undefined) ?? [], ...(x.까닭 === undefined ? {} : { 까닭: x.까닭 as string }), ...(typeof x.대조 === 'object' && x.대조 !== null ? { 대조: x.대조 as 대조근거 } : {}) });
+    항목.push({ 요구: x.요구, 종류: x.종류 as 비교항목['종류'], 배운줄: (x.배운줄 as string[] | undefined) ?? [], 해본것: (x.해본것 as string[] | undefined) ?? [], ...(x.이유 === undefined ? {} : { 이유: x.이유 as string }), ...(typeof x.대조 === 'object' && x.대조 !== null ? { 대조: x.대조 as 대조근거 } : {}) });
   }
   const 앱에만: 앱에만줄[] = [];
   for (const [i, x] of ((몸.앱에만 ?? []) as Record<string, unknown>[]).entries()) {
     if (!글인가(x?.배운줄) || (x.요구 !== undefined && !글인가(x.요구)) || (x.안옮김 !== undefined && !글인가(x.안옮김))) {
-      return `${이름} 앱에만 ${String(i + 1)} 의 형태가 틀렸다 — 배운줄(열쇠) · 요구(더한 항목 번호) 또는 안옮김(까닭)`;
+      return `${이름} 앱에만 ${String(i + 1)} 의 형태가 틀렸다 — 배운줄(열쇠) · 요구(더한 항목 번호) 또는 안옮김(이유)`;
     }
     앱에만.push({ 배운줄: x.배운줄, ...(x.요구 === undefined ? {} : { 요구: x.요구 as string }), ...(x.안옮김 === undefined ? {} : { 안옮김: x.안옮김 as string }) });
   }
@@ -117,8 +119,8 @@ export function 이번기록들(자료: string, 표시: string): Set<string> {
 }
 
 /** 이유가 대는 이번 기록 — `해 본 것:` 뒤의 기록 이름 가운데 이번 기록인 것 */
-export const 댄기록 = (까닭: string, 이번: ReadonlySet<string>): string[] =>
-  /해 본 것:/.test(까닭) ? [...new Set([...까닭.matchAll(기록형태)].map((m) => m[0]).filter((x) => 이번.has(x)))] : [];
+export const 댄기록 = (이유: string, 이번: ReadonlySet<string>): string[] =>
+  /해 본 것:/.test(이유) ? [...new Set([...이유.matchAll(기록형태)].map((m) => m[0]).filter((x) => 이번.has(x)))] : [];
 
 /** 확인 줄 — 확인 믿음이고 지금 빌드에서 본 줄(지금 빌드를 모르면 빌드로 가르지 않는다). 다른 빌드의 확인 줄은 다시 볼 것이다 */
 const 확인줄인가 = (x: 앱배운줄, 빌드: string | undefined): boolean => x.learned.belief === 'CONFIRMED' && (빌드 === undefined || x.learned.build === 빌드);
@@ -170,26 +172,26 @@ export function 비교검사(r: 비교재료): string[] {
   for (const n of [...r.표.항목.map((x) => x.요구), ...r.표.앱에만.flatMap((x) => [x.요구].filter(글인가))]) 종류수.set(n, (종류수.get(n) ?? 0) + 1);
   for (const n of 볼항목(r, 모두)) {
     const 수 = 종류수.get(n) ?? 0;
-    if (수 === 0) 틀림.push(`${n} — 갈래가 없다(같음 · 다름 · 기획서에만, 앱에만으로 더한 항목이면 앱에만 줄의 요구)`);
-    else if (수 > 1) 틀림.push(`${n} — 갈래가 ${String(수)}개다 — 하나만 적는다`);
+    if (수 === 0) 틀림.push(`${n} — 종류가 없다(같음 · 다름 · 기획서에만, 앱에만으로 더한 항목이면 앱에만 줄의 요구)`);
+    else if (수 > 1) 틀림.push(`${n} — 종류가 ${String(수)}개다 — 하나만 적는다`);
   }
   for (const x of r.표.항목) {
-    const 자리 = `${x.요구}(${x.갈래})`;
+    const 자리 = `${x.요구}(${x.종류})`;
     const 항목 = 모두.get(x.요구);
     if (항목 === undefined) {
       틀림.push(`${자리} — 표준 기획서에 없는 번호다`);
       continue;
     }
     틀림.push(...대조틀림(x, 항목.text, r));
-    if (x.갈래 === '기획서에만') {
-      if (x.까닭 !== undefined && 환경이유.test(x.까닭)) continue;
+    if (x.종류 === '기획서에만') {
+      if (x.이유 !== undefined && 환경이유.test(x.이유)) continue;
       const 댄 = x.해본것.filter((n) => r.이번.has(n));
       if (댄.length === 0) 틀림.push(`${자리} — 기획서 비교 시작 뒤의 해 본 기록을 안 댔다 — 폰에서 그 기능을 찾아 해 본 기록 명령으로 해 보고 그 이름을 「해본것」에 적는다${x.해본것.length > 0 ? `(댄 ${x.해본것.slice(0, 3).join(' · ')} 은 이번 기록이 아니거나 화면 읽기 · 도우미 줄만 든 기록이다)` : ''}`);
       continue;
     }
     // 배운 줄이 없는 같음 · 다름은 위 기록 대조가 근거를 본다
     for (const 열쇠 of x.배운줄) 틀림.push(...확인줄틀림(열쇠, 자리));
-    if (x.갈래 === '다름' && 항목.status === 'NEEDS_CHECK' && 항목.observed === undefined) 틀림.push(`${자리} — 확인 필요 항목인데 배운 값을 현재 동작(observed · where APP_EXPLORE)으로 안 달았다`);
+    if (x.종류 === '다름' && 항목.status === 'NEEDS_CHECK' && 항목.observed === undefined) 틀림.push(`${자리} — 확인 필요 항목인데 배운 값을 현재 동작(observed · where APP_EXPLORE)으로 안 달았다`);
   }
   for (const x of r.표.앱에만) {
     const 자리 = `앱에만 ${x.배운줄}`;
@@ -282,7 +284,7 @@ export function 실행(인자: string[]): number {
   const 빠짐 = 빠진줄들(r);
   const 틀림 = 비교검사(r);
   console.log([
-    `# 기획서 비교하기 — 항목 갈래 ${String(r.표.항목.length)} · 앱에만 ${String(r.표.앱에만.length)} · 표에 아직 없는 확인 줄 ${String(빠짐.length)} · 이번 해 본 기록 ${String(r.이번.size)}`,
+    `# 기획서 비교하기 — 항목 ${String(r.표.항목.length)} · 앱에만 ${String(r.표.앱에만.length)} · 표에 아직 없는 확인 줄 ${String(빠짐.length)} · 이번 해 본 기록 ${String(r.이번.size)}`,
     ...빠짐.slice(0, 30).map((x) => `- ${x.key} · ${x.kind}${x.screen === null ? '' : ` · ${x.screen}`} — ${자름(x.learned.text, 120)}`),
     ...(빠짐.length > 30 ? [`- … 외 ${String(빠짐.length - 30)}개(찾기 명령으로 본다)`] : []),
     ...틀림.map((s) => `고칠 것: ${s}`),

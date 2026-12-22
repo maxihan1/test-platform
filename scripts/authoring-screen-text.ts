@@ -108,29 +108,29 @@ const 파일이름 = {
  * 기획서와 다름 이어받기(authoring-diff-carry)는 에이전트(root)가 읽어서 링크를 따라가지 않는 `읽기` 를 넘긴다
  */
 export function 사진옆화면글(
-  갈래: '앱' | '게임' | '웹',
+  종류: '앱' | '게임' | '웹',
   사진: string,
   tcId: string | null,
   읽기: (파일: string) => string | null = (파일) => (existsSync(파일) ? readFileSync(파일, 'utf8') : null),
 ): 화면글[] | null {
-  const 글 = 읽기(join(dirname(사진), 파일이름[갈래](tcId)));
-  return 글 === null ? null : { 앱: 앱화면글, 게임: 게임화면글, 웹: 웹화면글 }[갈래](글);
+  const 글 = 읽기(join(dirname(사진), 파일이름[종류](tcId)));
+  return 글 === null ? null : { 앱: 앱화면글, 게임: 게임화면글, 웹: 웹화면글 }[종류](글);
 }
 
 /**
  * Fail 한 확인 문장의 글이 그 순간 화면에 있었나. 화면 파일은 단계 사진과 같은 폴더에 있다(kit 이 남긴다).
  * 다른 값을 읽은 확인은 기대 글이 화면의 다른 자리에 있을 때만 알린다 — 읽는 자리가 틀린 것일 수 있다. 화면 파일이나 볼 글이 없으면 null
  */
-export function 화면글말(갈래: '앱' | '게임' | '웹', 확인: 확인글 | undefined, 사진: string, tcId: string | null): string | null {
+export function 화면글말(종류: '앱' | '게임' | '웹', 확인: 확인글 | undefined, 사진: string, tcId: string | null): string | null {
   const 찾을 = 확인 === undefined ? null : 찾을글(확인);
-  const 화면 = 확인 === undefined || 찾을 === null ? null : 사진옆화면글(갈래, 사진, tcId);
+  const 화면 = 확인 === undefined || 찾을 === null ? null : 사진옆화면글(종류, 사진, tcId);
   if (확인 === undefined || 찾을 === null || 화면 === null) return null;
   const { 상태, 들 } = 글찾기(찾을, 화면);
   const 못읽음 = typeof 확인.actual === 'boolean' || 빈값인가(확인.actual);
   if (!못읽음 && 상태 !== '있음' && 상태 !== '다른 글 안') return null;
   const 머리 = `화면 글 ${화면.length}건에`;
   // 게임은 같은 글이 여러 오브젝트에 있어 주소까지 보여야 읽는 자리를 고칠 수 있다
-  if (갈래 === '게임') return [`${머리} "${짧게(찾을)}" ${상태 === '다른 글 안' ? '다른 글 안에 있음' : 상태}`, ...들.slice(0, 3).map((x) => `    화면에 있던 가까운 글: ${x.경로!} "${짧게(x.글)}"`)].join('\n');
+  if (종류 === '게임') return [`${머리} "${짧게(찾을)}" ${상태 === '다른 글 안' ? '다른 글 안에 있음' : 상태}`, ...들.slice(0, 3).map((x) => `    화면에 있던 가까운 글: ${x.경로!} "${짧게(x.글)}"`)].join('\n');
   if (상태 === '비슷한 글') return `${머리} 비슷한 글${값꼬리({ expected: 찾을, actual: 들[0]!.글 })}`;
   return `${머리} "${짧게(찾을)}" ${상태 === '다른 글 안' ? `다른 글 안에 있음: "${짧게(들[0]!.글)}"` : 상태}`;
 }

@@ -160,7 +160,7 @@ describe('크레딧먼저 — 크레딧으로 먼저, 처음부터 없으면 구
   it('시작하자마자(출력 0) 다른 이유로 실패해도 구독으로 한 번 더 — 폐기된 키 · 새 조직 속도 제한으로 작성이 막히지 않고, 구독은 돈이 안 나간다', async () => {
     let 알림 = '';
     const f = 띄우기([실행(결과줄('API Error: 429 rate_limit_error', 0)), 실행(결과줄('끝', 10), 0)]);
-    const r = await 크레딧먼저('sk-ant-api03-k', f.띄운다, (까닭) => { 알림 = 까닭; }, f.이어띄운다);
+    const r = await 크레딧먼저('sk-ant-api03-k', f.띄운다, (이유) => { 알림 = 이유; }, f.이어띄운다);
     expect(f.받은키).toEqual(['sk-ant-api03-k', undefined]);
     expect(r.크레딧으로).toBe(false);
     expect(알림).toMatch(/429/);
@@ -175,7 +175,7 @@ describe('크레딧먼저 — 크레딧으로 먼저, 처음부터 없으면 구
   it('시작하자마자 크레딧이 없다는 이유를 알림에 싣는다', async () => {
     let 알림 = '';
     const f = 띄우기([실행(결과줄('Credit balance is too low', 0)), 실행(결과줄('끝', 10), 0)]);
-    await 크레딧먼저('sk-ant-api03-k', f.띄운다, (까닭) => { 알림 = 까닭; }, f.이어띄운다);
+    await 크레딧먼저('sk-ant-api03-k', f.띄운다, (이유) => { 알림 = 이유; }, f.이어띄운다);
     expect(알림).toMatch(/Credit balance is too low/);
   });
 

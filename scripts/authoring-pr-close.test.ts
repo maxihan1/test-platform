@@ -15,8 +15,8 @@ describe('닫을PR처리', () => {
     };
     const gh = (인자: string[]) => {
       const url = 인자[2]!;
-      if (인자[1] === 'close') return { ok: url === 'u/1', 낸것: '', 까닭: '안 닫힘' };
-      return { 'u/2': { ok: true, 낸것: 'MERGED\n' }, 'u/3': { ok: true, 낸것: 'OPEN\n' }, 'u/4': { ok: false, 낸것: '' } }[url]! as { ok: boolean; 낸것: string; 까닭: string };
+      if (인자[1] === 'close') return { ok: url === 'u/1', 낸것: '', 이유: '안 닫힘' };
+      return { 'u/2': { ok: true, 낸것: 'MERGED\n' }, 'u/3': { ok: true, 낸것: 'OPEN\n' }, 'u/4': { ok: false, 낸것: '' } }[url]! as { ok: boolean; 낸것: string; 이유: string };
     };
     expect(await 닫을PR처리('MKW', 부른다, gh)).toBe(1);
     expect(부른것).toEqual(['/authoring/requests/closing?service=MKW', '/authoring/requests/1/closed', '/authoring/requests/2/closed']);
@@ -37,7 +37,7 @@ describe('수정PR상태처리', () => {
         : { status: 길 === '/authoring/requests/5/pr-state' ? 404 : 204, 몸: null };
     };
     const 상태 = { 'u/1': 'MERGED\n', 'u/2': 'CLOSED\n', 'u/3': 'OPEN\n', 'u/5': 'MERGED\n' } as Record<string, string>;
-    const gh = (인자: string[]) => ({ ok: 인자[2]! in 상태, 낸것: 상태[인자[2]!] ?? '', 까닭: '' });
+    const gh = (인자: string[]) => ({ ok: 인자[2]! in 상태, 낸것: 상태[인자[2]!] ?? '', 이유: '' });
     expect(await 수정PR상태처리('MKW', 부른다, gh)).toBe(2);
     expect(부른것).toEqual([
       '/authoring/requests/bugfix-prs?service=MKW',

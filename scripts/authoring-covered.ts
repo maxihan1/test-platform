@@ -35,17 +35,17 @@ export interface 케이스화면 {
  * 기준 SHA 에서 서비스 폴더 케이스마다 닿는 화면과, 그 케이스들이 닿는 같은 틀 목록(정렬 · 중복 없음 — 테스트가 이미 확인한 화면).
  * 파일 목록이나 케이스 파일을 못 읽으면 이유. 화면 파일은 못 읽어도 `건너뜀` 에 싣고 간다 — 화면만이면 화면지도준비가 막는다
  */
-export function 기준화면지도(입력: 덮은입력): { 케이스: 케이스화면[]; 덮은틀: string[]; 건너뜀: string[] } | { 까닭: string } {
+export function 기준화면지도(입력: 덮은입력): { 케이스: 케이스화면[]; 덮은틀: string[]; 건너뜀: string[] } | { 이유: string } {
   const { 깃, 기준, 서비스, 폴더 } = 입력;
   const 목록 = 깃(['ls-tree', '-r', '-z', '--name-only', 기준, '--', `tests/${폴더}`]);
-  if (!목록.ok) return { 까닭: `기준 버전의 파일 목록을 못 읽었다: ${목록.까닭 ?? ''}` };
+  if (!목록.ok) return { 이유: `기준 버전의 파일 목록을 못 읽었다: ${목록.이유 ?? ''}` };
   const 파일들 = new Set(목록.낸것.split('\0').filter((f) => f !== ''));
-  const 읽기 = (f: string): string | { 까닭: string } => {
+  const 읽기 = (f: string): string | { 이유: string } => {
     const r = 깃(['show', `${기준}:${f}`]);
-    return r.ok ? r.낸것 : { 까닭: `기준 버전의 ${f} 를 못 읽었다: ${r.까닭 ?? ''}` };
+    return r.ok ? r.낸것 : { 이유: `기준 버전의 ${f} 를 못 읽었다: ${r.이유 ?? ''}` };
   };
   // 화면 파일 하나를 여러 케이스가 가져온다 — 한 번만 읽는다
-  const 화면들 = new Map<string, string | { 까닭: string }>();
+  const 화면들 = new Map<string, string | { 이유: string }>();
   const 화면읽기 = (f: string) => 화면들.get(f) ?? 화면들.set(f, 읽기(f)).get(f)!;
   const 케이스: 케이스화면[] = [];
   const 건너뜀 = new Set<string>();
@@ -105,9 +105,9 @@ export function 덮은틀더하기(덮은틀: readonly string[], 건너뛸: unkn
 export function 화면지도준비(입력: 덮은입력 & { 자료폴더: string; 화면만: boolean; 건너뛸?: unknown }): { 막힘: string } | { 경고: string | null } {
   const 지도파일 = join(입력.자료폴더, 화면케이스파일이름);
   // 못 세면 옛 지도를 지운다 — 이어하기는 자료 폴더를 다시 써서 앞 실행의 지도가 남아 있다
-  const 지도없이 = (까닭: string) => (rmSync(지도파일, { force: true }), 입력.화면만 ? { 막힘: 까닭 } : { 경고: 까닭 });
+  const 지도없이 = (이유: string) => (rmSync(지도파일, { force: true }), 입력.화면만 ? { 막힘: 이유 } : { 경고: 이유 });
   const 지도 = 기준화면지도(입력);
-  if ('까닭' in 지도) return 지도없이(지도.까닭);
+  if ('이유' in 지도) return 지도없이(지도.이유);
   const 앞 = 지도.건너뜀.slice(0, 3).join(' · ') + (지도.건너뜀.length > 3 ? ' …' : '');
   const 건너뜀줄 = `화면 파일 ${String(지도.건너뜀.length)}개를 못 읽어 그 화면은 지도에서 뺐다 — ${앞}`;
   if (입력.화면만 && 지도.건너뜀.length > 0) return 지도없이(건너뜀줄);

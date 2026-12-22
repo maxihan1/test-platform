@@ -116,14 +116,14 @@ export function 넘길근거들(n: 근거넘김, 이번: ReadonlySet<string>, �
   const 목록: 넘긴근거[] = [];
   for (const 줄 of 줄들) {
     const 출처 = 줄['출처'] ?? '';
-    const 까닭 = /보류 — (.+)$/.exec(출처)?.[1];
-    if (까닭 === undefined) continue;
+    const 이유 = /보류 — (.+)$/.exec(출처)?.[1];
+    if (이유 === undefined) continue;
     const 요구 = [...new Set(출처.match(요구번호) ?? [])].sort();
     if (요구.every(그대로)) continue;
     const 기획서 = 기획서해시(요구, n.문장);
-    if (기획서 === null || !/해 본 것:/.test(까닭) || !폴더인가(기록폴더)) continue;
+    if (기획서 === null || !/해 본 것:/.test(이유) || !폴더인가(기록폴더)) continue;
     const 받는 = 이어받은기록(넘긴, 출처);
-    const 기록 = [...new Set([...까닭.matchAll(기록형태)].map((m) => m[0]))]
+    const 기록 = [...new Set([...이유.matchAll(기록형태)].map((m) => m[0]))]
       .filter((이름) => 이번.has(이름) || 받는.has(이름))
       .flatMap((이름) => {
         // 판 기록은 게임 파일 이어받기와 같은 상한(2MB)까지 넘긴다
@@ -131,7 +131,7 @@ export function 넘길근거들(n: 근거넘김, 이번: ReadonlySet<string>, �
         if (글 === null) console.error(`[작성] 보류 근거 기록을 못 읽어 다음 작성에 넘기지 않는다(없음 · 링크 · 2MB 넘음): ${이름}`);
         return 글 === null || 계정섞였나([글], 비밀) ? [] : [{ 이름, 글 }];
       });
-    if (기록.length > 0) 목록.push({ 요구, 기획서, 빌드: n.빌드, 사유: 가리기(까닭, 비밀).slice(0, 사유상한), 기록 });
+    if (기록.length > 0) 목록.push({ 요구, 기획서, 빌드: n.빌드, 사유: 가리기(이유, 비밀).slice(0, 사유상한), 기록 });
   }
   목록.push(...n.이어받은.filter((x) => x.요구.every(그대로)));
   return 바이트상한까지(목록, 저장상한);

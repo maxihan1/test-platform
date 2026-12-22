@@ -38,8 +38,8 @@ export function 보류경고(케이스들: readonly { tcId: string; held?: strin
   const 모음 = new Map<보류종류, string[]>();
   for (const { tcId, held } of 케이스들) {
     if (held === undefined || (볼 !== undefined && !볼.has(tcId))) continue;
-    const 갈래 = 보류종류(held);
-    if (갈래 !== null) 모음.set(갈래, [...(모음.get(갈래) ?? []), tcId]);
+    const 종류 = 보류종류(held);
+    if (종류 !== null) 모음.set(종류, [...(모음.get(종류) ?? []), tcId]);
   }
   return 종류차례.flatMap((k) => {
     const t = 모음.get(k);

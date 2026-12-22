@@ -124,7 +124,7 @@ describe('줄프롬프트 — 진행 메모 (도메인/작성 §7 「이어하�
   });
 
   it('이어받은 실행이면 거절 이유 다음에 메모를 읽고, 관문 0 · 1 · 2 · 4 는 다시 돌고 3회 실행은 기록으로 이어 간다고 싣는다 (2026-10-19)', () => {
-    const 글 = 줄프롬프트(것, 'MKT', [], undefined, undefined, { 번호: 7, 이유: 'LIMIT', 까닭: null }, undefined, undefined, 메모);
+    const 글 = 줄프롬프트(것, 'MKT', [], undefined, undefined, { 번호: 7, 이유: 'LIMIT', 오류: null }, undefined, undefined, 메모);
     const 절 = 글.slice(글.indexOf('--- 이어하기 ---'));
     expect(절).toContain(메모);
     expect(절).toMatch(/관문 0 · 1 · 2 · 4 는 .*다시/);
@@ -134,7 +134,7 @@ describe('줄프롬프트 — 진행 메모 (도메인/작성 §7 「이어하�
 
   it('컨텍스트 교대는 멈춘 것이 아니라 이어하기 절(멈춘 자리 · 관문 다시) 없이 인수인계 절과 진행 메모만 싣는다 (AFX-F5-01)', () => {
     const 인수 = 인수인계줄({ 단계들: ['케이스 쓰기', '빠른 검사'], 새케이스: ['MKT-FN-001.spec.ts'], 결과: {}, 보류: [], 쪽지: null, 차례: 2 });
-    const 글 = 줄프롬프트(것, 'MKT', [], undefined, undefined, { 번호: 7, 이유: 'CONTEXT', 까닭: null, 인수 }, undefined, undefined, 메모);
+    const 글 = 줄프롬프트(것, 'MKT', [], undefined, undefined, { 번호: 7, 이유: 'CONTEXT', 오류: null, 인수 }, undefined, undefined, 메모);
     expect(글).not.toContain('--- 이어하기 ---');
     expect(글).not.toContain('멈춘 자리');
     const 절 = 글.slice(글.indexOf('--- 인수인계'));
@@ -146,7 +146,7 @@ describe('줄프롬프트 — 진행 메모 (도메인/작성 §7 「이어하�
 
   it('앞서 업로드가 거절된 요청의 이유를 멈춘 이유 바로 다음에 싣고, 메모 줄도 그것부터 수정하라고 한다', () => {
     const 앞거절 = ['- 작성 요청 16249 에서 업로드가 거절됐다. 이 이유부터 수정한다: 설계 줄을 잃었다'];
-    const 글 = 줄프롬프트(것, 'MKT', [], undefined, undefined, { 번호: 16250, 이유: 'USER', 까닭: null, 앞거절 }, undefined, undefined, 메모);
+    const 글 = 줄프롬프트(것, 'MKT', [], undefined, undefined, { 번호: 16250, 이유: 'USER', 오류: null, 앞거절 }, undefined, undefined, 메모);
     const 절 = 글.slice(글.indexOf('--- 이어하기 ---'));
     const 멈춘줄 = 절.split('\n').findIndex((x) => x.includes('멈춘 이유: 사용자가 멈춤'));
     expect(절.split('\n')[멈춘줄 + 1]).toBe(앞거절[0]);
@@ -240,7 +240,7 @@ describe('줄프롬프트 — 서비스 지도 절 (§3.6 「서비스 지도」
 describe('줄프롬프트 — 탐색 플레이 (도메인/게임 §3.10 「탐색 플레이 · 조작 맵」 · GAME-F5-05)', () => {
   const 것 = { id: 1, kind: 'AUTHOR' as const, specText: '본문' };
   const 게임 = { 글: '/w/자료/game-screen.txt', 게임: true as const };
-  const 부르기 = (탐색?: { 까지: true } | { 끝: string; 빠진?: string[] }, 이어하기?: { 번호: number; 이유: string | null; 까닭: string | null }) =>
+  const 부르기 = (탐색?: { 까지: true } | { 끝: string; 빠진?: string[] }, 이어하기?: { 번호: number; 이유: string | null; 오류: string | null }) =>
     줄프롬프트(것, 'ASH', [], undefined, undefined, 이어하기, undefined, undefined, undefined, undefined, undefined, undefined, 게임, '/w/자료', 탐색);
 
   it('첫 세션은 탐색 플레이까지만 — 목표 파일을 먼저 적고 경로 검색 · 맵 행 · 스스로 검사 뒤 케이스 없이 끝내라고 싣는다', () => {
@@ -255,7 +255,7 @@ describe('줄프롬프트 — 탐색 플레이 (도메인/게임 §3.10 「탐�
   });
 
   it('체크포인트를 지난 세션은 탐색을 다시 하지 않고 케이스 목록부터 — 결과 줄을 결과 요약에 그대로 넣으라고 싣는다', () => {
-    const 글 = 부르기({ 끝: '탐색 플레이: 목표 2개 — 경로 확보 2 · 진행 불가 0' }, { 번호: 1, 이유: 'EXPLORED', 까닭: null });
+    const 글 = 부르기({ 끝: '탐색 플레이: 목표 2개 — 경로 확보 2 · 진행 불가 0' }, { 번호: 1, 이유: 'EXPLORED', 오류: null });
     expect(글).toContain('멈춘 이유: 탐색 플레이를 마침');
     const 절 = 글.split('--- 탐색 플레이 ---')[1] ?? '';
     expect(절).toContain('창 훑기 · 탐색 플레이를 다시 하지 말고 「요구별 케이스 목록 쓰기」부터');
@@ -264,7 +264,7 @@ describe('줄프롬프트 — 탐색 플레이 (도메인/게임 §3.10 「탐�
   });
 
   it('탐색을 지난 이어서 작성에 PRD 로 안 옮긴 줄이 있으면 케이스보다 먼저 옮기고 늘어난 요구사항의 설계 · 케이스를 더 쓰라고 싣는다', () => {
-    const 절 = 부르기({ 끝: '탐색 플레이: 목표 1개', 빠진: ['배운 줄 2개를 PRD 로 안 옮겼다 — data:a · data:b'] }, { 번호: 1, 이유: 'STOPPED', 까닭: null }).split('--- 탐색 플레이 ---')[1] ?? '';
+    const 절 = 부르기({ 끝: '탐색 플레이: 목표 1개', 빠진: ['배운 줄 2개를 PRD 로 안 옮겼다 — data:a · data:b'] }, { 번호: 1, 이유: 'STOPPED', 오류: null }).split('--- 탐색 플레이 ---')[1] ?? '';
     expect(절).toContain('배운 줄 2개를 PRD 로 안 옮겼다 — data:a · data:b');
     expect(절).toContain('`npx tsx scripts/authoring-learn-prd.ts /w/자료 ASH 화면만` 이 0 으로 끝날 때까지');
     expect(절).toContain('늘어난 요구사항의 설계 · 케이스');

@@ -219,7 +219,7 @@ describe('반영뒤줄', () => {
 describe('원장과남은번호 — 반영 요청', () => {
   const main표 = 표([['정상', 'X-REQ-001', 'X-FN-001']]);
   const 깃 = (망가짐: boolean) => (인자: string[]) => {
-    if (망가짐) return { ok: false, 낸것: '', 까닭: '망가짐' };
+    if (망가짐) return { ok: false, 낸것: '', 이유: '망가짐' };
     if (인자[0] === 'ls-tree') return { ok: true, 낸것: 'docs/cases/X.md\0' };
     return { ok: true, 낸것: main표 };
   };

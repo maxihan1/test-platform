@@ -47,13 +47,13 @@ describe('다음 번호', () => {
   });
 
   it('번호열머리 — GS 형태를 읽는다', () => {
-    expect(번호열머리('ARG-GS-012')).toEqual({ 머리: 'ARG', 꼴: 'GS', 번호: 12 });
-    expect(번호열머리('ARG-FN-012')?.꼴).toBe('FN');
-    expect(번호열머리('ARG-012')?.꼴).toBe('옛');
+    expect(번호열머리('ARG-GS-012')).toEqual({ 머리: 'ARG', 형태: 'GS', 번호: 12 });
+    expect(번호열머리('ARG-FN-012')?.형태).toBe('FN');
+    expect(번호열머리('ARG-012')?.형태).toBe('옛');
   });
 
   it('번호열머리 · 다음번호 — 영역 형식은 (형태, 영역)마다 따로 센다', () => {
-    expect(번호열머리('CGP-FN-PLANT-012')).toEqual({ 머리: 'CGP', 꼴: 'FN', 번호: 12, 영역: 'PLANT' });
+    expect(번호열머리('CGP-FN-PLANT-012')).toEqual({ 머리: 'CGP', 형태: 'FN', 번호: 12, 영역: 'PLANT' });
     expect(번호열머리('CGP-FN-TP-012')).toBeNull();
     const 쓴 = new Set(['CGP-FN-PLANT-003', 'CGP-FN-SHOP-009', 'CGP-UI-PLANT-005', 'CGP-FN-044', 'CGP-GS-001']);
     expect(다음번호(쓴, 'CGP', 2, 'FN', 'PLANT')).toEqual(['CGP-FN-PLANT-004', 'CGP-FN-PLANT-005']);

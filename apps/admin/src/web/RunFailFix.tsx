@@ -116,7 +116,7 @@ export function RunFailFixing({ fix }: { fix: 카드자동수정중 }) {
       글 = t('다시 실행하니 통과해서 수정하지 않았습니다');
       break;
     default:
-      글 = fix.reason === null ? t('그만뒀습니다') : t('그만뒀습니다 · {까닭}', { 까닭: fix.reason });
+      글 = fix.reason === null ? t('그만뒀습니다') : t('그만뒀습니다 · {이유}', { 이유: fix.reason });
   }
   return (
     <div className="fc-cause">

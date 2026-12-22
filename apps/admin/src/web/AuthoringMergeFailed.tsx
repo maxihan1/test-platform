@@ -78,12 +78,12 @@ export function AuthoringMergeFailed({ service, 실행, 원본, 권한, 반영�
 
   const 읽은이유 = 반영실패이유of(실행.error);
   // 겹침 목록이 안 실렸으면(옛 · 거절된 끝내기) 내려갈 표가 없다
-  const 까닭 = 읽은이유 === 'CONFLICT' && 겹침수 === 0 ? 'CLASH' : 읽은이유;
+  const 이유 = 읽은이유 === 'CONFLICT' && 겹침수 === 0 ? 'CLASH' : 읽은이유;
   const 글 = 실행.error === null ? null : 실패글(실행.error, 언어, 운영자);
-  const 주소 = 까닭 === 'CHECK' ? 검사주소(실행.error) : null;
+  const 주소 = 이유 === 'CHECK' ? 검사주소(실행.error) : null;
   const 다시작성단추 =
     권한 && 원본 !== null ? (
-      <button className={까닭 === 'CLASH' ? 'btn' : 'btn ghost'} type="button" disabled={보내는중} onClick={() => set묻나(true)}>
+      <button className={이유 === 'CLASH' ? 'btn' : 'btn ghost'} type="button" disabled={보내는중} onClick={() => set묻나(true)}>
         <기다림글자 중={보내는중} 평소={t('같은 자료로 다시 작성')} 기다림={t('시작하는 중')} />
       </button>
     ) : null;
@@ -104,7 +104,7 @@ export function AuthoringMergeFailed({ service, 실행, 원본, 권한, 반영�
           <pre className="mono">{글.원문}</pre>
         </details>
       )}
-      {까닭 === 'CONFLICT' ? (
+      {이유 === 'CONFLICT' ? (
         <>
           <p className="hint">{t('아래 표에서 케이스마다 선택한 뒤 다시 반영하세요.')}</p>
           {/* 고르는 단추는 작성 쓰기 권한에만 있다 — 없는 사람에게는 내려갈 곳이 없다 */}
@@ -116,12 +116,12 @@ export function AuthoringMergeFailed({ service, 실행, 원본, 권한, 반영�
             </div>
           ) : null}
         </>
-      ) : 까닭 === 'BLIP' ? (
+      ) : 이유 === 'BLIP' ? (
         <>
           <p className="hint">{t('잠깐 끊긴 것이라 그대로 다시 반영하면 됩니다.')}</p>
           {다시반영단추 === null ? 반영권한없음 : <div className="btns">{다시반영단추}</div>}
         </>
-      ) : 까닭 === 'OTHER' ? (
+      ) : 이유 === 'OTHER' ? (
         <>
           <p className="hint">{t('다시 반영해 보고, 같은 문제가 또 나오면 같은 자료로 다시 작성하세요.')}</p>
           {반영권한없음}
@@ -133,7 +133,7 @@ export function AuthoringMergeFailed({ service, 실행, 원본, 권한, 반영�
       ) : (
         <>
           <p className="hint">
-            {까닭 === 'CHECK'
+            {이유 === 'CHECK'
               ? t('만든 테스트가 자동 검사를 통과하지 못했습니다. 검사 결과를 보고 같은 자료로 다시 작성하세요.')
               : t('같은 자료로 다시 작성하면 지금까지 반영된 케이스를 기준으로 처음부터 다시 만듭니다. 지금까지의 실행은 실행 기록에 남습니다.')}
           </p>

@@ -101,7 +101,7 @@ export const 기획서말: Record<string, string> = {
   'Not tested {건수} / {전체}': 'Not tested {건수} / {전체}',
   '못 읽음 {건수}': 'Unread {건수}',
   '미커버(못 읽음)': 'Not covered (unread)',
-  '마지막 결과를 못 읽었습니다 — {까닭}': 'Could not load the latest results — {까닭}',
+  '마지막 결과를 못 읽었습니다 — {이유}': 'Could not load the latest results — {이유}',
 
   // 기능 그래프 (2026-12-18)
   '기능 그래프': 'Feature graph',
@@ -112,7 +112,7 @@ export const 기획서말: Record<string, string> = {
   // 범례의 마디 이름 — 메뉴 이름(복수)과 달리 마디 하나를 가리킨다
   '애플리케이션§마디': 'Application',
   '요구사항§마디': 'Requirement',
-  '케이스 이름을 못 읽었습니다 — {까닭}': 'Could not load case names — {까닭}',
+  '케이스 이름을 못 읽었습니다 — {이유}': 'Could not load case names — {이유}',
   '모두 펼치기': 'Expand all',
   '모두 접기': 'Collapse all',
   확대: 'Zoom in',
@@ -181,7 +181,7 @@ export const 기획서말: Record<string, string> = {
   '기능 묶음 {앞} → {뒤}': 'Feature {앞} → {뒤}',
 
   // 서비스 지도 (PrdApis.tsx · 도메인/작성 §3.6 「서비스 지도」)
-  '애플리케이션 지도를 못 읽었습니다 — {까닭}': 'Could not read the application map — {까닭}',
+  '애플리케이션 지도를 못 읽었습니다 — {이유}': 'Could not read the application map — {이유}',
   '호출하는 API': 'Called APIs',
   '{건수}곳': '{건수} places',
   '출처가 없습니다': 'No sources',

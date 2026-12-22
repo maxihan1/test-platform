@@ -33,9 +33,9 @@ export default async function btsBugfixRoutes(app: FastifyInstance, opts: { 부�
     if (행 === null) return reply;
     if (행.kind !== 'BUGFIX' || 행.serviceId === null) return reply.code(400).send({ error: 'BAD_KIND', detail: 행.kind });
     if (행.status !== 'RUNNING') return reply.code(409).send({ error: 'NOT_RUNNING', detail: 행.status });
-    const 꼴 = 결과틀.safeParse(req.body);
-    if (!꼴.success) return reply.code(400).send({ error: 'BAD_BUGFIX', detail: 꼴.error.issues[0]?.path.join('.') ?? '' });
-    const 몸 = 꼴.data;
+    const 형태 = 결과틀.safeParse(req.body);
+    if (!형태.success) return reply.code(400).send({ error: 'BAD_BUGFIX', detail: 형태.error.issues[0]?.path.join('.') ?? '' });
+    const 몸 = 형태.data;
     const params = 행.params as Record<string, unknown>;
     if ('prUrl' in 몸 && !수정PR주소인가(몸.prUrl, params)) return reply.code(400).send({ error: 'BAD_BUGFIX', detail: 'prUrl' });
     const pool = await db();
@@ -108,7 +108,7 @@ export function 수정끝냄(
  * 수정 일이 결과 없이 끝났다(실패 · 중단) — 이슈가 「QA Hub AI」에 묶여 멈추지 않게 사람에게 넘긴다.
  * 에이전트가 꺼져 멈춘 줄은 AI 탓이 아니라 같은 칸으로 새로 세운다(PRD 초안과 같은 판단)
  */
-export async function 수정끝난뒤(행: { id: number; serviceId: number; params: unknown }, 멈춤이유: string | undefined, 까닭: string | undefined, 부르기: 부르기함수 = BTS부르기): Promise<void> {
+export async function 수정끝난뒤(행: { id: number; serviceId: number; params: unknown }, 멈춤이유: string | undefined, 이유: string | undefined, 부르기: 부르기함수 = BTS부르기): Promise<void> {
   const pool = await db();
   if (멈춤이유 === 'AGENT_RESTART') {
     await pool.query(
@@ -125,5 +125,5 @@ export async function 수정끝난뒤(행: { id: number; serviceId: number; para
   if (l === null || issueKey === '') return;
   const 구성요소 = await 이슈읽기(자리로(l), issueKey, 부르기).then((x) => x.componentIds, () => []);
   const 사람 = await 넘길사람찾기(자리로(l), l.bts_project, [], 구성요소, 부르기);
-  await 넘기기(projectId, issueKey, `Issue Bunker 에이전트가 이 결함을 수정하지 못했어요${까닭 === undefined || 까닭 === '' ? '' : ` — ${까닭.slice(0, 500)}`}\n사람이 봐 주세요`, 사람);
+  await 넘기기(projectId, issueKey, `Issue Bunker 에이전트가 이 결함을 수정하지 못했어요${이유 === undefined || 이유 === '' ? '' : ` — ${이유.slice(0, 500)}`}\n사람이 봐 주세요`, 사람);
 }

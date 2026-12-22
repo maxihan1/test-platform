@@ -36,7 +36,7 @@ describe('켤 때 맡을 일 — fun QA 전용 에이전트 (도메인/작성-�
   });
 
   it('틀린 값이면 켜지지 않는다', () => {
-    expect(켠다('fun')).toHaveProperty('까닭');
+    expect(켠다('fun')).toHaveProperty('이유');
   });
 });
 

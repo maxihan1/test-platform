@@ -94,14 +94,14 @@ describe('열림조건', () => {
   });
 
   it('끝 웨이브까지 넘긴 곳 · 이미 깬 곳 · 못 넘기는 이유를 적은 곳은 안 연다', () => {
-    expect(열림조건(줄들, [모음(true)], 'stage:둘째')).toEqual({ 열림: false, 까닭: expect.stringContaining('맵마다 한 번') });
-    expect(열림조건(줄들, [...판들(1), 판끝(99, '승 리')], 'stage:둘째')).toEqual({ 열림: false, 까닭: expect.stringContaining('이미 깼다') });
-    expect(열림조건(줄들, [], 'stage:셋째')).toEqual({ 열림: false, 까닭: expect.stringContaining('정보못모음') });
+    expect(열림조건(줄들, [모음(true)], 'stage:둘째')).toEqual({ 열림: false, 이유: expect.stringContaining('맵마다 한 번') });
+    expect(열림조건(줄들, [...판들(1), 판끝(99, '승 리')], 'stage:둘째')).toEqual({ 열림: false, 이유: expect.stringContaining('이미 깼다') });
+    expect(열림조건(줄들, [], 'stage:셋째')).toEqual({ 열림: false, 이유: expect.stringContaining('정보못모음') });
   });
 
   it('끝 웨이브를 안 적은 곳 · 갈 곳이 아닌 열쇠는 안 연다', () => {
-    expect(열림조건(줄들, [], 'stage:메뉴')).toEqual({ 열림: false, 까닭: expect.stringContaining('data.끝웨이브') });
-    expect(열림조건(줄들, [], 'trial:둘째')).toEqual({ 열림: false, 까닭: expect.stringContaining('STAGE') });
+    expect(열림조건(줄들, [], 'stage:메뉴')).toEqual({ 열림: false, 이유: expect.stringContaining('data.끝웨이브') });
+    expect(열림조건(줄들, [], 'trial:둘째')).toEqual({ 열림: false, 이유: expect.stringContaining('STAGE') });
     expect(열림조건(줄들, [], 'stage:없는곳')).toMatchObject({ 열림: false });
   });
 });

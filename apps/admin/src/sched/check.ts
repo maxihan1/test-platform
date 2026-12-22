@@ -173,9 +173,9 @@ export function 저장문제(새줄: readonly 줄[], 새고름: 서버고름, �
     const env = a === undefined ? undefined : 새고름.get(a.id);
     if (a === undefined || env === undefined || a.projectId !== 재.projectId) continue;
     if (옛?.줄들.some((o) => 같은줄(o, x)) === true && 옛.고름.get(a.id) === env) continue;
-    const 까닭 = 지나가는서버이유(x, a, env, 재);
-    if (까닭 === 'PATH_ENV_GONE') return 줄글(i + 1, `지나가는 애플리케이션에 ${env} 대상 서버가 없습니다`);
-    if (까닭 === 'PATH_ENV_PROD') return 줄글(i + 1, `지나가는 애플리케이션의 ${env} 는 실서비스 서버입니다`);
+    const 이유 = 지나가는서버이유(x, a, env, 재);
+    if (이유 === 'PATH_ENV_GONE') return 줄글(i + 1, `지나가는 애플리케이션에 ${env} 대상 서버가 없습니다`);
+    if (이유 === 'PATH_ENV_PROD') return 줄글(i + 1, `지나가는 애플리케이션의 ${env} 는 실서비스 서버입니다`);
   }
   return null;
 }

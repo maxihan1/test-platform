@@ -78,7 +78,7 @@ async function 수정건(주소기지: string, 토큰: string, 서비스: string
     if (이름 !== null) {
       await 손.단계('버그 고치는 중 — 코드 저장소를 받는 중');
       const 받음 = await 저장소받기(자리, 이름);
-      if (typeof 받음 !== 'string') return void (await 손.끝내기({ status: 'FAILED', error: 사유거르기(받음.까닭, 비밀들) }));
+      if (typeof 받음 !== 'string') return void (await 손.끝내기({ status: 'FAILED', error: 사유거르기(받음.이유, 비밀들) }));
       기본브랜치 = 받음;
     }
     const 저장소있음 = 이름 !== null;
@@ -89,7 +89,7 @@ async function 수정건(주소기지: string, 토큰: string, 서비스: string
     if (자식 !== null) {
       for (const 폴더 of [자리.자료, 자리.집, 자리.임시, 자리.gh, ...(저장소있음 ? [자리.트리] : [])]) {
         const r = 친다('chown', ['-hR', `${자식.uid}:${자식.gid}`, 폴더], 자리.뿌리);
-        if (!r.ok) return void (await 손.끝내기({ status: 'FAILED', error: `수정 작업 폴더를 자식에게 못 넘겼다: ${r.까닭}` }));
+        if (!r.ok) return void (await 손.끝내기({ status: 'FAILED', error: `수정 작업 폴더를 자식에게 못 넘겼다: ${r.이유}` }));
       }
     }
     await 손.단계(`버그 고치는 중 — ${자료.issueKey} 원인을 찾는 중`);
@@ -120,7 +120,7 @@ async function 수정건(주소기지: string, 토큰: string, 서비스: string
       );
     const 돌린것 = await 자식부르기(인자, 수정지시문({ 자료, 폴더: 자리.자료, 서비스 }));
     // 서버가 거절해 멈추는 중이면 자식을 죽인 것이다 — 서버도 받지 않으니 보고하지 않는다
-    if (멈춤.까닭 !== null) return;
+    if (멈춤.이유 !== null) return;
     const 안떴다 = 돌린것.코드 === null && !돌린것.시간초과 && !돌린것.멈춤으로죽음;
     // 토큰은 끝내기보다 먼저 알린다 — 끝난 행에는 서버가 409 라 시간초과 건의 토큰이 버려진다
     const 풀린 = 안떴다 ? null : await 사용량보고({ 주소기지, 토큰 }, 서비스, 것.id, 돌린것.낸것);
@@ -135,11 +135,11 @@ async function 수정건(주소기지: string, 토큰: string, 서비스: string
     if (돌린것.코드 !== 0) return void (await 손.끝내기({ status: 'FAILED', error: `결함을 수정하다 claude 가 ${돌린것.코드 ?? '못 띄움'} 로 종료됐다. 에이전트 기록을 봐라.` }));
 
     const 첫몸 = 출력몸읽기(자리.자료);
-    if ('까닭' in 첫몸) return void (await 손.끝내기({ status: 'FAILED', error: 첫몸.까닭 }));
+    if ('이유' in 첫몸) return void (await 손.끝내기({ status: 'FAILED', error: 첫몸.이유 }));
     // summary · analysis 는 PR 본문과 Issue Bunker 댓글로 나가 §1 로 본다(2026-12-01 사용자). 다시 묻는 동안 바꾼 코드 파일도 아래 검사를 똑같이 거친다
     const 단발 = { 낸것: 돌린것.낸것, 인자, 부르기: 자식부르기, 거두기: () => 자식거두기(자식) };
     const 몸 = await 출력단어되묻기(첫몸, { summary: '화면', analysis: '화면' }, `수정 ${것.id}번`, 단발, () => 몸만(출력몸읽기(자리.자료)));
-    if (멈춤.까닭 !== null) return;
+    if (멈춤.이유 !== null) return;
     if (몸 === null) return void (await 손.끝내기({ status: 'FAILED', error: '자식이 남긴 프로세스를 거두지 못했다 — 수정을 푸시하지 않는다' }));
 
     await 손.단계('버그 고치는 중 — 고친 내용을 검사하는 중');
@@ -147,7 +147,7 @@ async function 수정건(주소기지: string, 토큰: string, 서비스: string
     const 트리에서 = (명령: string, 인자2: string[]) => 친다(명령, 인자2, 자리.트리, undefined, 120_000, { env: 깃 });
     // -z 로 읽는다 — 공백 · 따옴표가 든 이름이 따옴표로 싸여 와 깨지지 않게
     const 상태 = 저장소있음 ? 트리에서('git', ['status', '--porcelain', '-z', '-uall']) : null;
-    if (상태 !== null && !상태.ok) return void (await 손.끝내기({ status: 'FAILED', error: `변경된 파일을 못 읽었다: ${상태.까닭}` }));
+    if (상태 !== null && !상태.ok) return void (await 손.끝내기({ status: 'FAILED', error: `변경된 파일을 못 읽었다: ${상태.이유}` }));
     const 파일들 = 상태 === null ? [] : 상태파일들(상태.낸것);
     const 주인들 = 파일들.length === 0 ? [] : 넘길사람(자리, 파일들);
 
@@ -161,9 +161,9 @@ async function 수정건(주소기지: string, 토큰: string, 서비스: string
     if (파일거부사유(파일들.map((f) => 모양보기(자리.트리, f)), realpathSync(자리.트리)) !== null) return await 분석('링크나 폴더(서브모듈 포함)를 변경해서 푸시하지 않았어요.');
 
     const 담기 = 트리에서('git', ['add', '--', ...파일들]);
-    if (!담기.ok) return void (await 손.끝내기({ status: 'FAILED', error: `파일을 담지 못했다: ${담기.까닭}` }));
+    if (!담기.ok) return void (await 손.끝내기({ status: 'FAILED', error: `파일을 담지 못했다: ${담기.이유}` }));
     const 차이 = 트리에서('git', ['diff', '--cached', '--no-ext-diff', 'HEAD']);
-    if (!차이.ok) return void (await 손.끝내기({ status: 'FAILED', error: `변경된 내용을 읽지 못했다: ${차이.까닭}` }));
+    if (!차이.ok) return void (await 손.끝내기({ status: 'FAILED', error: `변경된 내용을 읽지 못했다: ${차이.이유}` }));
     const 제목 = 닫기단어끊기(자료.title.replace(/\s+/g, ' ').trim());
     const 본문 = PR본문({ issueKey: 자료.issueKey, title: 제목, summary: 몸.summary, files: 파일들 });
     const 커밋글 = `[Test Commander] ${자료.issueKey} 수정 — ${제목}`;
@@ -174,24 +174,24 @@ async function 수정건(주소기지: string, 토큰: string, 서비스: string
 
     await 손.단계('버그 고치는 중 — 초안 PR 을 올리는 중');
     const 커밋 = 트리에서('git', ['commit', '-m', 커밋글]);
-    if (!커밋.ok) return void (await 손.끝내기({ status: 'FAILED', error: 사유거르기(`커밋이 실패했다: ${커밋.까닭}`, 비밀들) }));
+    if (!커밋.ok) return void (await 손.끝내기({ status: 'FAILED', error: 사유거르기(`커밋이 실패했다: ${커밋.이유}`, 비밀들) }));
     const 브랜치 = 수정건브랜치(것.id);
     // 덮어쓰기는 원격 머리가 이 스크립트가 올린 커밋일 때만이다(CLAUDE.md §5) — 사람 커밋이 있으면 push 하지 않는다
     const 올림 = await 다시하며('push', () => {
       const 묻기 = 트리에서('git', ['ls-remote', 'origin', `refs/heads/${브랜치}`]);
-      if (!묻기.ok) return { 까닭: `원격 ${브랜치} 를 못 읽었다: ${묻기.까닭}` };
+      if (!묻기.ok) return { 이유: `원격 ${브랜치} 를 못 읽었다: ${묻기.이유}` };
       const 머리 = 원격머리풀기(묻기.낸것);
-      if ('까닭' in 머리) return { 까닭: 머리.까닭, 그만: true };
+      if ('이유' in 머리) return { 이유: 머리.이유, 그만: true };
       if (머리.머리 !== null) {
-        if (!트리에서('git', ['fetch', '--quiet', 'origin', 머리.머리]).ok) return { 까닭: `원격 ${브랜치} 헤드를 못 받았다` };
+        if (!트리에서('git', ['fetch', '--quiet', 'origin', 머리.머리]).ok) return { 이유: `원격 ${브랜치} 헤드를 못 받았다` };
         const 머리제목 = 트리에서('git', ['log', '-1', '--format=%s', 머리.머리]);
-        if (!머리제목.ok) return { 까닭: `원격 ${브랜치} 헤드 커밋을 못 읽었다: ${머리제목.까닭}` };
-        if (!수정커밋제목인가(머리제목.낸것, 자료.issueKey)) return { 까닭: `${브랜치} 에 사람 커밋이 있어 대체하지 않는다`, 그만: true };
+        if (!머리제목.ok) return { 이유: `원격 ${브랜치} 헤드 커밋을 못 읽었다: ${머리제목.이유}` };
+        if (!수정커밋제목인가(머리제목.낸것, 자료.issueKey)) return { 이유: `${브랜치} 에 사람 커밋이 있어 대체하지 않는다`, 그만: true };
       }
       const r = 트리에서('git', 푸시인자(브랜치, 머리.머리));
-      return r.ok ? { 값: true } : { 까닭: r.까닭 || r.오류.trim().split('\n').pop() || 'push 가 실패했다' };
+      return r.ok ? { 값: true } : { 이유: r.이유 || r.오류.trim().split('\n').pop() || 'push 가 실패했다' };
     });
-    if ('까닭' in 올림) return void (await 손.끝내기({ status: 'FAILED', error: 사유거르기(`push 가 실패했다: ${올림.까닭}`, 비밀들) }));
+    if ('이유' in 올림) return void (await 손.끝내기({ status: 'FAILED', error: 사유거르기(`push 가 실패했다: ${올림.이유}`, 비밀들) }));
 
     // 재시도 전에 먼저 찾는다 — 만들기가 GitHub 에선 됐는데 답만 잃었으면 또 만들면 PR 이 둘이 된다
     const PR = await 다시하며('PR 만들기', () => {
@@ -203,9 +203,9 @@ async function 수정건(주소기지: string, 토큰: string, 서비스: string
       }
       const r = 트리에서('gh', ['pr', 'create', '--draft', '--repo', 이름, '--base', 기본브랜치, '--head', 브랜치, '--title', `[Test Commander] ${자료.issueKey} ${제목}`, '--body', 본문]);
       const 주소 = r.낸것.trim().split('\n').pop() ?? '';
-      return r.ok && 주소.startsWith('https://') ? { 값: 주소 } : { 까닭: r.까닭 || 'PR 주소가 안 찍혔다' };
+      return r.ok && 주소.startsWith('https://') ? { 값: 주소 } : { 이유: r.이유 || 'PR 주소가 안 찍혔다' };
     });
-    if ('까닭' in PR) return void (await 손.끝내기({ status: 'FAILED', error: 사유거르기(`PR 을 못 만들었다: ${PR.까닭}`, 비밀들) }));
+    if ('이유' in PR) return void (await 손.끝내기({ status: 'FAILED', error: 사유거르기(`PR 을 못 만들었다: ${PR.이유}`, 비밀들) }));
 
     await 손.단계('버그 고치는 중 — 결과를 저장하는 중');
     const 답 = await 부른다(주소기지, 토큰, `/authoring/requests/${것.id}/bugfix`, {
@@ -231,8 +231,8 @@ async function 수정건(주소기지: string, 토큰: string, 서비스: string
 async function 보고뒤(답: { status: number; 몸: unknown }, 손: 보고손, id: number, 성공: Record<string, unknown>, 앞말: string): Promise<void> {
   if (답.status === 409) console.error(`[수정] ${id}번 결과 통로가 409 를 냈다 — 이미 저장된 것으로 보고 끝낸다`);
   if (답.status === 201 || 답.status === 409) return void (await 손.끝내기(성공));
-  const 까닭 = (답.몸 as { error?: unknown; detail?: unknown } | null) ?? {};
-  await 손.끝내기({ status: 'FAILED', error: `${앞말}. 결과를 저장하지 못했습니다 — ${typeof 까닭.detail === 'string' ? `${String(까닭.error)} ${까닭.detail}` : `서버가 ${답.status} 를 냈다`}` });
+  const 이유 = (답.몸 as { error?: unknown; detail?: unknown } | null) ?? {};
+  await 손.끝내기({ status: 'FAILED', error: `${앞말}. 결과를 저장하지 못했습니다 — ${typeof 이유.detail === 'string' ? `${String(이유.error)} ${이유.detail}` : `서버가 ${답.status} 를 냈다`}` });
 }
 
 /** 원인 분석만 보낸다 — 못 고쳤거나 저장소가 없거나 올리지 못한 경우. 글은 비밀을 가리고 상한에 맞춘다 */
@@ -244,17 +244,17 @@ async function 분석보내기(주소기지: string, 토큰: string, id: number,
 }
 
 /** 코드 저장소를 받아 푼다 — 얕은 bare 는 에이전트만 쓰는 자리(`git`)에, 파일은 자식이 쓰는 `트리`에. 기본 브랜치 이름을 낸다 */
-async function 저장소받기(자리: 사본, 이름: string): Promise<string | { 까닭: string }> {
+async function 저장소받기(자리: 사본, 이름: string): Promise<string | { 이유: string }> {
   const 환경 = { ...process.env, GIT_TERMINAL_PROMPT: '0' };
   const 복제 = await 돌린다('git', ['clone', '--bare', '--depth', String(복제깊이), `https://github.com/${이름}`, 자리.git], { cwd: 자리.뿌리, env: 환경, 제한: 10 * 60_000 });
-  if (복제.코드 !== 0) return { 까닭: `코드 저장소를 못 받았다: ${복제.시간초과 ? '시간 초과' : 복제.오류.trim().split('\n').pop() ?? ''}` };
+  if (복제.코드 !== 0) return { 이유: `코드 저장소를 못 받았다: ${복제.시간초과 ? '시간 초과' : 복제.오류.trim().split('\n').pop() ?? ''}` };
   const 머리 = 친다('git', ['--git-dir', 자리.git, 'symbolic-ref', '--short', 'HEAD'], 자리.뿌리);
   const 브랜치 = 머리.낸것.trim();
-  if (!머리.ok || !/^[\w][\w./-]*$/.test(브랜치)) return { 까닭: '코드 저장소의 기본 브랜치를 못 읽었다' };
+  if (!머리.ok || !/^[\w][\w./-]*$/.test(브랜치)) return { 이유: '코드 저장소의 기본 브랜치를 못 읽었다' };
   mkdirSync(자리.트리, { mode: 0o755 });
   // 훅은 안 돈다(사본환경) — 저장소 훅이 에이전트 권한으로 돌지 않게
   const 풀기 = await 돌린다('git', ['checkout', '-q', '--detach', '-f', 'HEAD'], { cwd: 자리.트리, env: { ...환경, ...사본환경(자리) }, 제한: 10 * 60_000 });
-  if (풀기.코드 !== 0) return { 까닭: `코드 저장소를 풀지 못했다: ${풀기.오류.trim().split('\n').pop() ?? ''}` };
+  if (풀기.코드 !== 0) return { 이유: `코드 저장소를 풀지 못했다: ${풀기.오류.trim().split('\n').pop() ?? ''}` };
   return 브랜치;
 }
 
@@ -286,10 +286,10 @@ function 넘길사람(자리: 사본, 파일들: string[]): 사람[] {
 /** 자식이 쓴 출력 파일을 읽어 칸 셋을 본다 — 일반 파일이고 작업 폴더 안일 때만(링크로 서버 파일을 읽게 하는 것을 막는다) */
 function 출력몸읽기(자료폴더: string): ReturnType<typeof 출력읽기> {
   const 모양 = 모양보기(자료폴더, 수정파일.출력);
-  if (모양.종류 === '없음') return { 까닭: `자식이 ${수정파일.출력} 을 쓰지 않았다` };
+  if (모양.종류 === '없음') return { 이유: `자식이 ${수정파일.출력} 을 쓰지 않았다` };
   const 거부 = 파일거부사유([모양], realpathSync(자료폴더));
-  if (모양.종류 !== '파일' || 거부 !== null) return { 까닭: '수정 출력 파일이 일반 파일이 아니다' };
-  if (statSync(join(자료폴더, 수정파일.출력)).size > 출력상한) return { 까닭: '수정 출력 파일이 너무 크다' };
+  if (모양.종류 !== '파일' || 거부 !== null) return { 이유: '수정 출력 파일이 일반 파일이 아니다' };
+  if (statSync(join(자료폴더, 수정파일.출력)).size > 출력상한) return { 이유: '수정 출력 파일이 너무 크다' };
   const 몸 = 출력읽기(readFileSync(join(자료폴더, 수정파일.출력), 'utf8'));
-  return '까닭' in 몸 ? { 까닭: `수정 출력이 맞지 않는다 — ${몸.까닭}` } : 몸;
+  return '이유' in 몸 ? { 이유: `수정 출력이 맞지 않는다 — ${몸.이유}` } : 몸;
 }

@@ -72,9 +72,9 @@ async function 프로시저를저장한다(단위: 실행단위, 답: ExecuteRes
 }
 
 /** 러너에 안 보내고 그 실행 단위의 케이스 줄을 같은 사유의 미실행으로 닫는다 — 폰 · PC 를 못 잡았을 때다 */
-export async function 단위를닫는다(단위: 실행단위, 까닭: string, stack?: string): Promise<void> {
-  if (단위.procId === undefined) await 저장한다(단위.케이스들[0]!, na(단위.케이스들[0]!, 까닭, stack));
-  else await 프로시저를저장한다(단위, 못간답(케이스목록(단위), 까닭, stack));
+export async function 단위를닫는다(단위: 실행단위, 이유: string, stack?: string): Promise<void> {
+  if (단위.procId === undefined) await 저장한다(단위.케이스들[0]!, na(단위.케이스들[0]!, 이유, stack));
+  else await 프로시저를저장한다(단위, 못간답(케이스목록(단위), 이유, stack));
 }
 
 /** 실행 단위 하나를 보내고 답을 저장한다. 옛 형태 케이스는 케이스 1건짜리 목록이고 API 문서 버전을 싣는다(callRunner) */
@@ -106,7 +106,7 @@ export async function 단위를돌린다(runId: number, 단위: 실행단위, �
   try {
     답 = await 폰에보낸다(
       runId,
-      { 번호: 단위.execId, item: 첫, body: { ...요청, ...(열쇠 !== undefined && { live: 열쇠 }) }, 못감: (까닭, stack) => 못간답(요청, 까닭, stack) },
+      { 번호: 단위.execId, item: 첫, body: { ...요청, ...(열쇠 !== undefined && { live: 열쇠 }) }, 못감: (이유, stack) => 못간답(요청, 이유, stack) },
       멈췄나,
       잡은폰,
     );

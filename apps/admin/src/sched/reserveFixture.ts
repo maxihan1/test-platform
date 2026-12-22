@@ -84,8 +84,8 @@ export function 예약차림(접두사: string) {
       번호 += 1;
       const r = { ...(body as unknown as 받은예약), id: `rsv-${접두사}-${번호}` };
       if (팜상태.없는.has(r.serial)) return 답(404, { error: 'no such device' });
-      const 까닭 = 팜상태.거절(r);
-      if (까닭 !== null) return 답(409, { refused: 까닭 });
+      const 이유 = 팜상태.거절(r);
+      if (이유 !== null) return 답(409, { refused: 이유 });
       팜상태.예약들.set(r.id, r);
       const { ticket: _, ...밖 } = r;
       return 답(201, { reservation: 밖 });

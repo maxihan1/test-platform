@@ -82,22 +82,22 @@ const 거절글상한 = 2_000;
  * 이어하기 절의 멈춘 이유 다음에 싣는 줄. 사슬은 가까운 중단 요청부터다. 바로 앞 요청의 이유만 넘기면 그 요청이 사용자 중단일 때
  * 더 앞 요청의 업로드 거절 글이 자식에게 안 갔다(BRA 16249 → 16253 이 같은 21곳으로 다시 거절). 같은 글은 묶고 서로 다른 글 5건 · 건당 2,000자까지 싣는다
  */
-export function 앞거절줄(사슬: readonly { 번호: number; 이유: string | null; 까닭: string | null }[]): string[] {
+export function 앞거절줄(사슬: readonly { 번호: number; 이유: string | null; 오류: string | null }[]): string[] {
   const [멈춘, ...앞] = 사슬;
-  const 묶음: { 번호들: number[]; 까닭: string }[] = [];
+  const 묶음: { 번호들: number[]; 이유: string }[] = [];
   for (const c of 앞) {
-    if (c.이유 !== 'REJECTED' || c.까닭 === null || c.까닭.trim() === '') continue;
-    const 같은 = 묶음.find((x) => x.까닭 === c.까닭);
-    if (같은 === undefined) 묶음.push({ 번호들: [c.번호], 까닭: c.까닭 });
+    if (c.이유 !== 'REJECTED' || c.오류 === null || c.오류.trim() === '') continue;
+    const 같은 = 묶음.find((x) => x.이유 === c.오류);
+    if (같은 === undefined) 묶음.push({ 번호들: [c.번호], 이유: c.오류 });
     else 같은.번호들.push(c.번호);
   }
   const 멈춘거절 = 멈춘?.이유 === 'REJECTED';
   const 번호말 = (x: { 번호들: number[] }): string => x.번호들.join(' · ');
-  const 같은것 = 묶음.filter((x) => 멈춘거절 && x.까닭 === 멈춘?.까닭);
+  const 같은것 = 묶음.filter((x) => 멈춘거절 && x.이유 === 멈춘?.오류);
   const 다른것 = 묶음.filter((x) => !같은것.includes(x));
   const 줄들 = 같은것.map((x) => `- 같은 이유로 작성 요청 ${번호말(x)} 에서도 업로드가 거절됐다.`);
   for (const [i, x] of 다른것.slice(0, 앞거절상한).entries()) {
-    const 글 = x.까닭.length > 거절글상한 ? `${x.까닭.slice(0, 거절글상한)} … ${String(x.까닭.length - 거절글상한)}자 생략` : x.까닭;
+    const 글 = x.이유.length > 거절글상한 ? `${x.이유.slice(0, 거절글상한)} … ${String(x.이유.length - 거절글상한)}자 생략` : x.이유;
     // 가장 가까운 거절 뒤의 요청은 업로드를 마치지 못했다(마쳤으면 DONE 이라 이어받을 수 없다). 더 앞의 거절은 이미 수정했을 수 있다
     줄들.push(
       i === 0 && !멈춘거절

@@ -16,7 +16,7 @@ export const 기준목록이름 = 'tests-base.z';
  * 빠른 검사가 기준 글(키 목록 막음 · 옛 문구 빼기)을 직접 못 읽는다. 그래서 에이전트가 자식을 띄우기 전에 읽어 둔다.
  * `git cat-file --batch` 한 번으로 읽는다. 파일마다 git 을 띄우면 500개에 27초가 걸렸다
  */
-export function 기준글묶기(목록글: string, 폴더: string, 배치: (입력: string) => { ok: boolean; 낸것: string; 까닭: string }): Record<string, string> | { 까닭: string } {
+export function 기준글묶기(목록글: string, 폴더: string, 배치: (입력: string) => { ok: boolean; 낸것: string; 이유: string }): Record<string, string> | { 이유: string } {
   const 항목들 = 목록글.split('\0').flatMap((항목) => {
     const 탭 = 항목.indexOf('\t');
     const 경로 = 항목.slice(탭 + 1);
@@ -25,7 +25,7 @@ export function 기준글묶기(목록글: string, 폴더: string, 배치: (입�
   });
   if (항목들.length === 0) return {};
   const r = 배치(항목들.map((x) => x.sha).join('\n') + '\n');
-  if (!r.ok) return { 까닭: `기준 글을 못 읽었다: ${r.까닭}` };
+  if (!r.ok) return { 이유: `기준 글을 못 읽었다: ${r.이유}` };
   // 크기는 바이트라 바이트로 자른다. utf8 이 아닌 글은 글자가 바뀌어 다음 머리가 어긋나므로 그때 못 읽은 것으로 본다
   const 몸 = Buffer.from(r.낸것, 'utf8');
   const 글들: Record<string, string> = {};
@@ -33,7 +33,7 @@ export function 기준글묶기(목록글: string, 폴더: string, 배치: (입�
   for (const { 경로, sha } of 항목들) {
     const 줄끝 = 몸.indexOf(0x0a, 자리);
     const [머리sha, 종류, 크기] = 몸.subarray(자리, 줄끝).toString('utf8').split(' ');
-    if (줄끝 < 0 || 머리sha !== sha || 종류 !== 'blob') return { 까닭: `기준 글 ${경로}을 못 읽었다` };
+    if (줄끝 < 0 || 머리sha !== sha || 종류 !== 'blob') return { 이유: `기준 글 ${경로}을 못 읽었다` };
     const 끝 = 줄끝 + 1 + Number(크기);
     글들[경로] = 몸.subarray(줄끝 + 1, 끝).toString('utf8');
     자리 = 끝 + 1;
@@ -124,15 +124,15 @@ export function 기준과다른것(트리: string, 목록글: string, 뿌리 = '
  * 바뀐 파일(저장소 기준 경로) — 에이전트가 기준 목록(`AUTHORING_BASE_LIST`)을 주면 그것과 비교한 tests 안의 차이, 없으면 작업 트리 상태.
  * 사본 트리에는 `.git` 이 없고 서버에서는 자식이 bare git 을 못 읽어 git 으로는 기준과의 차이를 못 센다(리뷰 M19)
  */
-export function 바뀐것(트리: string, 기준목록: string | undefined): string[] | { 까닭: string } {
+export function 바뀐것(트리: string, 기준목록: string | undefined): string[] | { 이유: string } {
   if (기준목록 === undefined || 기준목록 === '') {
     const 상태 = 친다('git', ['-c', 'core.quotePath=false', 'status', '--porcelain', '-uall'], 트리);
-    return 상태.ok ? 바뀐파일들(상태.낸것) : { 까닭: 상태.까닭 };
+    return 상태.ok ? 바뀐파일들(상태.낸것) : { 이유: 상태.이유 };
   }
   try {
     return 기준과다른것(트리, readFileSync(기준목록, 'utf8'));
   } catch (e) {
-    return { 까닭: e instanceof Error ? e.message : String(e) };
+    return { 이유: e instanceof Error ? e.message : String(e) };
   }
 }
 

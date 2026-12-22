@@ -6,7 +6,7 @@ import { 저장소이름 } from './authoring-bugfix-prompt.js';
 import { 돌린다 } from './authoring-spawn.js';
 
 /** 받았으면 폴더, 못 받았으면 이유 — 못 받아도 작성은 간다(결과 요약 「못 읽은 자료」) */
-export type 받은저장소 = { 주소: string; 폴더: string } | { 주소: string; 까닭: string };
+export type 받은저장소 = { 주소: string; 폴더: string } | { 주소: string; 이유: string };
 
 /** 자료 폴더 안 자리 — 이어받은 폴더에 앞 사본이 있으면 지우고 다시 받는다 */
 export const 코드자리 = 'code';
@@ -30,7 +30,7 @@ export async function 코드저장소받기(저장소들: readonly { name: strin
     if (멈추라했다()) break;
     const 이름 = 저장소이름(r.url);
     if (이름 === null) {
-      받은것.push({ 주소: r.url, 까닭: 'github.com 주소가 아니라 받지 않았다' });
+      받은것.push({ 주소: r.url, 이유: 'github.com 주소가 아니라 받지 않았다' });
       continue;
     }
     // 이름이 겹치거나 경로 글자가 섞여도 자리가 갈리게 번호를 붙인다
@@ -43,7 +43,7 @@ export async function 코드저장소받기(저장소들: readonly { name: strin
     });
     if (받기.코드 !== 0) {
       rmSync(폴더, { recursive: true, force: true });
-      받은것.push({ 주소: r.url, 까닭: `못 받았다 — ${받기.시간초과 ? '시간 초과' : (받기.오류.trim().split('\n').pop() ?? '')}` });
+      받은것.push({ 주소: r.url, 이유: `못 받았다 — ${받기.시간초과 ? '시간 초과' : (받기.오류.trim().split('\n').pop() ?? '')}` });
       continue;
     }
     rmSync(join(폴더, '.git'), { recursive: true, force: true });

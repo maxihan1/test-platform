@@ -111,10 +111,10 @@ export function 이웃들(c: 후보, 격자: Readonly<Record<string, number[]>>,
     }
   }
   if (c.틀.length > 1) for (let i = 0; i < c.틀.length; i += 1) 들.push({ ...c, 틀: c.틀.filter((_, n) => n !== i) });
-  const 꼴 = (r: 규칙): string => JSON.stringify({ ...r, 행동: { ...r.행동, 고르기: undefined } });
-  const 있는 = new Set(c.틀.map(꼴));
+  const 형태 = (r: 규칙): string => JSON.stringify({ ...r, 행동: { ...r.행동, 고르기: undefined } });
+  const 있는 = new Set(c.틀.map(형태));
   for (const r of 풀) {
-    if (있는.has(꼴(r))) continue;
+    if (있는.has(형태(r))) continue;
     for (let j = 0; j <= c.틀.length; j += 1) 들.push({ ...c, 틀: [...c.틀.slice(0, j), r, ...c.틀.slice(j)] });
   }
   return 들;

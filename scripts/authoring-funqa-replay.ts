@@ -41,8 +41,8 @@ export async function 다시플레이흐름<R>(o: 흐름손<R>, 원래: number):
     try {
       // 세션 글의 지도 경로와 맵 이름은 지금 지도다 — 조작 도우미가 맵에 들어갈 때 읽는다
       const 지도 = await 지도받기(o.통로);
-      const 맵이름 = '까닭' in 지도 ? [] : 펀QA선택지만들기(지도읽기(지도.글).줄들).maps;
-      if (!('까닭' in 지도)) writeFileSync(join(o.자료, 게임자리.지도), 지도.글);
+      const 맵이름 = '이유' in 지도 ? [] : 펀QA선택지만들기(지도읽기(지도.글).줄들).maps;
+      if (!('이유' in 지도)) writeFileSync(join(o.자료, 게임자리.지도), 지도.글);
       const 해시들 = 따라갈쓰기(o.자료, 자료.plans, o.자식);
       const 플레이 = await o.실제세션(실제프롬프트(o.폴더, o.자료, 칸들, 맵이름), 실제마감ms(칸들.length));
       if (플레이.멈춤) return { 띄움: 플레이.띄움, 몸: null };
@@ -58,5 +58,5 @@ export async function 다시플레이흐름<R>(o: 흐름손<R>, 원래: number):
   }
   await o.표지(단계표지.리포트);
   const 검 = 리포트검사(실제덧붙이기(자료.report, 실제들), o.접두사);
-  return { 띄움, 몸: '까닭' in 검 ? { status: 'FAILED', error: `fun QA 리포트 형태가 틀렸다(코드 결함) — ${검.까닭}` } : { status: 'DONE', result: { funQa: 검.리포트 } } };
+  return { 띄움, 몸: '이유' in 검 ? { status: 'FAILED', error: `fun QA 리포트 형태가 틀렸다(코드 결함) — ${검.이유}` } : { status: 'DONE', result: { funQa: 검.리포트 } } };
 }

@@ -132,10 +132,10 @@ function 녹화를연다(자리: PC녹화자리, 파일: string): { 끝낸다():
     console.error(`[pc-video] 실행 단위 ${String(자리.execId)} 화면 영상을 쓰지 못했다: ${err.message}`);
     깨짐 = true;
   });
-  const 다시 = (까닭: string): void => {
+  const 다시 = (이유: string): void => {
     if (끝) return;
     // 처음 끊김만 남긴다. 다시 받기 시작하면 셈을 비운다
-    if (실패 === 0) console.warn(`[pc-video] ${자리.serial} 화면 통로가 끊겨 다시 붙는다: ${까닭}`);
+    if (실패 === 0) console.warn(`[pc-video] ${자리.serial} 화면 통로가 끊겨 다시 붙는다: ${이유}`);
     타이머 = setTimeout(() => void 붙는다(), Math.min(다시붙는_ms * 2 ** 실패, 다시붙는상한_ms));
     실패 += 1;
   };

@@ -30,7 +30,7 @@ const 배움표 = ' · 배움 {';
  * 지도 열쇠 — 지난 지도 글의 요소 줄(`- <열쇠> · <이름> …` — prd/gameMap.ts 지도글)과 이번 요소 파일의 열쇠, 이번에 지우는 열쇠는 뺀다.
  * 기획서에서 온 다섯 종류만이고 그 가운데 배운 것만 있는 줄은 뺀다 — 궁금한 것 · 이기는 법 같은 배운 줄은 케이스가 다룰 대상이 아니다
  */
-export function 지도열쇠들(지도글: string | null, 요소글: string | null): { 열쇠: Set<string>; 까닭?: string } {
+export function 지도열쇠들(지도글: string | null, 요소글: string | null): { 열쇠: Set<string>; 이유?: string } {
   const 열쇠 = new Set<string>();
   let 종류 = '';
   for (const 줄 of (지도글 ?? '').split('\n')) {
@@ -44,7 +44,7 @@ export function 지도열쇠들(지도글: string | null, 요소글: string | nu
   try {
     몸 = JSON.parse(요소글) as typeof 몸;
   } catch {
-    return { 열쇠, 까닭: 'game-elements.json 을 JSON 으로 못 읽었다 — 이번에 쓴 요소는 지도에 없는 것으로 본다' };
+    return { 열쇠, 이유: 'game-elements.json 을 JSON 으로 못 읽었다 — 이번에 쓴 요소는 지도에 없는 것으로 본다' };
   }
   for (const e of Array.isArray(몸.elements) ? (몸.elements as { key?: unknown; kind?: unknown; learned?: unknown; value?: unknown; reqIds?: unknown }[]) : []) {
     if (typeof e?.key === 'string' && 기획서종류.has(String(e.kind)) && (e.learned === undefined || e.value !== undefined || e.reqIds !== undefined)) 열쇠.add(e.key);
@@ -189,6 +189,6 @@ export function 게임검사(트리: string, 경로들: readonly string[], env: 
     이름: '게임 케이스 형식',
     ok: 틀림.length === 0,
     줄들: 틀림,
-    머리: 지도 === null ? undefined : `지도 열쇠 ${지도.열쇠.size}개 · 본 파일 ${파일들.length}개${스모크 === null ? '' : ` · 스모크 ${스모크.수}건`}${지도.까닭 ? ` · ${지도.까닭}` : ''}`,
+    머리: 지도 === null ? undefined : `지도 열쇠 ${지도.열쇠.size}개 · 본 파일 ${파일들.length}개${스모크 === null ? '' : ` · 스모크 ${스모크.수}건`}${지도.이유 ? ` · ${지도.이유}` : ''}`,
   };
 }

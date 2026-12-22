@@ -193,13 +193,13 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
       }
     })();
     // 미리 보기가 던져도 나머지 검사 결과는 찍는다 — 못 본 것은 경고로 남긴다
-    const 미리 = await 업로드막힘사유들({ 트리, 원장사본: 원장 === '없음' ? 원장 : resolve(트리, 원장), 접두사, 폴더, 바뀐: 바뀐 === null || '까닭' in 바뀐 ? null : 바뀐, 결과폴더: env.AUTHORING_GATE3_DIR || undefined, 테스트수정: env[테스트수정환경] === '1', 디바이스: env.PLATFORM_APPIUM_URL && env.PLATFORM_APP ? (env[게임자료환경] ? '게임' : '앱') : null, 비밀번호들: 계정비밀번호, 피그마토큰: env.FIGMA_TOKEN, 팜토큰: env.PLATFORM_APPIUM_TOKEN }).catch((e: unknown) => ({ 막힘: [], 못봄: [`업로드 미리 보기가 실패해 업로드 막힘을 다 못 봤다 — ${e instanceof Error ? e.message : String(e)}`] }));
+    const 미리 = await 업로드막힘사유들({ 트리, 원장사본: 원장 === '없음' ? 원장 : resolve(트리, 원장), 접두사, 폴더, 바뀐: 바뀐 === null || '이유' in 바뀐 ? null : 바뀐, 결과폴더: env.AUTHORING_GATE3_DIR || undefined, 테스트수정: env[테스트수정환경] === '1', 디바이스: env.PLATFORM_APPIUM_URL && env.PLATFORM_APP ? (env[게임자료환경] ? '게임' : '앱') : null, 비밀번호들: 계정비밀번호, 피그마토큰: env.FIGMA_TOKEN, 팜토큰: env.PLATFORM_APPIUM_TOKEN }).catch((e: unknown) => ({ 막힘: [], 못봄: [`업로드 미리 보기가 실패해 업로드 막힘을 다 못 봤다 — ${e instanceof Error ? e.message : String(e)}`] }));
     const 막는줄 = [...막는, ...미리.막힘];
     if (막는줄.length > 0) 결과들.unshift({ 이름: '업로드 막힘', ok: false, 막힘: true, 줄들: 막는줄 });
     if (미리.못봄.length > 0) 결과들.push({ 이름: '업로드 미리 보기', ok: true, 경고: true, 줄들: 미리.못봄 });
-    const 볼 = 바뀐 === null || '까닭' in 바뀐 ? undefined : new Set(바뀐.filter((f) => f.startsWith(`tests/${폴더}/`) && f.endsWith('.spec.ts')).flatMap((f) => (existsSync(join(트리, f)) ? 케이스조각들(readFileSync(join(트리, f), 'utf8')).map((c) => c.tcId) : [])));
+    const 볼 = 바뀐 === null || '이유' in 바뀐 ? undefined : new Set(바뀐.filter((f) => f.startsWith(`tests/${폴더}/`) && f.endsWith('.spec.ts')).flatMap((f) => (existsSync(join(트리, f)) ? 케이스조각들(readFileSync(join(트리, f), 'utf8')).map((c) => c.tcId) : [])));
     const 어긋남 = existsSync(join(트리, 표)) ? 맞춰보기(readFileSync(join(트리, 표), 'utf8'), 문장들, 볼) : [`목록 ${표} 이 없다`];
-    const 못좁힘 = 바뀐 !== null && '까닭' in 바뀐 ? `바뀐 파일을 못 읽어 케이스 전체를 봤다 — ${바뀐.까닭}` : undefined;
+    const 못좁힘 = 바뀐 !== null && '이유' in 바뀐 ? `바뀐 파일을 못 읽어 케이스 전체를 봤다 — ${바뀐.이유}` : undefined;
     결과들.push({ 이름: '케이스와 요구 목록 맞춰 보기', ok: 어긋남.length === 0, 줄들: 어긋남, 머리: 볼 === undefined ? 못좁힘 : `이번에 바뀐 케이스 ${볼.size}건만 봤다` });
     // 결과 칸이 출처 항목에서 왔나 — 맞춰 보기는 표 → 코드 글자만 본다 (작성-에이전트.md "빠른 검사 명령" · 2026-12-09 사용자)
     결과들.push(...기대결과근거결과(트리, 원장, 접두사));
@@ -207,7 +207,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     결과들.push({ 이름: '확인 하나에 값 하나', ok: 묶음.length === 0, 줄들: 묶음 });
     // 바뀐 파일을 못 읽으면 앞 작성 케이스까지 섞여 경고만 — 이 검사가 생기기 전 케이스를 이번 작성에 고치게 하지 않는다
     // 문장이 기준과 같은 케이스는 문구 형태를 보지 않는다 — 같은 파일의 옛 케이스까지 새 형태로 다시 쓰게 하지 않는다. 기준 글을 못 읽으면 다 본다
-    const 바뀐파일 = 바뀐 === null || '까닭' in 바뀐 ? [] : 바뀐.filter((f) => f.startsWith(`tests/${폴더}/`) && f.endsWith('.spec.ts'));
+    const 바뀐파일 = 바뀐 === null || '이유' in 바뀐 ? [] : 바뀐.filter((f) => f.startsWith(`tests/${폴더}/`) && f.endsWith('.spec.ts'));
     const 기준글 = 바뀐파일.length === 0 ? null : 기준글읽기(env.AUTHORING_BASE_LIST, 바뀐파일);
     const 모양 = 모양확인들(옛문구빼기(문장들, 기준글 instanceof Map ? 기준글 : null), 볼);
     결과들.push({ 이름: '케이스 모양', ok: 모양.length === 0 || 못좁힘 !== undefined, 경고: 모양.length > 0 && 못좁힘 !== undefined, 줄들: 모양 });
@@ -230,12 +230,12 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     // 게임 규칙도 이번에 바뀐 파일만 — 못 읽으면 폴더 전체(화면 객체 · 도우미의 좌표도 본다).
     // 스모크 0건은 폴더를 이번 작성이 다 쓴 때만 센다 — 고친 요구만 다시 쓰는 작성에 앞 작성 케이스를 고치게 하지 않는다
     const 처음 = 볼 === undefined || 문장들.every((c) => 볼.has(c.tcId));
-    const 게임경로 = 바뀐 !== null && !('까닭' in 바뀐) ? 바뀐.filter((f) => f.startsWith(`tests/${폴더}/`)) : 폴더경로들(트리, 폴더);
+    const 게임경로 = 바뀐 !== null && !('이유' in 바뀐) ? 바뀐.filter((f) => f.startsWith(`tests/${폴더}/`)) : 폴더경로들(트리, 폴더);
     const 게임 = 게임검사(트리, 게임경로, env, 처음 ? 폴더 : undefined);
     if (게임 !== null) 결과들.push(게임);
     // 앱도 같은 범위 — 오류 형태 · 작성 자료 읽기 · 화면 객체 주소 · 스모크 0건 (공통/2-명세선언 "Android 앱 케이스")
     // 바뀐 파일 목록이 없어 폴더 전체를 보면 앞 작성(그때는 경고였던 XPath · 좌표)까지 섞여 경고로만 낸다
-    const 앱 = 앱검사(트리, 게임경로, env, 처음 ? 폴더 : undefined, 바뀐 === null || '까닭' in 바뀐);
+    const 앱 = 앱검사(트리, 게임경로, env, 처음 ? 폴더 : undefined, 바뀐 === null || '이유' in 바뀐);
     if (앱 !== null) 결과들.push(앱);
     // 준비 함수는 폴더 전체를 본다 — 앞 작성이 쓴 도우미를 이번 케이스가 부르는데, 불러 본 함수 목록은 작성마다 다르다
     const 준비 = 준비함수검사(트리, 폴더경로들(트리, 폴더), env);
@@ -278,7 +278,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     // 역방향 화면 기록도 업로드가 같은 비밀번호로 거절한다 — 원장 사본과 같은 자료 폴더에 있다
     const 화면기록 = 원장 === '없음' ? null : join(dirname(resolve(트리, 원장)), 'screens');
     // 업로드가 보내는 것 — 바뀐 tests 파일 · 목록 · 가이드 · 화면 기록 · 차이 파일. 바뀌지 않은 옛 케이스와 산출물은 안 보낸다
-    const 보내는 = new Set([...(바뀐 === null || '까닭' in 바뀐 ? [] : 바뀐), 표, 가이드].map((f) => resolve(트리, f)));
+    const 보내는 = new Set([...(바뀐 === null || '이유' in 바뀐 ? [] : 바뀐), 표, 가이드].map((f) => resolve(트리, f)));
     const 차이파일 = 원장 === '없음' ? null : join(dirname(resolve(트리, 원장)), 'out', 'diffs.json');
     const 올림 = (p: string) => 보내는.has(p) || p === 차이파일 || (화면기록 !== null && p.startsWith(`${화면기록}/`));
     결과들.push(비밀검사([`tests/${폴더}`, 표, ...(existsSync(join(트리, 가이드)) ? [가이드] : []), ...(화면기록 !== null && existsSync(화면기록) ? [화면기록] : []), ...더], 올림));
@@ -301,9 +301,9 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
  * 프로시저 절 — 이번 작성이 바꾼 케이스 파일을 절과 비교한다. 스위치는 에이전트가 넘긴 `AUTHORING_PROCEDURE` 다.
  * 스위치가 꺼졌고 걸린 것도 없으면 줄을 안 낸다 — 웹 · API 작성의 출력은 그대로다 (작성 §3.6 「★ 테스트 프로시저 작성」 「프로시저 절 · 프로시저 번호」)
  */
-export function 절결과(트리: string, 표: string, 폴더: string, 바뀐: string[] | { 까닭: string } | null, env: NodeJS.ProcessEnv): 결과[] {
+export function 절결과(트리: string, 표: string, 폴더: string, 바뀐: string[] | { 이유: string } | null, env: NodeJS.ProcessEnv): 결과[] {
   const 켬 = env.AUTHORING_PROCEDURE === '1';
-  if (바뀐 === null || '까닭' in 바뀐) return 켬 ? [{ 이름: '프로시저 절', ok: true, 경고: true, 줄들: [`바뀐 파일을 못 읽어 절 검사를 건너뛰었다${바뀐 === null ? '' : ` — ${바뀐.까닭}`}`] }] : [];
+  if (바뀐 === null || '이유' in 바뀐) return 켬 ? [{ 이름: '프로시저 절', ok: true, 경고: true, 줄들: [`바뀐 파일을 못 읽어 절 검사를 건너뛰었다${바뀐 === null ? '' : ` — ${바뀐.이유}`}`] }] : [];
   const 기준 = 기준경로들(env.AUTHORING_BASE_LIST);
   const 파일들 = 바뀐
     .filter((f) => f.startsWith(`tests/${폴더}/`) && f.endsWith('.spec.ts') && existsSync(join(트리, f)))
@@ -318,7 +318,7 @@ export function 절결과(트리: string, 표: string, 폴더: string, 바뀐: s
  */
 async function 계획결과(트리: string, 폴더: string, env: NodeJS.ProcessEnv): Promise<결과[]> {
   const 바뀐 = 바뀐것(트리, env.AUTHORING_BASE_LIST);
-  const 바꾼글들 = '까닭' in 바뀐 ? null : 바뀐.filter((f) => f.startsWith(`tests/${폴더}/`) && f.endsWith('.spec.ts') && existsSync(join(트리, f))).map((f) => readFileSync(join(트리, f), 'utf8'));
+  const 바꾼글들 = '이유' in 바뀐 ? null : 바뀐.filter((f) => f.startsWith(`tests/${폴더}/`) && f.endsWith('.spec.ts') && existsSync(join(트리, f))).map((f) => readFileSync(join(트리, f), 'utf8'));
   const 바꾼번호들 = 바꾼글들?.flatMap((글) => 줄번호(글) ?? []) ?? null;
   const 읽은 = await 계획읽기(join(트리, 'tests', 폴더));
   // admin 으로 데이터를 변경하는 줄의 writes 는 앱 작성만 본다. 게임은 케이스 대부분이 admin 으로 묶음 계정을 준비해(2026-12-04 BRM 474건 중 469건) 계정에만 딸린 준비는 writes 에 안 적고, 그 판단은 메인 AI 가 한다(LEFT-F1-48 사용자). 웹 · API · PC 게임은 나누기 계획이 없다
@@ -326,7 +326,7 @@ async function 계획결과(트리: string, 폴더: string, env: NodeJS.ProcessE
   const 도우미글들 = env[앱자료환경] && existsSync(도우미폴더) ? readdirSync(도우미폴더).filter((f) => f.endsWith('.ts')).map((f) => readFileSync(join(도우미폴더, f), 'utf8')) : [];
   const 관리줄 = env[앱자료환경] ? 관리준비빈writes(읽은?.계획 ?? null, 바꾼글들 ?? [], 쓰는도우미들(도우미글들)) : [];
   const 줄들 = [...계획검사(읽은, 바꾼번호들), ...관리줄];
-  const 머리 = '까닭' in 바뀐 ? `바뀐 파일을 못 읽어 이번에 쓴 줄이 다 있는지는 건너뛰었다 — ${바뀐.까닭}` : `tests/${폴더}/${계획파일} · 이번에 쓰거나 고친 줄 ${바꾼번호들!.length}개`;
+  const 머리 = '이유' in 바뀐 ? `바뀐 파일을 못 읽어 이번에 쓴 줄이 다 있는지는 건너뛰었다 — ${바뀐.이유}` : `tests/${폴더}/${계획파일} · 이번에 쓰거나 고친 줄 ${바꾼번호들!.length}개`;
   // 가장 큰 묶음이 절반을 넘으면 막지 않고 알린다. 묶음을 잇는 데이터를 모르면 메인 AI 가 무엇을 볼지 몰라 그대로 둔다 (AHI-F1-07)
   const 뭉침 = 읽은?.계획 ? 뭉침말(읽은.계획, 바꾼번호들) : [];
   return [{ 이름: '나누기 계획', ok: 줄들.length === 0, 줄들, 머리 }, ...(뭉침.length > 0 ? [{ 이름: '나누기 묶음', ok: true, 경고: true, 줄들: 뭉침 }] : [])];

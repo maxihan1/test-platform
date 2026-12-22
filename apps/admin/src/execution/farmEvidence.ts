@@ -174,7 +174,7 @@ export async function 팜영상경로(app: FastifyInstance): Promise<void> {
     const runId = 정수(req.params.runId);
     const historyId = 정수(req.params.historyId);
     if (runId === null || historyId === null) return reply.code(400).send({ error: 'INVALID_REQUEST', detail: req.url });
-    const 없음 = (까닭: keyof typeof 영상글) => reply.code(404).send({ error: 'GONE', detail: 영상글[까닭] });
+    const 없음 = (이유: keyof typeof 영상글) => reply.code(404).send({ error: 'GONE', detail: 영상글[이유] });
     // 팜 연결은 실행 단위에 하나다 — 케이스 줄 번호로 물으면 그 줄이 든 실행 단위의 것을 준다
     const sessionId = await 연결번호(runId, (await 실행단위번호(runId, historyId)) ?? historyId);
     if (sessionId === null) return 없음('기록없음');

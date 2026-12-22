@@ -134,9 +134,9 @@ export async function 게임자동수정실행뒤(runId: number): Promise<number
 }
 
 /** 케이스 끝을 줄 끝으로 — 결과에 없는 케이스는 고쳤다는 말이 없어 그만둔다 */
-function 끝나눔(x: 케이스끝 | undefined): { 끝: 'FIXED' | 'FLAKY' } | { 끝: 'GAVE_UP'; 까닭: string } {
-  if (x === undefined) return { 끝: 'GAVE_UP', 까닭: '수정 결과에 이 케이스가 없어요' };
-  if (x.outcome === 'NOT_FOUND') return { 끝: 'GAVE_UP', 까닭: x.note === undefined || x.note === '' ? 고칠곳없음 : `${고칠곳없음} — ${x.note}` };
+function 끝나눔(x: 케이스끝 | undefined): { 끝: 'FIXED' | 'FLAKY' } | { 끝: 'GAVE_UP'; 이유: string } {
+  if (x === undefined) return { 끝: 'GAVE_UP', 이유: '수정 결과에 이 케이스가 없어요' };
+  if (x.outcome === 'NOT_FOUND') return { 끝: 'GAVE_UP', 이유: x.note === undefined || x.note === '' ? 고칠곳없음 : `${고칠곳없음} — ${x.note}` };
   return { 끝: x.outcome };
 }
 
@@ -167,7 +167,7 @@ export async function 게임PR열림(뿌리번호: number, prUrl: string, 요약
       );
     } else {
       // 앞 PR 로 병합 기다림이던 줄도 새 결과대로 끝낸다
-      await 게임줄끝내기([줄.id], 이것.끝 === 'FLAKY' ? 'FLAKY' : 'GAVE_UP', 이것.끝 === 'GAVE_UP' ? 이것.까닭 : null);
+      await 게임줄끝내기([줄.id], 이것.끝 === 'FLAKY' ? 'FLAKY' : 'GAVE_UP', 이것.끝 === 'GAVE_UP' ? 이것.이유 : null);
     }
   }
   // 고친 케이스가 하나도 없으면 PR 없이 끝난 때처럼 요청을 폐기한다 — 안 하면 열린 작성으로 남아 그 앱의 다음 작성 · 자동 수정을 막는다
@@ -214,8 +214,8 @@ export async function 게임작성끝살피기(줄: 줄): Promise<boolean> {
     const 끝 = new Map((케이스끝읽기(r.result) ?? []).map((x) => [x.tcId, x]));
     for (const x of 고치는줄들) {
       // 칸이 없거나 고쳤다고 했는데 PR 이 없으면 「수정할 곳을 찾지 못했어요」다
-      const 이것 = 끝.has(x.tc_id) ? 끝나눔(끝.get(x.tc_id)) : { 끝: 'GAVE_UP' as const, 까닭: 고칠곳없음 };
-      await 게임줄끝내기([x.id], 이것.끝 === 'FLAKY' ? 'FLAKY' : 'GAVE_UP', 이것.끝 === 'GAVE_UP' ? 이것.까닭 : 이것.끝 === 'FIXED' ? 고칠곳없음 : null);
+      const 이것 = 끝.has(x.tc_id) ? 끝나눔(끝.get(x.tc_id)) : { 끝: 'GAVE_UP' as const, 이유: 고칠곳없음 };
+      await 게임줄끝내기([x.id], 이것.끝 === 'FLAKY' ? 'FLAKY' : 'GAVE_UP', 이것.끝 === 'GAVE_UP' ? 이것.이유 : 이것.끝 === 'FIXED' ? 고칠곳없음 : null);
     }
   } else return false;
   if (!(await 버리기(Number(r.id)))) console.error(`[game-fix] 요청 ${String(줄.request_id)} 를 폐기하지 못했다 — 열린 작성으로 남아 다음 작성을 막을 수 있다`);

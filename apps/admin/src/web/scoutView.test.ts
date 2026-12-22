@@ -39,9 +39,9 @@ describe('Scout 답 풀기 (§8.18 「답 모양」)', () => {
   it('표는 그리지 않고 줄마다 칸 · 칸 한 줄 목록으로 푼다 — 머리 줄은 버린다', () => {
     const 답 = '실패는 둘이에요.\n\n| 케이스 | 결과 |\n|---|---|\n| [MKW-FN-001](case/MKW-FN-001) | 실패 |\n| MKW-FN-002 | 통과 |';
     expect(답풀기(답, null)).toEqual([
-      { 꼴: 'para', 줄: [{ 글: '실패는 둘이에요.' }] },
+      { 형태: 'para', 줄: [{ 글: '실패는 둘이에요.' }] },
       {
-        꼴: 'list',
+        형태: 'list',
         rows: [
           { 배지: null, 글: [{ 글: 'MKW-FN-001', 주소: '#/cases/fn?q=MKW-FN-001&case=MKW-FN-001&service=MKW' }, { 글: ' · 실패' }] },
           { 배지: null, 글: [{ 글: 'MKW-FN-002 · 통과' }] },
@@ -54,7 +54,7 @@ describe('Scout 답 풀기 (§8.18 「답 모양」)', () => {
     const 덩이들 = 답풀기('- [회귀 실패] [MKW-UI-012](case/MKW-UI-012) · 쿠폰 — [여기](https://evil.test)', null);
     expect(덩이들).toEqual([
       {
-        꼴: 'list',
+        형태: 'list',
         rows: [
           {
             배지: '회귀 실패',

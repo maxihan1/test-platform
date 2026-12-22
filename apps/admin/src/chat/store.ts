@@ -48,11 +48,11 @@ export function 바뀜듣기(id: number, 끊김: AbortSignal): { 기다리기: (
   return {
     기다리기: (ms) =>
       new Promise((resolve) => {
-        const 풀기 = (까닭: '신호' | '시계') => {
+        const 풀기 = (이유: '신호' | '시계') => {
           clearTimeout(시계);
           깨우기 = null;
           쌓임 = false;
-          resolve(끊김.aborted ? '끊김' : 까닭);
+          resolve(끊김.aborted ? '끊김' : 이유);
         };
         const 시계 = setTimeout(() => 풀기('시계'), ms);
         if (쌓임 || 끊김.aborted) 풀기('신호');

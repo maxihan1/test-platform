@@ -31,7 +31,7 @@ async function db(): Promise<Pool> {
 }
 
 // 이슈들이 비고 게임이 참이면 게임 줄이다 — 이슈가 없어 댓글 대신 줄에 이유를 적는다. 묶음은 이슈가 여럿이다
-type 판정끝 = { 끝: 'AUTO' | null } | { 끝: 'PERSON'; projectId: number; 이슈들: string[]; 게임: boolean; 까닭: string[] };
+type 판정끝 = { 끝: 'AUTO' | null } | { 끝: 'PERSON'; projectId: number; 이슈들: string[]; 게임: boolean; 이유: string[] };
 
 /**
  * 고침 작성(요청번호 — 끝난 그 실행)이 PR 을 연 뒤 한 번. 그 PR 의 병합 기다림 줄이 없으면(바퀴 전 요청 · 사람이 이슈를 옮김 · 이미 반영함) 아무것도 안 한다.
@@ -63,13 +63,13 @@ export async function 테스트수정병합판정(
     // 묶음은 이슈가 여럿이다 — 이슈마다 읽어 사람이 옮긴 이슈의 줄만 놓는다. 하나라도 못 닿으면 다음 점검에서 다시 본다
     const 이슈별 = new Map<string | null, (이슈자리 & { id: string })[]>();
     for (const 줄 of 줄들) 이슈별.set(줄.issue_key, [...(이슈별.get(줄.issue_key) ?? []), 줄]);
-    const 놓을: { id: string; 까닭: string }[] = [];
+    const 놓을: { id: string; 이유: string }[] = [];
     for (const 묶음 of 이슈별.values()) {
       const 확인 = await 이슈확인(묶음[0]!, 부르기);
       if (확인 === '다시') return null;
-      if (확인 !== '이어감') for (const 줄 of 묶음) 놓을.push({ id: 줄.id, 까닭: 확인.그만 });
+      if (확인 !== '이어감') for (const 줄 of 묶음) 놓을.push({ id: 줄.id, 이유: 확인.그만 });
     }
-    for (const x of 놓을) await 그만두기(x.id, x.까닭);
+    for (const x of 놓을) await 그만두기(x.id, x.이유);
     if (놓을.length === 줄들.length) return null;
   }
   const 판정 = await 뿌리잠그고(뿌리번호, async (손): Promise<판정끝> => {
@@ -82,7 +82,7 @@ export async function 테스트수정병합판정(
     const 줄 = 적은[0];
     if (줄 === undefined) return { 끝: null };
     const 이슈들 = [...new Set(적은.flatMap((x) => (x.issue_key === null ? [] : [x.issue_key])))].sort();
-    const 사람에게 = (까닭: string[]): 판정끝 => ({ 끝: 'PERSON', projectId: Number(줄.project_id), 이슈들, 게임: 적은.some((x) => x.issue_key === null), 까닭 });
+    const 사람에게 = (이유: string[]): 판정끝 => ({ 끝: 'PERSON', projectId: Number(줄.project_id), 이슈들, 게임: 적은.some((x) => x.issue_key === null), 이유 });
     if (걸림.length > 0 || 기획서) return 사람에게([...걸림.map((k) => 이유글[k]), ...(기획서 ? [기획서변경글] : [])]);
     const 행 = await 한건(요청번호, 손);
     if (행 === null) return { 끝: null };
@@ -98,8 +98,8 @@ export async function 테스트수정병합판정(
     return 사람에게([막힘글[세움.error] ?? '자동 반영을 세우지 못했어요']);
   });
   if (판정.끝 === 'PERSON') {
-    if (판정.게임) await 이유적기(뿌리번호, 판정.까닭);
-    for (const 키 of 판정.이슈들) await 댓글한번(판정.projectId, 키, `${사람확인글} — ${판정.까닭.join(' · ')}\n${prUrl}`);
+    if (판정.게임) await 이유적기(뿌리번호, 판정.이유);
+    for (const 키 of 판정.이슈들) await 댓글한번(판정.projectId, 키, `${사람확인글} — ${판정.이유.join(' · ')}\n${prUrl}`);
   }
   return 판정.끝;
 }

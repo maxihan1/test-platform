@@ -157,8 +157,8 @@ export async function 번호달기(통로: 화면통로, 자료: string, 접두�
   const elements = 지금.줄들.flatMap((x): { kind: string; key: string; name: string; learned: 배운것; reqIds?: string[] }[] => {
     const 번호들 = (이을.get(x.key) ?? []).filter((n) => 요구번호형태.test(n));
     // 대조 · 첫 작성의 이유(기획서 밖 기능)를 남기면 화면만이 그 줄을 영영 안 옮긴다
-    const 까닭 = 화면만 ? 표.안옮김.get(x.key) : undefined;
-    if (x.learned === null || x.kind === 'KIND' || 바뀜(x) !== null || (번호들.length === 0 && 까닭 === undefined)) return [];
+    const 이유 = 화면만 ? 표.안옮김.get(x.key) : undefined;
+    if (x.learned === null || x.kind === 'KIND' || 바뀜(x) !== null || (번호들.length === 0 && 이유 === undefined)) return [];
     const 있던 = 근거들(x);
     const reqIds = [...new Set([...있던, ...번호들])].slice(0, 50);
     const d = x.learned.data;
@@ -166,7 +166,7 @@ export async function 번호달기(통로: 화면통로, 자료: string, 접두�
     const 칸 = d === undefined || (typeof d === 'object' && d !== null && !Array.isArray(d)) ? (d as { 요구?: unknown } | undefined) ?? {} : null;
     const 남긴 = [칸?.요구].flat().filter((n): n is string => typeof n === 'string');
     const 요구 = [...new Set([...남긴, ...번호들])];
-    const data = 칸 === null ? d : { ...칸, ...(번호들.length > 0 ? { 요구 } : {}), ...(까닭 === undefined ? {} : { 안옮김: 까닭.slice(0, 200) }) };
+    const data = 칸 === null ? d : { ...칸, ...(번호들.length > 0 ? { 요구 } : {}), ...(이유 === undefined ? {} : { 안옮김: 이유.slice(0, 200) }) };
     const learned = { ...x.learned, ...(data === undefined ? {} : { data }) };
     const 근거더함 = Object.hasOwn(요소종류, x.kind) && reqIds.length > 있던.length;
     if (!근거더함 && JSON.stringify(learned) === JSON.stringify(x.learned)) return [];

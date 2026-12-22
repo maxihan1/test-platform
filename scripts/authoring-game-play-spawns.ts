@@ -53,7 +53,7 @@ export interface 나온것 {
   이미펼침?: string[];
 }
 
-const 까닭 = (e: unknown): string => (e instanceof Error ? e.message : String(e));
+const 이유 = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
 /** 판이 끝나 세기를 그쳤다 — 돌던 펼치기가 판 뒤에 명령을 더 보내지 않게 다음 명령에서 멈춘다. 실패로 세지 않는다 */
 class 그침 extends Error {}
@@ -98,8 +98,8 @@ export function 지도글(자료: string | undefined): string {
  * ponytail: 글 어디에든 단어로 있으면 있는 것으로 친다 — 지도 요소 이름 · 열쇠만 보려면 지도를 읽어 칸으로 비교한다
  */
 export function 지도에있나(지도: string, 이름: string): boolean {
-  const 꼴 = 이름.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  return new RegExp(`(?<![A-Za-z0-9_])${꼴}(?![A-Za-z0-9_])`).test(지도);
+  const 형태 = 이름.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`(?<![A-Za-z0-9_])${형태}(?![A-Za-z0-9_])`).test(지도);
 }
 
 /** 값 파일이 있는 종류와 그 가운데 몸체(Animator · SkinnedMeshRenderer 를 가리키는 것)인 종류. 장면별 값 파일(`<종류>@<장면>`)은 어느 장면 것이든 그 종류로 친다 */
@@ -220,7 +220,7 @@ export function 세기시작(게임: 셀게임, 간격ms: number, 시작: number
       if (e instanceof 그침) return;
       실패 += 1;
       이어 += 1;
-      첫이유 ??= 까닭(e);
+      첫이유 ??= 이유(e);
     }
   };
   let 바퀴 = 0;

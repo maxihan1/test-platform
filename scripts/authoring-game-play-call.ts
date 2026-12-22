@@ -26,7 +26,7 @@ export function 조작도우미자리(트리: string, 폴더: string, 이름: st
   return realpathSync(자리) === join(realpathSync(join(트리, 'tests')), 폴더, 'helpers', `${이름}.helper.ts`) ? 자리 : null;
 }
 
-const 까닭 = (e: unknown): string => (e instanceof Error ? e.message : String(e));
+const 이유 = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
 /** 조작 도우미가 함수를 돌릴 때 곁들이는 것(authoring-game-play 돌린다) */
 export interface 덧 {
@@ -136,7 +136,7 @@ export async function 부를준비(명령: string, 머리: string, 인자: strin
     넘길 = 값;
     비밀들 = 환경비밀번호들(env);
   } catch (e) {
-    console.error(`${머리} ${까닭(e)}`);
+    console.error(`${머리} ${이유(e)}`);
     return null;
   }
   const 자리 = 조작도우미자리(트리, 폴더, 파일);
@@ -148,7 +148,7 @@ export async function 부를준비(명령: string, 머리: string, 인자: strin
   try {
     모듈 = (await import(pathToFileURL(자리).href)) as Record<string, unknown>;
   } catch (e) {
-    console.error(`${머리} 도우미 파일을 못 읽었다 — ${비밀가리기(까닭(e), 비밀들)}`);
+    console.error(`${머리} 도우미 파일을 못 읽었다 — ${비밀가리기(이유(e), 비밀들)}`);
     return null;
   }
   const 함수 = 모듈[이름];
@@ -171,7 +171,7 @@ export function 녹화읽기(트리: string): 기록묶음['녹화'] {
     const 세션 = readFileSync(파일, 'utf8').trim();
     return 녹화번호.test(세션) ? { 세션, 잡은때: statSync(파일).mtimeMs } : undefined;
   } catch (e) {
-    if ((e as NodeJS.ErrnoException).code !== 'ENOENT') console.error(`[조작 도우미] PC 녹화 번호를 못 읽어 이 칸 영상 위치를 남기지 않는다 — ${까닭(e)}`);
+    if ((e as NodeJS.ErrnoException).code !== 'ENOENT') console.error(`[조작 도우미] PC 녹화 번호를 못 읽어 이 칸 영상 위치를 남기지 않는다 — ${이유(e)}`);
     return undefined;
   }
 }

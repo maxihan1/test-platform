@@ -22,14 +22,14 @@ function 성능줄({ 성능 }: { 성능: 성능칸 | undefined }) {
   if (성능 === undefined) return null;
   const 판정 = 성능.verdict;
   const 글 = 판정 === null ? t('Not tested') : 판정 === 'PASS' ? t('Pass') : t('Fail');
-  const 꼴 = `verdict ${판정형태[판정 ?? 'NA']}`;
+  const 형태 = `verdict ${판정형태[판정 ?? 'NA']}`;
   return (
     <span className="prd-perf">
       {t('성능 목표 {수}개', { 수: 성능.targets })}
       {판정 === null || 성능.runId === null ? (
-        <span className={꼴}>{글}</span>
+        <span className={형태}>{글}</span>
       ) : (
-        <a className={꼴} href={`#/perf/runs/${String(성능.runId)}`}>
+        <a className={형태} href={`#/perf/runs/${String(성능.runId)}`}>
           {글}
         </a>
       )}
@@ -60,14 +60,14 @@ export function 추적칸({ reqId, 추적, 보류, 성능, 케이스보나 }: { 
   }
   const 셈 = 추적.결과;
   const 판정 = 셈 === null ? null : 요구판정(셈);
-  const 갈래 = [
+  const 종류 = [
     { kind: 'fn' as const, 글: t('기능 {건수}건', { 건수: 추적.기능.length }), 수: 추적.기능.length },
     { kind: 'ui' as const, 글: t('UI {건수}건', { 건수: 추적.UI.length }), 수: 추적.UI.length },
   ].filter((g) => g.수 > 0);
   return (
     <span className="prd-trace">
       {/* 케이스 read 가 없으면 목록이 안 열린다 — 글자만 둔다 */}
-      {갈래.map((g) =>
+      {종류.map((g) =>
         케이스보나 ? (
           <a key={g.kind} href={케이스주소(g.kind, reqId)}>
             {g.글}

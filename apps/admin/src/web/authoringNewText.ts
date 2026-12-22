@@ -97,11 +97,11 @@ export function 요청오류말(err: unknown, 운영자: boolean, 앱: boolean, 
 }
 
 /** 서버가 피그마를 못 열어 거절한 이유(`FIGMA_DENIED` 의 detail — 도메인/작성 §7 「자료」 「미리 열어 보기」)를 문장으로 */
-export function 피그마거절말(까닭: string, 운영자: boolean, t: ReturnType<typeof use말>): string {
+export function 피그마거절말(이유: string, 운영자: boolean, t: ReturnType<typeof use말>): string {
   const 칸 = 운영자 ? 0 : 1;
-  if (까닭 === 'NO_TOKEN') return `${t(토큰없음)} ${t(토큰안내[칸])}`;
-  if (까닭 === 'TOKEN') return `${t(토큰틀림)} ${t(토큰다시[칸])}`;
-  return t('피그마 파일을 열지 못했습니다. 파일이 없거나 토큰에 열람 권한이 없습니다 ({주소})', { 주소: 까닭.replace(/^FILE:/, '') });
+  if (이유 === 'NO_TOKEN') return `${t(토큰없음)} ${t(토큰안내[칸])}`;
+  if (이유 === 'TOKEN') return `${t(토큰틀림)} ${t(토큰다시[칸])}`;
+  return t('피그마 파일을 열지 못했습니다. 파일이 없거나 토큰에 열람 권한이 없습니다 ({주소})', { 주소: 이유.replace(/^FILE:/, '') });
 }
 
 /**

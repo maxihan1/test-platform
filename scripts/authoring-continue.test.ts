@@ -31,7 +31,7 @@ const 원장 = {
   모드: { a: '번호' as const },
   경고: [],
   빠진자료: [],
-  꼴: { a: '.md/그대로' },
+  형태: { a: '.md/그대로' },
 };
 
 describe('남은번호', () => {
@@ -87,10 +87,10 @@ describe('기준읽기 — 기준 SHA 의 표 · 케이스를 git 에서 (이어
     const 깃 = (인자: string[]) => {
       부른것.push(인자);
       const 막힌다 = 실패 === 'ls-tree' ? 인자[0] === 'ls-tree' : 인자[0] === 'show' && 인자.join(' ').includes(실패 ?? '\0');
-      if (막힌다) return { ok: false, 낸것: '', 까닭: '망가짐' };
+      if (막힌다) return { ok: false, 낸것: '', 이유: '망가짐' };
       if (인자[0] === 'ls-tree') return { ok: true, 낸것: Object.keys(파일들).map((f) => `${f}\0`).join('') };
       const 경로 = (인자[1] ?? '').split(':')[1] ?? '';
-      return 경로 in 파일들 ? { ok: true, 낸것: 파일들[경로] ?? '' } : { ok: false, 낸것: '', 까닭: '없음' };
+      return 경로 in 파일들 ? { ok: true, 낸것: 파일들[경로] ?? '' } : { ok: false, 낸것: '', 이유: '없음' };
     };
     return { 깃, 부른것 };
   };
@@ -110,9 +110,9 @@ describe('기준읽기 — 기준 SHA 의 표 · 케이스를 git 에서 (이어
   it('기준 SHA 에 얼린 설계(design.json)가 있으면 읽어 싣고, 못 읽으면 이유다 — 깨진 기준을 없는 것으로 치면 지문이 같은 요구의 설계 바꿈을 못 잡는다', () => {
     const 설계 = JSON.stringify({ 요구: [{ 번호: 'MKT-REQ-001', 지문: 'abc', 항목: [{ 번호: 'N1', 축: '정상', 값: '된다' }], 거절: [] }] });
     const 읽음 = 기준읽기(가짜깃({ 'docs/cases/MKT.md': '표', 'docs/cases/MKT.design.json': 설계 }).깃, 'abc123', 'MKT', 'mkt');
-    expect('까닭' in 읽음 ? null : 읽음.기준설계?.요구.map((r) => [r.번호, r.지문, r.항목.length])).toEqual([['MKT-REQ-001', 'abc', 1]]);
-    expect(기준읽기(가짜깃({ 'docs/cases/MKT.design.json': '{' }).깃, 'abc123', 'MKT', 'mkt')).toEqual({ 까닭: expect.stringContaining('docs/cases/MKT.design.json 를 못 읽었다'), 설계깨짐: true });
-    expect(기준읽기(가짜깃({ 'docs/cases/MKT.design.json': '{"요구": [{"번호": "A"}]}' }).깃, 'abc123', 'MKT', 'mkt')).toEqual({ 까닭: expect.stringContaining('형식 오류'), 설계깨짐: true });
+    expect('이유' in 읽음 ? null : 읽음.기준설계?.요구.map((r) => [r.번호, r.지문, r.항목.length])).toEqual([['MKT-REQ-001', 'abc', 1]]);
+    expect(기준읽기(가짜깃({ 'docs/cases/MKT.design.json': '{' }).깃, 'abc123', 'MKT', 'mkt')).toEqual({ 이유: expect.stringContaining('docs/cases/MKT.design.json 를 못 읽었다'), 설계깨짐: true });
+    expect(기준읽기(가짜깃({ 'docs/cases/MKT.design.json': '{"요구": [{"번호": "A"}]}' }).깃, 'abc123', 'MKT', 'mkt')).toEqual({ 이유: expect.stringContaining('형식 오류'), 설계깨짐: true });
   });
 
   it('표가 없으면 빈 글이다 — 처음 작성하는 서비스', () => {
@@ -122,7 +122,7 @@ describe('기준읽기 — 기준 SHA 의 표 · 케이스를 git 에서 (이어
 
   it.each(['ls-tree', 'docs/cases/MKT.md', 'a.spec.ts'])('그 밖의 git 실패(%s)는 이유다 — 빈 표로 뭉개면 덮은 번호까지 다시 맡긴다', (자리) => {
     const { 깃 } = 가짜깃({ 'docs/cases/MKT.md': '표', 'tests/mkt/a.spec.ts': 케이스('MKT-001') }, 자리);
-    expect(기준읽기(깃, 'abc123', 'MKT', 'mkt')).toEqual({ 까닭: expect.stringContaining('망가짐') });
+    expect(기준읽기(깃, 'abc123', 'MKT', 'mkt')).toEqual({ 이유: expect.stringContaining('망가짐') });
   });
 });
 
@@ -205,7 +205,7 @@ describe('원장과남은번호 — 자식 전 원장 준비 전부', () => {
   const 표글 = 표([줄('X-REQ-001', 'X-001')], ['| X-REQ-002 | 다음 요청 | 시간 |', '| X-REQ-003 | 사람이 뺌 | 판정 |']);
   const 케이스글 = "export const spec = defineCase({ tcId: 'X-001', name: 'n' });";
   const 깃 = (망가짐 = false, 기준표 = 표글) => (인자: string[]) => {
-    if (망가짐) return { ok: false, 낸것: '', 까닭: '망가짐' };
+    if (망가짐) return { ok: false, 낸것: '', 이유: '망가짐' };
     if (인자[0] === 'ls-tree') return { ok: true, 낸것: 'docs/cases/X.md\0tests/x/a.spec.ts\0' };
     return { ok: true, 낸것: 인자[1]?.endsWith('.md') === true ? 기준표 : 케이스글 };
   };

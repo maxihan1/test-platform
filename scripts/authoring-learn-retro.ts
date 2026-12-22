@@ -7,7 +7,7 @@ import type { 배운것 } from '../apps/admin/src/prd/gameKinds.js';
 import { 게임자리 } from './authoring-game.js';
 import type { 지도줄 } from './authoring-game-find.js';
 import { 열린물음, 오늘글 } from './authoring-game-tree.js';
-import { type 기대, type 볼값, type 판기록, 가장큰, 결과이름, 계획읽기, 기대글, 놀이계획검사, 어긋난기대, 까닭들, 나아감, 나아감열쇠, 나아감자리, 이어진조각, 회고기록이름, 회고머리 } from './authoring-learn-check.js';
+import { type 기대, type 볼값, type 판기록, 가장큰, 결과이름, 계획읽기, 기대글, 놀이계획검사, 어긋난기대, 이유들, 나아감, 나아감열쇠, 나아감자리, 이어진조각, 회고기록이름, 회고머리 } from './authoring-learn-check.js';
 import { 멈춤표시읽기 } from './authoring-game-freeze.js';
 import { 놀이시작뒤, 놀이회고뒤, 상태읽기 } from './authoring-learn-io.js';
 import { 결과읽기, 계산안고침, 계산찍기, 곳안늚, 맵빈곳, 맵종류, 놀이막기 } from './authoring-learn-play.js';
@@ -41,12 +41,12 @@ export function 회고채우기(열쇠: string, learned: 배운것, 찾기: (열
   const 기 = 판?.값기록;
   if (기 === undefined) return `판 기록 ${이름}.json 에 계획으로 해 본 값 기록이 없다 — 회고는 --plan 으로 해 본 판에만 단다`;
   const d = 객체(learned.data);
-  if (!까닭들.includes(d.까닭 as (typeof 까닭들)[number])) return `data.까닭 은 ${까닭들.join(' · ')} 가운데 하나다(손 — 하려던 것이 판에서 안 됐다 · 믿은것 — 쓴 지도 줄이 틀렸다 · 몰랐던것 — 새 물음 · 됨 — 목표에 닿았다)`;
-  if (d.까닭 === '믿은것' && (!글인가(d.열쇠) || 찾기(d.열쇠) === undefined)) return 'data.열쇠 에 틀린 것으로 드러난 지도 줄 열쇠를 적는다(지도에 있어야 한다)';
-  if (d.까닭 === '몰랐던것' && (!글인가(d.열쇠) || 찾기(d.열쇠)?.kind !== 'ASK')) return 'data.열쇠 에 새로 단 물음(ASK) 줄 열쇠를 적는다(이번에 같이 적어도 된다)';
+  if (!이유들.includes(d.이유 as (typeof 이유들)[number])) return `data.이유 는 ${이유들.join(' · ')} 가운데 하나다(손 — 하려던 것이 판에서 안 됐다 · 믿은것 — 쓴 지도 줄이 틀렸다 · 몰랐던것 — 새 물음 · 됨 — 목표에 닿았다)`;
+  if (d.이유 === '믿은것' && (!글인가(d.열쇠) || 찾기(d.열쇠) === undefined)) return 'data.열쇠 에 틀린 것으로 드러난 지도 줄 열쇠를 적는다(지도에 있어야 한다)';
+  if (d.이유 === '몰랐던것' && (!글인가(d.열쇠) || 찾기(d.열쇠)?.kind !== 'ASK')) return 'data.열쇠 에 새로 단 물음(ASK) 줄 열쇠를 적는다(이번에 같이 적어도 된다)';
   const 다음 = 글인가(d.다음) ? 찾기(d.다음) : undefined;
   // 목표에 닿아 끝내는 마지막 회고에 지어낸 계획을 쓰게 하지 않는다
-  if (!(d.까닭 === '됨' && d.다음 === undefined) && (다음?.kind !== 'TRIAL' || typeof 계획읽기(칸(다음)) === 'string')) return 'data.다음 에 다음에 해 볼 계획(TRIAL) 줄 열쇠를 적는다 — 그 줄에 볼값 · 기대 · 목표가 있어야 한다(이번에 같이 적어도 된다 · 까닭이 「됨」이면 안 적어도 된다)';
+  if (!(d.이유 === '됨' && d.다음 === undefined) && (다음?.kind !== 'TRIAL' || typeof 계획읽기(칸(다음)) === 'string')) return 'data.다음 에 다음에 해 볼 계획(TRIAL) 줄 열쇠를 적는다 — 그 줄에 볼값 · 기대 · 목표가 있어야 한다(이번에 같이 적어도 된다 · 이유가 "됨"이면 안 적어도 된다)';
   const 계획 = 계획읽기(칸(찾기(기.계획)));
   const 목표 = typeof 계획 === 'string' ? null : { ...계획.목표, 닿은: 가장큰(기, 계획.목표.값) };
   const 표 = 판?.시간표;
@@ -73,7 +73,7 @@ export function 곳막힘(줄들: readonly 줄[], 어느곳?: string): { 곳: st
   const 회고 = 회고줄들(줄들).filter((x) => 어느곳 === undefined || 칸(x).곳 === 어느곳);
   const 마지막 = 회고.at(-1);
   const 곳 = 칸(마지막).곳;
-  if (마지막 === undefined || 칸(마지막).까닭 === '됨' || !글인가(곳)) return null;
+  if (마지막 === undefined || 칸(마지막).이유 === '됨' || !글인가(곳)) return null;
   const 끝 = 곳안늚(줄들, 곳, 안늚판상한);
   return 끝 === null ? null : { 곳, 계획들: 끝.map((x) => 칸(x).계획).filter(글인가) };
 }
@@ -94,7 +94,7 @@ export function 손막힘(줄들: readonly 줄[]): { 계획들: string[]; 어디
   if (회고.length <= 손상한) return null;
   const 끝셋 = 회고.slice(-손상한);
   const 곳 = 칸(끝셋[0]).곳;
-  if (!끝셋.every((x) => 칸(x).까닭 === '손' && 칸(x).곳 === 곳)) return null;
+  if (!끝셋.every((x) => 칸(x).이유 === '손' && 칸(x).곳 === 곳)) return null;
   const 수 = (들: 줄[]): number => Math.max(-Infinity, ...들.map((x) => 칸(x).나아감).filter((v): v is number => typeof v === 'number'));
   if (수(끝셋) > 수(회고.slice(0, -손상한).filter((x) => 칸(x).곳 === 곳))) return null;
   const 계획들 = 끝셋.map((x) => 칸(x).계획).filter(글인가);
@@ -152,13 +152,13 @@ export function 남은배울것(지도: { 줄들: 지도줄[]; 이름: Map<strin
   const 열린 = 열린물음(지도, 오늘, 빌드);
   const 곳들 = 지도.줄들.filter((x) => x.kind === 'STAGE' && x.learned !== null && x.learned.belief !== 'OVERTURNED');
   // 못깸은 가 본 곳이다 — 적는 명령은 단계와 상관없이 판 상한이 차면 받는다
-  const 안간 = 곳들.filter((x) => !(칸(x).상태 === '가봄' || ((칸(x).상태 === '못감' || 칸(x).상태 === '못깸') && 글인가(칸(x).까닭)))).map((x) => x.key);
+  const 안간 = 곳들.filter((x) => !(칸(x).상태 === '가봄' || ((칸(x).상태 === '못감' || 칸(x).상태 === '못깸') && 글인가(칸(x).이유)))).map((x) => x.key);
   const 맵빈 = 맵빈곳(지도.줄들);
   // 수만 찍으면 다음 세션이 어느 곳인지 코드를 뒤졌다(16136) — 곳 열쇠를 다섯까지 붙인다
   const 몇곳 = (들: readonly string[]): string => `${들.length}(${목록글(들, 5)})`;
   return [
     ...(열린.length === 0 ? [] : [`열린 물음 ${열린.length}`]),
-    ...(곳들.length === 0 ? ['갈 곳(STAGE) 줄이 없다'] : 안간.length === 0 ? [] : [`가 봤거나 못 가는 까닭이 안 적힌 곳 ${몇곳(안간)}`]), // words-ok 도구가 찍는 문구
+    ...(곳들.length === 0 ? ['갈 곳(STAGE) 줄이 없다'] : 안간.length === 0 ? [] : [`가 봤거나 못 가는 이유가 안 적힌 곳 ${몇곳(안간)}`]), // words-ok 도구가 찍는 문구
     ...(나아감자리(칸(지도.줄들.find((x) => x.key === 나아감열쇠))) === null ? [`${나아감열쇠} 줄이 없다`] : []),
     ...(맵빈.length === 0 ? [] : [`맵 ${맵종류.length}종류를 다 안 채운 곳 ${몇곳(맵빈)}`]),
     ...(꼭배울것빠짐(지도.줄들).length === 0 ? [] : [`꼭 배울 것 확인 줄 없음 ${꼭배울것빠짐(지도.줄들).join(' · ')}`]),

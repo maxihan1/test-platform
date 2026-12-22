@@ -35,8 +35,8 @@ const 리포트 = (summary: 첫장, approval: 리포트응답['approval'] = null
   summary, ai: null, runIds: [7], perfRunIds: [], funqaIds: [], performers: ['kim'], approval, updatedAt: '2026-11-12T02:31:00.000Z',
 });
 
-const 절들 = (덩이들: 덩이[]) => 덩이들.flatMap((d) => (d.꼴 === '절' ? [d.글] : []));
-const 글들 = (덩이들: 덩이[]) => 덩이들.flatMap((d) => (d.꼴 === '글' ? [d.글] : d.꼴 === '표' ? d.줄.flatMap((z) => z.칸) : []));
+const 절들 = (덩이들: 덩이[]) => 덩이들.flatMap((d) => (d.형태 === '절' ? [d.글] : []));
+const 글들 = (덩이들: 덩이[]) => 덩이들.flatMap((d) => (d.형태 === '글' ? [d.글] : d.형태 === '표' ? d.줄.flatMap((z) => z.칸) : []));
 
 const 첫빌드: 변경사항 = { product: { linked: false }, requirements: null, tests: null, confirmed: [] };
 
@@ -78,24 +78,24 @@ describe('QA 리포트 첫 장 글', () => {
         }),
       ),
     );
-    const 테스트표 = 덩이들.find((d) => d.꼴 === '표' && d.머리[0] === '구분' && d.머리[3] === '사유');
+    const 테스트표 = 덩이들.find((d) => d.형태 === '표' && d.머리[0] === '구분' && d.머리[3] === '사유');
     expect(테스트표).toMatchObject({ 줄: [{ 칸: ['수정', 'DM-FN-001 가입', '기대 결과 변경', '사유 기록 없음'], 결: '강조' }, { 칸: ['수정', 'DM-FN-002 이름', '케이스 파일', '케이스 수정 요청 (작성 요청 #5)'] }] });
-    expect(덩이들).toContainEqual({ 꼴: '글', 글: '기대 결과가 변경된 케이스 1건', 결: '강조' });
+    expect(덩이들).toContainEqual({ 형태: '글', 글: '기대 결과가 변경된 케이스 1건', 결: '강조' });
     const 글 = 글들(덩이들);
     expect(글).toContain('#31\nhttps://git.test/pr/31');
     expect(글).toContain('제목 기록 없음');
     expect(글).toContain('테스트 커밋 aaaaaaa → 기록 없음');
     expect(글).toContain('PRD 버전 3 → 4');
-    expect(덩이들).toContainEqual({ 꼴: '절', 글: '3. 변경 사항', 접기: { 요약: '이슈 1 · 요구사항 1 · 케이스 2 (기대 결과 변경 1)' } });
-    expect(덩이들).toContainEqual({ 꼴: '절', 글: '4. 계획 대비 차이', 접기: { 요약: '실행에 안 담김 1 · 실행하지 않은 E2E 시나리오 1' } });
+    expect(덩이들).toContainEqual({ 형태: '절', 글: '3. 변경 사항', 접기: { 요약: '이슈 1 · 요구사항 1 · 케이스 2 (기대 결과 변경 1)' } });
+    expect(덩이들).toContainEqual({ 형태: '절', 글: '4. 계획 대비 차이', 접기: { 요약: '실행에 안 담김 1 · 실행하지 않은 E2E 시나리오 1' } });
   });
 
   it('접힌 절 머리의 건수는 0 인 것을 빼고, 다 0 이면 「변경 없음」 · 「차이 없음」이다', () => {
     const 재료 = 첫장재료({ ...첫빌드, product: { linked: true, deploys: [], issues: [{ key: 'DM-12', type: 'BUG', title: null, prs: [] }] } });
     재료.plan = { cases: [], e2e: [], compat: [], perf: [] };
     const 덩이들 = 첫장글(리포트(재료));
-    expect(덩이들).toContainEqual({ 꼴: '절', 글: '3. 변경 사항', 접기: { 요약: '변경 없음' } });
-    expect(덩이들).toContainEqual({ 꼴: '절', 글: '4. 계획 대비 차이', 접기: { 요약: '차이 없음' } });
+    expect(덩이들).toContainEqual({ 형태: '절', 글: '3. 변경 사항', 접기: { 요약: '변경 없음' } });
+    expect(덩이들).toContainEqual({ 형태: '절', 글: '4. 계획 대비 차이', 접기: { 요약: '차이 없음' } });
   });
 
   it('Blocked 는 Not tested 뒤 괄호로 세고 계획 대비 차이에 막은 케이스 번호를, 앞 흐름만 바뀐 케이스는 「선행 케이스 변경」으로 강조 없이 적는다', () => {
@@ -117,9 +117,9 @@ describe('QA 리포트 첫 장 글', () => {
     expect(글).toContain('Pass 3 · Fail 1 · Not tested 3 (Blocked 2) · 그중 미확정 1건');
     expect(글).toContain('Not tested · Blocked 선행 케이스 DM-FN-011');
     expect(글).toContain('Not tested · Blocked');
-    const 테스트표 = 덩이들.find((d) => d.꼴 === '표' && d.머리[0] === '구분' && d.머리[3] === '사유');
+    const 테스트표 = 덩이들.find((d) => d.형태 === '표' && d.머리[0] === '구분' && d.머리[3] === '사유');
     expect(테스트표).toMatchObject({ 줄: [{ 칸: ['수정', 'DM-FN-011 본문', '케이스 구간', '사유 기록 없음'] }, { 칸: ['선행 케이스 변경', 'DM-FN-012 글자 수', '—', '테스트 작성 (작성 요청 #9)'] }] });
-    expect(테스트표?.꼴 === '표' ? 테스트표.줄[1]!.결 : '표 없음').toBeUndefined();
+    expect(테스트표?.형태 === '표' ? 테스트표.줄[1]!.결 : '표 없음').toBeUndefined();
   });
 
   it('이 칸 전에 굳힌 리포트(blocked · flowChanged 없음)는 괄호 · 선행 케이스 변경 줄 없이 그대로다', () => {
@@ -154,27 +154,27 @@ describe('QA 리포트 첫 장 글', () => {
     const 글 = '기능 리스크\n- 결제 실패 2건이 판정 전입니다 (DM-FN-012)\n비기능 리스크\n- 확인된 리스크 없음';
     const 남은 = (ai: 리포트응답['ai']) => {
       const 덩이들 = 첫장글({ ...리포트(첫장재료(첫빌드)), ai });
-      const 앞 = 덩이들.findIndex((d) => d.꼴 === '절' && d.글 === '6. 남은 리스크');
-      return 덩이들.slice(앞 + 1, 덩이들.findIndex((d) => d.꼴 === '절' && d.글 === '7. 승인'));
+      const 앞 = 덩이들.findIndex((d) => d.형태 === '절' && d.글 === '6. 남은 리스크');
+      return 덩이들.slice(앞 + 1, 덩이들.findIndex((d) => d.형태 === '절' && d.글 === '7. 승인'));
     };
     expect(남은({ first: 글, current: 글, editedBy: null, editedAt: null })).toEqual([
-      { 꼴: '글', 글: 'AI 작성', 결: '흐림' },
-      { 꼴: '글', 글: '기능 리스크', 결: '머리' },
-      { 꼴: '글', 글: '- 결제 실패 2건이 판정 전입니다 (DM-FN-012)' },
-      { 꼴: '글', 글: '비기능 리스크', 결: '머리' },
-      { 꼴: '글', 글: '- 확인된 리스크 없음' },
+      { 형태: '글', 글: 'AI 작성', 결: '흐림' },
+      { 형태: '글', 글: '기능 리스크', 결: '머리' },
+      { 형태: '글', 글: '- 결제 실패 2건이 판정 전입니다 (DM-FN-012)' },
+      { 형태: '글', 글: '비기능 리스크', 결: '머리' },
+      { 형태: '글', 글: '- 확인된 리스크 없음' },
     ]);
     expect(남은({ first: 글, current: '고친 글', editedBy: '이', editedAt: '2026-11-13T00:00:00.000Z' })[0]).toEqual({
-      꼴: '글',
+      형태: '글',
       글: 'AI 작성 · 수정됨 · 이 · 2026-11-13 09:00',
       결: '흐림',
     });
     expect(남은({ first: '', current: '직접 쓴 글', editedBy: '이', editedAt: '2026-11-13T00:00:00.000Z' })[0]).toEqual({
-      꼴: '글',
+      형태: '글',
       글: '직접 작성 · 이 · 2026-11-13 09:00',
       결: '흐림',
     });
-    expect(남은({ failed: true })).toEqual([{ 꼴: '글', 글: 'AI 문단을 만들지 못했습니다', 결: '흐림' }]);
+    expect(남은({ failed: true })).toEqual([{ 형태: '글', 글: 'AI 문단을 만들지 못했습니다', 결: '흐림' }]);
   });
 });
 

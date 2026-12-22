@@ -215,7 +215,7 @@ export function 표준원장(items: readonly 옮긴항목[], api: readonly 원�
   if (항목.length === 0) return { 없음: '표준 기획서에 항목이 없다' };
   const 가족들: Record<string, number> = {};
   for (const h of 항목) 가족들[가족(h.번호)] = (가족들[가족(h.번호)] ?? 0) + 1;
-  return { 항목, 가족: 가족들, 모드: { '표준 기획서': '번호' }, 경고: [], 빠진자료: [], 꼴: {} };
+  return { 항목, 가족: 가족들, 모드: { '표준 기획서': '번호' }, 경고: [], 빠진자료: [], 형태: {} };
 }
 
 /**

@@ -27,7 +27,7 @@ export const 접두사모양 = /^[A-Z][A-Z0-9]{0,11}$/;
 const 훑지않을경로 = z.array(z.string()).transform((줄들, ctx) => {
   const 결과 = 제외경로정리(줄들);
   if ('값' in 결과) return 결과.값;
-  ctx.addIssue({ code: 'custom', message: `crawlExclude ${결과.까닭}: ${결과.틀린줄}` });
+  ctx.addIssue({ code: 'custom', message: `crawlExclude ${결과.이유}: ${결과.틀린줄}` });
   return z.NEVER;
 });
 

@@ -5,7 +5,7 @@ import { 번호열머리 } from './authoring-conflicts-apply.js';
 import { 번호찾기 } from './authoring-ledger.js';
 import type { 덩이, 칸재료 } from './authoring-slots.js';
 
-type 갈래 = 덩이['갈래'];
+type 종류 = 덩이['종류'];
 
 const 세자리 = (수: number) => String(수).padStart(3, '0');
 
@@ -36,12 +36,12 @@ export function 영역번호매기기(
   정하기: (d: 덩이, tcId: string) => void,
   잡힌: ReadonlySet<string>,
   재료: Pick<칸재료, '접두사' | '요구영역'>,
-  tcId갈래: (tcId: string) => 갈래,
+  tcId갈래: (tcId: string) => 종류,
   어긋남: string[],
   알림: string[],
 ): void {
   const { 접두사 } = 재료;
-  const 열쇠 = (g: 갈래, 영역: string) => `${g}|${영역}`;
+  const 열쇠 = (g: 종류, 영역: string) => `${g}|${영역}`;
   // 같은 영역 · 같은 종류의 번호만 지금 표에서 그대로 둔다. 영역 없는 옛 형태는 안 둔다 — 영역 번호 케이스는 늘 영역을 단다
   for (const d of 덩이들) {
     const 영역 = 영역찾기(d, 재료.요구영역);
@@ -50,15 +50,15 @@ export function 영역번호매기기(
       .map((줄) => 줄.tcId)
       .find((tcId) => {
         const 열 = 번호열머리(tcId);
-        return 열 !== null && 열.머리 === 접두사 && 열.영역 === 영역 && 열.꼴 !== '옛' && tcId갈래(tcId) === d.갈래 && !잡힌.has(tcId);
+        return 열 !== null && 열.머리 === 접두사 && 열.영역 === 영역 && 열.형태 !== '옛' && tcId갈래(tcId) === d.종류 && !잡힌.has(tcId);
       });
     if (둘것 !== undefined) 정하기(d, 둘것);
   }
   const 다음 = new Map<string, number>();
   for (const tcId of 잡힌) {
     const 열 = 번호열머리(tcId);
-    if (열 === null || 열.머리 !== 접두사 || 열.영역 === undefined || 열.꼴 === '옛') continue;
-    const k = 열쇠(열.꼴, 열.영역);
+    if (열 === null || 열.머리 !== 접두사 || 열.영역 === undefined || 열.형태 === '옛') continue;
+    const k = 열쇠(열.형태, 열.영역);
     다음.set(k, Math.max(다음.get(k) ?? 0, 열.번호));
   }
   const 알린영역 = new Set<string>();
@@ -70,7 +70,7 @@ export function 영역번호매기기(
       for (const 줄 of d.줄들) 어긋남.push(d.원장차례 === undefined ? `요구 줄 ${줄.차례 + 1} — 영역 번호 애플리케이션이라 출처에 영역이 있는 원장 번호를 하나 적는다` : `요구 줄 ${줄.차례 + 1} — ${d.요구} 의 영역이 설계(docs/cases/${접두사}.design.json)에 없다`);
       continue;
     }
-    const k = 열쇠(d.갈래, 영역);
+    const k = 열쇠(d.종류, 영역);
     const 새 = (다음.get(k) ?? 0) + 1;
     if (새 > 999) {
       for (const 줄 of d.줄들) 어긋남.push(`요구 줄 ${줄.차례 + 1} — 새 번호가 999 를 넘는다`);
@@ -81,6 +81,6 @@ export function 영역번호매기기(
       continue;
     }
     다음.set(k, 새);
-    정하기(d, `${접두사}-${d.갈래}-${영역}-${세자리(새)}`);
+    정하기(d, `${접두사}-${d.종류}-${영역}-${세자리(새)}`);
   }
 }
