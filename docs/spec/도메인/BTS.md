@@ -599,7 +599,7 @@ POST   /api/settings/projects/:projectId/bts/keys/:which   — which = deploy | 
   → 201 { key }   — 원문은 이 응답 한 번뿐 · 409 NOT_LINKED(연결 없음) · 404 NOT_FOUND(프로젝트 없음)
 POST   /api/settings/projects/:projectId/bts/choices   { baseUrl, botUsername }   — 상태 매핑 고르개에 채울 목록 (BTS-F3-05 · bts/choices.ts)
   → 200 { statuses: [{ key, name }], resolutions: [{ name }] }   — BTS GET /api/v1/statuses · /api/v1/resolutions 를 그 이름의 대신 PAT 로 부른다(로그인만 하면 읽힌다)
-  → 400 SSO_REQUIRED(SSO 를 끈 설치) · 400 BOT_NOT_ALLOWED(BTS_BOT_USERNAMES 밖 이름) · 400 BTS_URL_NOT_ALLOWED(BTS_URLS 밖 주소) · 400 BTS_UNREACHABLE(둘 중 하나라도 200 이 아님 · 닿지 않음 · 대신 PAT 를 못 받음) · 400 INVALID_REQUEST(꼴)
+  → 400 SSO_REQUIRED(SSO 를 끈 설치) · 400 BOT_NOT_ALLOWED(BTS_BOT_USERNAMES 밖 이름) · 400 BTS_URL_NOT_ALLOWED(BTS_URLS 밖 주소) · 400 BTS_UNREACHABLE(둘 중 하나라도 200 이 아님 · 닿지 않음 · 대신 PAT 를 못 받음) · 400 INVALID_REQUEST(형태)
   — 상태는 BTS 전체 목록이다. 그 프로젝트 워크플로 목록은 워크플로 고치기 권한이 들어 「QA Hub AI」 열쇠로 못 읽는다 — 그 프로젝트에 없는 상태를 고르면 보드 칸 · 상태 옮기기가 BTS 에서 깨진다
 POST   /api/settings/projects/:projectId/bts/setup   — BTS 자동 설정 (BTS-F3-05 · bts/setup.ts). 누른 운영 계정의 대신 PAT(그 계정 auth_sub 로 Auth 에서 받는다 — 2026-11-04 S25)로 부른다
   → 200 { items: [{ what: 'WEBHOOK' | 'RULE_ASSIGNEE' | 'RULE_PR' | 'BOARD', ok, status? }] }   — status 는 BTS 가 준 상태 코드(0 은 닿지 않음). 하나가 막혀도 나머지는 한다. 보드가 하나도 없으면 BOARD 는 status 404(화면 「보드 없음」). 그 사이 연결이 끊겨 규칙 토큰을 못 만들면 규칙 둘은 status 409

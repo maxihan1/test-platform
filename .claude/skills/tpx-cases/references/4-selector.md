@@ -26,7 +26,7 @@ npx playwright cli -s=probe close
 
 도구 호출 한 번이 모델 한 바퀴라 **명령 수가 곧 시간 · 토큰이다.** `--raw` 는 세션 뒤 · 명령 앞에 둔다(`-s=probe --raw click e8`).
 
-| 할 일 | 명령 | 까닭 |
+| 할 일 | 명령 | 이유 |
 |---|---|---|
 | 누르기 · 채우기 · 이동 | `--raw click e8` · `--raw fill e8 '<값>'` | 명령마다 붙는 화면 상태 · 생성 코드 · 스냅샷 링크가 빠진다 |
 | 요소 주소 받기 | `--raw generate-locator e8` | Playwright 생성기가 testid 부터 고른다 — 스냅샷에는 `data-testid` 가 안 보인다. 아래 testid · `nth()` 규칙은 그대로 |
