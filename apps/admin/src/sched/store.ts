@@ -149,10 +149,10 @@ export async function 실행가능붙이기(projectId: number, 앱들: Map<numbe
 export type 예약훅 = (c: PoolClient, id: number) => Promise<예약막힘 | null>;
 
 /** 막힌 저장 — 되돌리기를 부르고 막힌 이유를 돌려준다 */
-async function 막힌저장(c: PoolClient, 막힘: 예약막힘): Promise<{ 막힘: 예약막힘['까닭'] }> {
+async function 막힌저장(c: PoolClient, 막힘: 예약막힘): Promise<{ 막힘: 예약막힘['이유'] }> {
   await c.query('ROLLBACK');
   await 막힘.되돌리기();
-  return { 막힘: 막힘.까닭 };
+  return { 막힘: 막힘.이유 };
 }
 
 /** 저장 — 담은 줄 · 대상 서버는 지우고 다시 넣는다. 이름이 겹치면 'NAME_TAKEN', 디바이스 예약이 막히면 그 이유고 아무것도 저장하지 않는다 */
@@ -161,7 +161,7 @@ export async function 세트쓰기(
   몸: 세트몸,
   사람: string,
   예약?: 예약훅,
-): Promise<number | 'NAME_TAKEN' | { 막힘: 예약막힘['까닭'] }> {
+): Promise<number | 'NAME_TAKEN' | { 막힘: 예약막힘['이유'] }> {
   const c = await pool.connect();
   try {
     await c.query('BEGIN');
@@ -210,7 +210,7 @@ export async function 세트바꾸기(
   사람: string,
   기준검사?: () => Promise<boolean>,
   예약?: 예약훅,
-): Promise<boolean | { 막힘: 예약막힘['까닭'] }> {
+): Promise<boolean | { 막힘: 예약막힘['이유'] }> {
   const c = await pool.connect();
   try {
     await c.query('BEGIN');

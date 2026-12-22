@@ -85,8 +85,8 @@ export const 실행말: Record<string, string> = {
   'Device VISION 의 Android 디바이스 Chrome': 'Chrome on an Android phone in Device VISION',
   '동작마다 1초씩 천천히 실행': 'One second slower per action',
   '실제 디바이스 Chrome': 'Chrome on a real phone',
-  '원래 실행을 읽지 못해 모바일 실행 위치를 가상 디바이스로 선택해 두었습니다 ({까닭})':
-    'Could not read the original run, so the mobile run location is set to the virtual device ({까닭})',
+  '원래 실행을 읽지 못해 모바일 실행 위치를 가상 디바이스로 선택해 두었습니다 ({이유})':
+    'Could not read the original run, so the mobile run location is set to the virtual device ({이유})',
   '상태': 'Status',
 
   // 실행 기록 목록 (§8.7)
@@ -471,7 +471,7 @@ export const 실행말: Record<string, string> = {
   '이 단계는 기대 결과와 다른 곳이 없습니다': 'Nothing in this step differs from the expected values',
   '기대': 'Expected',
   '{bts} 에 보내는 중': 'Sending to {bts}',
-  '{bts} 등록 실패 · {까닭}': 'Could not file in {bts} · {까닭}',
+  '{bts} 등록 실패 · {이유}': 'Could not file in {bts} · {이유}',
   '다시 보내기': 'Send again',
   '{bts} {키} 에서 확인 중': 'Under review in {bts} {키}',
   '판정할 이슈 모아 보기': 'Issues to judge',

@@ -128,12 +128,12 @@ function 마법사({ 시나리오, service, user }: { 시나리오: PerfScenario
 
   /** 그 단계 칸이 덜 됐으면 거기로 보내고 참 */
   function 막힘(단계: 단계): boolean {
-    const 까닭 = 넘길이유(단계, 넘길재료, 언어);
-    if (까닭 === null) return false;
+    const 이유 = 넘길이유(단계, 넘길재료, 언어);
+    if (이유 === null) return false;
     스스로(단계);
     set지금(단계);
     set알림(null);
-    set걸린칸(까닭.칸);
+    set걸린칸(이유.칸);
     첫오류로();
     return true;
   }

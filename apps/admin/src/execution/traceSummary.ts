@@ -10,7 +10,7 @@ export type 가름 = '깨짐' | '값 다름' | '서버 오류(5xx)' | '끊김' |
 
 export interface 실패요약 {
   가름: 가름;
-  까닭: string;
+  이유: string;
   단계: 단계줄 | null;
   실패조작: 조작줄 | null;
   앞조작: 조작줄[];
@@ -62,31 +62,31 @@ export function 가르기(풀림: 풀린trace, 단계들: readonly 단계줄[]):
   const 콘솔 = 풀림.console.filter(그단계);
   const 머리 = { 단계, 실패조작, 앞조작, api, 콘솔, 한도의심: null };
 
-  if (단계 === null) return { ...머리, 가름: '모름', 까닭: '실패한 단계가 없다 — 단계 밖(준비 · 테스트 제한 시간)에서 멈췄다' };
+  if (단계 === null) return { ...머리, 가름: '모름', 이유: '실패한 단계가 없다 — 단계 밖(준비 · 테스트 제한 시간)에서 멈췄다' };
   const 실패때 = 실패조작 === null ? Infinity : 실패조작.atMs + (실패조작.durationMs ?? 0);
   const 다시됨 = (n: 네트워크줄): boolean => api.some((m) => m.atMs > n.atMs && m.method === n.method && m.url === n.url && m.status !== null && m.status < 400);
   const 탓 = api.filter((n) => n.atMs <= 실패때 && !다시됨(n));
   const 서버 = 탓.find((n) => (n.status ?? 0) >= 500);
-  if (서버 !== undefined) return { ...머리, 가름: '서버 오류(5xx)', 까닭: n줄(서버) };
+  if (서버 !== undefined) return { ...머리, 가름: '서버 오류(5xx)', 이유: n줄(서버) };
   const 끊김 = 탓.find((n) => n.status === null && n.failure !== null);
-  if (끊김 !== undefined) return { ...머리, 가름: '끊김', 까닭: `${n줄(끊김)} — ${끊김.failure ?? ''}` };
+  if (끊김 !== undefined) return { ...머리, 가름: '끊김', 이유: `${n줄(끊김)} — ${끊김.failure ?? ''}` };
 
   const 판정 = 단계.failed[0];
   if (단계.error === null && 판정 !== undefined) {
-    return { ...머리, 가름: '값 다름', 까닭: `「${판정.statement}」 기대 ${값글(판정.expected)} · 실제 ${값글(판정.actual)}` };
+    return { ...머리, 가름: '값 다름', 이유: `「${판정.statement}」 기대 ${값글(판정.expected)} · 실제 ${값글(판정.actual)}` };
   }
   const 오류 = 실패조작?.error ?? 단계.error;
   if (오류 !== null) {
     const 넣은 = [...앞조작].reverse().find((a) => 넣기.test(a.title) && a.value !== null && a.value !== 가림);
     const 한도의심 = 시간초과.test(오류) && 넣은 !== undefined ? { target: 넣은.target ?? 넣은.title, 길이: 넣은.value!.length } : null;
-    return { ...머리, 가름: '깨짐', 까닭: 깨짐이유(오류), 한도의심 };
+    return { ...머리, 가름: '깨짐', 이유: 깨짐이유(오류), 한도의심 };
   }
-  return { ...머리, 가름: '모름', 까닭: '단계가 실패했는데 오류 · 판정이 없다' };
+  return { ...머리, 가름: '모름', 이유: '단계가 실패했는데 오류 · 판정이 없다' };
 }
 
 /** 자식이 읽을 몇 줄. 자르기 전이다 — 요약줄들이 가린 뒤에 자른다 */
 export function 요약글(요약: 실패요약): string[] {
-  const 줄: string[] = [`가름: ${요약.가름} — ${요약.까닭}`];
+  const 줄: string[] = [`가름: ${요약.가름} — ${요약.이유}`];
   if (요약.단계 !== null) 줄.push(`단계 ${요약.단계.seq} 「${요약.단계.title}」`);
   if (요약.실패조작 !== null) 줄.push(`실패 조작: ${요약.실패조작.title} — ${첫줄(요약.실패조작.error ?? '')}`);
   if (요약.앞조작.length > 0) 줄.push(`앞 조작: ${요약.앞조작.map((a) => a.title).join(' · ')}`);

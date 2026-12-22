@@ -57,7 +57,7 @@ export interface 시작갈래 {
   prompt?: 'login';
 }
 
-export async function 시작(s: SSO설정, 갈래: 시작갈래 = {}): Promise<{ url: string; 왕복: 왕복값 }> {
+export async function 시작(s: SSO설정, 종류: 시작갈래 = {}): Promise<{ url: string; 왕복: 왕복값 }> {
   const config = await 발견(s);
   const 왕복 = { state: oidc.randomState(), nonce: oidc.randomNonce(), verifier: oidc.randomPKCECodeVerifier() };
   const url = oidc.buildAuthorizationUrl(config, {
@@ -67,8 +67,8 @@ export async function 시작(s: SSO설정, 갈래: 시작갈래 = {}): Promise<{
     nonce: 왕복.nonce,
     code_challenge: await oidc.calculatePKCECodeChallenge(왕복.verifier),
     code_challenge_method: 'S256',
-    ...(갈래.loginHint === undefined ? {} : { login_hint: 갈래.loginHint }),
-    ...(갈래.prompt === undefined ? {} : { prompt: 갈래.prompt }),
+    ...(종류.loginHint === undefined ? {} : { login_hint: 종류.loginHint }),
+    ...(종류.prompt === undefined ? {} : { prompt: 종류.prompt }),
   });
   return { url: url.href, 왕복 };
 }

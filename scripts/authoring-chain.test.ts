@@ -284,15 +284,15 @@ describe('차단됐나 — 훅이 막은 push 는 다시 해도 같다', () => {
 
 describe('push실패 — 다시 할지와 사유', () => {
   it('시간 초과는 다시 하지 않는다 — 원격에 닿았을 수 있다', () => {
-    const 판단 = push실패({ 시간초과: true, 까닭: '시간 초과 — git 이 600초 안에 안 끝났다', 오류: '' });
+    const 판단 = push실패({ 시간초과: true, 이유: '시간 초과 — git 이 600초 안에 안 끝났다', 오류: '' });
     expect(판단.그만).toBe(true);
-    expect(판단.까닭).toContain('시간 초과');
-    expect(판단.까닭).toContain('원격에 닿았을 수 있다 — PR 목록을 확인하라');
+    expect(판단.이유).toContain('시간 초과');
+    expect(판단.이유).toContain('원격에 닿았을 수 있다 — PR 목록을 확인하라');
   });
 
   it('훅 차단은 그만, 네트워크는 다시 한다', () => {
-    expect(push실패({ 시간초과: false, 까닭: 'x', 오류: '머리말\n[차단] 새 폴더' })).toEqual({ 까닭: '[차단] 새 폴더', 그만: true });
-    expect(push실패({ 시간초과: false, 까닭: 'git 실패', 오류: '' })).toEqual({ 까닭: 'git 실패', 그만: false });
+    expect(push실패({ 시간초과: false, 이유: 'x', 오류: '머리말\n[차단] 새 폴더' })).toEqual({ 이유: '[차단] 새 폴더', 그만: true });
+    expect(push실패({ 시간초과: false, 이유: 'git 실패', 오류: '' })).toEqual({ 이유: 'git 실패', 그만: false });
   });
 });
 
@@ -466,8 +466,8 @@ describe('진짜 main — 로컬 참조가 아니라 GitHub 에 묻는다', () =
 });
 
 describe('같은 PR 을 이어 갱신한다 — 브랜치는 요청 하나에 author-<뿌리> 하나 (작성 §7 「실행 기록」)', () => {
-  const 가짜 = (답: Record<string, { ok: boolean; 낸것: string; 까닭?: string }>) => (명령: string, 인자: string[]) =>
-    답[[명령, ...인자].join(' ')] ?? { ok: false, 낸것: '', 까닭: `모르는 명령: ${[명령, ...인자].join(' ')}` };
+  const 가짜 = (답: Record<string, { ok: boolean; 낸것: string; 이유?: string }>) => (명령: string, 인자: string[]) =>
+    답[[명령, ...인자].join(' ')] ?? { ok: false, 낸것: '', 이유: `모르는 명령: ${[명령, ...인자].join(' ')}` };
 
   it('원격에 그 브랜치가 없으면 처음 올리는 것이라 덮어써도 된다', () => {
     expect(덮어쓸수없는이유(가짜({ 'git ls-remote origin refs/heads/author-5': { ok: true, 낸것: '' } }), 5)).toBeNull();
@@ -499,7 +499,7 @@ describe('같은 PR 을 이어 갱신한다 — 브랜치는 요청 하나에 au
       [`git log -1 --format=%s ${'b'.repeat(40)}`]: { ok: true, 낸것: '리뷰 반영\n' },
     });
     expect(덮어쓸수없는이유(러너, 5)).toMatchObject({ 그만: true });
-    expect(덮어쓸수없는이유(러너, 5)?.까닭).toContain('사람이 푸시한');
+    expect(덮어쓸수없는이유(러너, 5)?.이유).toContain('사람이 푸시한');
   });
   it('원격을 못 읽으면 덮어쓰지 않는다 — 네트워크일 수 있어 다시 해 본다', () => {
     expect(덮어쓸수없는이유(가짜({}), 5)).toMatchObject({ 그만: false });

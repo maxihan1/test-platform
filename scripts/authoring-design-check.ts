@@ -7,6 +7,7 @@ import { type 얼린설계, 거절머리 } from './authoring-design-ai-types.js'
 import { type 항목줄, 커버리지검사 } from './authoring-design-cover.js';
 import { 번호찾기 } from './authoring-ledger.js';
 import { 기준줄열쇠, 화면잡이줄인가 } from './authoring-slots.js';
+import { 옛칸읽기 } from './authoring-old-keys.js';
 
 export type 설계항목 = 검사원장항목;
 
@@ -31,19 +32,19 @@ export interface 얼린재료 {
 }
 
 /** 기준(main)의 design.json 글 → 얼린 설계. 못 읽으면 이유 — 깨진 기준을 없는 것으로 치면 지문이 같은 요구의 설계를 바꿔도 못 잡는다 */
-export function 기준설계읽기(글: string, 경로: string): { 설계: 얼린설계 } | { 까닭: string } {
+export function 기준설계읽기(글: string, 경로: string): { 설계: 얼린설계 } | { 이유: string } {
   try {
     const 읽은 = 얼린설계읽기(JSON.parse(글));
-    return 읽은.오류.length > 0 ? { 까닭: `기준 버전의 ${경로} 형식 오류: ${읽은.오류.slice(0, 3).join(' · ')}` } : { 설계: 읽은.설계 };
+    return 읽은.오류.length > 0 ? { 이유: `기준 버전의 ${경로} 형식 오류: ${읽은.오류.slice(0, 3).join(' · ')}` } : { 설계: 읽은.설계 };
   } catch (e) {
-    return { 까닭: `기준 버전의 ${경로} 를 못 읽었다: ${e instanceof Error ? e.message : String(e)}` };
+    return { 이유: `기준 버전의 ${경로} 를 못 읽었다: ${e instanceof Error ? e.message : String(e)}` };
   }
 }
 
 const 칸축 = ['경계', '예외'] as const;
 type 칸축 = (typeof 칸축)[number];
 const 칸축인가 = (글: string): 글 is 칸축 => (칸축 as readonly string[]).includes(글);
-const 거절머리식 = (까닭: string) => 거절머리.find((h) => new RegExp(`^${h} —\\s*\\S`).test(까닭));
+const 거절머리식 = (이유: string) => 거절머리.find((h) => new RegExp(`^${h} —\\s*\\S`).test(이유));
 
 /** 얼린 설계 글에서 지문만 뽑는다 — 요구 문장이 바뀌었는데 설계가 옛 것이면 막으려고 */
 const 지문들 = (원문: unknown): Map<string, string> => {
@@ -87,20 +88,20 @@ export function 설계대조(
     const 요구칸 = (행['요구'] ?? '').trim();
     const 축 = (행['축'] ?? '').trim();
     const 값 = (행['값'] ?? '').trim();
-    const 까닭 = (행['까닭'] ?? '').trim();
+    const 이유 = (옛칸읽기(행)['이유'] ?? '').trim();
     const [번호, ...더] = 번호찾기(요구칸).번호들;
     const 틀림 = (이유: string) => 형식오류.push(`설계 거절 줄 「${요구칸}」 — ${이유}`);
     // 범위 · 여러 번호를 받으면 한 줄로 요구 여럿을 말없이 빼게 된다 — 칸마다 이유를 남기게 한다
     if (/[~～]/.test(요구칸)) 틀림('범위는 안 된다');
     else if (번호 === undefined || 더.length > 0) 틀림('요구 번호가 하나가 아니다');
     else if (!칸축인가(축)) 틀림('축은 경계 · 예외 중 하나다');
-    else if (까닭 === '') 틀림('까닭이 비었다');
+    else if (이유 === '') 틀림('이유가 비었다');
     // 설계가 요구하지 않는 칸의 거절은 무시한다 — 앞 실행이 main 에 남긴 거절 줄이 기획서 개정으로 쓸모없어져도 관문 0 을 막지 않게
     else if (요구한다(번호, 축)) {
-      const 머리 = 거절머리식(까닭);
+      const 머리 = 거절머리식(이유);
       // 이번에 안 보는 요구사항의 줄은 머리를 안 본다. main 표에 머리 없는 옛 거절 줄이 149줄 남아 있어 상관없는 작성마다 그 줄을 수정하게 했다(AFX-F3-01 D8)
       if (안봄.has(번호)) 거절칸.add(`${번호} ${축}`);
-      else if (머리 === undefined) 틀림(`까닭은 「${거절머리.join(' · ')}」 가운데 하나로 시작하고 「<머리> — <이유>」 형태다`);
+      else if (머리 === undefined) 틀림(`이유는 「${거절머리.join(' · ')}」 가운데 하나로 시작하고 「<머리> — <이유>」 형태다`);
       // 표 줄의 값은 설계 항목을 빼지 않는다(옛 표 호환) — 시험 값 하나를 빼려면 설계 JSON 거절로 보낸다
       else if (값 === '' && !값없이되는머리.has(머리)) 틀림('값이 빈 거절 줄(그 축 전체)은 "오판 —" · "같은 한도 —" 만 쓴다. 시험 값 하나를 빼려면 표가 아니라 설계 JSON 의 거절에 값과 같이 적고 다시 얼린다');
       else 거절칸.add(`${번호} ${축}`);

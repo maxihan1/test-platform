@@ -79,10 +79,10 @@ describe.skipIf(연결 === undefined)('QA 리포트 변경 사항', { timeout: 6
       [1, '2026-10-30T00:00:00Z', [{ reqId: 'XQC-REQ-001', text: '로그인한다' }, { reqId: 'XQC-REQ-002', text: '로그아웃한다' }]],
       [2, '2026-11-03T00:00:00Z', [{ reqId: 'XQC-REQ-001', text: '두 단계로 로그인한다' }, { reqId: 'XQC-REQ-003', text: '비밀번호를 바꾼다' }]],
     ] as const) {
-      const 꼴 = items.map((x) => ({ ...x, feature: '계정', basis: [], status: 'CONFIRMED' }));
+      const 형태 = items.map((x) => ({ ...x, feature: '계정', basis: [], status: 'CONFIRMED' }));
       await pool.query(
         `INSERT INTO prd_version (service_id, version, items, last_no, source, saved_by, saved_by_name, saved_at) VALUES ($1, $2, $3, 3, 'PERSON', 'xqc', 'xqc', $4)`,
-        [앱, v, JSON.stringify(꼴), at],
+        [앱, v, JSON.stringify(형태), at],
       );
     }
 

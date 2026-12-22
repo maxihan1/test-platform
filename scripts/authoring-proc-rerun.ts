@@ -63,10 +63,10 @@ export const 남은Fail안내 = (다름파일: string): string =>
 
 /** 그 파일의 최종 확인 기록을 회차 번호마다. 같은 부름에서 Playwright 를 다시 띄운 차례(`끝-1.1`)는 같은 회차다 */
 function 끝회차들(판들: readonly 돌린판[], 기록머리: string): Map<number, 돌린판[]> {
-  const 꼴 = new RegExp(`^${끝머리(기록머리)}-(\\d+)`);
+  const 형태 = new RegExp(`^${끝머리(기록머리)}-(\\d+)`);
   const 모음 = new Map<number, 돌린판[]>();
   for (const p of 판들) {
-    const n = 꼴.exec(p.기록)?.[1];
+    const n = 형태.exec(p.기록)?.[1];
     if (n !== undefined) 모음.set(Number(n), [...(모음.get(Number(n)) ?? []), p]);
   }
   return 모음;

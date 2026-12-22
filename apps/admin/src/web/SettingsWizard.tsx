@@ -135,14 +135,14 @@ export function SettingsWizard(p: Props) {
     if (갈곳 !== 지금) 간다(갈곳, 갈곳 > 지금 ? 'fwd' : 'back');
     return 갈곳;
   });
-  const 막혔다 = (까닭: string) => {
-    set이유(까닭);
+  const 막혔다 = (이유: string) => {
+    set이유(이유);
     set흔들((n) => n + 1);
   };
 
   function 다음() {
-    const 까닭 = 막는이유(st, 값, 새프로젝트, 쓰는것, 언어);
-    if (까닭 !== null) return 막혔다(까닭);
+    const 이유 = 막는이유(st, 값, 새프로젝트, 쓰는것, 언어);
+    if (이유 !== null) return 막혔다(이유);
     // 확인 단계는 값을 다시 보여 줄 뿐이다 — 만들기 전에 따로 묻는다 (2026-11-26 사용자)
     if (st === 'confirm') return set만들기묻기(true);
     간다(지금 + 1, 'fwd');

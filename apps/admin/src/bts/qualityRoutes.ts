@@ -25,9 +25,9 @@ export default async function btsQualityRoutes(app: FastifyInstance): Promise<vo
     if (!작성계정인가(req.user?.username ?? '')) return reply.code(403).send({ error: 'NOT_AUTHORING_AGENT' });
     const id = 번호(req.params.id);
     if (id === null) return reply.code(400).send({ error: 'BAD_ID' });
-    const 꼴 = 상태몸.safeParse(req.body);
-    if (!꼴.success) return reply.code(400).send({ error: 'INVALID_REQUEST', detail: 'state' });
-    if (!(await 수정PR상태적기(id, 꼴.data.state))) return reply.code(404).send({ error: 'NOT_FOUND' });
+    const 형태 = 상태몸.safeParse(req.body);
+    if (!형태.success) return reply.code(400).send({ error: 'INVALID_REQUEST', detail: 'state' });
+    if (!(await 수정PR상태적기(id, 형태.data.state))) return reply.code(404).send({ error: 'NOT_FOUND' });
     return reply.code(204).send();
   });
 }

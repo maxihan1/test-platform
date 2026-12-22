@@ -59,8 +59,8 @@ async function 짓는다(driver: AppDriver, 바꿀: 폰상태): Promise<할것[]
     if (typeof 망?.wifi !== 'boolean' || typeof 망.data !== 'boolean') throw new Error(`네트워크 상태를 못 읽었다 — 와이파이 · 모바일 데이터 켬 여부가 없는 답이다: ${JSON.stringify(앞)}`);
     // 켜져 있던 것만 끈다 — 모바일 데이터가 없는 폰(SIM 없음)에 데이터 끄기를 보내지 않는다
     const 켜진 = (['wifi', 'data'] as const).filter((k) => 망[k] === true);
-    const 꼴 = (켬: boolean): 폰요청[] => (켜진.length === 0 ? [] : [실행('mobile: setConnectivity', Object.fromEntries(켜진.map((k) => [k, 켬])))]);
-    목록.push({ 못함: '네트워크를 못 끊었다', 무엇: '네트워크', 바꾸기: 꼴(false), 되돌리기: 꼴(true) });
+    const 형태 = (켬: boolean): 폰요청[] => (켜진.length === 0 ? [] : [실행('mobile: setConnectivity', Object.fromEntries(켜진.map((k) => [k, 켬])))]);
+    목록.push({ 못함: '네트워크를 못 끊었다', 무엇: '네트워크', 바꾸기: 형태(false), 되돌리기: 형태(true) });
   }
   if (바꿀.방향 !== undefined) {
     const 앞 = String(await 막히면('화면 방향을 못 읽었다', () => driver.getOrientation())).toUpperCase();
@@ -75,8 +75,8 @@ async function 짓는다(driver: AppDriver, 바꿀: 폰상태): Promise<할것[]
   if (바꿀.어두운화면 !== undefined) {
     const 앞 = String(await 읽는다(driver, '어두운 화면 설정을 못 읽었다', 실행('mobile: getUiMode', { mode: 'night' })));
     const 뒤 = 바꿀.어두운화면 ? 'yes' : 'no';
-    const 꼴 = (value: string): 폰요청[] => (앞 === 뒤 ? [] : [실행('mobile: setUiMode', { mode: 'night', value })]);
-    목록.push({ 못함: '어두운 화면을 변경하지 못했다', 무엇: '어두운 화면', 바꾸기: 꼴(뒤), 되돌리기: 꼴(앞) });
+    const 형태 = (value: string): 폰요청[] => (앞 === 뒤 ? [] : [실행('mobile: setUiMode', { mode: 'night', value })]);
+    목록.push({ 못함: '어두운 화면을 변경하지 못했다', 무엇: '어두운 화면', 바꾸기: 형태(뒤), 되돌리기: 형태(앞) });
   }
   if (바꿀.글자크기 !== undefined) {
     const 셸 = '(디바이스 셸 — Device VISION 이 adb_shell 을 열어야 한다)';
@@ -216,9 +216,9 @@ export async function 폰상태에서<값>(driver: AppDriver, 바꿀: 폰상태,
 }
 
 /** 폰 시각 — 형태는 moment 형태(기본 YYYY-MM-DDTHH:mm:ssZ)이고 폰 시간대 기준이다. 「오늘」이 러너가 아니라 폰의 날짜여야 하는 케이스가 쓴다 */
-export async function 폰시각(driver: AppDriver, 꼴?: string): Promise<string> {
+export async function 폰시각(driver: AppDriver, 형태?: string): Promise<string> {
   try {
-    return String(await driver.execute('mobile: getDeviceTime', 꼴 === undefined ? {} : { format: 꼴 })).trim();
+    return String(await driver.execute('mobile: getDeviceTime', 형태 === undefined ? {} : { format: 형태 })).trim();
   } catch (err) {
     throw new Error(`디바이스 시각을 못 읽었다 — ${오류글(err)}`);
   }

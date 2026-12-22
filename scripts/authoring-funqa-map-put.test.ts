@@ -68,7 +68,7 @@ describe('지도 업데이트', () => {
     });
     const 글 = await 지도업데이트({
       통로: { 주소기지: 'http://admin', 토큰: 't', 번호: 7 }, 자료: d, 비밀: 덧.비밀 ?? [], 빌드: '2.1.3', 알린다: (x) => void 알림.push(x),
-      지도받기: async () => (덧.지도 === null ? { 까닭: '서버 500' } : { 글: 덧.지도 ?? 지도본() }),
+      지도받기: async () => (덧.지도 === null ? { 이유: '서버 500' } : { 글: 덧.지도 ?? 지도본() }),
       비교: async () => { mkdirSync(join(d, 'funqa-sim', '확인'), { recursive: true }); writeFileSync(join(d, 'funqa-sim', '확인', '지도수정.json'), JSON.stringify(덧.실측 ?? [null])); return []; },
     });
     return { 글, 보낸, 알림 };
@@ -160,12 +160,12 @@ describe('업데이트한 값 지키기', () => {
   it('계산해 수정한 값이 든 줄은 PRD 로 옮기지 않는다(테스트 기대 결과가 되지 않게). 게임에서 다시 읽을 줄로도 내밀지 않는다', () => {
     const 대봄 = { 값파일: '탑' };
     const 본줄 = (data: Record<string, unknown>, text = 글) => 지도본(탑줄({ text, data: { 대봄, 'Status.Data.AttackTime': 4, ...data } }));
-    const 갈래 = (data: Record<string, unknown>) => 가르기(지도읽기(본줄(data)).줄들.find((x) => x.key === 'tower:탑')!, '2.1.3', undefined, 2);
-    expect(갈래({})).toEqual({ 갈래: '확인' });
-    for (const 근거 of [탑수정.근거, ['값파일:탑#Status.Data.Damage']]) expect(갈래({ 정정: [{ ...정정[0], 근거 }] })).toEqual({ 갈래: '지도', 까닭: 'fun QA 측정이 계산해 수정한 값이 든 줄 — PRD 로 옮기지 않는다' });
+    const 종류 = (data: Record<string, unknown>) => 가르기(지도읽기(본줄(data)).줄들.find((x) => x.key === 'tower:탑')!, '2.1.3', undefined, 2);
+    expect(종류({})).toEqual({ 종류: '확인' });
+    for (const 근거 of [탑수정.근거, ['값파일:탑#Status.Data.Damage']]) expect(종류({ 정정: [{ ...정정[0], 근거 }] })).toEqual({ 종류: '지도', 이유: 'fun QA 측정이 계산해 수정한 값이 든 줄 — PRD 로 옮기지 않는다' });
     // 글에 그 값이 없거나, 배우기 세션이 게임에서 다시 읽어 더한 기록(식이 없다)이면 옮긴다
-    expect(갈래({ 정정: [{ ...정정[0], 뒤: '공격 간격 9' }] })).toEqual({ 갈래: '확인' });
-    expect(갈래({ 정정: [{ 앞: '공격 간격 4', 뒤: '공격 간격 8.3', 근거: ['값파일:탑#Status.Data.Damage'] }] })).toEqual({ 갈래: '확인' });
+    expect(종류({ 정정: [{ ...정정[0], 뒤: '공격 간격 9' }] })).toEqual({ 종류: '확인' });
+    expect(종류({ 정정: [{ 앞: '공격 간격 4', 뒤: '공격 간격 8.3', 근거: ['값파일:탑#Status.Data.Damage'] }] })).toEqual({ 종류: '확인' });
     const 남은 = (지도: string): boolean => { const d = 쓰기([], {}, 지도); writeFileSync(join(d, 'game-build.txt'), '2.1.3'); return 정리할줄(d).includes('tower:탑'); };
     expect([남은(본줄({ 정정 })), 남은(본줄({ 정정, 'Status.Data.AttackTime': 5 })), 남은(본줄({}, '빌드 데이터 값: 공격 간격 8.3'))]).toEqual([false, true, true]);
   });

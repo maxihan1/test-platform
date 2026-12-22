@@ -21,10 +21,10 @@ interface 입력 {
   보낼: ScenarioPart[];
   앱들: readonly 앱줄[];
   /** 바닥에 막는 이유를 띄운다. null 이면 지운다 */
-  on까닭: (까닭: string | null) => void;
+  on이유: (이유: string | null) => void;
 }
 
-export function useWizardEnd({ 서비스, 디바이스, 이름, 보낼, 앱들, on까닭 }: 입력) {
+export function useWizardEnd({ 서비스, 디바이스, 이름, 보낼, 앱들, on이유 }: 입력) {
   const t = use말();
   const 언어 = use언어();
   const [고른서버, set고른서버] = useState<string | null>(null);
@@ -37,7 +37,7 @@ export function useWizardEnd({ 서비스, 디바이스, 이름, 보낼, 앱들, 
   const [저장묻나, set저장묻나] = useState(false);
   const [저장됨, set저장됨] = useState<{ id: number; version: number; 이름: string } | null>(null);
   const 시험원본 = useScenarioTrial(시험열쇠(null));
-  const 정식 = useScenarioRun({ id: null, 어디서: 'scenarios', on글: on까닭, on새주소: () => undefined });
+  const 정식 = useScenarioRun({ id: null, 어디서: 'scenarios', on글: on이유, on새주소: () => undefined });
 
   const 서버들 = 서버선택지(앱들, 서비스, 보낼);
   const 가능 = 서버들.filter((s) => s.없는곳.length === 0);
@@ -70,7 +70,7 @@ export function useWizardEnd({ 서비스, 디바이스, 이름, 보낼, 앱들, 
     try {
       return await scenarioApi.create({ service: 서비스, name: 이름.trim(), platform: 디바이스, parts: 보낼 });
     } catch (err) {
-      on까닭(message(err, 언어));
+      on이유(message(err, 언어));
       return null;
     } finally {
       set저장중(false);
@@ -86,7 +86,7 @@ export function useWizardEnd({ 서비스, 디바이스, 이름, 보낼, 앱들, 
       set서버열기(true);
       return '대상 서버를 먼저 선택합니다';
     }
-    on까닭(null);
+    on이유(null);
     if (실행) {
       set확인('formal');
       return null;

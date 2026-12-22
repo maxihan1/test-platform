@@ -15,7 +15,7 @@ function 상태글(줄: 자동수정상세, t: ReturnType<typeof use말>): strin
     case 'FIXING':
       return t('테스트를 수정하는 중');
     case 'WAIT_MERGE':
-      if (줄.needsPerson && 줄.personWhy.length > 0) return t('반영을 기다리는 중 — 사람 확인이 필요합니다 · {까닭}', { 까닭: 줄.personWhy.join(' · ') });
+      if (줄.needsPerson && 줄.personWhy.length > 0) return t('반영을 기다리는 중 — 사람 확인이 필요합니다 · {이유}', { 이유: 줄.personWhy.join(' · ') });
       if (줄.needsPerson) return t('반영을 기다리는 중 — 사람 확인이 필요합니다');
       return 줄.merge === 'AUTO' ? t('자동 반영하는 중') : t('반영을 기다리는 중');
     case 'RERUNNING':
@@ -25,11 +25,11 @@ function 상태글(줄: 자동수정상세, t: ReturnType<typeof use말>): strin
       // PR 이 있는 줄은 반영한 뒤 다시 실행을 시작하지 못한 것이라 이전 문구를 그대로 쓴다 (도메인/BTS "자동 수정 표시" · AHI-F2-08)
       if (줄.rerunId !== null) return t('수정 후에도 실패했습니다 · RUN {번호}', { 번호: 줄.rerunId });
       if (줄.prUrl !== null) return t('수정 후에도 실패했습니다');
-      return 줄.reason === null ? t('수정하지 못했습니다') : t('수정하지 못했습니다 · {까닭}', { 까닭: 줄.reason });
+      return 줄.reason === null ? t('수정하지 못했습니다') : t('수정하지 못했습니다 · {이유}', { 이유: 줄.reason });
     case 'FLAKY':
       return t('다시 실행하니 통과해서 수정하지 않았습니다');
     default:
-      return 줄.reason === null ? t('그만뒀습니다') : t('그만뒀습니다 · {까닭}', { 까닭: 줄.reason });
+      return 줄.reason === null ? t('그만뒀습니다') : t('그만뒀습니다 · {이유}', { 이유: 줄.reason });
   }
 }
 

@@ -19,9 +19,9 @@ export const 디바이스작성인가 = (앱: 앱화면 | undefined): boolean =>
  * `기준목록` 은 돌려 보기 명령이 받은 것(AUTHORING_BASE_LIST)과 같아야 표본이 같다. 받아들임 기준은 이번에 쓰거나 수정한 케이스만 세서 없어도 된다.
  * 이전 내용으로 복원한 파일은 그 내용일 때 실행한 기록으로 판정한다. 돌려주는 대상은 고친 때 그대로라 최종 확인 · 제외 줄은 지금처럼 센다
  */
-export function 닿은판정(결과폴더: string, 트리: string, 폴더: string, 바뀐: readonly string[], 갈래: 폰갈래, 기준목록?: string) {
-  const 기록 = 폰기록(결과폴더, 갈래);
-  const 고른 = 폰고르기(트리, 폴더, 바뀐, 기록.판들, 결과폴더, 갈래 === '게임', 기준목록);
+export function 닿은판정(결과폴더: string, 트리: string, 폴더: string, 바뀐: readonly string[], 종류: 폰갈래, 기준목록?: string) {
+  const 기록 = 폰기록(결과폴더, 종류);
+  const 고른 = 폰고르기(트리, 폴더, 바뀐, 기록.판들, 결과폴더, 종류 === '게임', 기준목록);
   const 셈 = 케이스세기((f) => 파일글(트리, f));
   const 그때 = 옛판으로(고른.대상, 기록.판들, 고른.옛);
   const 줄들 = 폰판정들(그때.대상, 그때.판들, [], [1], (f) => 윈도우값들(파일글(트리, f)), 셈.목록, (f) => 보류번호들(트리, f));
@@ -35,8 +35,8 @@ const 실행한상태 = new Set<string>(['초록', '빨강', '폰차이', '계�
  * 실행 기록이 있는 프로시저 안 held 케이스는 늘 Pass 로 보여 held 글로 먼저 가른다. 실행 못 함 held 는 기록과 상관없이 안 돈 쪽에 남긴다 — held 만 달아 0건 거절을 피하지 못하게.
  * 그 밖 held(판정 불가 · 준비 불가 · 남은 Fail · 끊김 등)는 실행했으면 실행으로 세고, 안 했으면 held 를 단 채 안 돈 수(보류안돈)로 센다. 이 수는 0건 판정에만 쓴다. 어느 held 를 달아도 0건 거절을 피하지 못하게
  */
-export function 디바이스나누기(갈래: 폰갈래, 줄들: readonly 판정줄[], 보류: (파일: string) => ReadonlyMap<string | null, string>): 디바이스셈 {
-  const 셈: 디바이스셈 = { 갈래, 실행: 0, 안돈: [], 실행못함: [], 실행못함이유: [], 보류안돈: 0 };
+export function 디바이스나누기(종류: 폰갈래, 줄들: readonly 판정줄[], 보류: (파일: string) => ReadonlyMap<string | null, string>): 디바이스셈 {
+  const 셈: 디바이스셈 = { 종류, 실행: 0, 안돈: [], 실행못함: [], 실행못함이유: [], 보류안돈: 0 };
   for (const [파일, 판정, 케이스들] of 줄들) {
     const 글들 = 보류(파일);
     const 것들 = 케이스들 === undefined ? [[파일, 판정.상태, [...글들.values()][0]] as const] : 케이스들.map(([t, p]) => [`${파일} ${t}`, p.상태, 글들.get(t)] as const);
@@ -57,13 +57,13 @@ export function 디바이스나누기(갈래: 폰갈래, 줄들: readonly 판정
  * 받아들임 기준의 디바이스 셈 — 이번에 쓰거나 수정한 디바이스 케이스만 센다. 바뀐 도우미로만 닿은 기존 케이스 표본은 끝 검사 경고만 한다(멀쩡한 기존 케이스에 held 를 달아 반영을 막게 하지 않는다).
  * 기록을 못 읽으면 null 이고 이 기준을 건너뛴다(돌려 보기 기록을 못 읽을 때와 같다). 같은 계산을 하는 끝 검사가 그 이유를 PR 헤더에 싣는다
  */
-export function 디바이스실행셈(결과폴더: string, 트리: string, 폴더: string, 바뀐: readonly string[], 갈래: 폰갈래): 디바이스셈 | null {
+export function 디바이스실행셈(결과폴더: string, 트리: string, 폴더: string, 바뀐: readonly string[], 종류: 폰갈래): 디바이스셈 | null {
   try {
     const 쓴것 = new Set(바뀐.filter((p) => p.startsWith('tests/')).map((p) => p.slice('tests/'.length)));
-    const 줄들 = 닿은판정(결과폴더, 트리, 폴더, 바뀐, 갈래).줄들.filter(([f]) => 쓴것.has(f));
-    return 디바이스나누기(갈래, 줄들, (f) => 보류글들(파일글(트리, f)));
+    const 줄들 = 닿은판정(결과폴더, 트리, 폴더, 바뀐, 종류).줄들.filter(([f]) => 쓴것.has(f));
+    return 디바이스나누기(종류, 줄들, (f) => 보류글들(파일글(트리, f)));
   } catch (e) {
-    console.error(`[받아들임] ${갈래} 디바이스 실행을 세지 못해 디바이스 기준을 건너뛴다: ${e instanceof Error ? e.message.split('\n')[0] : String(e)}`);
+    console.error(`[받아들임] ${종류} 디바이스 실행을 세지 못해 디바이스 기준을 건너뛴다: ${e instanceof Error ? e.message.split('\n')[0] : String(e)}`);
     return null;
   }
 }

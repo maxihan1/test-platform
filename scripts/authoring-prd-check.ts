@@ -11,7 +11,7 @@ import { 인용밖문구들 } from './authoring-check-expected.js';
 export interface 옮기기대조결과 {
   요구수: number;
   빠짐: string[];
-  /** `번호(까닭)` */
+  /** `번호(이유)` */
   요구아님: string[];
   /** `번호 경계 「근거」` · `번호 예외 기법 「근거」` */
   설계잃음: string[];
@@ -43,9 +43,9 @@ export function 옮기기대조(원장: readonly Pick<원장항목, '번호' | '
   for (const { 번호, 설계: 원 } of 원장) {
     const 설계들 = 덮은항목.get(번호);
     if (설계들 === undefined) {
-      const 까닭 = 아님.get(번호);
-      if (까닭 === undefined) 결과.빠짐.push(번호);
-      else 결과.요구아님.push(`${번호}(${까닭})`);
+      const 이유 = 아님.get(번호);
+      if (이유 === undefined) 결과.빠짐.push(번호);
+      else 결과.요구아님.push(`${번호}(${이유})`);
       continue;
     }
     if (원 === undefined) continue;

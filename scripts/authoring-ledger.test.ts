@@ -268,7 +268,7 @@ describe('요구 지문 (2026-10-04 게이트 0 · 1 — 기획서 버전이 바
     const 글들: Record<string, string> = { '/a/1.txt': 'REQ-A-1 하나\nREQ-A-2 둘\nREQ-A-3 셋', '/a/2.md': 'REQ-A-3 다른 글\nREQ-A-4 넷\nREQ-A-5 다섯' };
     const r = 원장만들기(계획, (p) => 글들[p] ?? null);
     if (!('원장' in r)) throw new Error('원장이 없다');
-    expect(r.원장.꼴).toEqual({ '가.docx': '.docx/pandoc', '나.md': '.md/그대로' });
+    expect(r.원장.형태).toEqual({ '가.docx': '.docx/pandoc', '나.md': '.md/그대로' });
     const 셋 = r.원장.항목.find((h) => h.번호 === 'REQ-A-3');
     expect(셋?.자료).toBe('가.docx');
     expect(셋?.지문).toBe(원장뽑기(글들['/a/1.txt'] ?? '', '가.docx').항목.find((h) => h.번호 === 'REQ-A-3')?.지문);

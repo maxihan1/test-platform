@@ -243,14 +243,14 @@ describe('새줄보기 — 켠 뒤 새로 맡은 애플리케이션 줄을 다�
   it.each([
     ['못 읽었다', () => Promise.reject(new Error('연결 끊김')), /다시 못 읽었다: 연결 끊김/],
     ['모양이 아니다', async () => ({ error: 'x' }), /다시 못 풀었다/],
-  ])('me 를 %s — 이유만 남기고 줄은 안 연다', async (_이름, 읽기, 까닭) => {
+  ])('me 를 %s — 이유만 남기고 줄은 안 연다', async (_이름, 읽기, 이유) => {
     vi.useFakeTimers();
     const 오류 = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const 연것: string[] = [];
     새줄보기(읽기, new Set(), async (서비스) => void 연것.push(서비스), () => false, 1000);
     await vi.advanceTimersByTimeAsync(1000);
     expect(연것).toEqual([]);
-    expect(String(오류.mock.calls[0]?.[0])).toMatch(까닭);
+    expect(String(오류.mock.calls[0]?.[0])).toMatch(이유);
   });
 });
 

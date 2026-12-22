@@ -31,8 +31,8 @@ const PC이유 = 'PC 게임은 작성 AI 가 PC 에서 읽는다';
  */
 export function PC게임못함(앱: 앱화면 | undefined): string | null {
   if (앱?.PC === undefined || 앱.탐색 !== undefined) return null;
-  const 까닭 = '못읽음' in 앱 && 앱.못읽음 !== PC이유 ? 앱.못읽음 : 'Device VISION 이 연결되어 있지 않아 PC 를 잡을 수 없다';
-  return `PC 게임 작성을 시작하지 못한다 — ${까닭}`;
+  const 이유 = '못읽음' in 앱 && 앱.못읽음 !== PC이유 ? 앱.못읽음 : 'Device VISION 이 연결되어 있지 않아 PC 를 잡을 수 없다';
+  return `PC 게임 작성을 시작하지 못한다 — ${이유}`;
 }
 
 /** 서버의 어느 통로에서 무엇을 받나. 기다림은 서버의 러너 기다림(앱 130 · 게임 285초)에 팜 잡기 · 놓기를 더한 것보다 길다 — 먼저 끊으면 폰을 읽는 중에 버린다 */
@@ -196,7 +196,7 @@ export function 앱링크갈기(서버: { 주소기지: string; 토큰: string }
 }
 
 async function 링크받아쓰기(주소: string, 토큰: string, 번호: number, 자료: string, 토큰도: boolean): Promise<void> {
-  let 까닭: string;
+  let 이유: string;
   try {
     const 답 = await fetch(주소, { headers: 인증헤더(토큰), signal: AbortSignal.timeout(링크_제한_ms) });
     const 몸 = (await 답.json().catch(() => null)) as { app?: unknown; token?: unknown; buildNo?: unknown } | null;
@@ -204,14 +204,14 @@ async function 링크받아쓰기(주소: string, 토큰: string, 번호: number
     if (토큰도 && 답.ok && typeof 몸?.token === 'string' && 몸.token !== '') 토큰쓰기(번호, 자료, 몸.token);
     // 시작 링크가 빌드일 때만(?build=) — 빌드 없이 앱 파일 경로로 깔았으면 서버가 주는 최신 빌드 이름은 crawl 이 깐 앱이 아니다
     if (답.ok && 주소.includes('?build=') && typeof 몸?.buildNo === 'string' && !빌드이름.has(자료)) 빌드이름.set(자료, 몸.buildNo);
-    if (답.ok && 몸?.app === null) 까닭 = '앱 줄에 앱이 없어졌다(설정 › 대상 서버의 앱 파일 경로 · 빌드)';
-    else if (!답.ok || typeof 몸?.app !== 'string' || 몸.app === '') 까닭 = `서버 ${답.status}`;
+    if (답.ok && 몸?.app === null) 이유 = '앱 줄에 앱이 없어졌다(설정 › 대상 서버의 앱 파일 경로 · 빌드)';
+    else if (!답.ok || typeof 몸?.app !== 'string' || 몸.app === '') 이유 = `서버 ${답.status}`;
     else if (링크쓰기(앱링크파일(자료), 몸.app)) return;
-    else 까닭 = '파일을 못 썼다';
+    else 이유 = '파일을 못 썼다';
   } catch (err) {
-    까닭 = err instanceof Error ? err.name : '알 수 없는 오류';
+    이유 = err instanceof Error ? err.name : '알 수 없는 오류';
   }
-  console.error(`[작성] ${번호}번 — 앱 링크를 새로 못 받아 앞 링크를 둔다: ${까닭}`);
+  console.error(`[작성] ${번호}번 — 앱 링크를 새로 못 받아 앞 링크를 둔다: ${이유}`);
 }
 
 function 토큰쓰기(번호: number, 자료: string, 토큰: string): void {
@@ -263,10 +263,10 @@ export async function 잡은폰놓기(트리: string, 앱: 앱화면 | undefined
   for (const 이름 of 이름들) {
     const 기록 = 기록읽기(join(폴더, 이름));
     if (기록 === null) continue;
-    if ('까닭' in 기록) {
-      console.error(`[작성] ${번호}번 — 잡은 폰 기록이 ${기록.까닭} 놓지 않는다`);
+    if ('이유' in 기록) {
+      console.error(`[작성] ${번호}번 — 잡은 폰 기록이 ${기록.이유} 놓지 않는다`);
       // 디바이스 번호 형태가 아닌 보통 파일은 삭제한다. 이어하기가 같은 폴더를 쓴다
-      if (기록.까닭 === 번호형태아님) rmSync(join(폴더, 이름), { force: true });
+      if (기록.이유 === 번호형태아님) rmSync(join(폴더, 이름), { force: true });
       continue;
     }
     const serial = 기록.serial;
@@ -292,7 +292,7 @@ export async function 잡은폰놓기(트리: string, 앱: 앱화면 | undefined
 }
 
 // 서버가 말한 이유가 아닌 실패(옛 서버 · 끊김)는 앱이 있는지도 모른다 — 프롬프트를 안 바꾼다. 앱 없는 서비스가 달라지면 안 된다
-function 로그만(번호: number, 곳: 받을곳, 까닭: string): undefined {
-  console.error(`[작성] ${번호}번 — ${곳.이름} 화면 통로를 못 불렀다(작성은 간다): ${까닭}`);
+function 로그만(번호: number, 곳: 받을곳, 이유: string): undefined {
+  console.error(`[작성] ${번호}번 — ${곳.이름} 화면 통로를 못 불렀다(작성은 간다): ${이유}`);
   return undefined;
 }

@@ -14,10 +14,10 @@ const 빼기 = (글: string): string => 글.replace(/<[^>]*>/g, '').replace(/\s+
  */
 export function 여러화면묶음(항목들: readonly 비교항목[], 줄: ReadonlyMap<string, 앱배운줄>, 문장: (번호: string) => string): string[] {
   return 항목들.flatMap((x) => {
-    const 줄들 = x.갈래 === '기획서에만' ? [] : x.배운줄.flatMap((k) => 줄.get(k) ?? []);
+    const 줄들 = x.종류 === '기획서에만' ? [] : x.배운줄.flatMap((k) => 줄.get(k) ?? []);
     const 화면들 = [...new Set(줄들.flatMap((l) => (l.screen === null ? [] : [l.screen])))];
     if (화면들.length < 2 || 줄들.some((l) => l.kind === 'FLOW') || 행사이.test(문장(x.요구))) return [];
-    return [`${x.요구}(${x.갈래}) — 서로 다른 화면 ${String(화면들.length)}개(${화면들.slice(0, 5).join(' · ')})의 배운 줄을 한 항목에 묶었다. 화면 하나 = 항목 하나로 나눈다(${지침})`];
+    return [`${x.요구}(${x.종류}) — 서로 다른 화면 ${String(화면들.length)}개(${화면들.slice(0, 5).join(' · ')})의 배운 줄을 한 항목에 묶었다. 화면 하나 = 항목 하나로 나눈다(${지침})`];
   });
 }
 

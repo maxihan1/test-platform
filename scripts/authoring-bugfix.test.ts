@@ -121,10 +121,10 @@ describe('출력읽기', () => {
   });
 
   it('JSON 이 아니거나 칸 형태가 틀리면 이유를 낸다', () => {
-    expect(출력읽기('fixed')).toEqual({ 까닭: '출력 파일이 JSON 이 아니다' });
-    expect(출력읽기('null')).toEqual({ 까닭: '출력 파일이 객체가 아니다' });
-    expect(출력읽기('{"fixed":"yes","summary":"","analysis":""}')).toEqual({ 까닭: '출력 파일의 fixed 는 true 나 false 여야 한다' });
-    expect(출력읽기('{"fixed":true,"summary":1,"analysis":""}')).toEqual({ 까닭: '출력 파일의 summary 와 analysis 는 글이어야 한다' });
+    expect(출력읽기('fixed')).toEqual({ 이유: '출력 파일이 JSON 이 아니다' });
+    expect(출력읽기('null')).toEqual({ 이유: '출력 파일이 객체가 아니다' });
+    expect(출력읽기('{"fixed":"yes","summary":"","analysis":""}')).toEqual({ 이유: '출력 파일의 fixed 는 true 나 false 여야 한다' });
+    expect(출력읽기('{"fixed":true,"summary":1,"analysis":""}')).toEqual({ 이유: '출력 파일의 summary 와 analysis 는 글이어야 한다' });
   });
 });
 
@@ -153,7 +153,7 @@ describe('덮어쓰기 판정', () => {
     const 해시 = 'a'.repeat(40);
     expect(원격머리풀기('')).toEqual({ 머리: null });
     expect(원격머리풀기(`${해시}\trefs/heads/qahub-bugfix-1\n`)).toEqual({ 머리: 해시 });
-    expect(원격머리풀기('--upload-pack=x\trefs/heads/b')).toEqual({ 까닭: '원격 헤드가 커밋 번호 형태가 아니다' });
+    expect(원격머리풀기('--upload-pack=x\trefs/heads/b')).toEqual({ 이유: '원격 헤드가 커밋 번호 형태가 아니다' });
   });
 
   it('이 스크립트의 커밋 제목 형태일 때만 덮어써도 된다', () => {

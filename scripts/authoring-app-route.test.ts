@@ -93,14 +93,14 @@ describe('출발고르기', () => {
   it('준 것이 있으면 그것, 없으면 들어오는 확인 이동이 없는 화면이 하나일 때만', () => {
     expect(출발고르기(줄들, 알림)).toEqual({ 출발: 알림 });
     // 홈 ↔ 알림이 서로 들어와 들어오는 이동이 없는 화면이 없다
-    expect(출발고르기(줄들)).toMatchObject({ 까닭: expect.stringContaining('맵에 없다') });
+    expect(출발고르기(줄들)).toMatchObject({ 이유: expect.stringContaining('맵에 없다') });
     const 한줄 = 맵읽기(앱맵글짓기([줄({ kind: 'MOVE', from_key: 홈, action: '누르기', to_key: 알림 })]));
     expect(출발고르기(한줄)).toEqual({ 출발: 홈 });
     // 「다시 확인」 이동으로만 닿는 화면도 들어오는 이동이 있는 화면이다
     const 다시확인 = 맵읽기(앱맵글짓기([줄({ kind: 'MOVE', from_key: 홈, action: '누르기', to_key: 알림 }), 줄({ kind: 'MOVE', from_key: 알림, action: '누르기', to_key: 상세, status: 'RECHECK' }), 줄({ kind: 'MOVE', from_key: 상세, action: '누르기', to_key: 프로필 })]));
     expect(출발고르기(다시확인)).toEqual({ 출발: 홈 });
     const 둘 = 맵읽기(앱맵글짓기([줄({ kind: 'MOVE', from_key: 홈, action: '누르기', to_key: 알림 }), 줄({ kind: 'MOVE', from_key: 상세, action: '누르기', to_key: 알림 })]));
-    expect(출발고르기(둘)).toMatchObject({ 까닭: expect.stringContaining(`여럿이다 — ${홈} · ${상세}`) });
+    expect(출발고르기(둘)).toMatchObject({ 이유: expect.stringContaining(`여럿이다 — ${홈} · ${상세}`) });
   });
 });
 

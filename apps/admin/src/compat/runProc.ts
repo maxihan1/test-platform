@@ -48,19 +48,19 @@ export async function 연결칸(
   재: 실행재료,
   platform: 케이스재료['platform'],
   serial: string,
-): Promise<{ 칸: Partial<ExecuteRequest>; Chrome세션: string | undefined } | { 까닭: string }> {
+): Promise<{ 칸: Partial<ExecuteRequest>; Chrome세션: string | undefined } | { 이유: string }> {
   if (platform !== 'mobile') {
     // 올린 APK 는 요청마다 서명 주소를 만든다 — 한 상태가 서명 기한(1~2시간)보다 길 수 있다. 빌드가 없거나 PC 상태면 재.app(app_path · 설치한 게임 이름) 그대로다
     let app: string | null;
     try {
       app = 빌드링크(재.빌드 ?? null, 재.app);
     } catch (e) {
-      return { 까닭: e instanceof Error ? e.message : String(e) };
+      return { 이유: e instanceof Error ? e.message : String(e) };
     }
     return { 칸: { uiCheck: true, ...(app !== null && { app }), ...엔진칸(재.serviceKind, platform, 재.adminKey) }, Chrome세션: undefined };
   }
   const 켬 = await Chrome켜기(재, serial);
-  if ('까닭' in 켬) return 켬;
+  if ('이유' in 켬) return 켬;
   return { 칸: { cdpUrl: 켬.cdpUrl, ...엔진칸(재.serviceKind, platform, 재.adminKey) }, Chrome세션: 켬.sessionId };
 }
 
@@ -81,11 +81,11 @@ export async function 프로시저돌기(재: 실행재료, s: 도는실행, seq
   for (const c of 줄들) if (!재.케이스.has(c.tcId)) await 케이스끝(c.id, { status: 'NA', failedStep: null, steps: [], error: { message: 없어짐 }, checkState: null });
   const 첫 = 있는[0] === undefined ? undefined : 재.케이스.get(있는[0].tcId);
   if (첫 === undefined) return;
-  const 닫기 = async (까닭: string) => {
-    for (const c of 있는) await 케이스끝(c.id, { status: 'NA', failedStep: null, steps: [], error: { message: 까닭 }, checkState: null });
+  const 닫기 = async (이유: string) => {
+    for (const c of 있는) await 케이스끝(c.id, { status: 'NA', failedStep: null, steps: [], error: { message: 이유 }, checkState: null });
   };
   const 연결 = await 연결칸(재, 첫.platform, serial);
-  if ('까닭' in 연결) return 닫기(연결.까닭);
+  if ('이유' in 연결) return 닫기(연결.이유);
   const 요청: ExecuteRequest = {
     runId: 재.runId,
     historyId: execId,

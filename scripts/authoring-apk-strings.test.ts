@@ -77,7 +77,7 @@ describe('앱문구받기', () => {
   let 폴더 = '';
   const 바꾸기 = (변환: { 명령: string; 인자: string[] }, 자리: string) => {
     const 결과 = spawnSync(변환.명령, 변환.인자, { cwd: 자리, encoding: 'utf8' });
-    return { ok: 결과.status === 0, 까닭: 결과.stderr };
+    return { ok: 결과.status === 0, 이유: 결과.stderr };
   };
 
   beforeAll(async () => {

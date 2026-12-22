@@ -179,11 +179,11 @@ export function 화면표({ data, 칸누름 }: { data: CompatRunResult; 칸누�
  * 모으지 않은 이유는 지금처럼 화면마다 한 줄에 그 화면의 이유를 다 적는다. 한 화면이 여러 줄로 갈라지지 않게 한다
  */
 function 모으기(줄들: ReturnType<typeof 미점검들>) {
-  const 열쇠 = (x: { 까닭: string; 디바이스: string[] }) => `${x.까닭}|${x.디바이스.join(',')}`;
-  const m = new Map<string, { 열쇠: string; 까닭: string; 디바이스: string[]; 화면들: string[] }>();
+  const 열쇠 = (x: { 이유: string; 디바이스: string[] }) => `${x.이유}|${x.디바이스.join(',')}`;
+  const m = new Map<string, { 열쇠: string; 이유: string; 디바이스: string[]; 화면들: string[] }>();
   for (const 줄 of 줄들)
     for (const x of 줄.까닭들) {
-      const 앞 = m.get(열쇠(x)) ?? { 열쇠: 열쇠(x), 까닭: x.까닭, 디바이스: x.디바이스, 화면들: [] };
+      const 앞 = m.get(열쇠(x)) ?? { 열쇠: 열쇠(x), 이유: x.이유, 디바이스: x.디바이스, 화면들: [] };
       앞.화면들.push(줄.name);
       m.set(열쇠(x), 앞);
     }
@@ -216,7 +216,7 @@ export function 미점검구획({ data, 세트주소 }: { data: CompatRunResult;
           <b>{t('화면 {수}개', { 수: x.화면들.length })}</b>
           <span>
             <span className="cr-why">
-              {t('{수}대 미점검', { 수: x.디바이스.length })} — {x.까닭} <span className="compat-faint">({x.디바이스.join(' · ')})</span>
+              {t('{수}대 미점검', { 수: x.디바이스.length })} — {x.이유} <span className="compat-faint">({x.디바이스.join(' · ')})</span>
             </span>
             <span className="compat-faint cr-names">{x.화면들.join(' · ')}</span>
           </span>
@@ -227,8 +227,8 @@ export function 미점검구획({ data, 세트주소 }: { data: CompatRunResult;
           <b>{줄.name}</b>
           <span>
             {줄.까닭들.map((x) => (
-              <span key={x.까닭} className="cr-why">
-                {t('{수}대 미점검', { 수: x.디바이스.length })} — {x.까닭} <span className="compat-faint">({x.디바이스.join(' · ')})</span>
+              <span key={x.이유} className="cr-why">
+                {t('{수}대 미점검', { 수: x.디바이스.length })} — {x.이유} <span className="compat-faint">({x.디바이스.join(' · ')})</span>
               </span>
             ))}
           </span>

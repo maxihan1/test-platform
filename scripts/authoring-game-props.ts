@@ -41,7 +41,7 @@ const 묶음값 = /^(.*) \(([^()]+)\)$/s;
 /** `[i]` 로 원소를 읽는 목록 — 사전 · 집합 · 큐는 차례 번호가 없다 */
 const 번호목록형태 = /\[\]$|^(?:List|IList|IReadOnlyList|NetworkList)\b/;
 
-const 까닭 = (e: unknown): string => (e instanceof Error ? e.message : String(e));
+const 이유 = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 const 자름 = (글: string): string => (글.length > 줄상한 ? `${글.slice(0, 줄상한)}…` : 글);
 const 짧은 = (타입: string): string => 타입.split('.').pop()!;
 const 네트워크값 = (f: 칸): boolean => f.type.startsWith('NetworkVariable');
@@ -209,7 +209,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     비밀들 = 환경비밀번호들(env);
     game = new Game(길 ?? (await gameLink({ ...env, ...게임환경(폰), PLATFORM_PAD: '', PLATFORM_GAME_POPUPS: 돌발팝업값(자료) })));
   } catch (e) {
-    console.error(`[펼치기] 게임에 못 붙었다 — ${까닭(e)}`);
+    console.error(`[펼치기] 게임에 못 붙었다 — ${이유(e)}`);
     return 2;
   }
   let 글: string[];
@@ -236,7 +236,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
       글.push(있던 ? `값 파일 종류 「${파일종류}」 은 앞서 읽은 것을 그대로 둔다 — 확인 줄은 그 파일(game-props/)의 값으로 적는다. ${자리}` : `값 파일 종류 「${파일종류}」 — 이 값으로 확인 줄을 적으면 ${자리}`);
     }
   } catch (e) {
-    console.error(`[펼치기] ${비밀가리기(까닭(e), 비밀들)}`);
+    console.error(`[펼치기] ${비밀가리기(이유(e), 비밀들)}`);
     return 1;
   }
   console.log(비밀가리기(글.join('\n'), 비밀들));

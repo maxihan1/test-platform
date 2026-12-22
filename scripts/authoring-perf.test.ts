@@ -5,7 +5,7 @@ import { 멈춤 } from './authoring-io.js';
 import { 답에서JSON, 성능일돌기, 성능일하기, 성능프롬프트, type 성능손 } from './authoring-perf.js';
 
 afterEach(() => {
-  멈춤.까닭 = null;
+  멈춤.이유 = null;
 });
 
 describe('성능프롬프트', () => {
@@ -245,6 +245,6 @@ describe('성능일하기 · 성능일돌기', () => {
     });
     await 성능일돌기('http://admin', 'tpa_x', undefined, { 부른다, 돌린다: vi.fn(), 쉬기: vi.fn() } as unknown as 성능손);
     expect(부른다).toHaveBeenCalledTimes(1);
-    expect(멈춤.까닭).toBeNull();
+    expect(멈춤.이유).toBeNull();
   });
 });

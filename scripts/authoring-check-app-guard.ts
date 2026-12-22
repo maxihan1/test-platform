@@ -150,7 +150,7 @@ export function 문구근거없음(케이스파일들: readonly 파일글[], API
 export function 기획서에만근거없음(표글: string, 표: 비교표, 기록읽기: (이름: string) => 해본기록 | null, 볼?: ReadonlySet<string>, 통과?: ReadonlySet<string>): string[] {
   const 줄들 = 표읽기(표글, '요구사항');
   return 표.항목.flatMap((x) => {
-    if (x.갈래 !== '기획서에만' || (x.까닭 !== undefined && 환경이유.test(x.까닭))) return [];
+    if (x.종류 !== '기획서에만' || (x.이유 !== undefined && 환경이유.test(x.이유))) return [];
     if (x.해본것.some((이름) => { const r = 기록읽기(이름); return r !== null && 결과본기록인가(r); })) return [];
     return 줄들.flatMap((줄) => {
       const 출처 = 줄['출처'] ?? '';
@@ -221,7 +221,7 @@ function 맵줄형식(자료: string): 지침결과 | null {
  * 변경 목록을 못 읽으면 문구 근거 · 기획서에만 근거도 경고만 낸다. 기획서에만 근거는 이번에 변경된 케이스(볼)만 본다.
  * 기획서와 다름은 이번 작성의 표시라 폴더 전체를 보되 경고만 한다. 표시한 케이스의 확인 문장 가운데 어느 것이 기획서와 달랐는지 모르기 때문이다
  */
-export function 앱지침결과(트리: string, 표: string, 폴더: string, 바뀐: string[] | { 까닭: string } | null, 자료: string, 결과폴더: string | undefined, 볼: ReadonlySet<string> | undefined, 통과파일: ReadonlySet<string>, 테스트수정 = false): 지침결과[] {
+export function 앱지침결과(트리: string, 표: string, 폴더: string, 바뀐: string[] | { 이유: string } | null, 자료: string, 결과폴더: string | undefined, 볼: ReadonlySet<string> | undefined, 통과파일: ReadonlySet<string>, 테스트수정 = false): 지침결과[] {
   const 자리 = join(트리, 'tests', 폴더);
   const 파일들: 파일글[] = existsSync(자리)
     ? readdirSync(자리, { recursive: true, encoding: 'utf8' }).filter((p) => p.endsWith('.ts')).map((p) => ({ 경로: join('tests', 폴더, p), 글: readFileSync(join(자리, p), 'utf8') }))
@@ -229,7 +229,7 @@ export function 앱지침결과(트리: string, 표: string, 폴더: string, 바
   const 케이스들 = 파일들.filter((f) => f.경로.endsWith('.spec.ts'));
   const 결과들: 지침결과[] = [];
 
-  const 바뀐것들 = 바뀐 === null || '까닭' in 바뀐 ? null : new Set(바뀐);
+  const 바뀐것들 = 바뀐 === null || '이유' in 바뀐 ? null : new Set(바뀐);
   const 이번것 = (줄: string) => 바뀐것들?.has(줄.slice(0, 줄.indexOf(':'))) === true;
 
   const 부품 = kit부품어김(파일들);

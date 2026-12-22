@@ -285,7 +285,7 @@ export interface 원장 {
   /** 글자본이 없어 원장에 못 넣은 자료 — PR 본문에 싣는다 */
   빠진자료: string[];
   /** 자료 이름 → 글자본 형태(`.docx/pandoc`). 서버와 맥은 같은 워드를 다르게 푼다 — 원장 사본에 실어 사람이 어느 변환으로 뽑았는지 본다 */
-  꼴: Record<string, string>;
+  형태: Record<string, string>;
   /** 원본 원장만 — 자료 이름 → 그 자료의 제목 줄(`제목들` · 제목이 있는 자료만). 기능 묶음을 비교하는 데 쓴다. 이 칸이 생기기 전 사본에는 없다 */
   제목?: Record<string, string[]>;
 }
@@ -321,14 +321,14 @@ export function 원장만들기(
   if (뽑은것.length === 0) return { 없음: `글자본이 있는 자료가 없다${못읽음.length > 0 ? ` — ${못읽음.join(' · ')}` : ''}` };
 
   const 문단자료수 = 뽑은것.filter(({ 첫 }) => 첫.모드 === '문단').length;
-  const 합친: 원장 = { 항목: [], 가족: {}, 모드: {}, 경고: [], 빠진자료, 꼴: {}, 제목: {} };
+  const 합친: 원장 = { 항목: [], 가족: {}, 모드: {}, 경고: [], 빠진자료, 형태: {}, 제목: {} };
   let 문단순번 = 0;
   const 본번호 = new Set<string>();
   for (const { c, 글, 첫 } of 뽑은것) {
     const 하나 = 첫.모드 === '문단' && 문단자료수 > 1 ? 원장뽑기(글, c.name, `P${String(++문단순번)}`, 게임) : 첫;
     합친.모드[c.name] = 하나.모드;
     // 엑셀은 명령이 node 절대 경로라 기계마다 다르다 — 이름만 남긴다
-    합친.꼴 = { ...합친.꼴, [c.name]: `${extname(c.name).toLowerCase()}/${c.변환 === null ? '그대로' : basename(c.변환.명령)}` };
+    합친.형태 = { ...합친.형태, [c.name]: `${extname(c.name).toLowerCase()}/${c.변환 === null ? '그대로' : basename(c.변환.명령)}` };
     합친.경고.push(...하나.경고);
     const 이자료제목 = 제목들(글);
     if (이자료제목.length > 0) 합친.제목 = { ...합친.제목, [c.name]: 이자료제목 };

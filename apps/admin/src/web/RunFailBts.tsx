@@ -46,7 +46,7 @@ export function RunFailBts({ c, runId, env, 권한 }: Props) {
   return (
     <div className="fc-cause">
       <p className="fc-judged">
-        {상태 === 'SENDING' ? t('{bts} 에 보내는 중', { bts: BTS이름 }) : t('{bts} 등록 실패 · {까닭}', { bts: BTS이름, 까닭: 칸.reason ?? '' })}
+        {상태 === 'SENDING' ? t('{bts} 에 보내는 중', { bts: BTS이름 }) : t('{bts} 등록 실패 · {이유}', { bts: BTS이름, 이유: 칸.reason ?? '' })}
       </p>
       {상태 !== 'GAVE_UP' || !권한('실행') ? null : (
         <button type="button" className="btn small" disabled={바쁨} onClick={() => set묻나(true)}>

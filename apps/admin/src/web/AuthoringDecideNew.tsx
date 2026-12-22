@@ -106,7 +106,7 @@ export function 새로만들기({
         </label>
       )}
       {/* 미검증 API 는 고르개가 없어 서버가 이유를 안 단다 — 열린 작성 때문에 못 센 것은 같은 줄로 알린다 */}
-      <막힘줄 까닭={x.kind === 'APIS' && x.apis === null ? 'AUTHORING_OPEN' : x.blockedBy} open={open} />
+      <막힘줄 이유={x.kind === 'APIS' && x.apis === null ? 'AUTHORING_OPEN' : x.blockedBy} open={open} />
     </div>
   );
 }

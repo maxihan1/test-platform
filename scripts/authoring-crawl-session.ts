@@ -59,7 +59,7 @@ export interface 판 {
   연결: Map<number, Map<string, 연결>>;
   /** 본 화면 번호 → 그 화면을 열 때와 그 화면에서 누를 때 들은 API (PRD-F10-05) */
   API: Map<number, 들은API>;
-  걸러짐: Map<string, { 글자: string; 까닭: string }>;
+  걸러짐: Map<string, { 글자: string; 이유: string }>;
   잘림: number;
   연속오류: number;
   멈춘까닭: string | null;

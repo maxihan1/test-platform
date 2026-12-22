@@ -49,11 +49,11 @@ describe('맵 파악', () => {
     const 반맵 = 줄('STAGE', 'stage:셋째 맵', { 상태: '가봄', 장면: 'BossRoom3', 맵: { 걷기: 바닥 } });
     const 꼭 = ['GOAL', 'MOVE', 'FLOW', 'BOUND'].map((k) => 줄(k, `${k.toLowerCase()}:없음`, {}));
     const 지도 = (들: object[]) => ({ 줄들: [...들, ...꼭] as never, 이름: new Map() });
-    expect(맵빈곳([반맵, 줄('STAGE', 'stage:넷째 맵', { 상태: '못감', 까닭: '잠김' })] as never)).toEqual(['stage:셋째 맵']);
+    expect(맵빈곳([반맵, 줄('STAGE', 'stage:넷째 맵', { 상태: '못감', 이유: '잠김' })] as never)).toEqual(['stage:셋째 맵']);
     expect(남은배울것(지도([반맵, 나아감줄]), '2026-11-26')).toEqual([`맵 ${맵종류.length}종류를 다 안 채운 곳 1(stage:셋째 맵)`]);
     expect(남은배울것(지도([줄('STAGE', 'stage:셋째 맵', { 상태: '가봄', 장면: 'BossRoom3', 맵: 다맵 }), 나아감줄]), '2026-11-26', undefined, ['NavMesh Surface'])).toEqual(['지도에 안 적은 오브젝트 1(NavMesh Surface)']);
-    expect(남은배울것(지도([줄('STAGE', 'stage:셋째 맵', { 상태: '못깸', 까닭: '보스', 장면: 'BossRoom3', 맵: 다맵 }), 나아감줄]), '2026-11-26')).toEqual([]);
-    expect(맵빈곳([줄('STAGE', 'stage:셋째 맵', { 상태: '못깸', 까닭: '보스' })] as never)).toEqual(['stage:셋째 맵']);
+    expect(남은배울것(지도([줄('STAGE', 'stage:셋째 맵', { 상태: '못깸', 이유: '보스', 장면: 'BossRoom3', 맵: 다맵 }), 나아감줄]), '2026-11-26')).toEqual([]);
+    expect(맵빈곳([줄('STAGE', 'stage:셋째 맵', { 상태: '못깸', 이유: '보스' })] as never)).toEqual(['stage:셋째 맵']);
   });
 
   it('다섯 번 안 늘어도 맵을 다 안 채운 곳이 있으면 배우기를 안 끝내고 그 곳을 채우라고 막는다', () => {
@@ -102,7 +102,7 @@ describe('게임플레이 — 곳마다 깰 때까지', () => {
   });
 
   // 그 곳 회고 — 나아감은 판마다 회고가 기록에서 채운다
-  const 회고들 = (나아감들: number[], 곳 = 'stage:넷째 맵') => 나아감들.map((n, i) => 줄('PLAY', `play:20261126060000${String(i).padStart(3, '0')}-판`, { 까닭: '손', 곳, 나아감: n, 계획: 'trial:넷째' }));
+  const 회고들 = (나아감들: number[], 곳 = 'stage:넷째 맵') => 나아감들.map((n, i) => 줄('PLAY', `play:20261126060000${String(i).padStart(3, '0')}-판`, { 이유: '손', 곳, 나아감: n, 계획: 'trial:넷째' }));
 
   it(`계획은 깰 곳을 적어야 하고, 못깸으로 적은 곳 · ${넘김판}판 해 보고 못 깬 곳은 이번에 다시 안 한다 — 다음 맵을 해 보고 그 곳은 미클리어로 남는다 · 웨이브 넘기기를 시키지 않는다`, () => {
     const 판들 = (n: number) => Array.from({ length: n }, (_, i) => 판끝(`2026112606${String(i).padStart(9, '0')}-판`, 'trial:넷째', '패 배'));
@@ -117,7 +117,7 @@ describe('게임플레이 — 곳마다 깰 때까지', () => {
     expect(곳안늚(회고들([3, 3, 2, 3, 3, 1]) as never, 'stage:넷째 맵', 5)).not.toBeNull();
     expect(곳안늚(회고들([3, 3, 2, 3, 3, 1]) as never, 'stage:셋째 맵', 5)).toBeNull();
     expect(곳안늚(회고들([3, 3, 2, 3, 1]) as never, 'stage:넷째 맵', 5)).toBeNull();
-    expect(놀이막기(넷째, [깰곳('stage:넷째 맵', { 상태: '못깸', 까닭: '3웨이브 보스를 못 막음' })] as never, [])).toContain('못깸으로 적었다');
+    expect(놀이막기(넷째, [깰곳('stage:넷째 맵', { 상태: '못깸', 이유: '3웨이브 보스를 못 막음' })] as never, [])).toContain('못깸으로 적었다');
     const 불가 = 깰곳('stage:넷째 맵', { 시뮬불가: { 계산: 'calc:넷째 맵', 웨이브: '2웨이브', 모자람: '처치 속도', 다시봄: true } });
     const 불가지도 = [...지도줄.filter((x) => x.key !== 'stage:넷째 맵'), 불가];
     expect(놀이막기(넷째, 불가지도 as never, 판들(1))).toContain('다시 시뮬해도');
@@ -182,7 +182,7 @@ describe('게임플레이 — 곳마다 깰 때까지', () => {
 
   it(`못깸은 ${넘김판}판 해 보고도 못 깼을 때만 적는다 — 못 깨면 넘어가는 길로 쓰지 않는다`, () => {
     const 판들 = (n: number) => Array.from({ length: n }, (_, i) => 판끝(`2026112606${String(i).padStart(9, '0')}-판`, 'trial:넷째', '패 배'));
-    const 못깸 = [줄('STAGE', 'stage:넷째 맵', { 상태: '못깸', 까닭: '3웨이브 보스', 장면: 'BossRoom3', 결과: { 주소: 'ResultText', 깸: '승 리', 짐: '패 배' } })];
+    const 못깸 = [줄('STAGE', 'stage:넷째 맵', { 상태: '못깸', 이유: '3웨이브 보스', 장면: 'BossRoom3', 결과: { 주소: 'ResultText', 깸: '승 리', 짐: '패 배' } })];
     const 앞 = 지도줄.slice(3).map((x) => ({ kind: x.kind, key: x.key, name: x.name, learned: x.learned }));
     const 둘러봄 = 판('20261126050000000-둘러보기', ['BossRoom3']);
     expect(합치기(지도읽기(''), 앞, 못깸, [...판들(넘김판 - 1), 둘러봄])).toContain(`못깸은 data.결과 가 있는 곳을 ${넘김판}판 해 보고도 못 깼을 때만 적는다(지금 ${넘김판 - 1}판 · 깸 0)`);
@@ -202,9 +202,9 @@ describe('게임플레이 — 곳마다 깰 때까지', () => {
   });
 
   it('나아감은 곳 안에서만 비교한다 — 둘째 맵 3웨이브가 첫 맵 6웨이브보다 작아도 「안 늚」이 아니다(#16053)', () => {
-    const 회고 = (n: number, 곳: string, 나아감: number, 까닭 = '손') => 줄('PLAY', `play:2026112600000000${n}-판`, { 까닭, 나아감, 곳, 계획: 'trial:셋째' });
+    const 회고 = (n: number, 곳: string, 나아감: number, 이유 = '손') => 줄('PLAY', `play:2026112600000000${n}-판`, { 이유, 나아감, 곳, 계획: 'trial:셋째' });
     const 찾기 = (k: string) => [계획('trial:셋째', 'stage:둘째 맵')].find((x) => x.key === k) as never;
-    expect(회고채우기('play:20261126000000009-판', { text: 'ㄱ', belief: 'SEEN', data: { 까닭: '됨' } }, 찾기, [판끝('20261126000000009-판', 'trial:셋째')])).toMatchObject({ data: { 곳: 'stage:둘째 맵' } });
+    expect(회고채우기('play:20261126000000009-판', { text: 'ㄱ', belief: 'SEEN', data: { 이유: '됨' } }, 찾기, [판끝('20261126000000009-판', 'trial:셋째')])).toMatchObject({ data: { 곳: 'stage:둘째 맵' } });
     expect(늚셈([회고(0, 'stage:첫 맵', 6), 회고(1, 'stage:둘째 맵', 3)] as never).나아감).toEqual({ 'stage:첫 맵': 6, 'stage:둘째 맵': 3 });
     늚재기(자료, [회고(0, 'stage:첫 맵', 6)] as never, 'a');
     expect(늚재기(자료, [회고(0, 'stage:첫 맵', 6), 회고(1, 'stage:둘째 맵', 3)] as never, 'b')).toBe(0);

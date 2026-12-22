@@ -132,9 +132,9 @@ describe('다시하며 — 다시 해도 같은 실패는 다시 하지 않는�
     let 횟수 = 0;
     const 결과 = await 다시하며('push', () => {
       횟수 += 1;
-      return { 까닭: '[차단] 새 폴더', 그만: true };
+      return { 이유: '[차단] 새 폴더', 그만: true };
     });
-    expect(결과).toEqual({ 까닭: '[차단] 새 폴더', 그만: true });
+    expect(결과).toEqual({ 이유: '[차단] 새 폴더', 그만: true });
     expect(횟수).toBe(1);
   });
 });
@@ -144,7 +144,7 @@ describe('친다 — 시간 초과는 그 사실을 이유에 싣는다', () => 
     const r = 친다('sleep', ['5'], process.cwd(), undefined, 200);
     expect(r.ok).toBe(false);
     expect(r.시간초과).toBe(true);
-    expect(r.까닭).toMatch(/시간 초과/);
+    expect(r.이유).toMatch(/시간 초과/);
   });
 });
 
@@ -352,8 +352,8 @@ describe('거절된보고대신 — 끝났다는 보고가 400 이면 실패로 
 describe('커밋받기 — SHA 형태만 받는다', () => {
   it('빈 값 · 옵션 형태는 git 을 부르지 않고 거절한다', () => {
     const 없는곳 = join(tmpdir(), 'no-such-repo-커밋받기');
-    expect(커밋받기(없는곳, '', 'PR 머리')).toEqual({ 까닭: 'PR 머리 이 커밋 SHA 형태가 아니다 ()' });
-    expect(커밋받기(없는곳, '--upload-pack=x', 'PR 머리')).toEqual({ 까닭: 'PR 머리 이 커밋 SHA 형태가 아니다 (--upload-pack=x)' });
+    expect(커밋받기(없는곳, '', 'PR 머리')).toEqual({ 이유: 'PR 머리 이 커밋 SHA 형태가 아니다 ()' });
+    expect(커밋받기(없는곳, '--upload-pack=x', 'PR 머리')).toEqual({ 이유: 'PR 머리 이 커밋 SHA 형태가 아니다 (--upload-pack=x)' });
   });
 });
 
@@ -363,7 +363,7 @@ describe('거절처리 — 거절이 애플리케이션 하나만의 일인지 m
     vi.unstubAllGlobals();
     도는자식.clear();
     vi.mocked(자식.kill).mockClear();
-    멈춤.까닭 = null;
+    멈춤.이유 = null;
   });
   const me가 = (status: number, prefix: string[] = [], 거듭 = false) => {
     const 몸 = { user: { username: 'author', role: 'member', services: prefix.map((p) => ({ prefix: p, permissions: { authoring: 'write' } })) } };
@@ -374,7 +374,7 @@ describe('거절처리 — 거절이 애플리케이션 하나만의 일인지 m
 
   it('그 애플리케이션만 빠졌으면 줄 — 다른 애플리케이션의 자식을 죽이지 않는다', async () => {
     expect(await me가(200, ['MDA', 'BRO'])).toBe('줄');
-    expect(멈춤.까닭).toBeNull();
+    expect(멈춤.이유).toBeNull();
     expect(자식.kill).not.toHaveBeenCalled();
   });
 
@@ -387,13 +387,13 @@ describe('거절처리 — 거절이 애플리케이션 하나만의 일인지 m
 
   it('me 도 401 이면 전체 — 이유를 남기고 자식을 모두 거둔다', async () => {
     expect(await me가(401)).toBe('전체');
-    expect(멈춤.까닭).toContain('서버가 거절했다');
+    expect(멈춤.이유).toContain('서버가 거절했다');
     expect(자식.kill).toHaveBeenCalledWith('SIGKILL');
   });
 
   it('me 가 502 면 모름 — 서버가 다시 뜨는 중일 수 있어 아무것도 중단하지 않는다', async () => {
     expect(await me가(502)).toBe('모름');
-    expect(멈춤.까닭).toBeNull();
+    expect(멈춤.이유).toBeNull();
     expect(자식.kill).not.toHaveBeenCalled();
   });
 });

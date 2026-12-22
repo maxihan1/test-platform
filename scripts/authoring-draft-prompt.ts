@@ -160,7 +160,7 @@ export function 초안지시문(입력: { 자료: 초안자료; 서비스: strin
   ].join('\n');
 }
 
-export type 출력 = { rows: unknown[]; e2e?: unknown[] } | { 까닭: string };
+export type 출력 = { rows: unknown[]; e2e?: unknown[] } | { 이유: string };
 
 /** 자식이 쓴 출력 파일 글을 가볍게 읽는다. 줄마다의 형태 · 번호 검사는 서버(bts/draft.ts 초안검사)가 한다 — 여기서는 형태만 */
 export function 출력읽기(글: string): 출력 {
@@ -168,11 +168,11 @@ export function 출력읽기(글: string): 출력 {
   try {
     값 = JSON.parse(글);
   } catch {
-    return { 까닭: '출력 파일이 JSON 이 아니다' };
+    return { 이유: '출력 파일이 JSON 이 아니다' };
   }
   const 몸 = 값 as { rows?: unknown; e2e?: unknown } | null;
-  if (몸 === null || typeof 몸 !== 'object' || !Array.isArray(몸.rows)) return { 까닭: '출력 파일에 rows 목록이 없다' };
-  if (몸.e2e !== undefined && !Array.isArray(몸.e2e)) return { 까닭: '출력 파일의 e2e 는 목록이어야 한다' };
+  if (몸 === null || typeof 몸 !== 'object' || !Array.isArray(몸.rows)) return { 이유: '출력 파일에 rows 목록이 없다' };
+  if (몸.e2e !== undefined && !Array.isArray(몸.e2e)) return { 이유: '출력 파일의 e2e 는 목록이어야 한다' };
   return { rows: 몸.rows, ...(Array.isArray(몸.e2e) && { e2e: 몸.e2e }) };
 }
 

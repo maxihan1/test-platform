@@ -61,10 +61,10 @@ const 가려읽기 = (글: string): unknown => JSON.parse(글, 가리기리바�
 const 형태가린 = <T>(값: T): T => JSON.parse(JSON.stringify(값), 가리기리바이버) as T;
 
 /** 현재 버전과 기준 버전(「반영 안 됨」의 기준 — 반영 요청이 쓴다). 기준 버전 모양이 틀리면 없는 것으로 본다 */
-export async function 지금판읽기(서버: 서버, 서비스: string, 번호: number): Promise<(판 & { base: 판 | null }) | { 까닭: string }> {
+export async function 지금판읽기(서버: 서버, 서비스: string, 번호: number): Promise<(판 & { base: 판 | null }) | { 이유: string }> {
   const 답 = await 부른다(서버.주소기지, 서버.토큰, 통로(번호, 서비스));
   const 몸 = 답.몸 as { version?: unknown; items?: unknown; base?: { version?: unknown; items?: unknown } | null } | null;
-  if (답.status !== 200 || typeof 몸?.version !== 'number' || !Array.isArray(몸.items)) return { 까닭: String(답.status) };
+  if (답.status !== 200 || typeof 몸?.version !== 'number' || !Array.isArray(몸.items)) return { 이유: String(답.status) };
   const base = typeof 몸.base?.version === 'number' && Array.isArray(몸.base.items) ? { version: 몸.base.version, items: 형태가린(몸.base.items as PrdItem[]) } : null;
   return { version: 몸.version, items: 형태가린(몸.items as PrdItem[]), base };
 }
@@ -79,11 +79,11 @@ export async function 판받기(
   번호: number,
   자료폴더: string,
   비밀: readonly string[] = [],
-): Promise<{ 입력: 표준기획서입력; 앞판: 앞판; 기준판: 판 | null } | { 까닭: string }> {
+): Promise<{ 입력: 표준기획서입력; 앞판: 앞판; 기준판: 판 | null } | { 이유: string }> {
   try {
     // 서비스 지도도 같이 받는다 — 자식이 기다릴 API 를 고르는 힌트라 못 받아도 작성은 간다 (§3.6 「서비스 지도」)
     const [판] = await Promise.all([지금판읽기(서버, 서비스, 번호), 지도받기({ ...서버, 번호 }, 자료폴더)]);
-    if ('까닭' in 판) return { 까닭: `표준 기획서 지금 버전을 못 읽었다 (${판.까닭})` };
+    if ('이유' in 판) return { 이유: `표준 기획서 지금 버전을 못 읽었다 (${판.이유})` };
     const 지금판 = join(자료폴더, 'prd-current.json');
     // 글 값만 가린다 — JSON 글을 통째로 가리면 비밀번호가 키 · 숫자와 같을 때(「text」 · 「1234」) 깨진 JSON 이 돼 작성이 멈춘다
     const 가리기 = (_k: string, v: unknown) => (typeof v === 'string' ? 비밀가리기(v, 비밀) : v);
@@ -98,7 +98,7 @@ export async function 판받기(
       기준판: 판.base === null ? null : (JSON.parse(JSON.stringify(판.base, 가리기)) as 판),
     };
   } catch (err) {
-    return { 까닭: `표준 기획서 지금 버전을 못 읽었다: ${거절말고(err)}` };
+    return { 이유: `표준 기획서 지금 버전을 못 읽었다: ${거절말고(err)}` };
   }
 }
 
@@ -198,7 +198,7 @@ export async function 옮기기올리기(
   const 대조 = '없음' in 원본원장
     ? 대조줄들(원본원장)
     : [...대조줄들(대조결과!, 제목밖묶음(옮긴.items, 원본원장.제목)), ...(원본원장.빠진자료.length > 0 ? 대조줄들({ 없음: 원본원장.빠진자료.join(' · ') }) : [])];
-  const 못함 = (까닭: string) => ({ 거절: `표준 기획서를 못 올렸다 — ${까닭}`, 줄: 대조 });
+  const 못함 = (이유: string) => ({ 거절: `표준 기획서를 못 올렸다 — ${이유}`, 줄: 대조 });
   // 설계 잃음은 2026-11-30 부터 막는다 — 원본의 숫자 · 조건이 바뀐 판이 올라가면 케이스가 틀린 값을 시험한다 (§3.6 「★ 표준 기획서」 「올리지 못할 때」)
   if (대조결과 !== null && 대조결과.설계잃음.length > 0) return 못함(설계잃음사유(대조결과.설계잃음));
   try {
@@ -206,17 +206,17 @@ export async function 옮기기올리기(
     // 사람이 고친 항목을 이전 버전으로 덮어 지우지 않게. 서버는 보내지 않은 번호를 지운다(§7 에이전트 `POST …/:id/prd`).
     // 기준 버전은 자식 이전 버전이다 — 그 사이 사람이 지운 번호를 서버가 되살리지 않고 「사람이 고친 항목」으로 돌려준다
     const 판 = await 지금판읽기(서버, 서비스, 번호);
-    if ('까닭' in 판) return 못함(`지금 버전을 못 읽었다 (${판.까닭})`);
+    if ('이유' in 판) return 못함(`지금 버전을 못 읽었다 (${판.이유})`);
     const 합친 = 판합치기(판.items, 옮긴, new Set(앞.번호들));
     const 답 = await 부른다(서버.주소기지, 서버.토큰, 통로(번호, 서비스), { method: 'POST', body: { baseVersion: 앞.version, items: 보낼항목(합친.items) } });
     const 받음 = 답.몸 as { version?: unknown; keptByPerson?: unknown; error?: unknown; detail?: unknown } | null;
     if (답.status !== 200 || typeof 받음?.version !== 'number') {
-      const 까닭 = [받음?.error, 받음?.detail].filter((v) => typeof v === 'string').join(' ');
-      return 못함(`${String(답.status)}${까닭 === '' ? '' : ` ${까닭}`}`);
+      const 이유 = [받음?.error, 받음?.detail].filter((v) => typeof v === 'string').join(' ');
+      return 못함(`${String(답.status)}${이유 === '' ? '' : ` ${이유}`}`);
     }
     // 새 번호는 저장된 버전에서 문장으로 짝지어 읽는다(응답에는 번호가 없다 — 계약 변경 없이)
     const 저장 = await 지금판읽기(서버, 서비스, 번호);
-    if ('까닭' in 저장) return 못함(`올린 버전(${String(받음.version)})을 다시 못 읽어 새 번호를 모른다 (${저장.까닭})`);
+    if ('이유' in 저장) return 못함(`올린 버전(${String(받음.version)})을 다시 못 읽어 새 번호를 모른다 (${저장.이유})`);
     const 맞춤 = 새번호맞추기(합친.items, 저장.items);
     if ('사유' in 맞춤) return 못함(맞춤.사유);
     // 표와 결과 파일의 임시 번호를 바꿔 적는다 — 이어하기가 이 파일을 다시 올려도 같은 번호를 가리키게.

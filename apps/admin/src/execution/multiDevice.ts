@@ -258,8 +258,8 @@ export async function 나눔을붙인다(client: 질의, items: PendingItem[], c
   for (const [열쇠, 번호] of 나눔.나눈것.묶음) 묶음시간.set(번호, (묶음시간.get(번호) ?? 0) + (시간.get(열쇠) ?? 0));
   const 닫을 = new Map<number, string>();
   for (const i of 폰) {
-    const 까닭 = 나눔.줄들.get(줄열쇠(cases.get(i.tcId)!))?.멀티 === true ? 멀티계정이유(cases.get(i.tcId)!.param_schema, i.params) : null;
-    if (까닭 !== null && !닫을.has(i.execId)) 닫을.set(i.execId, 까닭);
+    const 이유 = 나눔.줄들.get(줄열쇠(cases.get(i.tcId)!))?.멀티 === true ? 멀티계정이유(cases.get(i.tcId)!.param_schema, i.params) : null;
+    if (이유 !== null && !닫을.has(i.execId)) 닫을.set(i.execId, 이유);
   }
   return items.map((i) => {
     if (i.platform !== 'android') return i;

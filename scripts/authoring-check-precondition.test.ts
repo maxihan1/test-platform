@@ -123,7 +123,7 @@ describe('전제 확인 짝', () => {
     });
   });`,
     );
-    const 문구 = 케이스문장들읽기(글).flatMap((c) => c.모양.filter((x) => x.갈래 === '문구').map((x) => x.글));
+    const 문구 = 케이스문장들읽기(글).flatMap((c) => c.모양.filter((x) => x.종류 === '문구').map((x) => x.글));
     expect(문구.some((x) => x.includes('값 3'))).toBe(true);
     expect(문구.filter((x) => x.includes('일반 회원'))).toEqual([]);
   });

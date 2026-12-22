@@ -17,8 +17,8 @@ export interface 단위케이스 {
  */
 export function 깨진케이스<T extends 단위케이스>(시작한: readonly [T, ...T[]]): T {
   const 깨졌나 = (c: T): boolean => {
-    const 까닭 = 판정아닌이유를가른다(c.status, c.message);
-    return (c.status === 'FAIL' && c.message !== null) || 까닭 === 'TIMEOUT' || 까닭 === 'BLOCKED';
+    const 이유 = 판정아닌이유를가른다(c.status, c.message);
+    return (c.status === 'FAIL' && c.message !== null) || 이유 === 'TIMEOUT' || 이유 === 'BLOCKED';
   };
   return 시작한.find(깨졌나) ?? 시작한[0];
 }

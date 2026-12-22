@@ -13,7 +13,7 @@ import type { 부품합치기, 세판 } from './authoring-po-merge.js';
 const 깨끗한환경 = Object.fromEntries(Object.entries(process.env).filter(([키]) => !키.startsWith('GIT_')));
 const 자리들: string[] = [];
 
-function 판(): { 트리: string; 깃: (인자: string[]) => { ok: boolean; 낸것: string; 까닭?: string } } {
+function 판(): { 트리: string; 깃: (인자: string[]) => { ok: boolean; 낸것: string; 이유?: string } } {
   const 트리 = mkdtempSync(join(tmpdir(), 'main-merge-'));
   자리들.push(트리);
   const 깃 = (인자: string[]) => {
@@ -22,7 +22,7 @@ function 판(): { 트리: string; 깃: (인자: string[]) => { ok: boolean; 낸�
       encoding: 'utf8',
       env: 깨끗한환경,
     });
-    return { ok: r.status === 0, 낸것: r.stdout, 까닭: r.stderr };
+    return { ok: r.status === 0, 낸것: r.stdout, 이유: r.stderr };
   };
   깃(['init', '-q', '-b', 'main']);
   return { 트리, 깃 };

@@ -3,8 +3,9 @@
 // 쓰는 법: npx tsx scripts/authoring-game-find.ts <자료 폴더> [<종류> | <열쇠나 단어>… | --check [<지금 빌드>]] — 폰 없이 파일만 읽는다. 아무것도 안 주면 목차다
 import { pathToFileURL } from 'node:url';
 
-import { type 배운것, 기획서종류, 꼴, 믿음, 요소종류, 표시 } from '../apps/admin/src/prd/gameKinds.js';
+import { type 배운것, 기획서종류, 형태, 믿음, 요소종류, 표시 } from '../apps/admin/src/prd/gameKinds.js';
 import { 게임자리, 요소상한, 지도상한 } from './authoring-game.js';
+import { 옛칸읽기 } from './authoring-old-keys.js';
 import { 안전히읽기 } from './authoring-screens-keep-io.js';
 import { type 판기록, 대볼기록들 } from './authoring-learn-check.js';
 import { 곳가르기, 대봄판수, 줄볼법 } from './authoring-learn-confirm.js';
@@ -22,11 +23,18 @@ const 줄상한 = 240;
 const 찾은상한 = 40;
 const 배움표 = ' · 배움 {';
 
+/** 배운 것의 data 를 옛 칸 이름으로 적었어도 새 칸 이름으로 읽는다(authoring-old-keys.ts) */
+export function 배운것풀기<T>(l: T): T {
+  if (typeof l !== 'object' || l === null) return l;
+  const d = (l as { data?: unknown }).data;
+  return typeof d === 'object' && d !== null && !Array.isArray(d) ? { ...l, data: 옛칸읽기(d as Record<string, unknown>) } : l;
+}
+
 /** 배움은 늘 줄 맨 끝의 JSON 이다 — 앞 칸(기획서 값)에 같은 글자가 들었을 수 있어 끝까지 풀리는 자리를 찾는다 */
 export function 배움떼기(줄: string): { 앞: string; learned: 배운것 | null } {
   for (let i = 줄.indexOf(배움표); i >= 0; i = 줄.indexOf(배움표, i + 1)) {
     try {
-      return { 앞: 줄.slice(0, i), learned: JSON.parse(줄.slice(i + 배움표.length - 1)) as 배운것 };
+      return { 앞: 줄.slice(0, i), learned: 배운것풀기(JSON.parse(줄.slice(i + 배움표.length - 1)) as 배운것) };
     } catch {
       // 기획서 값 안의 글자다 — 다음 자리를 본다
     }
@@ -75,7 +83,7 @@ export function 적은줄들(글: string | null): 적은줄[] {
         typeof e?.kind === 'string' && typeof e.key === 'string' && typeof e.name === 'string' &&
         (e.learned === null || (typeof e.learned === 'object' && typeof e.learned.text === 'string')) &&
         (e.reqIds === undefined || (Array.isArray(e.reqIds) && e.reqIds.every((r) => typeof r === 'string'))),
-    );
+    ).map((e) => (e.learned === null ? e : { ...e, learned: 배운것풀기(e.learned) }));
   } catch {
     return [];
   }
@@ -118,7 +126,7 @@ export const 정리알림 = (자료: string): string[] => {
 };
 
 const 배움요약 = (l: 배운것): string =>
-  [l.belief === undefined ? null : 믿음[l.belief], l.seen === undefined ? null : `${l.seen}번 봄`, l.shape === undefined ? null : 꼴[l.shape], ...(l.marks ?? []).map((m) => 표시[m]), l.build === undefined ? null : `빌드 ${l.build}`]
+  [l.belief === undefined ? null : 믿음[l.belief], l.seen === undefined ? null : `${l.seen}번 봄`, l.shape === undefined ? null : 형태[l.shape], ...(l.marks ?? []).map((m) => 표시[m]), l.build === undefined ? null : `빌드 ${l.build}`]
     .filter((x) => x !== null)
     .join(' · ');
 

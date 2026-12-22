@@ -200,7 +200,7 @@ export function 자동병합재기(건들: readonly 잴건[], 자식출력: stri
   const 고친것 = (f: string) => 건들.some((건) => (건.파일 === undefined ? f.endsWith(`/${건.tcId}.spec.ts`) : f === 건.파일));
   if (바뀐 === null || !바뀐.every(고친것)) 걸림.add('NOT_MEASURED');
   for (const 건 of 건들) {
-    for (const 까닭 of 파일재기(건.앞, 건.뒤, 건.tcId, 뗄케이스)) 걸림.add(까닭);
+    for (const 이유 of 파일재기(건.앞, 건.뒤, 건.tcId, 뗄케이스)) 걸림.add(이유);
     const 고장 = 고장줄읽기(자식출력, 건.tcId);
     if (고장 !== undefined && '생략' in 고장) {
       const 문장 = 생략들.get(건.tcId);

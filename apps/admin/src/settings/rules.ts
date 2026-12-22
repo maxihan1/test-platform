@@ -9,7 +9,7 @@ export const 제외경로모양 = /^(?:\/[\p{L}\p{N}._~%-]+)+$/u;
 export const 제외경로최대글자 = 100;
 export const 제외경로최대개수 = 20;
 
-export type 제외경로정리결과 = { 값: string[] } | { 틀린줄: string; 까닭: '모양' | '길이' | '개수' };
+export type 제외경로정리결과 = { 값: string[] } | { 틀린줄: string; 이유: '모양' | '길이' | '개수' };
 
 /** 적은 줄을 저장할 목록으로 — 앞뒤 공백 · 빈 줄 · 끝의 `/` 를 빼고 같은 것은 하나로. 틀린 첫 줄을 돌려준다 */
 export function 제외경로정리(줄들: readonly string[]): 제외경로정리결과 {
@@ -18,10 +18,10 @@ export function 제외경로정리(줄들: readonly string[]): 제외경로정�
     const 줄 = 원래.trim();
     if (줄 === '') continue;
     const 걷은 = 줄.length > 1 ? 줄.replace(/\/+$/, '') : 줄;
-    if (걷은.length > 제외경로최대글자) return { 틀린줄: 줄, 까닭: '길이' };
-    if (!제외경로모양.test(걷은)) return { 틀린줄: 줄, 까닭: '모양' };
+    if (걷은.length > 제외경로최대글자) return { 틀린줄: 줄, 이유: '길이' };
+    if (!제외경로모양.test(걷은)) return { 틀린줄: 줄, 이유: '모양' };
     if (값.includes(걷은)) continue;
-    if (값.length >= 제외경로최대개수) return { 틀린줄: 줄, 까닭: '개수' };
+    if (값.length >= 제외경로최대개수) return { 틀린줄: 줄, 이유: '개수' };
     값.push(걷은);
   }
   return { 값 };

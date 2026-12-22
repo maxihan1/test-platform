@@ -20,11 +20,11 @@ const SSO안내: Record<string, { 문장: string; 오류: boolean }> = {
 };
 
 /** 카드의 버튼이 고르는 종류 — 서버가 허용 값만 Auth_platform 에 싣는다 (auth/sso.ts) */
-function 시작주소(그래프: string | null, 갈래: { login_hint?: string; prompt?: 'login' } = {}): string {
+function 시작주소(그래프: string | null, 종류: { login_hint?: string; prompt?: 'login' } = {}): string {
   const 값 = new URLSearchParams();
   if (그래프 !== null) 값.set('next', 그래프);
-  if (갈래.login_hint !== undefined) 값.set('login_hint', 갈래.login_hint);
-  if (갈래.prompt !== undefined) 값.set('prompt', 갈래.prompt);
+  if (종류.login_hint !== undefined) 값.set('login_hint', 종류.login_hint);
+  if (종류.prompt !== undefined) 값.set('prompt', 종류.prompt);
   const 글 = 값.toString();
   return 글 === '' ? '/api/auth/sso/start' : `/api/auth/sso/start?${글}`;
 }

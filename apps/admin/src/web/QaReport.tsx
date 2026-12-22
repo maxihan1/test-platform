@@ -98,7 +98,7 @@ function 승인칸({ r, 관리자, on바뀜 }: { r: 리포트응답; 관리자: 
   }
   // 승인은 관리자 일이다 — 못 하는 사람에게는 자리를 안 그린다(role.ts). 상태는 머리 칩이 말한다
   if (!관리자) return null;
-  const 까닭 = 승인못하는이유(r);
+  const 이유 = 승인못하는이유(r);
   const 승인 = async () => {
     set묻나(false);
     set중(true);
@@ -119,10 +119,10 @@ function 승인칸({ r, 관리자, on바뀜 }: { r: 리포트응답; 관리자: 
     <div className="qar-bar">
       <p>
         {t('승인은 이 리포트의 시험 범위와 결과를 확인했다는 뜻입니다')}
-        {까닭 === null ? null : <span className="hint qar-bar-why">{t(까닭)}</span>}
+        {이유 === null ? null : <span className="hint qar-bar-why">{t(이유)}</span>}
       </p>
       <div className="qar-acts">
-        <button type="button" className="btn primary" disabled={까닭 !== null || 중} onClick={() => set묻나(true)}>
+        <button type="button" className="btn primary" disabled={이유 !== null || 중} onClick={() => set묻나(true)}>
           <기다림글자 중={중} 평소={t('승인')} 기다림={t('승인하는 중')} />
         </button>
       </div>

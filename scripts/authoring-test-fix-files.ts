@@ -118,8 +118,8 @@ export function 파일판정하기(o: {
       o.고침.held === true,
       new Map(o.고침.cases.flatMap((x) => (x.생략 === undefined ? [] : [[x.tcId, x.생략] as const]))),
     );
-    const 까닭 = 뺄이유(걸림);
-    if (까닭 !== undefined) return 뺌(까닭);
+    const 이유 = 뺄이유(걸림);
+    if (이유 !== undefined) return 뺌(이유);
     if (!걸림.includes('EXPECTED_CHANGED')) return { path, tcIds: cs, outcome: 'IN_PR' };
     if (cs.some(근거)) return { path, tcIds: cs, outcome: 'IN_PR', why: 'EXPECTED_CHANGED' };
     return 뺌(cs.every(요구없음) ? 'NO_REQ' : 'EXPECTED_CHANGED');
@@ -198,7 +198,7 @@ export function 파일판정줄(판정: 묶음판정): string[] {
   return [...제외줄, ...근거줄, ...판정.files.map((f) => `파일 판정: ${f.path} · ${f.tcIds.join(', ')} · ${f.outcome === 'IN_PR' ? `PR 에 넣음${f.why === undefined ? '' : `(${이유글[f.why]})`}` : `제외 — ${이유글[f.why!]}`}`)];
 }
 
-type 깃 = (인자: string[]) => { ok: boolean; 낸것: string; 까닭?: string };
+type 깃 = (인자: string[]) => { ok: boolean; 낸것: string; 이유?: string };
 
 /**
  * 묶음 자식이 끝난 뒤 · 올리기 전 — 파일마다 판정하고 PR 에 들지 않을 파일을 기준 버전으로 복원한 뒤 PR 머리 줄(테스트 고침 · 파일 판정)을 짓는다.
@@ -220,7 +220,7 @@ export function 묶음마무리(o: {
   프로시저들?: readonly 기준프로시저[];
   결과폴더: string;
   바뀐: () => readonly string[] | null;
-}): { 판정: 묶음판정; 줄: string[]; 뺄케이스: Set<string> } | { 까닭: string } {
+}): { 판정: 묶음판정; 줄: string[]; 뺄케이스: Set<string> } | { 이유: string } {
   // 마지막 보통 실행 뒤에 변경되고 실행되지 않은 파일은 그 실행 때 내용으로 복원한 뒤 판정한다. 끊긴 고장 내 보기가 남긴 고장도 여기서 복원된다
   const 복원한 = 사본으로복원(o.결과폴더, o.트리);
   if (복원한.length > 0) console.log(`[테스트 고침] 마지막 보통 실행 뒤에 변경된 파일 ${복원한.length}건을 그 실행 때 내용으로 복원했다: ${복원한.join(' · ')}`);
@@ -249,7 +249,7 @@ export function 묶음마무리(o: {
         continue;
       }
       const r = o.깃(['checkout', o.기준, '--', f]);
-      if (!r.ok) return { 까닭: `PR 에서 제외할 파일을 기준 버전으로 복원하지 못했다(${f}): ${r.까닭 ?? ''}` };
+      if (!r.ok) return { 이유: `PR 에서 제외할 파일을 기준 버전으로 복원하지 못했다(${f}): ${r.이유 ?? ''}` };
     }
   }
   const 맡은 = [...new Set(o.고침.cases.map((x) => x.tcId))];
@@ -259,6 +259,6 @@ export function 묶음마무리(o: {
   // 맡은 프로시저 파일 안에서 기획서 변경으로 같이 다시 쓴 케이스도 센다. 파일은 여럿이 같이 쓰므로 글이 변경된 케이스만 본다
   const 다시쓴 = 든변경.flatMap((f) => 맡은파일.get(f) ?? 파일케이스(f));
   const 시도 = 돌려보기읽기(o.결과폴더, o.트리);
-  const 뺄케이스 = new Set([...맡은.filter((t) => !판정.든케이스.includes(t)), ...('까닭' in 시도 ? [] : 맡지않은실패(시도, new Set([...맡은, ...다시쓴]), new Set(든변경.flatMap(파일케이스)), new Set(o.고침.cases.flatMap((x) => x.뒤막힘 ?? []))))]);
+  const 뺄케이스 = new Set([...맡은.filter((t) => !판정.든케이스.includes(t)), ...('이유' in 시도 ? [] : 맡지않은실패(시도, new Set([...맡은, ...다시쓴]), new Set(든변경.flatMap(파일케이스)), new Set(o.고침.cases.flatMap((x) => x.뒤막힘 ?? []))))]);
   return { 판정, 뺄케이스, 줄: [테스트고침줄(o.고침, 다시돌림글(다시돌림세기(o.결과폴더, 판정.든케이스, o.트리)), 판정.기획서변경), ...파일판정줄(판정)] };
 }

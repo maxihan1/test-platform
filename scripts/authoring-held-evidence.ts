@@ -47,8 +47,8 @@ const 빈글 = (x: string | undefined): boolean => (x ?? '').trim() === '';
 
 function 해볼수없나(held: string, 재료: 판정재료): boolean {
   if (재료.종류 === '게임') {
-    const 까닭 = held.slice('보류 — '.length);
-    return 환경보류.test(까닭) || (재료.이번기록.size === 0 && /디바이스를 못 잡음/.test(까닭));
+    const 이유 = held.slice('보류 — '.length);
+    return 환경보류.test(이유) || (재료.이번기록.size === 0 && /디바이스를 못 잡음/.test(이유));
   }
   return 못해보는보류.test(held) || (!재료.키있음 && held.startsWith('보류 — 어드민 키 없음'));
 }

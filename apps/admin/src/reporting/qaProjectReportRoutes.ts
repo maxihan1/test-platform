@@ -67,8 +67,8 @@ export default async function qaProjectReportRoutes(app: FastifyInstance): Promi
     }
     // 오늘은 만든 사람 시간대로 — 그 사람 달력의 오늘까지 고를 수 있다
     const 오늘 = (await pool.query<{ d: string }>(`SELECT to_char((now() AT TIME ZONE $1::text)::date, 'YYYY-MM-DD') AS d`, [tz])).rows[0]!.d;
-    const 까닭 = 기간이유(from, to, 오늘);
-    if (까닭 !== null) return 잘못(reply, 까닭);
+    const 이유 = 기간이유(from, to, 오늘);
+    if (이유 !== null) return 잘못(reply, 이유);
     const 나 = req.user!;
     const id = await 프로젝트리포트만들기(projectId, { from, to, tz }, 'MANUAL', 나.displayName || 나.username);
     return reply.code(201).send({ id });

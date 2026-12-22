@@ -15,7 +15,7 @@ const 알아볼이름 = 20;
 const 칸수 = 14;
 const 먼저볼칸 = /hp|health|life|damage|dmg|level|score|count|speed|range|cool|state|dead|target|attack/i;
 
-const 까닭 = (e: unknown): string => (e instanceof Error ? e.message : String(e));
+const 이유 = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 const 쉼 = (ms: number): Promise<void> => new Promise((깨운다) => setTimeout(깨운다, ms));
 
 async function 나눠<T>(들: readonly T[], 멈추나: () => boolean, 일: (x: T) => Promise<void>): Promise<void> {
@@ -117,7 +117,7 @@ export async function 본다(game: Game, 것: 볼것, 멈추나: () => boolean, 
       있는 = await 한번();
       멎음 = 0;
     } catch (e) {
-      담긴.못본.add(`목록: ${까닭(e)}`);
+      담긴.못본.add(`목록: ${이유(e)}`);
       멎음 += 1;
     }
     첫번봄();

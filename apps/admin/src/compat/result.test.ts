@@ -8,7 +8,7 @@ const 상태 = (seq: number, 덧: Partial<상태줄> = {}): 상태줄 => ({
   seq, serial: `S${seq}`, heldSerial: null, model: `M${seq}`, name: `폰${seq}`, os: '14', fold: null, state: 'DONE', skipReason: null, ...덧,
 });
 const 케이스 = (id: number, seq: number, tcId: string, 덧: Partial<케이스줄> = {}): 케이스줄 => ({
-  id, seq, tcId, name: `${tcId} 이름`, status: 'PASS', failedStep: null, checkState: 'done', started: true, startedAt: '2026-11-07T00:00:00.000Z', finished: true, finishedAt: '2026-11-07T00:01:00.000Z', 까닭: null, execId: null, blockedBy: null, checkCap: null, ...덧,
+  id, seq, tcId, name: `${tcId} 이름`, status: 'PASS', failedStep: null, checkState: 'done', started: true, startedAt: '2026-11-07T00:00:00.000Z', finished: true, finishedAt: '2026-11-07T00:01:00.000Z', 이유: null, execId: null, blockedBy: null, checkCap: null, ...덧,
 });
 const 재료 = (덧: Partial<결과재료>): 결과재료 => ({
   상태들: [], 케이스들: [], 화면들: [], 판정들: [], 지나는: new Map(), 화면수: new Map(), 이름: new Map(), ...덧,
@@ -65,10 +65,10 @@ describe('결과셈', () => {
       지나는: new Map([['A-1', ['/a', '/a2']], ['A-2', ['/b', '/ok']], ['A-3', ['/c', '/a2']], ['A-4', ['/d']], ['A-5', ['/e']]]),
       화면들: [{ id: 1, caseRunId: 12, seq: 1, key: '/ok', step: 1, status: 'done', before: 'element/click', issues: [] }],
     }));
-    const 까닭 = Object.fromEntries(r.rows.map((x) => [x.key, x.cells[0]?.reason]));
+    const 이유 = Object.fromEntries(r.rows.map((x) => [x.key, x.cells[0]?.reason]));
     const 한도 = 'AI 점검 화면 수 한도(400장) 초과';
     // '/a2' 는 앞 케이스도 지나지만 걸린 뒤 케이스가 하나라도 지나면 한도 이유다
-    expect(까닭).toEqual({ '/a': '찍힌 화면이 없습니다', '/a2': 한도, '/b': 한도, '/c': 한도, '/d': '찍힌 화면이 없습니다', '/e': 한도 });
+    expect(이유).toEqual({ '/a': '찍힌 화면이 없습니다', '/a2': 한도, '/b': 한도, '/c': 한도, '/d': '찍힌 화면이 없습니다', '/e': 한도 });
     expect(r.devices.map((d) => d.capped)).toEqual([[{ tcId: 'A-2', max: 400 }], [{ tcId: 'A-5', max: 400 }]]);
   });
 
@@ -179,9 +179,9 @@ describe('결과셈', () => {
       상태들: [상태(1), 상태(2)],
       케이스들: [
         케이스(1, 1, 'MTA-FN-278', { status: 'FAIL', execId: 9 }),
-        케이스(2, 1, 'MTA-FN-279', { status: 'NA', 까닭: 'BLOCKED', blockedBy: 'MTA-FN-278', execId: 9 }),
-        케이스(3, 2, 'MTA-FN-278', { status: 'NA', 까닭: 'Test timeout of 300000ms exceeded.', execId: 10 }),
-        케이스(4, 2, 'MTA-FN-279', { status: 'NA', 까닭: 'BLOCKED', blockedBy: 'MTA-FN-278', execId: 10 }),
+        케이스(2, 1, 'MTA-FN-279', { status: 'NA', 이유: 'BLOCKED', blockedBy: 'MTA-FN-278', execId: 9 }),
+        케이스(3, 2, 'MTA-FN-278', { status: 'NA', 이유: 'Test timeout of 300000ms exceeded.', execId: 10 }),
+        케이스(4, 2, 'MTA-FN-279', { status: 'NA', 이유: 'BLOCKED', blockedBy: 'MTA-FN-278', execId: 10 }),
       ],
       지나는: new Map([['MTA-FN-279', ['app:Main/글쓰기']]]),
     }));
@@ -194,7 +194,7 @@ describe('결과셈', () => {
   it('프로시저가 끊겨 못 간 케이스(막힌 것 아님)가 지날 화면은 점검 이유보다 못 돈 이유가 먼저다', () => {
     const r = 결과셈(재료({
       상태들: [상태(1)],
-      케이스들: [케이스(1, 1, 'MTA-FN-280', { status: 'NA', 까닭: 'TIMEOUT', execId: 9 })],
+      케이스들: [케이스(1, 1, 'MTA-FN-280', { status: 'NA', 이유: 'TIMEOUT', execId: 9 })],
       지나는: new Map([['MTA-FN-280', ['app:Main/설정']]]),
     }));
     expect(r.rows.find((x) => x.key === 'app:Main/설정')?.cells).toEqual([{ seq: 1, value: 'UNCHECKED', reason: 'TIMEOUT' }]);

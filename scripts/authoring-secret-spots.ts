@@ -10,7 +10,7 @@ export function 비밀자리들(파일들: readonly { 경로: string; 글: strin
   const 형태들 = 비밀들.filter((b) => b !== '').flatMap((b) => [b, JSON.stringify(b).slice(1, -1)]);
   if (형태들.length === 0) return [];
   return 파일들.flatMap((f) => {
-    const 자리 = f.글.split('\n').flatMap((줄, i) => (형태들.some((꼴) => 줄.includes(꼴)) ? [`${f.경로}:${i + 1}`] : []));
+    const 자리 = f.글.split('\n').flatMap((줄, i) => (형태들.some((형태) => 줄.includes(형태)) ? [`${f.경로}:${i + 1}`] : []));
     if (f.경로.endsWith('.json')) {
       try {
         // 푼 값은 에이전트 올리기 검사와 같은 코드로 모은다 — 둘이 갈리면 자식은 깨끗한데 올리기에서 걸린다

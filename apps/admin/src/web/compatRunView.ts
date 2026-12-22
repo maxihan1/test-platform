@@ -148,7 +148,7 @@ export interface 미점검줄 {
   key: string;
   name: string;
   /** 이유마다 그 이유로 못 본 디바이스 이름들 — 시안 `3대 미점검 — DMA-UI-040 이 5단계에서 실패 (SM-A325N · …)` */
-  까닭들: { 까닭: string; 디바이스: string[] }[];
+  까닭들: { 이유: string; 디바이스: string[] }[];
 }
 
 const 열이름 = (d: CompatRunDevice, t: 번역) => [d.model, 접힘글자(d, t)].filter((x): x is string => x !== null).join(' ');
@@ -159,11 +159,11 @@ export function 미점검들(rows: readonly CompatRow[], devices: readonly Compa
     const 묶음 = new Map<string, string[]>();
     for (const c of r.cells) {
       if (c.value !== 'UNCHECKED') continue;
-      const 까닭 = c.reason ?? t('찍힌 화면이 없습니다');
+      const 이유 = c.reason ?? t('찍힌 화면이 없습니다');
       const d = 상태.get(c.seq);
-      묶음.set(까닭, [...(묶음.get(까닭) ?? []), d === undefined ? String(c.seq) : 열이름(d, t)]);
+      묶음.set(이유, [...(묶음.get(이유) ?? []), d === undefined ? String(c.seq) : 열이름(d, t)]);
     }
-    return 묶음.size === 0 ? [] : [{ key: r.key, name: r.name, 까닭들: [...묶음].map(([까닭, 디바이스]) => ({ 까닭, 디바이스 })) }];
+    return 묶음.size === 0 ? [] : [{ key: r.key, name: r.name, 까닭들: [...묶음].map(([이유, 디바이스]) => ({ 이유, 디바이스 })) }];
   });
 }
 

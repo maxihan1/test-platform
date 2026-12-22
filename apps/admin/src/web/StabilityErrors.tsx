@@ -17,14 +17,14 @@ function 케이스칸({ tcIds, t }: { tcIds: string[]; t: 말 }) {
 
 /** 상태 칩. 색은 stability.css 가 토큰으로 잇는다 — 신규 대표색 · 증가 실패색 · 재발 파란 테두리 · 기존 회색 (§8.19 「오류 목록 판」 · DESIGN.md 원칙 1 예외) */
 export function 상태칩({ 상태, t }: { 상태: 오류상태; t: 말 }) {
-  const [글, 꼴] = {
+  const [글, 형태] = {
     NEW: [t('신규'), 'new'],
     UP: [t('증가'), 'up'],
     REOPENED: [t('재발'), 're'],
     // 판정 비교의 「기존 실패」와 글자가 같아 영어 표에서는 꼬리로 가른다 (docs/WORDS.md 「안정화 지표 화면에서만 쓰는 말」)
     ONGOING: [t('기존§안정화'), 'old'],
   }[상태];
-  return <span className={`stab-chip ${꼴}`}>{글}</span>;
+  return <span className={`stab-chip ${형태}`}>{글}</span>;
 }
 
 const 칩 = ({ 줄, t }: { 줄: 오류줄; t: 말 }) => <상태칩 상태={줄.state} t={t} />;

@@ -202,8 +202,8 @@ export async function 측정세우기(b: z.infer<typeof 측정본문>, 누가: {
   const 앱: ReturnType<typeof 앱칸> = PC ? {} : 앱칸(await 최신빌드(await 표.풀(), b.serviceId, b.env), 줄.appPath);
   if (b.drive !== 'MANUAL') {
     const 케이스 = b.caseIds ?? [];
-    const 까닭 = await 케이스검사(b.serviceId, 케이스, b.drive === 'GAME' ? '게임' : 'Android 앱', PC ? 'windows' : 'android');
-    if (까닭 !== null) return 나쁨(까닭);
+    const 이유 = await 케이스검사(b.serviceId, 케이스, b.drive === 'GAME' ? '게임' : 'Android 앱', PC ? 'windows' : 'android');
+    if (이유 !== null) return 나쁨(이유);
     if (!PC && 앱.app === undefined && 앱.buildId === undefined) return 나쁨('대상 서버 줄에 앱 파일이 없습니다');
     // 케이스는 서버 러너가 팜에서 잡은 폰으로 돌린다 — 내 컴퓨터 러너 폰에는 보낼 길이 없다
     if (b.devices.some((d) => d.where !== 'FARM')) return 나쁨(`${b.drive === 'GAME' ? '게임' : 'Appium'} 케이스는 Device VISION 디바이스만 잴 수 있습니다`);
@@ -215,8 +215,8 @@ export async function 측정세우기(b: z.infer<typeof 측정본문>, 누가: {
   if (b.devices.some((d) => d.where === 'FARM') && 팜 === undefined) return { status: 409, error: 'FARM_OFF' };
   // 케이스로 재는 길만 앱 파일 칸을 연다 — 직접 플레이는 빌드 칸의 패키지를 사람이 켠다. 케이스 길은 위에서 팜 폰만 남겼다
   if (!PC && b.drive !== 'MANUAL' && 팜 !== undefined && 앱.app !== undefined && 패키지이름인가(앱.app)) {
-    const 까닭 = await 앱없는폰(팜, 앱.app, b.devices.map((d) => d.serial));
-    if (까닭 !== null) return 나쁨(까닭);
+    const 이유 = await 앱없는폰(팜, 앱.app, b.devices.map((d) => d.serial));
+    if (이유 !== null) return 나쁨(이유);
   }
   if (b.devices.some((d) => d.where === 'LOCAL') && 내컴퓨터러너() === undefined) return 나쁨('이 서버에는 내 컴퓨터 러너(LOCAL_RUNNER_URL)가 연결되어 있지 않습니다');
 

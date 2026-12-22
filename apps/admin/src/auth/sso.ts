@@ -22,7 +22,7 @@ function 그래프자리(next: unknown): string | undefined {
  * 로그인 카드가 실어 보낸 방식 (도메인/인증 §8.6 「로그인 카드」). 이 플랫폼 아이디 모양의 `login_hint` 와 `prompt=login` 만 받는다 —
  * 아무 값이나 받으면 남이 만든 링크가 Auth_platform 에 엉뚱한 요청을 싣는다
  */
-function 갈래(query: { login_hint?: unknown; prompt?: unknown }): 시작갈래 {
+function 종류(query: { login_hint?: unknown; prompt?: unknown }): 시작갈래 {
   const { login_hint: 힌트, prompt } = query;
   return {
     ...(typeof 힌트 === 'string' && 아이디모양.test(힌트) ? { loginHint: 힌트 } : {}),
@@ -102,7 +102,7 @@ export default async function ssoRoutes(app: FastifyInstance, opts: { sso: SSO�
   app.get<{ Querystring: { next?: unknown; login_hint?: unknown; prompt?: unknown } }>('/auth/sso/start', async (req, reply) => {
     let 시작값;
     try {
-      시작값 = await 시작(sso, 갈래(req.query));
+      시작값 = await 시작(sso, 종류(req.query));
     } catch (err) {
       // 페이지 이동이라 500 JSON 을 내면 사람이 그 글자 화면에 갇힌다. Auth_platform 이 꺼졌을 때가 대부분이다
       req.log.warn({ err }, '[SSO] Auth_platform 에 닿지 못했다');

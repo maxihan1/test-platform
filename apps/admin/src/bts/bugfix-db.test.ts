@@ -51,11 +51,11 @@ describe.skipIf(연결 === undefined)('수정 AI 한 바퀴', () => {
     }
     if (경로 === '/api/v1/projects/XBQ/components') return { status: 200, json: { data: [{ id: 'c1', name: 'XBG2', leadUserId: null }, { id: 'c2', name: '결제', leadUserId: 리드 }] } };
     if (경로 === '/api/v1/projects/XBQ/lead') return { status: 200, json: { data: { leadUserId: 리드 } } };
-    const 꼴 = /^\/api\/v1\/issues\/([^/]+)(\/comments)?$/.exec(경로);
-    const 이슈 = 꼴 === null ? undefined : 이슈들[decodeURIComponent(꼴[1]!)];
-    if (method === 'GET' && 꼴 !== null && 이슈 !== undefined) {
-      return 꼴[2] === undefined
-        ? { status: 200, json: { data: { key: 꼴[1], currentStateKey: 이슈.state, assigneeId: 이슈.assigneeId, typeKey: 'bug', summary: '쿠폰 할인율이 틀림', description: '10% 가 1% 로 보임', componentIds: 이슈.componentIds } } }
+    const 형태 = /^\/api\/v1\/issues\/([^/]+)(\/comments)?$/.exec(경로);
+    const 이슈 = 형태 === null ? undefined : 이슈들[decodeURIComponent(형태[1]!)];
+    if (method === 'GET' && 형태 !== null && 이슈 !== undefined) {
+      return 형태[2] === undefined
+        ? { status: 200, json: { data: { key: 형태[1], currentStateKey: 이슈.state, assigneeId: 이슈.assigneeId, typeKey: 'bug', summary: '쿠폰 할인율이 틀림', description: '10% 가 1% 로 보임', componentIds: 이슈.componentIds } } }
         : { status: 200, json: { data: [{ body: '재현됨' }] } };
     }
     return { status: 404, json: null };

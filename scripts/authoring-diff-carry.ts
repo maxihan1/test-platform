@@ -257,13 +257,13 @@ export function 다름화면읽개(결과폴더: string, 트리: string, 가림:
     return 이름 === null ? null : 안전히읽기(산출물(트리), 이름, 화면상한);
   };
   return (줄) => {
-    const 갈래: 폰갈래 | '웹' | undefined = 줄.머리 === 종류들.앱.기록 ? '앱' : 줄.머리 === 종류들.게임.기록 ? '게임' : 줄.머리 === 웹기록머리 ? '웹' : undefined;
-    if (갈래 === undefined || 줄.오류 === null) return {};
-    if (!기록들.has(갈래)) 기록들.set(갈래, 갈래 === '웹' ? 웹판들(결과폴더) : 폰판들(결과폴더, 갈래));
-    const 경로 = Fail찾기(기록들.get(갈래)!.get(줄.파일), 0, 줄.tcId, 줄.오류)?.재료?.사진;
+    const 종류: 폰갈래 | '웹' | undefined = 줄.머리 === 종류들.앱.기록 ? '앱' : 줄.머리 === 종류들.게임.기록 ? '게임' : 줄.머리 === 웹기록머리 ? '웹' : undefined;
+    if (종류 === undefined || 줄.오류 === null) return {};
+    if (!기록들.has(종류)) 기록들.set(종류, 종류 === '웹' ? 웹판들(결과폴더) : 폰판들(결과폴더, 종류));
+    const 경로 = Fail찾기(기록들.get(종류)!.get(줄.파일), 0, 줄.tcId, 줄.오류)?.재료?.사진;
     const 사진 = 경로 === undefined ? null : 안쪽(트리, 경로);
     if (경로 === undefined || 사진 === null) return {};
-    const 글 = 가리기([...new Set((사진옆화면글(갈래, 경로, 줄.tcId, 읽기) ?? []).map((x) => x.글))].join(' · '), 가림).slice(0, 다름화면상한);
+    const 글 = 가리기([...new Set((사진옆화면글(종류, 경로, 줄.tcId, 읽기) ?? []).map((x) => x.글))].join(' · '), 가림).slice(0, 다름화면상한);
     const 사진칸 = lstatSync(join(산출물(트리), 사진), { throwIfNoEntry: false })?.isFile() === true ? { 사진 } : {};
     return 글.trim() === '' ? 사진칸 : { ...사진칸, screen: 글 };
   };

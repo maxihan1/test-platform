@@ -49,25 +49,25 @@ export async function 줄읽기(id: number | string): Promise<줄 | undefined> {
 }
 
 /** 끝을 적고 「QA 검토」로 되돌린다. 같은 이슈의 다른 도는 줄도 놓는다 — 되돌린 이슈를 그 줄이 뒤늦게 닫지 않게 */
-export async function 되돌리기(줄: 줄, 까닭: string): Promise<void> {
+export async function 되돌리기(줄: 줄, 이유: string): Promise<void> {
   // 게임 줄은 되돌릴 이슈가 없다 — 줄에 끝과 이유만 적는다
   const 이슈 = 줄.issue_key;
-  if (이슈 === null) return 게임줄끝내기([줄.id], 'FAILED', 까닭);
+  if (이슈 === null) return 게임줄끝내기([줄.id], 'FAILED', 이유);
   // 닫기 사유 줄은 이슈가 이미 닫혀 상태를 변경하지 않고 댓글만 단다 — 다음 실패가 신규 이슈로 등록된다 ("테스트 수정 묶음" 8)
   if (닫힌줄인가(줄.from)) {
     return 이슈잠그고(줄.project_id, 이슈, async (손) => {
-      const 끝 = await 손.query(`UPDATE bts_test_fix SET state = 'FAILED', reason = $2, updated_at = now() WHERE id = $1 AND state = ANY($3)`, [줄.id, 까닭, 도는상태]);
-      if (끝.rowCount === 1) await 줄넣기(손, 줄.project_id, 'COMMENT', 이슈, { body: 닫힌복원글(까닭) });
+      const 끝 = await 손.query(`UPDATE bts_test_fix SET state = 'FAILED', reason = $2, updated_at = now() WHERE id = $1 AND state = ANY($3)`, [줄.id, 이유, 도는상태]);
+      if (끝.rowCount === 1) await 줄넣기(손, 줄.project_id, 'COMMENT', 이슈, { body: 닫힌복원글(이유) });
     });
   }
   await 이슈잠그고(줄.project_id, 이슈, async (손) => {
-    const 끝 = await 손.query(`UPDATE bts_test_fix SET state = 'FAILED', reason = $2, updated_at = now() WHERE id = $1 AND state = ANY($3)`, [줄.id, 까닭, 도는상태]);
+    const 끝 = await 손.query(`UPDATE bts_test_fix SET state = 'FAILED', reason = $2, updated_at = now() WHERE id = $1 AND state = ANY($3)`, [줄.id, 이유, 도는상태]);
     if (끝.rowCount !== 1) return;
     await 손.query(
       `UPDATE bts_test_fix SET state = 'GAVE_UP', reason = '같은 이슈의 다른 테스트를 되돌렸어요', updated_at = now() WHERE project_id = $1 AND issue_key = $2 AND state = ANY($3)`,
       [줄.project_id, 이슈, 도는상태],
     );
-    await 되돌림넣기(손, 줄.project_id, 이슈, 줄.status_map?.QA_REVIEW ?? '', 줄.moved_by_id, 까닭);
+    await 되돌림넣기(손, 줄.project_id, 이슈, 줄.status_map?.QA_REVIEW ?? '', 줄.moved_by_id, 이유);
   });
 }
 
@@ -238,8 +238,8 @@ export async function 끝보기(줄: 줄, 부르기: 부르기함수): Promise<v
   if (!(await 이어가나(줄, 부르기))) return;
   // 고친 테스트가 틀린 것이 아니라 데이터 준비가 안 됐다 — 스스로 다시 걸지 않는다. 준비 주소가 꺼져 있으면 60초마다 실행이 쌓인다 (도메인/BTS 「테스트 수정 바퀴」 5)
   if (실행?.status === 'PREP_FAILED') {
-    const 까닭 = '테스트 데이터 준비에 실패해 확인하지 못했어요. 수정한 테스트는 반영됐어요 — 준비가 되면 그 테스트를 다시 실행해 주세요';
-    return 되돌리기(줄, 실행.prep_note === null ? 까닭 : `${까닭}\n${실행.prep_note}`);
+    const 이유 = '테스트 데이터 준비에 실패해 확인하지 못했어요. 수정한 테스트는 반영됐어요 — 준비가 되면 그 테스트를 다시 실행해 주세요';
+    return 되돌리기(줄, 실행.prep_note === null ? 이유 : `${이유}\n${실행.prep_note}`);
   }
   const 디바이스 = [...new Set(항목.filter((i) => 통과 || i.status !== 'PASS').map((i) => 디바이스이름(i.platform, i.real)))].join(' · ');
   // 고친 테스트가 틀린 것이 아닐 수 있다 — 준비 실패처럼 이유를 갈라 되돌리고 스스로 다시 걸지 않는다

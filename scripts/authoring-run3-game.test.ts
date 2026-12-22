@@ -245,15 +245,15 @@ describe('폰끝검사 · 끝검사줄들 — 게임 · 앱 케이스는 웹 경
   });
 
   it('기준 글이 있으면 기존 케이스 표본은 기준과 달라진 함수를 쓰는 케이스에서만 선택하고, 그 함수를 안 쓰는 기존 케이스는 표본 수에도 안 센다', () => {
-    for (const 갈래 of ['앱', '게임'] as const) {
+    for (const 종류 of ['앱', '게임'] as const) {
       const { 트리, 결과폴더 } = 트리만들기();
       const 자리 = (이름: string) => join(트리, 'tests', 'g', 이름);
       mkdirSync(자리('helpers'));
       for (const [id, 함수] of [['G-FN-001', '로그인'], ['G-FN-003', '로그아웃'], ['G-FN-004', '로그인']] as const) writeFileSync(자리(`${id}.spec.ts`), 함수케이스(id, 함수));
       writeFileSync(자리('helpers/login.ts'), 로그인도우미('나가기'));
       const 기준목록 = 기준두기(트리, { 'tests/g/helpers/login.ts': 로그인도우미('로그아웃') });
-      expect(폰끝검사(결과폴더, 트리, 'g', ['tests/g/helpers/login.ts'], 갈래, false, 기준목록)).toEqual([
-        `**⚠️ 폰에서 돌려 보지 않은 ${갈래} 케이스 1개 / 이번에 닿은 1개** — 정식 실행에서 처음 돈다 · g/G-FN-003.spec.ts`,
+      expect(폰끝검사(결과폴더, 트리, 'g', ['tests/g/helpers/login.ts'], 종류, false, 기준목록)).toEqual([
+        `**⚠️ 폰에서 돌려 보지 않은 ${종류} 케이스 1개 / 이번에 닿은 1개** — 정식 실행에서 처음 돈다 · g/G-FN-003.spec.ts`,
       ]);
     }
   });

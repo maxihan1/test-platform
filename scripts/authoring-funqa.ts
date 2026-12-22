@@ -49,13 +49,13 @@ export function 선택읽기(params: unknown): 선택 | null {
   return maps.length === 0 || players.length === 0 ? null : { maps, players };
 }
 
-export const 지도받기 = async (통로: 화면통로): Promise<{ 글: string } | { 까닭: string }> => {
+export const 지도받기 = async (통로: 화면통로): Promise<{ 글: string } | { 이유: string }> => {
   try {
     const 답 = await 부른다(통로.주소기지, 통로.토큰, `/authoring/requests/${통로.번호}/game-map`);
     const 글 = (답.몸 as { text?: unknown } | null)?.text;
-    return 답.status === 200 && typeof 글 === 'string' ? { 글 } : { 까닭: `서버 ${답.status}` };
+    return 답.status === 200 && typeof 글 === 'string' ? { 글 } : { 이유: `서버 ${답.status}` };
   } catch (e) {
-    return { 까닭: e instanceof Error ? e.message : String(e) };
+    return { 이유: e instanceof Error ? e.message : String(e) };
   }
 };
 const 선택지 = (글: string) => 펀QA선택지만들기(지도읽기(글).줄들);
@@ -67,7 +67,7 @@ export async function 펀QA시작막힘(통로: 화면통로, params: unknown): 
   const 고른 = 선택읽기(params);
   if (고른 === null) return '맵 · 인원 선택이 없는 fun QA 요청이다 — 새 작성 [맵 · 인원] 단계에서 선택해 다시 건다(결정 47)';
   const 지도 = await 지도받기(통로);
-  if ('까닭' in 지도) return `학습 지도를 못 받았다(${지도.까닭}) — fun QA 는 게임 기능 작성이 배운 지도로 실행한다`;
+  if ('이유' in 지도) return `학습 지도를 못 받았다(${지도.이유}) — fun QA 는 게임 기능 작성이 배운 지도로 실행한다`;
   const 있는 = new Set(선택지(지도.글).maps.map((m) => m.key));
   const 없는 = 고른.maps.filter((m) => !있는.has(m));
   return 없는.length === 0 ? null : `고른 맵 ${없는.join(' · ')} 가 지도에 시뮬 입력(data.맵.적 · data.맵.지킬것 의 값)이 있는 STAGE 로 없다 — 게임 기능 작성으로 먼저 배운다`;
@@ -100,8 +100,8 @@ export function 설계걸림(자료: string, 지도도 = true): string[] {
 }
 
 /** 맵마다 시뮬 프로세스 하나 — 동시 개수만큼 나눠 실행한다 */
-export async function 맵나눠실행(자료: string, 맵들: readonly string[], 자식: 자식, 임시: string, 신호: AbortSignal, 알린다: (글: string) => void): Promise<{ 결과들: 맵결과[] } | { 까닭: string }> {
-  if (맵들.length === 0) return { 까닭: `시뮬레이션할 맵이 없다(선택한 맵 모두 엔진 싱크가 ${규칙확인값.문턱 * 100}% 미만이다 · 맵별 싱크는 작성 알림에 있다)` };
+export async function 맵나눠실행(자료: string, 맵들: readonly string[], 자식: 자식, 임시: string, 신호: AbortSignal, 알린다: (글: string) => void): Promise<{ 결과들: 맵결과[] } | { 이유: string }> {
+  if (맵들.length === 0) return { 이유: `시뮬레이션할 맵이 없다(선택한 맵 모두 엔진 싱크가 ${규칙확인값.문턱 * 100}% 미만이다 · 맵별 싱크는 작성 알림에 있다)` };
   const 남은 = 남은맵(자료, 맵들);
   if (남은.length < 맵들.length) 알린다(`fun QA 이어서 측정 — 완료된 맵 ${맵들.length - 남은.length}곳의 결과를 다시 쓴다`);
   const 틀림: string[] = [];
@@ -113,10 +113,10 @@ export async function 맵나눠실행(자료: string, 맵들: readonly string[],
     }
   };
   await Promise.all(Array.from({ length: Math.min(동시, 남은.length) }, 일꾼));
-  if (신호.aborted) return { 까닭: '중단했다' };
-  if (틀림.length > 0) return { 까닭: 틀림.join(' / ') };
+  if (신호.aborted) return { 이유: '중단했다' };
+  if (틀림.length > 0) return { 이유: 틀림.join(' / ') };
   const 결과들 = 맵들.map((m) => 읽기<맵결과>(결과파일(자료, m)));
-  return 결과들.every((x): x is 맵결과 => x !== null) ? { 결과들 } : { 까닭: '시뮬 결과 파일을 못 읽었다' };
+  return 결과들.every((x): x is 맵결과 => x !== null) ? { 결과들 } : { 이유: '시뮬 결과 파일을 못 읽었다' };
 }
 
 /** 결과 · 기준선 검사(③ · ④) — 자식 프로세스가 부르는 쪽 */
@@ -194,7 +194,7 @@ export async function 펀QA흐름<R>(o: 흐름손<R>): Promise<{ 띄움: R | nul
   const 링크 = 빌드.링크;
   if (링크 !== undefined && (await o.동안(async (신호) => (await o.빌드데이터꺼내기(링크, 신호), 신호.aborted)))) return { 띄움: null, 몸: { status: 'FAILED', error: '빌드 데이터를 꺼내다 중단했다' } };
   const 지도 = await 지도받기(o.통로);
-  if ('까닭' in 지도) return { 띄움: null, 몸: { status: 'FAILED', error: `학습 지도를 못 받았다(${지도.까닭})` } };
+  if ('이유' in 지도) return { 띄움: null, 몸: { status: 'FAILED', error: `학습 지도를 못 받았다(${지도.이유})` } };
   mkdirSync(join(o.자료, 설계폴더), { recursive: true });
   writeFileSync(join(o.자료, 게임자리.지도), 지도.글);
   writeFileSync(선택파일(o.자료), JSON.stringify(고른));
@@ -244,7 +244,7 @@ export async function 펀QA흐름<R>(o: 흐름손<R>): Promise<{ 띄움: R | nul
   const 지도글 = 지도만다름 ? '앞 측정의 시뮬레이션 설계가 지금 설계 검사(게임 지도 값 · 규칙 줄 · 웨이브 출현)에 걸립니다. 완료된 결과를 그대로 리포트했으니, 지금 게임 지도 · 규칙으로 보려면 신규 측정을 시작해 주세요.' : await 지도업데이트({ ...o, 빌드: 빌드.번호, 지도받기: () => 지도받기(o.통로), 비교: () => 검사실행(o.자료, '지도수정', o.자식, o.임시) });
   await o.표지(단계표지.시뮬);
   const 실행 = await o.동안((신호) => 맵나눠실행(o.자료, 시뮬할맵(o.자료, 고른.maps), o.자식, o.임시, 신호, o.알린다));
-  if ('까닭' in 실행) return { 띄움, 몸: { status: 'FAILED', error: `fun QA 시뮬레이션을 못 끝냈다 — ${실행.까닭}` } };
+  if ('이유' in 실행) return { 띄움, 몸: { status: 'FAILED', error: `fun QA 시뮬레이션을 못 끝냈다 — ${실행.이유}` } };
   const 설 = 읽기<설계>(설계파일(o.자료))!;
   // 결과 · 기준선 검사에 걸린 칸은 리포트 주의에 적고 리포트는 올린다 — 몇 시간 시뮬레이션한 맵 결과를 검사 하나로 버리지 않는다(#16824)
   const 결과줄 = await 검사실행(o.자료, '결과', o.자식, o.임시);
@@ -286,7 +286,7 @@ export async function 펀QA흐름<R>(o: 흐름손<R>): Promise<{ 띄움: R | nul
   const 검 = 리포트검사(리포트, o.접두사);
   // 작전은 상한(`작전바이트상한`)을 넘으면 인원 많은 칸부터 뺀다. 끝내기 본문 상한(413) · 모양 거절이면 authoring-io-reject 가 이 필드만 빼고 다시 보낸다 — 리포트는 남는다
   const 저장 = 작전 === null ? null : 저장할작전(작전, undefined, new Set(할.filter((c) => !c.이김).map(할칸키)));
-  return { 띄움, 몸: '까닭' in 검 ? { status: 'FAILED', error: `fun QA 리포트 형태가 틀렸다(코드 결함) — ${검.까닭}` } : { status: 'DONE', result: { funQa: 검.리포트, ...(저장 === null ? {} : { funQaPlans: 저장 }) } } };
+  return { 띄움, 몸: '이유' in 검 ? { status: 'FAILED', error: `fun QA 리포트 형태가 틀렸다(코드 결함) — ${검.이유}` } : { status: 'DONE', result: { funQa: 검.리포트, ...(저장 === null ? {} : { funQaPlans: 저장 }) } } };
 }
 
 // AI · 자식 프로세스의 검사 명령 — `npx tsx scripts/authoring-funqa.ts <자료 폴더> 설계|결과`. 마지막 줄이 "<무엇> 맞음" 이거나 "<무엇> 틀림 — …" 이다

@@ -39,7 +39,7 @@ vi.mock('../execution/farm.js', async (원래) => ({
   ...(await 원래<typeof import('../execution/farm.js')>()),
   팜주소: () => 가짜.팜,
   팜폰으로: async <T,>(_팜: string, 일: (udid: string, 화면: string | undefined) => Promise<T>) => 일('UDID-APP', undefined),
-  폰Chrome으로: async <T,>(_팜: string, 일: (칸: object, 화면: string | undefined) => Promise<T>, 못잡음: (까닭: string) => T, _토큰?: string, 분?: number) => {
+  폰Chrome으로: async <T,>(_팜: string, 일: (칸: object, 화면: string | undefined) => Promise<T>, 못잡음: (이유: string) => T, _토큰?: string, 분?: number) => {
     가짜.Chrome분.push(분);
     return 가짜.못잡음 === null
       ? 일({ udid: 'UDID-XMW', cdpUrl: 'wss://farm.xmw/api/devices/UDID-XMW/chrome/cdp', farmToken: 'pat_srv' }, 'https://farm.xmw/#phone=UDID-XMW&view=k')

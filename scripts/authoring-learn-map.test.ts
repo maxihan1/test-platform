@@ -189,7 +189,7 @@ describe('시험', () => {
     const 점 = { 맞음: ['a'], 틀림: ['calc:1'], 표본: [], 못잼: ['b'] };
     expect(시험줄(점, { 예측: [], 결과: [], 판: { 끝: true, 이김: false, 기록: 'x.json' } }, true)).toBe('첫 판 끝까지 감(짐) · 예측 3개 — 맞음 1 · 틀림 1 · 못 잼 1 — 「확인」에서 내린 줄: calc:1');
     expect(시험줄(점, { 예측: [], 결과: [], 판: { 끝: true, 기록: 'x.json' } }, false)).toContain('조작 기록 없음');
-    expect(시험줄(점, { 예측: [], 결과: [], 판: { 끝: false, 까닭: '켜지\n않음' } }, false)).toContain('첫 판을 끝까지 못 감(켜지 않음)');
+    expect(시험줄(점, { 예측: [], 결과: [], 판: { 끝: false, 이유: '켜지\n않음' } }, false)).toContain('첫 판을 끝까지 못 감(켜지 않음)');
     expect(시험줄(점, { 예측: [], 결과: [] }, false)).toContain('첫 판 안 해 봄');
   });
 
@@ -284,6 +284,12 @@ describe('배운 줄 적기', () => {
     expect(JSON.parse(readFileSync(join(자료, 'game-learned.json'), 'utf8')).elements).toHaveLength(1);
     expect(찍힘()).toContain('지도에 안 든 문장 1 — 악마가 닿으면 진다');
     expect(찍힘()).toContain('※ 세션 끝까지 5분 남았다');
+  });
+
+  it('명령 — 옛 칸 이름(data 의 까닭)으로 적어도 새 칸 이름(이유)으로 저장한다', () => {
+    writeFileSync(join(자료, 'game-map.txt'), 지도글([]));
+    expect(적기실행([자료], JSON.stringify([규칙('rule:가', { text: '고기를 먹인다', belief: 'GUESS', data: { ['까닭']: '손' } })]), {})).toBe(0);
+    expect(JSON.parse(readFileSync(join(자료, 'game-learned.json'), 'utf8')).elements[0].learned.data).toEqual({ 이유: '손' });
   });
 
   it('명령 — 비밀번호가 들면 안 적는다 · 지도 글이 없으면 2', () => {

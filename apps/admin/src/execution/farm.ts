@@ -187,7 +187,7 @@ export async function 모델이름(팜: string, serial: string, 부르기: typeo
 export async function 팜폰으로<T>(
   팜: string,
   일: (udid: string, 화면: string | undefined, 이름?: string) => Promise<T>,
-  못잡음: (까닭: string) => T,
+  못잡음: (이유: string) => T,
   부르기: typeof fetch = fetch,
   쉬기: (ms: number) => Promise<void> = (ms) => new Promise((깨운다) => setTimeout(깨운다, ms)),
   분: number = 잡는_분,
@@ -246,7 +246,7 @@ export interface 폰Chrome칸 {
 }
 
 // 잡은 폰의 Chrome 을 깨끗이 켜고 DevTools 연결 주소를 받는다. 거절 · 못 닿음은 이유 문장이다 (VISION 안내서 13절)
-async function Chrome을켠다(팜: string, serial: string, 부르기: typeof fetch, 토큰: string | undefined): Promise<{ cdpUrl: string } | { 까닭: string }> {
+async function Chrome을켠다(팜: string, serial: string, 부르기: typeof fetch, 토큰: string | undefined): Promise<{ cdpUrl: string } | { 이유: string }> {
   try {
     const res = await 부르기(`${팜}/api/devices/${encodeURIComponent(serial)}/chrome`, {
       method: 'POST',
@@ -255,12 +255,12 @@ async function Chrome을켠다(팜: string, serial: string, 부르기: typeof fe
       signal: AbortSignal.timeout(Chrome_제한_ms),
     });
     const 값 = ((await res.json().catch(() => null)) as { value?: { cdpUrl?: unknown; message?: unknown } } | null)?.value;
-    if (!res.ok) return { 까닭: `Device VISION 이 디바이스 Chrome 을 켜지 못했습니다: ${typeof 값?.message === 'string' ? 값.message : `HTTP ${res.status}`}` };
+    if (!res.ok) return { 이유: `Device VISION 이 디바이스 Chrome 을 켜지 못했습니다: ${typeof 값?.message === 'string' ? 값.message : `HTTP ${res.status}`}` };
     // 러너 입구도 ws(s) 만 받는다 — 여기서 걸러야 이유가 VISION 쪽으로 남는다
-    if (typeof 값?.cdpUrl !== 'string' || !/^wss?:\/\//.test(값.cdpUrl)) return { 까닭: 'Device VISION 이 디바이스 Chrome 연결 주소를 주지 않았습니다' };
+    if (typeof 값?.cdpUrl !== 'string' || !/^wss?:\/\//.test(값.cdpUrl)) return { 이유: 'Device VISION 이 디바이스 Chrome 연결 주소를 주지 않았습니다' };
     return { cdpUrl: 값.cdpUrl };
   } catch (err) {
-    return { 까닭: 닿지못함(err) };
+    return { 이유: 닿지못함(err) };
   }
 }
 
@@ -272,7 +272,7 @@ async function Chrome을켠다(팜: string, serial: string, 부르기: typeof fe
 export function 폰Chrome으로<T>(
   팜: string,
   일: (칸: 폰Chrome칸, 화면: string | undefined, 이름?: string) => Promise<T>,
-  못잡음: (까닭: string) => T,
+  못잡음: (이유: string) => T,
   토큰?: string,
   분?: number,
   부르기: typeof fetch = fetch,
@@ -283,7 +283,7 @@ export function 폰Chrome으로<T>(
     팜,
     async (udid, 화면, 이름) => {
       const 켬 = await Chrome을켠다(팜, udid, 부르기, 토큰);
-      return '까닭' in 켬 ? 못잡음(켬.까닭) : 일({ udid, cdpUrl: 켬.cdpUrl, ...(farmToken !== undefined && { farmToken }) }, 화면, 이름);
+      return '이유' in 켬 ? 못잡음(켬.이유) : 일({ udid, cdpUrl: 켬.cdpUrl, ...(farmToken !== undefined && { farmToken }) }, 화면, 이름);
     },
     못잡음,
     부르기,

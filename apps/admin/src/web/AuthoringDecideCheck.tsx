@@ -196,7 +196,7 @@ export function 확인줄({ x, 겹침, ...손 }: { x: 확인항목; 겹침: Read
       ) : 저장함 === null ? null : (
         <저장한문장 글={저장함} on다시={() => on편집(x.key, 저장함)} />
       )}
-      <막힘줄 까닭={x.blockedBy} open={[]} />
+      <막힘줄 이유={x.blockedBy} open={[]} />
     </div>
   );
 }
@@ -267,7 +267,7 @@ export function 문구고르기({ x, 겹침, 안쪽 = false, 고른표, on고름
           }}
         />
       )}
-      <막힘줄 까닭={x.blockedBy} open={[]} />
+      <막힘줄 이유={x.blockedBy} open={[]} />
     </fieldset>
   );
 }

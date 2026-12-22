@@ -66,7 +66,7 @@ export async function 머지처리(
 ): Promise<void> {
   const 뷰 = 친다('gh', ['pr', 'view', prUrl, '--json', 'headRefName,headRefOid,isDraft,state,isCrossRepository'], 뿌리);
   if (!뷰.ok) {
-    await 손.끝내기({ status: 'FAILED', error: `PR 을 못 읽었다: ${뷰.까닭}` });
+    await 손.끝내기({ status: 'FAILED', error: `PR 을 못 읽었다: ${뷰.이유}` });
     return;
   }
   const pr = JSON.parse(뷰.낸것) as {
@@ -95,7 +95,7 @@ export async function 머지처리(
   const 목록읽기 = (): CI실행[] | null => {
     const r = 친다('gh', 실행목록인자(pr.headRefName), 뿌리);
     if (!r.ok) {
-      console.error(`[기다림] CI 실행 목록을 못 읽었다: ${r.까닭}`);
+      console.error(`[기다림] CI 실행 목록을 못 읽었다: ${r.이유}`);
       return null;
     }
     try {
@@ -132,7 +132,7 @@ export async function 머지처리(
       이후번호 = '번호' in 전 ? 전.번호 : 0;
       const 풀기 = 친다('gh', PR준비인자(prUrl), 뿌리);
       if (!풀기.ok) {
-        await 손.끝내기({ status: 'FAILED', error: `초안을 못 풀었다: ${풀기.까닭}` });
+        await 손.끝내기({ status: 'FAILED', error: `초안을 못 풀었다: ${풀기.이유}` });
         return;
       }
     }
@@ -155,7 +155,7 @@ export async function 머지처리(
   let 결과: CI결과 = { 판정: '아직' };
   while (Date.now() < 끝시각) {
     // 에이전트가 거절로 멈추는 중이면 병합까지 가지 않는다 — 서버가 끝내기도 안 받는다
-    if (멈춤.까닭 !== null) return;
+    if (멈춤.이유 !== null) return;
     const 실행들 = 목록읽기();
     if (실행들 !== null) {
       결과 = CI판정(pr.headRefOid, 실행들, 이후번호);
@@ -171,7 +171,7 @@ export async function 머지처리(
         }
         const r = 친다('gh', 다시, 뿌리);
         if (!r.ok) {
-          await 손.끝내기({ status: 'FAILED', error: `CI 를 다시 못 돌렸다: ${r.까닭}` });
+          await 손.끝내기({ status: 'FAILED', error: `CI 를 다시 못 돌렸다: ${r.이유}` });
           return;
         }
         다시돌림 = true;
@@ -190,7 +190,7 @@ export async function 머지처리(
   // 기준은 GitHub 이 지금 말하는 main 이다 — 로컬 origin/main 은 자식이 옮겨 놓았을 수 있다
   const 메인 = await 한번에하나(async () => 진짜main받기(뿌리, 호스트로));
   // main 을 못 받았으면 머리를 받지 않는다 — 동기 fetch 가 생존 신호를 쓸데없이 막는다
-  const 머리 = '까닭' in 메인 ? 메인 : await 한번에하나(async () => 커밋받기(뿌리, pr.headRefOid, 'PR 머리', 호스트로));
+  const 머리 = '이유' in 메인 ? 메인 : await 한번에하나(async () => 커밋받기(뿌리, pr.headRefOid, 'PR 머리', 호스트로));
   const 막힘 = 병합직전막힘({
     메인,
     머리,
@@ -208,10 +208,10 @@ export async function 머지처리(
   // 당기기를 DONE 보다 먼저 한다 — 서버는 DONE 을 받으면 케이스 고치기의 저장값을 지우는데,
   // 체크아웃(/tests)이 옛 코드면 실행이 옛 기본값으로 돈다. 그래서 당겼는지를 함께 싣는다 (작성 §3.6 「★ 케이스 고치기」).
   // 예외는 여기서 false 로 닫는다 — 끝내기 전에 던지면 `닫으며` 가 된 병합을 FAILED 로 보낸다
-  await 당기고끝내기(손, 상태, prUrl, 친것.까닭, 뿌리, 호스트로, 작업?.바뀐것);
+  await 당기고끝내기(손, 상태, prUrl, 친것.이유, 뿌리, 호스트로, 작업?.바뀐것);
 }
 
-async function 당기고끝내기(손: 보고손, 상태: string, prUrl: string, 까닭: string, 뿌리: string, 호스트로: 칠때, 바뀐것: 바뀐것[] = []): Promise<void> {
+async function 당기고끝내기(손: 보고손, 상태: string, prUrl: string, 이유: string, 뿌리: string, 호스트로: 칠때, 바뀐것: 바뀐것[] = []): Promise<void> {
   const 당김 =
     상태 === 'MERGED'
       ? await 한번에하나(async () => main당기기(뿌리, 호스트로)).catch((e: unknown) => {
@@ -219,16 +219,16 @@ async function 당기고끝내기(손: 보고손, 상태: string, prUrl: string,
           return false;
         })
       : null;
-  await 손.끝내기(머지끝몸(상태, prUrl, 까닭, 당김, 바뀐것));
+  await 손.끝내기(머지끝몸(상태, prUrl, 이유, 당김, 바뀐것));
 }
 
 /** 병합 끝내기 몸 — 당겼는지(`pulled`, 서버가 true 일 때만 저장값을 지운다)와 겹침으로 바뀐 번호(`mergedAs`, 작성 상세의 고리 · 리뷰 M6) */
-export function 머지끝몸(상태: string, prUrl: string, 까닭: string, 당김: boolean | null, 바뀐것: 바뀐것[] = []): Record<string, unknown> {
+export function 머지끝몸(상태: string, prUrl: string, 이유: string, 당김: boolean | null, 바뀐것: 바뀐것[] = []): Record<string, unknown> {
   if (상태 === 'MERGED') {
     const mergedAs = Object.fromEntries(바뀐것.map((b) => [b.옛, '새' in b ? b.새 : null]));
     return { status: 'DONE', prUrl, result: { pulled: 당김 === true, ...(바뀐것.length > 0 ? { mergedAs } : {}) } };
   }
-  return { status: 'FAILED', error: `반영이 안 됐다 (${상태}): ${까닭 || '충돌이나 보호 규칙을 봐라'}` };
+  return { status: 'FAILED', error: `반영이 안 됐다 (${상태}): ${이유 || '충돌이나 보호 규칙을 봐라'}` };
 }
 
 /**
@@ -279,7 +279,7 @@ function main당기기(뿌리: string, 호스트로: 칠때): boolean {
     return false;
   }
   const r = 친다호스트(당김인자);
-  console.log(r.ok ? '[머지] main 을 당겼다 — 새 테스트가 목록에 뜬다.' : `[머지] main 당기기 실패: ${r.까닭}`);
+  console.log(r.ok ? '[머지] main 을 당겼다 — 새 테스트가 목록에 뜬다.' : `[머지] main 당기기 실패: ${r.이유}`);
   return r.ok;
 }
 

@@ -92,8 +92,8 @@ export function 빈칸후보들(글: string, 문구: readonly string[], 상한 =
   const 후보 = new Set<string>();
   for (const 조각 of 따옴표조각들(글).map((c) => c.map(맞춤글))) {
     if (조각.join('').length < 4) continue;
-    const 꼴 = new RegExp(`^${조각.map(글자그대로).join('.+')}$`, 'su');
-    for (const s of 문구.filter((s) => 꼴.test(맞춤글(s))).sort((a, b) => a.length - b.length).slice(0, 상한)) 후보.add(s);
+    const 형태 = new RegExp(`^${조각.map(글자그대로).join('.+')}$`, 'su');
+    for (const s of 문구.filter((s) => 형태.test(맞춤글(s))).sort((a, b) => a.length - b.length).slice(0, 상한)) 후보.add(s);
   }
   return [...후보].slice(0, 상한);
 }

@@ -48,7 +48,7 @@ function 기준자료(이름: string, 파일들: Record<string, string>): string
   const 목록 = join(자료, 기준목록이름);
   const 목록글 = git('ls-tree', '-r', '-z', 'HEAD', '--', 'tests');
   writeFileSync(목록, 목록글);
-  writeFileSync(join(자료, 기준글이름), JSON.stringify(기준글묶기(목록글, 'x', (입력) => ({ ok: true, 낸것: execFileSync('git', ['cat-file', '--batch'], { cwd: 저장소, input: 입력, encoding: 'utf8' }), 까닭: '' }))));
+  writeFileSync(join(자료, 기준글이름), JSON.stringify(기준글묶기(목록글, 'x', (입력) => ({ ok: true, 낸것: execFileSync('git', ['cat-file', '--batch'], { cwd: 저장소, input: 입력, encoding: 'utf8' }), 이유: '' }))));
   return 목록;
 }
 
@@ -70,7 +70,7 @@ describe('품질검사들', () => {
 
   it('바뀐 파일을 못 읽으면 폴더 전체를 보되 경고로만 낸다', () => {
     const 트리 = 트리만들기('못좁힘', { 'tests/x/X-TP-001.spec.ts': 정리없는글 });
-    const r = 품질검사들(트리, 'x', { 까닭: '목록이 없다' }, {});
+    const r = 품질검사들(트리, 'x', { 이유: '목록이 없다' }, {});
     expect(r[0]).toMatchObject({ 이름: '정리 없는 프로시저', ok: true, 경고: true });
     expect(r[0]!.머리).toMatch(/폴더 전체를 봤다 — 목록이 없다/);
   });
@@ -138,7 +138,7 @@ describe('키 목록 누르기 — 이번 작성이 신규로 쓰거나 변경�
     const 트리 = 트리만들기('키목록못좁힘', { ...케이스, [도우미경로]: 도우미글(반복("'Return'")) });
     const 목록 = join(밖, '키목록못좁힘-목록.z');
     writeFileSync(목록, '');
-    const r = 품질검사들(트리, 'x', { 까닭: '목록이 없다' }, { AUTHORING_BASE_LIST: 목록 });
+    const r = 품질검사들(트리, 'x', { 이유: '목록이 없다' }, { AUTHORING_BASE_LIST: 목록 });
     expect(r.map((x) => x.이름)).not.toContain('화면 확인 없이 키 목록 누르기');
     expect(r.find((x) => x.이름 === '품질 경고')?.줄들.join('\n')).toContain('키 목록을 화면 확인 없이 차례로 누르기');
   });
@@ -158,11 +158,11 @@ describe('기준글읽기 · 서비스종류읽기', () => {
     const 읽음 = 기준글읽기(목록, ['tests/x/a.ts', 'tests/x/새것.ts']);
     expect(읽음 instanceof Map && 읽음.get('tests/x/a.ts')).toBe('옛 글\n');
     expect(읽음 instanceof Map && 읽음.has('tests/x/새것.ts')).toBe(false);
-    expect(기준글읽기(목록, ['tests/y/b.ts'])).toEqual({ 까닭: '기준 글 파일에 tests/y/b.ts이 없다' });
-    expect(기준글읽기(undefined, ['tests/x/a.ts'])).toEqual({ 까닭: '기준 목록 파일이 없다' });
-    expect(기준글읽기(join(밖, '없다'), ['tests/x/a.ts'])).toMatchObject({ 까닭: expect.stringContaining('기준 목록을 못 읽었다') });
+    expect(기준글읽기(목록, ['tests/y/b.ts'])).toEqual({ 이유: '기준 글 파일에 tests/y/b.ts이 없다' });
+    expect(기준글읽기(undefined, ['tests/x/a.ts'])).toEqual({ 이유: '기준 목록 파일이 없다' });
+    expect(기준글읽기(join(밖, '없다'), ['tests/x/a.ts'])).toMatchObject({ 이유: expect.stringContaining('기준 목록을 못 읽었다') });
     rmSync(join(밖, '기준-git-자료', 기준글이름));
-    expect(기준글읽기(목록, ['tests/x/a.ts'])).toMatchObject({ 까닭: expect.stringContaining('기준 글 파일을 못 읽었다') });
+    expect(기준글읽기(목록, ['tests/x/a.ts'])).toMatchObject({ 이유: expect.stringContaining('기준 글 파일을 못 읽었다') });
   });
 
   it('환경으로 서비스 종류를 가른다 — 게임 · 앱 · API · 웹', () => {

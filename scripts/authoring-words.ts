@@ -200,7 +200,7 @@ export interface 단발자식 {
 }
 
 /** 출력 파일 읽기 결과에서 몸만 — 못 읽었거나 모양이 틀리면 null */
-export const 몸만 = <T extends object>(b: T | { 까닭: string } | null): T | null => (b === null || '까닭' in b ? null : (b as T));
+export const 몸만 = <T extends object>(b: T | { 이유: string } | null): T | null => (b === null || '이유' in b ? null : (b as T));
 
 /**
  * 단발 자식의 결과에 걸린 말이 있으면 같은 세션으로 한 번 더 묻는다. 읽기는 출력 파일을 다시 읽는다(못 읽으면 null).
@@ -213,7 +213,7 @@ export async function 출력단어되묻기<T>(처음: T, 필드: 글필드, 이
     if (세션 === undefined) return null;
     const 또 = await 자식.부르기(이어묻기인자(자식.인자, 세션), 단어다시글(걸린것, '출력 파일의 글'));
     못거둠 = !(await 자식.거두기());
-    return 못거둠 || 멈춤.까닭 !== null || 또.코드 !== 0 ? null : 읽기();
+    return 못거둠 || 멈춤.이유 !== null || 또.코드 !== 0 ? null : 읽기();
   };
   const 몸 = await 걸리면한번더(처음, (b) => 결과걸림(b, 필드), 다시, 이름);
   return 못거둠 ? null : 몸;

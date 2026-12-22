@@ -52,14 +52,14 @@ const 폴더파일들 = (트리: string, 폴더: string): string[] =>
  * 바뀐 파일(저장소 기준 경로 목록 · 못 읽었으면 이유 · 목록 없음은 null)로 품질 결과를 만든다.
  * 못 읽으면 폴더 전체를 보되 막지 않고 경고로만 낸다 — 앞 작성의 파일이 이 검사 전에 쓴 것이라 이번 요청 밖이다
  */
-export function 품질검사들(트리: string, 폴더: string, 바뀐: string[] | { 까닭: string } | null, env: NodeJS.ProcessEnv): 품질결과[] {
+export function 품질검사들(트리: string, 폴더: string, 바뀐: string[] | { 이유: string } | null, env: NodeJS.ProcessEnv): 품질결과[] {
   const 전체 = 폴더파일들(트리, 폴더);
   const 읽음 = (p: string): 파일글 => ({ 경로: p, 글: readFileSync(join(트리, p), 'utf8') });
   const 폴더글들 = 전체.map(읽음);
-  const 좁힘 = 바뀐 !== null && !('까닭' in 바뀐);
+  const 좁힘 = 바뀐 !== null && !('이유' in 바뀐);
   const 볼 = 좁힘 ? new Set(바뀐.filter((f) => f.startsWith(`tests/${폴더}/`) && f.endsWith('.ts'))) : new Set(전체);
   const 바뀐글들 = 폴더글들.filter((f) => 볼.has(f.경로));
-  const 못좁힘 = 좁힘 ? undefined : `바뀐 파일을 못 읽어 폴더 전체를 봤다${바뀐 === null ? '' : ` — ${바뀐.까닭}`}`;
+  const 못좁힘 = 좁힘 ? undefined : `바뀐 파일을 못 읽어 폴더 전체를 봤다${바뀐 === null ? '' : ` — ${바뀐.이유}`}`;
 
   // 기준 글은 바뀐 파일만 읽는다. 못 읽으면 늘어난 수를 못 가려 지금 수 전체를 경고로 센다
   const 읽은기준 = 기준글읽기(env.AUTHORING_BASE_LIST, [...볼]);
@@ -87,6 +87,6 @@ export function 품질검사들(트리: string, 폴더: string, 바뀐: string[]
 
   const 종류 = 서비스종류읽기(env);
   const 경고줄 = [...품질경고(바뀐글들, 폴더글들, 기준, 종류 === '게임', 키목록막음), ...종류냄새(종류, 바뀐글들, 폴더글들), ...겹친이름(바뀐글들, 폴더글들, 기준), ...닮은도우미(바뀐글들, 폴더글들, 기준)];
-  if (경고줄.length > 0) 결과들.push({ 이름: '품질 경고', ok: true, 경고: true, 줄들: 경고줄, 머리: [못좁힘, 읽은기준 instanceof Map ? undefined : `기준 글을 못 읽어 오류 삼키기 · 누르기 반복은 지금 수 전체를 세고 도우미 이름 · 본문 비교는 건너뛴다 — ${읽은기준.까닭}`].filter((x) => x !== undefined).join(' · ') || undefined });
+  if (경고줄.length > 0) 결과들.push({ 이름: '품질 경고', ok: true, 경고: true, 줄들: 경고줄, 머리: [못좁힘, 읽은기준 instanceof Map ? undefined : `기준 글을 못 읽어 오류 삼키기 · 누르기 반복은 지금 수 전체를 세고 도우미 이름 · 본문 비교는 건너뛴다 — ${읽은기준.이유}`].filter((x) => x !== undefined).join(' · ') || undefined });
   return 결과들;
 }

@@ -6,11 +6,11 @@ import { 병합직전막힘 } from './authoring-merge-files.js';
 describe('병합 직전 막힘 — 앞 단계가 먼저 걸린다', () => {
   const sha = 'm'.repeat(40);
   const 머리sha = 'a'.repeat(40);
-  const 된것 = (낸것: string) => vi.fn((_기준: string, _머리: string) => ({ ok: true, 낸것, 까닭: '' }));
-  const 실패 = (까닭: string) => vi.fn((_기준: string, _머리: string) => ({ ok: false, 낸것: '', 까닭 }));
+  const 된것 = (낸것: string) => vi.fn((_기준: string, _머리: string) => ({ ok: true, 낸것, 이유: '' }));
+  const 실패 = (이유: string) => vi.fn((_기준: string, _머리: string) => ({ ok: false, 낸것: '', 이유 }));
   const 통과 = {
-    메인: { sha } as { sha: string } | { 까닭: string },
-    머리: { sha: 머리sha } as { sha: string } | { 까닭: string },
+    메인: { sha } as { sha: string } | { 이유: string },
+    머리: { sha: 머리sha } as { sha: string } | { 이유: string },
     목록: 된것('tests/a/A-001.spec.ts\n'),
   };
   const 아님 = '이 PR 은 케이스만 바꾼 것이 아니다 — 맥은 병합하지 않는다';
@@ -46,7 +46,7 @@ describe('병합 직전 막힘 — 앞 단계가 먼저 걸린다', () => {
   it('머리 커밋을 못 받았으면 목록 · 테스트만을 묻지 않는다', () => {
     const 목록 = 된것('tests/a/A-001.spec.ts\n');
     const 테스트만 = vi.fn(() => true);
-    expect(병합직전막힘({ ...통과, 머리: { 까닭: 'fetch 실패' }, 목록, 테스트만 })).toBe(
+    expect(병합직전막힘({ ...통과, 머리: { 이유: 'fetch 실패' }, 목록, 테스트만 })).toBe(
       'PR 머리를 못 받아 판정을 못 했다: fetch 실패',
     );
     expect(목록).not.toHaveBeenCalled();
@@ -56,7 +56,7 @@ describe('병합 직전 막힘 — 앞 단계가 먼저 걸린다', () => {
   it('최신 main 을 못 받았으면 무엇보다 먼저 막고 목록을 묻지 않는다', () => {
     const 목록 = 된것('tests/a/A-001.spec.ts\n');
     const 테스트만 = vi.fn(() => false);
-    expect(병합직전막힘({ ...통과, 메인: { 까닭: 'fetch 실패' }, 머리: { 까닭: 'x' }, 목록, 테스트만 })).toBe(
+    expect(병합직전막힘({ ...통과, 메인: { 이유: 'fetch 실패' }, 머리: { 이유: 'x' }, 목록, 테스트만 })).toBe(
       '최신 main 을 못 받아 판정을 못 했다: fetch 실패',
     );
     expect(목록).not.toHaveBeenCalled();

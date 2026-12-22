@@ -13,7 +13,7 @@ export const 상한장 = 40;
 const 이어실패한도 = 3;
 const 끝기다림ms = 2_000;
 
-const 까닭 = (e: unknown): string => (e instanceof Error ? e.message : String(e));
+const 이유 = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
 /** 40장에서 그치면 판 끝이 비니 한도 안에 상한장이 다 들어가는 간격으로 넓힌다 */
 export const 간격정하기 = (준ms: number, 한도ms: number): number => Math.max(준ms, Math.ceil(한도ms / 상한장));
@@ -57,7 +57,7 @@ export function 찍기시작(게임: Pick<Game, 'screenshot'>, 간격ms: number,
       } catch (e) {
         실패 += 1;
         이어 += 1;
-        첫이유 ??= 까닭(e);
+        첫이유 ??= 이유(e);
       }
     }
   })();

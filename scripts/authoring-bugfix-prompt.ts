@@ -132,7 +132,7 @@ export function 수정지시문(입력: { 자료: 수정자료; 폴더: string; 
   ].join('\n');
 }
 
-export type 출력 = { fixed: boolean; summary: string; analysis: string } | { 까닭: string };
+export type 출력 = { fixed: boolean; summary: string; analysis: string } | { 이유: string };
 
 /** 자식이 쓴 출력 파일을 읽는다 — 칸 셋의 형태만 본다 */
 export function 출력읽기(글: string): 출력 {
@@ -140,12 +140,12 @@ export function 출력읽기(글: string): 출력 {
   try {
     값 = JSON.parse(글);
   } catch {
-    return { 까닭: '출력 파일이 JSON 이 아니다' };
+    return { 이유: '출력 파일이 JSON 이 아니다' };
   }
   const 몸 = 값 as { fixed?: unknown; summary?: unknown; analysis?: unknown } | null;
-  if (몸 === null || typeof 몸 !== 'object') return { 까닭: '출력 파일이 객체가 아니다' };
-  if (typeof 몸.fixed !== 'boolean') return { 까닭: '출력 파일의 fixed 는 true 나 false 여야 한다' };
-  if (typeof 몸.summary !== 'string' || typeof 몸.analysis !== 'string') return { 까닭: '출력 파일의 summary 와 analysis 는 글이어야 한다' };
+  if (몸 === null || typeof 몸 !== 'object') return { 이유: '출력 파일이 객체가 아니다' };
+  if (typeof 몸.fixed !== 'boolean') return { 이유: '출력 파일의 fixed 는 true 나 false 여야 한다' };
+  if (typeof 몸.summary !== 'string' || typeof 몸.analysis !== 'string') return { 이유: '출력 파일의 summary 와 analysis 는 글이어야 한다' };
   return { fixed: 몸.fixed, summary: 몸.summary, analysis: 몸.analysis };
 }
 
@@ -196,10 +196,10 @@ export function 수정커밋제목인가(제목: string, issueKey: string): bool
 }
 
 /** `ls-remote` 글에서 원격 머리. 없으면 null, 커밋 번호 형태가 아니면 이유 — 인자로 넘기기 전에 모양을 본다 */
-export function 원격머리풀기(글: string): { 머리: string | null } | { 까닭: string } {
+export function 원격머리풀기(글: string): { 머리: string | null } | { 이유: string } {
   const 머리 = 글.split('\t')[0]?.trim() ?? '';
   if (머리 === '') return { 머리: null };
-  return /^[0-9a-f]{40}$/.test(머리) ? { 머리 } : { 까닭: '원격 헤드가 커밋 번호 형태가 아니다' };
+  return /^[0-9a-f]{40}$/.test(머리) ? { 머리 } : { 이유: '원격 헤드가 커밋 번호 형태가 아니다' };
 }
 
 /** 푸시 인자 — 원격에 브랜치가 없으면 그냥, 있으면 본 머리가 그대로일 때만 덮어쓴다(`--force` 는 쓰지 않는다) */

@@ -240,14 +240,14 @@ interface 결과 {
  */
 export function 앱준비결과(
   트리: string,
-  바뀐: string[] | { 까닭: string } | null,
+  바뀐: string[] | { 이유: string } | null,
   폴더: string,
   접두사: string,
   자료: string,
-  기준읽기: (경로들: string[]) => Map<string, string> | { 까닭: string },
+  기준읽기: (경로들: string[]) => Map<string, string> | { 이유: string },
   Pass파일들: ReadonlySet<string> = new Set(),
 ): 결과[] {
-  if (바뀐 === null || '까닭' in 바뀐) return [{ 이름: '앱 준비 도우미', ok: true, 경고: true, 줄들: [`바뀐 파일을 못 읽어 건너뛰었다${바뀐 === null ? '' : ` — ${바뀐.까닭}`}`] }];
+  if (바뀐 === null || '이유' in 바뀐) return [{ 이름: '앱 준비 도우미', ok: true, 경고: true, 줄들: [`바뀐 파일을 못 읽어 건너뛰었다${바뀐 === null ? '' : ` — ${바뀐.이유}`}`] }];
   const 읽기 = (경로들: readonly string[]): 바뀐글[] => 경로들.filter((f) => existsSync(join(트리, f))).map((f) => ({ 경로: f, 글: readFileSync(join(트리, f), 'utf8') }));
   const 도우미폴더 = join('tests', 폴더, 'helpers');
   const 도우미파일인가 = (f: string): boolean => f.startsWith(`${도우미폴더}/`) && f.endsWith('.ts') && !f.endsWith('.test.ts');

@@ -108,7 +108,7 @@ export async function 프로시저시험감(
   const 제목들 = 줄들.every((c) => c.step_titles !== null) ? 줄들.flatMap((c) => c.step_titles ?? []) : undefined;
   return {
     요청,
-    못감: (까닭, stack) => 못간답(요청, 까닭, stack),
+    못감: (이유, stack) => 못간답(요청, 이유, stack),
     결과로: (답) => 누른케이스로(답, 재료.tcId),
     명세: 채움.map((c, k) => ({ paramSchema: 줄들[k]!.param_schema, expectedSchema: 줄들[k]!.expected_schema, params: c.params, expected: c.expected })),
     ...(제목들 !== undefined && { stepTitles: 제목들 }),

@@ -15,7 +15,7 @@ export interface 구획 {
   시나리오?: { 머리: 덩이[]; doc: E2E증적 }[];
 }
 
-const 실행없음: 덩이 = { 꼴: '글', 글: '실행한 케이스 없음' };
+const 실행없음: 덩이 = { 형태: '글', 글: '실행한 케이스 없음' };
 const 판정말 = { PASS: 'Pass', FAIL: 'Fail', NA: 'Not tested', NOT_RUN: 'Not tested' } as const;
 
 // 화면 결과 표의 줄 대표 판정과 같은 규칙이다 — 하나라도 실패면 실패, 전부 통과면 통과, 나머지 미실행 (web/runFlow.ts 줄판정of)
@@ -51,11 +51,11 @@ export function 케이스목록(items: EvidenceItem[]): 덩이 {
     .map((들) => ({
       칸: [`${들[0]!.tcId} ${들[0]!.tcName}`, 디바이스이름[들[0]!.platform] ?? 들[0]!.platform, 판정글(들), 들.find((i) => i.notRunReason !== null)?.notRunReason ?? '—'],
     }));
-  return 줄.length === 0 ? 실행없음 : { 꼴: '표', 머리: ['케이스', '디바이스', '판정', '사유'], 줄, 판정칸: 2 };
+  return 줄.length === 0 ? 실행없음 : { 형태: '표', 머리: ['케이스', '디바이스', '판정', '사유'], 줄, 판정칸: 2 };
 }
 
 function 요구사항추적표(재료: 문서재료, items: EvidenceItem[]): 덩이[] {
-  if (items.length === 0) return [{ 꼴: '소절', 글: '요구사항 추적표' }, 실행없음];
+  if (items.length === 0) return [{ 형태: '소절', 글: '요구사항 추적표' }, 실행없음];
   const 판정 = new Map(케이스판정(items).map((c) => [c.tcId, c]));
   const 걸린 = new Set<string>();
   const 줄: 표줄[] = 재료.요구.flatMap((r) => {
@@ -69,22 +69,22 @@ function 요구사항추적표(재료: 문서재료, items: EvidenceItem[]): 덩
   const 안걸린 = [...판정.values()].filter((c) => !걸린.has(c.tcId));
   if (안걸린.length > 0) 줄.push({ 칸: ['—', '요구사항에 안 걸린 케이스', 안걸린.map((c) => `${c.tcId} ${c.판정}`).join('\n')] });
   return [
-    { 꼴: '소절', 글: '요구사항 추적표' },
-    { 꼴: '표', 머리: ['요구사항', '문장', '케이스 판정'], 줄, 판정칸: 2 },
-    { 꼴: '글', 글: '요구사항 연결은 문서를 받은 때의 지도 기준이다', 결: '흐림' },
+    { 형태: '소절', 글: '요구사항 추적표' },
+    { 형태: '표', 머리: ['요구사항', '문장', '케이스 판정'], 줄, 판정칸: 2 },
+    { 형태: '글', 글: '요구사항 연결은 문서를 받은 때의 지도 기준이다', 결: '흐림' },
   ];
 }
 
 function 화면별(재료: 문서재료, items: EvidenceItem[]): 덩이[] {
-  if (items.length === 0) return [{ 꼴: '소절', 글: '화면별' }, 실행없음];
+  if (items.length === 0) return [{ 형태: '소절', 글: '화면별' }, 실행없음];
   const 화면 = new Map<string, string[]>();
   for (const c of 케이스판정(items)) {
     // 화면 파일 둘이 같은 주소를 가리켜도 케이스는 그 화면에 한 번만 선다
     for (const 곳 of new Set(재료.화면.get(c.tcId) ?? ['화면 기록 없음'])) 화면.set(곳, [...(화면.get(곳) ?? []), `${c.tcId} ${c.판정}`]);
   }
   return [
-    { 꼴: '소절', 글: '화면별' },
-    { 꼴: '표', 머리: ['화면', '케이스 판정'], 줄: [...화면].map(([곳, 줄]) => ({ 칸: [곳, 줄.join('\n')] })), 판정칸: 1 },
+    { 형태: '소절', 글: '화면별' },
+    { 형태: '표', 머리: ['화면', '케이스 판정'], 줄: [...화면].map(([곳, 줄]) => ({ 칸: [곳, 줄.join('\n')] })), 판정칸: 1 },
   ];
 }
 
@@ -99,12 +99,12 @@ const 단계이름 = (d: E2E단계): string => (d.프로시저 != null ? d.프�
 
 /** 흐름 한 줄 그림 — 「1 로그인 통과 → 2 장바구니 실패 → 3 결제 실행 안 함」 */
 export function 흐름(doc: E2E증적): 덩이 {
-  return { 꼴: '흐름', 단계: doc.parts.map((d) => ({ 글: `${d.seq} ${단계이름(d)}`, 판정: 단계판정(d) })) };
+  return { 형태: '흐름', 단계: doc.parts.map((d) => ({ 글: `${d.seq} ${단계이름(d)}`, 판정: 단계판정(d) })) };
 }
 
 /** 워드의 E2E 단계 표 — HTML 은 증적 단계 카드를 그대로 쓴다 */
 export function 단계목록(doc: E2E증적): 덩이 {
-  return { 꼴: '표', 머리: ['단계', '종류', '내용', '판정'], 줄: doc.parts.map((d) => ({ 칸: [String(d.seq), d.종류, d.프로시저 != null ? `${d.프로시저.procId} ${d.프로시저.procName}` : d.item === null ? d.요약 : `${d.item.tcId} ${d.item.tcName}`, 단계판정(d)] })) };
+  return { 형태: '표', 머리: ['단계', '종류', '내용', '판정'], 줄: doc.parts.map((d) => ({ 칸: [String(d.seq), d.종류, d.프로시저 != null ? `${d.프로시저.procId} ${d.프로시저.procName}` : d.item === null ? d.요약 : `${d.item.tcId} ${d.item.tcName}`, 단계판정(d)] })) };
 }
 
 /** 기능 · UI · E2E → 「비기능 검증」 구분 → 호환성 · 성능 · 안정화. 그 묶음에 든 종류만 선다 */
@@ -115,14 +115,14 @@ export function 구획들(재료: 문서재료): 구획[] {
   for (const k of ['FN', 'UI'] as const) {
     if (!summary.kinds.includes(k)) continue;
     const items = 종류항목(k);
-    구획.push({ 머리: [{ 꼴: '절', 글: 종류이름[k] }, ...(k === 'FN' ? 요구사항추적표(재료, items) : 화면별(재료, items))], 케이스: k });
+    구획.push({ 머리: [{ 형태: '절', 글: 종류이름[k] }, ...(k === 'FN' ? 요구사항추적표(재료, items) : 화면별(재료, items))], 케이스: k });
   }
   if (summary.kinds.includes('E2E')) {
     구획.push({
-      머리: [{ 꼴: '절', 글: 'E2E' }, ...(재료.시나리오.length === 0 ? [{ 꼴: '글', 글: '이번 빌드에 실행 없음' } as const] : [])],
+      머리: [{ 형태: '절', 글: 'E2E' }, ...(재료.시나리오.length === 0 ? [{ 형태: '글', 글: '이번 빌드에 실행 없음' } as const] : [])],
       시나리오: 재료.시나리오.map((doc) => ({
         머리: [
-          { 꼴: '소절', 글: `SC-${doc.scenarioId} ${doc.header.title}` },
+          { 형태: '소절', 글: `SC-${doc.scenarioId} ${doc.header.title}` },
           흐름(doc),
         ],
         doc,

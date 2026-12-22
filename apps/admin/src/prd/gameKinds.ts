@@ -29,7 +29,7 @@ export function 만든종류이름(열쇠: string): string | null {
 }
 
 export const 믿음 = { GUESS: '추측', SEEN: '덜 봄', CONFIRMED: '확인', GAME_TEXT: '게임 글', OVERTURNED: '뒤집힘' } as const;
-export const 꼴 = { FIXED: '고정', RANGE: '폭', RATE: '확률', LIST: '목록', DEPENDS: '앞에 매임', UNKNOWN: '모름' } as const;
+export const 형태 = { FIXED: '고정', RANGE: '폭', RATE: '확률', LIST: '목록', DEPENDS: '앞에 매임', UNKNOWN: '모름' } as const;
 export const 표시 = { CHEAT: '치트로 봄', SEED: '씨앗 고정', HUMAN: '사람이 바로잡음' } as const;
 
 export interface 배운것 {
@@ -38,7 +38,7 @@ export interface 배운것 {
   belief?: keyof typeof 믿음;
   seen?: number;
   build?: string;
-  shape?: keyof typeof 꼴;
+  shape?: keyof typeof 형태;
   marks?: (keyof typeof 표시)[];
   /** 잰 것 — 앞뒤 값 · 최소~최대 · k/n · 나온 것마다 횟수 */
   data?: unknown;
@@ -101,7 +101,7 @@ export function 배운것틀림(v: unknown, 종류: string, 분류: '게임' | '
     // 빈 값은 잰 것이 아니다 — {} · [] · '' 로 확인을 달면 장치 ④ 가 뚫린다
     if (l.data === undefined || l.data === null || l.data === '' || (typeof l.data === 'object' && Object.keys(l.data).length === 0)) return 'data';
   }
-  if (l.shape !== undefined && !하나인가(l.shape, 꼴)) return 'shape';
+  if (l.shape !== undefined && !하나인가(l.shape, 형태)) return 'shape';
   if (l.marks !== undefined && !(Array.isArray(l.marks) && new Set(l.marks).size === l.marks.length && l.marks.every((m) => 하나인가(m, 표시)))) return 'marks';
   if (l.env !== undefined && !환경인가(l.env)) return 'env';
   if (l.related !== undefined && !(Array.isArray(l.related) && l.related.length <= 상한.관련 && l.related.every((k) => 글인가(k, 상한.열쇠) && 열쇠형태.test(k)))) return 'related';

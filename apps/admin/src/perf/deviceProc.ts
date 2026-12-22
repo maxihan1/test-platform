@@ -82,7 +82,7 @@ export async function 단위로펼친다(
 /** 단위 한 번의 답을 푼 것 — 절차는 실행 차례대로, 케이스 판정은 요청 차례대로 */
 export interface 단위답 {
   steps: { title: string; durationMs: number; tcId: string }[];
-  끝들: { tcId: string; status: string; 까닭?: string; blockedBy?: string }[];
+  끝들: { tcId: string; status: string; 이유?: string; blockedBy?: string }[];
   // 케이스 판정에 안 실린 판정 밖 사유 — 판정이 다 난 뒤 프로세스가 실패로 끝났다
   오류?: string;
   // 답 맨 위에 error 가 있다(끊긴 요청) · kit 이 게임을 다시 띄웠다(gameLaunched) — 게임 케이스 측정이 다음 요청의 keepGame 과 다시 켜짐 기록에 쓴다 (§3.9 「게임을 한 번 켜고 이어 간다」)
@@ -108,7 +108,7 @@ export function 답풀기(답: ExecuteResponse): 단위답 {
     끝들: 답.results.map((r) => ({
       tcId: r.tcId,
       status: r.status,
-      ...(r.error !== undefined && { 까닭: r.error.message === 오류 ? `${r.error.message}${원문}` : r.error.message }),
+      ...(r.error !== undefined && { 이유: r.error.message === 오류 ? `${r.error.message}${원문}` : r.error.message }),
       ...(r.blockedBy !== undefined && { blockedBy: r.blockedBy }),
     })),
     ...(오류 !== undefined && !답.results.some((r) => r.error?.message === 오류) && { 오류 }),
@@ -123,7 +123,7 @@ export function 알릴말(model: string, loop: number, 답: 단위답): string[]
   const 말 = 답.끝들.flatMap((k) => {
     if (k.status === 'PASS') return [];
     if (k.blockedBy !== undefined) return [`${머리} ${k.tcId} 는 선행 케이스 ${k.blockedBy} 가 통과하지 못해 실행하지 못했습니다`];
-    return [`${머리} ${k.tcId} 가 ${k.status} 로 종료되었습니다${k.까닭 === undefined ? '' : ` — ${k.까닭}`}`];
+    return [`${머리} ${k.tcId} 가 ${k.status} 로 종료되었습니다${k.이유 === undefined ? '' : ` — ${k.이유}`}`];
   });
   return 답.오류 === undefined ? 말 : [...말, `${머리} 테스트 프로시저 실행 오류 — ${답.오류}`];
 }

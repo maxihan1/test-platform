@@ -15,6 +15,7 @@ import { 끝낼상태 } from './authoring-progress.js';
 import { 계정섞였나 } from './authoring-reverse.js';
 import { 게임맵거르기, 게임맵거절행, 게임맵칸규칙, 자리줄 } from './authoring-route-reject.js';
 import { type 화면통로, 새로쓰기, 안전히읽기 } from './authoring-screens-keep-io.js';
+import { 옛칸읽기 } from './authoring-old-keys.js';
 
 export interface 탐색목표 {
   /** 표준 기획서의 기능 단위 — 「강화」 「사냥 샘플 플레이」 */
@@ -24,7 +25,7 @@ export interface 탐색목표 {
   /** 장면 첫 화면이 여럿일 때만 — 경로 검색 `--from` */
   출발?: string;
   결과: '경로 확보' | '진행 불가' | null;
-  까닭?: string;
+  이유?: string;
 }
 
 /** 자식 프롬프트의 탐색 플레이 절 — 첫 세션은 탐색 플레이까지, 체크포인트를 지난 뒤 세션은 결과 줄을 받는다 */
@@ -46,14 +47,15 @@ export function 목표들읽기(글: string | null): 탐색목표[] | string {
   const 목표 = (몸 as { 목표?: unknown } | null)?.목표;
   if (!Array.isArray(목표)) return `${게임자리.탐색} 에 「목표」 배열이 없다`;
   const 들: 탐색목표[] = [];
-  for (const [i, x] of (목표 as Record<string, unknown>[]).entries()) {
+  for (const [i, 원래] of (목표 as Record<string, unknown>[]).entries()) {
+    const x = 옛칸읽기(원래);
     const 글인가 = (v: unknown) => typeof v === 'string' && v.trim() !== '';
     const 결과 = x?.결과 ?? null;
     if (!글인가(x?.기능) || !Array.isArray(x.열쇠) || x.열쇠.length === 0 || !x.열쇠.every(글인가) || !(결과들 as readonly unknown[]).includes(결과) ||
-      (x.출발 !== undefined && !글인가(x.출발)) || (x.까닭 !== undefined && typeof x.까닭 !== 'string')) {
-      return `${게임자리.탐색} 목표 ${String(i + 1)} 의 형태가 틀렸다 — 기능 · 열쇠(글 배열) · 결과(「경로 확보」 · 「진행 불가」 · null) · 까닭 · 출발`;
+      (x.출발 !== undefined && !글인가(x.출발)) || (x.이유 !== undefined && typeof x.이유 !== 'string')) {
+      return `${게임자리.탐색} 목표 ${String(i + 1)} 의 형태가 틀렸다 — 기능 · 열쇠(글 배열) · 결과(「경로 확보」 · 「진행 불가」 · null) · 이유 · 출발`;
     }
-    들.push({ 기능: x.기능 as string, 열쇠: x.열쇠 as string[], ...(x.출발 === undefined ? {} : { 출발: x.출발 as string }), 결과: 결과 as 탐색목표['결과'], ...(x.까닭 === undefined ? {} : { 까닭: x.까닭 as string }) });
+    들.push({ 기능: x.기능 as string, 열쇠: x.열쇠 as string[], ...(x.출발 === undefined ? {} : { 출발: x.출발 as string }), 결과: 결과 as 탐색목표['결과'], ...(x.이유 === undefined ? {} : { 이유: x.이유 as string }) });
   }
   return 들;
 }
@@ -67,13 +69,13 @@ export function 체크포인트(목표들: 탐색목표[], 행들: 맵행[] | nu
   if (목표들.length === 0) return ['목표가 하나도 없다 — 표준 기획서의 기능 단위마다 목표를 적는다'];
   return 목표들.flatMap((g): string[] => {
     const 이름 = `「${줄자르기(g.기능, 40)}」`;
-    if (g.결과 === null) return [`${이름} — 결과가 없다(「경로 확보」 또는 「진행 불가」와 까닭)`];
-    if (g.결과 === '진행 불가') return g.까닭?.trim() ? [] : [`${이름} — 진행 불가 까닭이 없다`];
+    if (g.결과 === null) return [`${이름} — 결과가 없다(「경로 확보」 또는 「진행 불가」와 이유)`];
+    if (g.결과 === '진행 불가') return g.이유?.trim() ? [] : [`${이름} — 진행 불가 이유가 없다`];
     const 목표 = 목표풀기(g.열쇠);
     if (목표 === null) return [`${이름} — 열쇠가 틀렸다(비었거나 자리가 둘 이상이거나 같은 상태 이름에 값이 둘)`];
     if (행들 === null) return [`${이름} — 조작 맵이 없어 길을 볼 수 없다`];
     const 출발 = 출발고르기(행들, g.출발);
-    if ('까닭' in 출발) return [`${이름} — ${출발.까닭.replace('출발로 준다', '목표의 「출발」 칸에 적는다')}`];
+    if ('이유' in 출발) return [`${이름} — ${출발.이유.replace('출발로 준다', '목표의 「출발」 칸에 적는다')}`];
     return 경로(행들, 목표, 출발.출발).다찾음 ? [] : [`${이름} — 경로 검색이 「확인」 행만으로 길을 다 못 낸다 — 폰에서 통과한 동작을 ${게임자리.새맵행} 에 적었나 본다`];
   });
 }
@@ -88,8 +90,8 @@ export function 탐색줄(목표들: 탐색목표[], 비밀: readonly string[]):
   const 머리 = `탐색 플레이: 목표 ${String(목표들.length)}개 — 경로 확보 ${String(확보)} · 진행 불가 ${String(불가.length)}`;
   if (불가.length === 0) return 머리;
   // 자르기 전에 본다 — 자른 자리에 걸친 비밀번호 앞부분이 남지 않게
-  if (계정섞였나(불가.flatMap((g) => [g.기능, g.까닭 ?? '']), 비밀)) return `${머리} — 이유에 테스트 계정 비밀번호가 들어 있어 안 적음`;
-  const 이유들 = 불가.slice(0, 이유상한).map((g) => `${줄자르기(g.기능, 40)}(${줄자르기(g.까닭 ?? '', 80)})`);
+  if (계정섞였나(불가.flatMap((g) => [g.기능, g.이유 ?? '']), 비밀)) return `${머리} — 이유에 테스트 계정 비밀번호가 들어 있어 안 적음`;
+  const 이유들 = 불가.slice(0, 이유상한).map((g) => `${줄자르기(g.기능, 40)}(${줄자르기(g.이유 ?? '', 80)})`);
   return `${머리} — ${이유들.join(' · ')}${불가.length > 이유상한 ? ` 외 ${String(불가.length - 이유상한)}개` : ''}`;
 }
 
@@ -255,7 +257,7 @@ type 한번결과 = { 돌린것: 돌린결과; 크레딧으로: boolean; 앞낸�
 export async function 세션띄우기(o: {
   탐색: boolean;
   /** Android 앱 탐색(도메인/작성 §3.6 「★ 앱 탐색」) — 지남 표시 · 체크포인트 · 이름을 바꾼다. 없으면 게임 탐색 플레이 */
-  갈래?: { 지남: string; 체크포인트: () => Promise<{ 줄: string } | { 거절: string }>; 이름: string };
+  종류?: { 지남: string; 체크포인트: () => Promise<{ 줄: string } | { 거절: string }>; 이름: string };
   /** 화면만 — 첫 세션이 쓸 것이 하나도 없어 아무것도 안 썼나. 목표가 없는 것이 맞으니 체크포인트로 막지 않고 그대로 끝낸다(올리기가 「PRD 에 없는 화면 0」으로 닫는다) */
   쓸것없나?: () => boolean;
   /** 게임 탐색 체크포인트가 더 보는 것 — 비어 있지 않으면 못 지난다 */
@@ -271,7 +273,7 @@ export async function 세션띄우기(o: {
 }): Promise<띄운결과> {
   const 펴기 = (r: 한번결과, 앞: string[] = []): 띄운결과 => ({ ...r, 앞낸것: [...앞, ...r.앞낸것] });
   if (!o.탐색) return 펴기(await o.한번(o.이어하기));
-  const 지난줄 = 안전히읽기(o.자료, o.갈래?.지남 ?? 게임자리.탐색지남, 파일상한)?.trim();
+  const 지난줄 = 안전히읽기(o.자료, o.종류?.지남 ?? 게임자리.탐색지남, 파일상한)?.trim();
   if (지난줄) {
     // 탐색을 지난 뒤 규칙이 바뀌면(2026-12-02 값 파일 줄) 체크포인트를 다시 안 돌아 빠진 줄이 안 잡힌다 — 탐색은 건너뛰고 더볼것만 세션에 넘긴다
     const 빠진 = o.더볼것?.() ?? [];
@@ -281,10 +283,10 @@ export async function 세션띄우기(o: {
   // 멈춤 · 시간초과 · 끊김 · 못 띄움은 지금처럼 끝낸다 — 폴더가 남아 이어하기가 탐색부터 잇는다
   if (첫.돌린것.코드 === null || 끝낼상태(첫.돌린것, false) !== null) return 펴기(첫);
   if (!(await o.거두기()) || o.쓸것없나?.() === true) return 펴기(첫);
-  const 판 = await (o.갈래?.체크포인트() ?? 체크포인트돌기(o.통로, o.자료, o.비밀, o.더볼것));
+  const 판 = await (o.종류?.체크포인트() ?? 체크포인트돌기(o.통로, o.자료, o.비밀, o.더볼것));
   if ('거절' in 판) return { ...펴기(첫), 거절: 판.거절 };
   if (o.멈추라했다()) return 펴기({ ...첫, 돌린것: { ...첫.돌린것, 멈춤으로죽음: true } });
-  o.알린다(`${o.갈래?.이름 ?? '탐색 플레이'} 체크포인트를 지났다(${판.줄}) — 케이스 작성은 새 세션으로 띄운다`);
+  o.알린다(`${o.종류?.이름 ?? '탐색 플레이'} 체크포인트를 지났다(${판.줄}) — 케이스 작성은 새 세션으로 띄운다`);
   const 둘 = await o.한번({ 번호: o.통로.번호, 이유: 'EXPLORED', 오류: null }, { 끝: 판.줄 });
   const 앞 = [...첫.앞낸것, 첫.돌린것.낸것];
   // 새 세션이 아예 안 떴으면 실패(폴더 지움)가 아니라 끊김으로 멈춘다 — 탐색한 것이 남아 이어하기가 케이스 작성부터 잇고, 첫 세션 토큰도 알린다

@@ -93,7 +93,7 @@ function 녹화칸({ service, 맡기기 }: { service: ServiceRow; 맡기기: 맡
   const 목록 = useAsync(() => scenarioApi.list(service.prefix), [service.prefix]);
   const [시나리오, set시나리오] = useState('');
   const [env, setEnv] = useState(() => 마지막서버(service.prefix, service.envs));
-  const [까닭, set까닭] = useState<string | null>(null);
+  const [이유, set이유] = useState<string | null>(null);
   const [묻나, set묻나] = useState(false);
 
   if (목록.error !== null) return <Failed error={목록.error} />;
@@ -103,7 +103,7 @@ function 녹화칸({ service, 맡기기 }: { service: ServiceRow; 맡기기: 맡
 
   function 시작누름() {
     const 빈칸 = 고른것 === undefined || env === '';
-    set까닭(빈칸 ? t('E2E 시나리오와 대상 서버를 선택해 주세요') : null);
+    set이유(빈칸 ? t('E2E 시나리오와 대상 서버를 선택해 주세요') : null);
     set묻나(!빈칸);
   }
 
@@ -142,7 +142,7 @@ function 녹화칸({ service, 맡기기 }: { service: ServiceRow; 맡기기: 맡
         </button>
       </div>
       <span className="perf-faint">{t('서버 테스트 실행기가 시나리오를 한 번 실행하며 오간 요청을 남깁니다. 이 실행은 실행 기록에 남지 않습니다')}</span>
-      {까닭 === null ? null : <p className="perf-err">{까닭}</p>}
+      {이유 === null ? null : <p className="perf-err">{이유}</p>}
       {!묻나 || 고른것 === undefined ? null : (
         <PerfStartConfirm
           종류="RECORD"
@@ -178,7 +178,7 @@ function 스웨거칸({ service, 맡기기 }: { service: ServiceRow; 맡기기: 
   }, [service.id]);
   // 고른 차례가 곧 트랜잭션 차례다 (§3.9 「Swagger」 — 고른 API 의 차례를 정한다)
   const [고른, set고른] = useState<string[]>([]);
-  const [까닭, set까닭] = useState<string | null>(null);
+  const [이유, set이유] = useState<string | null>(null);
   const [묻나, set묻나] = useState(false);
 
   if (문서.error !== null) return <Failed error={문서.error} />;
@@ -188,7 +188,7 @@ function 스웨거칸({ service, 맡기기 }: { service: ServiceRow; 맡기기: 
 
   function 가져오기() {
     if (고른.length === 0) {
-      set까닭(t('API 를 하나 이상 선택해 주세요'));
+      set이유(t('API 를 하나 이상 선택해 주세요'));
       return;
     }
     set묻나(true);
@@ -229,7 +229,7 @@ function 스웨거칸({ service, 맡기기 }: { service: ServiceRow; 맡기기: 
           {t('선택한 API 가져오기')}
         </button>
       </div>
-      {까닭 === null ? null : <p className="perf-err">{까닭}</p>}
+      {이유 === null ? null : <p className="perf-err">{이유}</p>}
       {!묻나 ? null : (
         <확인창 제목={t('선택한 API {수}건으로 트랜잭션 목록을 만들까요?', { 수: 고른.length })} 확인={t('가져오기§트랜잭션')} onClose={() => set묻나(false)} on확인={보내기}>
           <p>{t('선택한 API 를 선택한 순서대로 트랜잭션으로 만듭니다. 지금 트랜잭션 목록은 남지 않지만 다시 가져오면 다시 만들 수 있습니다')}</p>

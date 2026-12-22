@@ -49,10 +49,10 @@ export interface 돌린기록 {
   글: string;
 }
 
-/** `AUTHORING_GATE3_DIR` 의 돌려 본 기록. 못 읽은 파일은 깨진 글로 넘겨 판정이 「못 읽었다」로 적게 한다. `꼴` 은 돌려 보기 명령의 1번 기록(`once-`)을 읽을 때만 바꾼다 */
-export function 돌린기록들(결과폴더: string, 꼴: { test: (이름: string) => boolean } = 돌린기록형태): 돌린기록[] {
+/** `AUTHORING_GATE3_DIR` 의 돌려 본 기록. 못 읽은 파일은 깨진 글로 넘겨 판정이 「못 읽었다」로 적게 한다. `형태` 는 돌려 보기 명령의 1번 기록(`once-`)을 읽을 때만 바꾼다 */
+export function 돌린기록들(결과폴더: string, 형태: { test: (이름: string) => boolean } = 돌린기록형태): 돌린기록[] {
   return 이름들(결과폴더)
-    .filter((이름) => 꼴.test(이름) && 이름.endsWith('.json'))
+    .filter((이름) => 형태.test(이름) && 이름.endsWith('.json'))
     .sort()
     .map((이름) => ({ 이름, 글: 안전한글(join(결과폴더, 이름), 결과폴더, 결과상한) ?? '{깨짐' }));
 }
@@ -385,7 +385,7 @@ export function 파일상태보기(판들: readonly 돌린판[] | undefined, 수
  * 기록은 자식이 쓴다 — 고의로 꾸미면 못 잡는다. 품질 사고를 막는 장치이지 보안 장치가 아니다.
  */
 export function 끝돌려보기경고(기록들: 돌린기록[], 케이스수정: Record<string, number>): string | null {
-  const 경고 = (까닭: string) => `⚠️ 마지막 전체 돌려 보기가 규칙대로 돌지 않았다 — ${까닭}`;
+  const 경고 = (이유: string) => `⚠️ 마지막 전체 돌려 보기가 규칙대로 돌지 않았다 — ${이유}`;
   // 바꾼 케이스 · 부품이 없으면(표만 고친 작성) 돌릴 것이 없다
   if (Object.keys(케이스수정).length === 0) return null;
   if (기록들.length === 0) return 경고('돌려 본 기록이 없다');

@@ -32,7 +32,7 @@ const 이어실패한도 = 2;
 /** 나온 종류를 세는 간격 — 단계마다 몇 초 기다리는 동안 몇 번 세도 되게 */
 const 세는간격ms = 1_000;
 
-const 까닭 = (e: unknown): string => (e instanceof Error ? e.message : String(e));
+const 이유 = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 const 쉼 = (ms: number): Promise<void> => new Promise((깨운다) => setTimeout(깨운다, ms));
 /** 끝에멈추기가 멈췄으면 다음 도구가 푼다고 알린다 */
 const 멈춤줄 = (m: { 멈춘뒤배율?: number | null; 알림말: string[] } | null): string[] =>
@@ -40,7 +40,7 @@ const 멈춤줄 = (m: { 멈춘뒤배율?: number | null; 알림말: string[] } |
 
 /** 펼치기만 — 끝까지 봤지만 그 장면의 출현기 값 파일에 웨이브 데이터가 없다. 넘기지 않고 멈춘 채 펼치기만 한다 */
 /** 안본 — 끝까지 봤지만 출현기가 부르는 프리팹 가운데 값 파일이 없는 것이 있어 처음부터 다시 넘긴다 */
-export type 열림 = { 열림: true; 끝웨이브: number; 펼치기만?: true; 장면?: string; 안본?: string[] } | { 열림: false; 까닭: string };
+export type 열림 = { 열림: true; 끝웨이브: number; 펼치기만?: true; 장면?: string; 안본?: string[] } | { 열림: false; 이유: string };
 
 const 객체 = (v: unknown): Record<string, unknown> => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
 const 모은것 = (r: 판기록): Record<string, unknown> => 객체(객체(r.값).정보모으기);
@@ -58,21 +58,21 @@ export const 끝까지간 = (기록들: readonly 판기록[], 곳: string): bool
  */
 export function 열림조건(줄들: Parameters<typeof 곳셈>[0], 기록들: readonly 판기록[], 곳: string, 장면값파일있나?: (장면: string) => boolean, 안본프리팹?: (장면: string) => string[]): 열림 {
   const 줄 = 곳줄들(줄들).find((x) => x.key === 곳);
-  if (줄 === undefined) return { 열림: false, 까닭: `${곳} 는 갈 곳(STAGE) 줄이 아니다` };
+  if (줄 === undefined) return { 열림: false, 이유: `${곳} 는 갈 곳(STAGE) 줄이 아니다` };
   const d = 객체(줄.learned!.data);
-  if (typeof d.정보못모음 === 'string' && d.정보못모음.trim() !== '') return { 열림: false, 까닭: `${곳} 는 웨이브를 못 넘기는 이유를 적었다(data.정보못모음)` };
+  if (typeof d.정보못모음 === 'string' && d.정보못모음.trim() !== '') return { 열림: false, 이유: `${곳} 는 웨이브를 못 넘기는 이유를 적었다(data.정보못모음)` };
   const 끝 = 객체(d.끝웨이브).수;
-  if (typeof 끝 !== 'number' || !Number.isInteger(끝) || 끝 < 1) return { 열림: false, 까닭: `${곳} STAGE 줄에 data.끝웨이브 { 수, 출처 } 가 없다 — 어디까지 넘길지 알게 끝 웨이브 수를 먼저 적는다` };
+  if (typeof 끝 !== 'number' || !Number.isInteger(끝) || 끝 < 1) return { 열림: false, 이유: `${곳} STAGE 줄에 data.끝웨이브 { 수, 출처 } 가 없다 — 어디까지 넘길지 알게 끝 웨이브 수를 먼저 적는다` };
   const 다봄 = (곳셈(줄들, 기록들).find((x) => x.열쇠 === 곳)?.깸 ?? 0) > 0 ? `${곳} 는 이미 깼다 — 판에서 끝 웨이브까지 봤다` : 끝까지간(기록들, 곳) ? `${곳} 는 이미 끝 웨이브(${끝})까지 넘겼다 — 맵마다 한 번이다. 다음 맵을 넘긴다` : null;
   if (다봄 === null) return { 열림: true, 끝웨이브: 끝 };
-  if (typeof d.장면 !== 'string' || d.장면 === '') return { 열림: false, 까닭: 다봄 };
+  if (typeof d.장면 !== 'string' || d.장면 === '') return { 열림: false, 이유: 다봄 };
   if (장면값파일있나 !== undefined && !장면값파일있나(d.장면)) return { 열림: true, 끝웨이브: 끝, 펼치기만: true, 장면: d.장면 };
   const 안본 = 안본프리팹?.(d.장면) ?? [];
-  if (안본.length === 0) return { 열림: false, 까닭: 다봄 };
+  if (안본.length === 0) return { 열림: false, 이유: 다봄 };
   const 앞목록 = 기록들.filter((r) => 모은것(r).곳 === 곳 && 모은것(r).끝까지 === true && Array.isArray(모은것(r).다시넘김)).map((r) => 모은것(r).다시넘김 as unknown[]).at(-1);
   // 마지막 다시 넘기기 목록과 지금 안본이 다르면(펼쳐 빠졌거나 · 새 값 파일 참조로 처음 나온 것) 한 번 더 연다. 같으면 닫혀 끝난다
   if (앞목록 === undefined || 앞목록.some((p) => typeof p === 'string' && !안본.includes(p)) || 안본.some((p) => !앞목록.includes(p))) return { 열림: true, 끝웨이브: 끝, 장면: d.장면, 안본 };
-  return { 열림: false, 까닭: `${다봄} · 다시 넘겼는데도 안 본 프리팹 ${안본.length}건(${안본.join(' · ')}) — 아무 줄 data.안펼침 { "GameObject/<프리팹>": "<못 본 이유>" } 에 프리팹마다 옮긴다` };
+  return { 열림: false, 이유: `${다봄} · 다시 넘겼는데도 안 본 프리팹 ${안본.length}건(${안본.join(' · ')}) — 아무 줄 data.안펼침 { "GameObject/<프리팹>": "<못 본 이유>" } 에 프리팹마다 옮긴다` };
 }
 
 /** 다시 넘길 맵 — 클리어했거나 끝까지 넘겼는데 출현기가 부르는 프리팹 가운데 안 본 것이 남아 열림조건이 다시 여는 곳. 안펼침 이유로는 안 닫힌다 */
@@ -126,7 +126,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
   const 프리팹 = 자료출현프리팹(자료, 출현기);
   const 열림 = 열림조건(지도.줄들, 판기록들(자료), 곳, 출현기파일있나, (장면) => 프리팹(장면).안본);
   if (!열림.열림) {
-    console.error(`[정보 모으기] 안 연다 — ${열림.까닭}`);
+    console.error(`[정보 모으기] 안 연다 — ${열림.이유}`);
     return 2;
   }
   // 멈춘 채 펼치기만 하는 것은 읽기라 fun QA 에서도 된다 — 넘기기만 막는다
@@ -143,7 +143,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     비밀들 = 환경비밀번호들(env);
     game = new Game(길 ?? (await gameLink({ ...env, ...게임환경(폰), PLATFORM_PAD: '', PLATFORM_GAME_POPUPS: 돌발팝업값(자료) })));
   } catch (e) {
-    console.error(`[정보 모으기] 게임에 못 붙었다 — ${까닭(e)}`);
+    console.error(`[정보 모으기] 게임에 못 붙었다 — ${이유(e)}`);
     return 2;
   }
   const 못한것: string[] = [];
@@ -151,7 +151,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     try {
       return await 일();
     } catch (e) {
-      못한것.push(`${무엇}: ${까닭(e)}`);
+      못한것.push(`${무엇}: ${이유(e)}`);
       return null;
     }
   };
@@ -232,7 +232,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
         await game.callMethod(부.주소, 부.메서드, 부.인자 ?? []);
         먹힘 += 1;
       } catch (e) {
-        못한것.push(`${n}단계 ${부름글(부)}: ${까닭(e)}`);
+        못한것.push(`${n}단계 ${부름글(부)}: ${이유(e)}`);
       }
     }
     돈단계 = n;

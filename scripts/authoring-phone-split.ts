@@ -88,8 +88,8 @@ export function 기록종류(기록: string): { 가운데: boolean; 순서: bool
 
 /** 같은 머리 기록 가운데 다음 번호 — 옛 형태 · 새 형태 · 다시 띄운 차례(`.1` · `_1` · `_순서` · `_먼저`) · 끊겨 버린 기록을 다 센다 */
 export function 다음기록번호(이름들: readonly string[], 머리: string): number {
-  const 꼴 = new RegExp(`^${머리}-(\\d+)(?:[._][^~]*)?(?:~[^/]*)?\\.json`);
-  return Math.max(0, ...이름들.map((n) => Number(꼴.exec(n)?.[1] ?? 0))) + 1;
+  const 형태 = new RegExp(`^${머리}-(\\d+)(?:[._][^~]*)?(?:~[^/]*)?\\.json`);
+  return Math.max(0, ...이름들.map((n) => Number(형태.exec(n)?.[1] ?? 0))) + 1;
 }
 
 export interface 한판 {
@@ -215,12 +215,12 @@ export function 판정하기(돈것: readonly 한판[], 있는폰들: readonly s
 }
 
 /** 도우미 · 화면 파일을 고친 뒤 다시 안 돈 Pass 케이스 줄 — 끝 검사(⚠️ 머리)와 돌려 보기 출력이 같이 쓴다 */
-export const 초록유지말 = (수: number, 갈래: string): string =>
-  `⚠️ 도우미 · 화면 파일을 고친 뒤 폰에서 다시 안 돈 Pass ${갈래} 케이스 ${수}개 — 한 번 Pass 면 다시 돌리지 않는다. 정식 실행에서 다시 돈다`;
+export const 초록유지말 = (수: number, 종류: string): string =>
+  `⚠️ 도우미 · 화면 파일을 고친 뒤 폰에서 다시 안 돈 Pass ${종류} 케이스 ${수}개 — 한 번 Pass 면 다시 돌리지 않는다. 정식 실행에서 다시 돈다`;
 
 /** 표본으로 뺀 기존 케이스 줄 — 끝 검사(⚠️ 머리)와 돌려 보기 출력이 같이 쓴다. 안 돈 것을 Pass 로 세지 않게 수를 남긴다 */
-export const 표본말 = (뺀수: number, 돌수: number, 갈래: string): string =>
-  `⚠️ 도우미가 바뀌었는데 폰에서 안 돈 기존 ${갈래} 케이스 ${뺀수}개 — 「바뀐 파일 · 케이스가 바로 쓰는 화면」 짝마다 표본 1개만 돈다(돌릴 것 ${돌수}개). 정식 실행에서 처음 돈다`;
+export const 표본말 = (뺀수: number, 돌수: number, 종류: string): string =>
+  `⚠️ 도우미가 바뀌었는데 폰에서 안 돈 기존 ${종류} 케이스 ${뺀수}개 — 「바뀐 파일 · 케이스가 바로 쓰는 화면」 짝마다 표본 1개만 돈다(돌릴 것 ${돌수}개). 정식 실행에서 처음 돈다`;
 
 /** 돌려 보기 출력 — Fail · 폰 차이 · 계정 차이를 묶음마다 머리 한 줄과 파일 줄로. `밑줄` 은 파일 줄마다 그 밑에 붙일 이유 줄이다(없으면 null) */
 export function 판정말들(빨강: [string, 판정][], 폰차이: [string, 판정][], 계정차이: [string, 판정][], 이름: (폰: string) => string, 밑줄: (f: string, p: 판정) => string | null = () => null): string[] {

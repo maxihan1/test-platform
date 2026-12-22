@@ -150,9 +150,9 @@ export async function 편집처리(
   try {
     // 기준은 GitHub 이 말하는 main 이다. 서버 저장소의 origin/main 은 이전 버전일 수 있다
     const 메인 = 진짜main묻기(판.원천);
-    if ('까닭' in 메인) return void (await 손.끝내기({ status: 'FAILED', error: 메인.까닭 }));
+    if ('이유' in 메인) return void (await 손.끝내기({ status: 'FAILED', error: 메인.이유 }));
     const 만든것 = await 사본만들기(것.id, 판.바탕, 판.원천, 판.원격주소, 메인.sha, 자식);
-    if ('까닭' in 만든것) return void (await 손.끝내기({ status: 'FAILED', error: 만든것.까닭 }));
+    if ('이유' in 만든것) return void (await 손.끝내기({ status: 'FAILED', error: 만든것.이유 }));
     자리 = 만든것.자리;
     const 고칠 = { 자리, 기준: 메인.sha, 서비스, 폴더, 자식, 판정: 판.판정, 뿌리: 자료출처(것), 번호: 것.id };
     await 고치고올리기(손, 고칠, edits);
@@ -165,13 +165,13 @@ export async function 편집처리(
 
 async function 고치고올리기(손: 보고손, 판: 고칠자리, edits: 고칠것[]): Promise<void> {
   const { 자리, 기준 } = 판;
-  const 실패 = async (까닭: string) => void (await 손.끝내기({ status: 'FAILED', error: 까닭 }));
+  const 실패 = async (이유: string) => void (await 손.끝내기({ status: 'FAILED', error: 이유 }));
   const 깃환경 = 사본환경(자리);
   const 트리에서 = (명령: string, 인자: string[]) => 친다(명령, 인자, 자리.트리, undefined, 120_000, { env: 깃환경 });
 
   // 추적된 것만 읽는다. 읽기는 링크를 따라가므로 모양을 먼저 본다 — 트리 밖을 가리키는 것은 main 의 것이라도 안 읽는다
   const 추적 = 트리에서('git', ['ls-files', '-z', '--', `tests/${판.폴더}`]);
-  if (!추적.ok) return 실패(`케이스 목록을 못 읽었다: ${추적.까닭}`);
+  if (!추적.ok) return 실패(`케이스 목록을 못 읽었다: ${추적.이유}`);
   const 실제 = 트리실제(자리);
   const 읽기 = (f: string): { 경로: string; 글: string }[] => {
     const 모양 = 모양보기(자리.트리, f);
@@ -211,7 +211,7 @@ async function 고치고올리기(손: 보고손, 판: 고칠자리, edits: 고�
   // 제목은 에이전트 커밋 모양 그대로 — 다시 적용 · 다시 작성의 덮어쓰기 검사가 에이전트 것으로 읽는다
   for (const 인자 of [['add', '-A', '--', ...파일들], ['commit', '-q', '-m', 커밋메시지(판.뿌리, 판.서비스)]]) {
     const r = 트리에서('git', 인자);
-    if (!r.ok) return 실패(`커밋을 못 만들었다: ${r.까닭}`);
+    if (!r.ok) return 실패(`커밋을 못 만들었다: ${r.이유}`);
   }
   // push 는 HEAD 라 커밋한 뒤 진짜 main 과의 차이 전체를 다시 본다 — 커밋 하나 · 케이스만이어야 한다
   const 올린것 = 트리에서('git', 올린파일인자(기준));
@@ -230,7 +230,7 @@ async function 고치고올리기(손: 보고손, 판: 고칠자리, edits: 고�
     const r = 트리에서('git', 푸시인자(판.뿌리));
     return r.ok ? { 값: true } : push실패(r);
   });
-  if ('까닭' in 올림) return 실패(`push 가 실패했다: ${올림.까닭}`);
+  if ('이유' in 올림) return 실패(`push 가 실패했다: ${올림.이유}`);
 
   // 재시도 전에 먼저 찾는다 — 만들기가 GitHub 에선 됐는데 답만 잃었으면 또 만들어 PR 이 둘이 된다. 다시 적용은 열린 PR 의 본문을 바꾼다
   const 본문 = 편집PR본문(계산.줄들);
@@ -239,13 +239,13 @@ async function 고치고올리기(손: 보고손, 판: 고칠자리, edits: 고�
     const 있는것 = 있나.ok ? (JSON.parse(있나.낸것 || '[]') as { url: string }[])[0]?.url : undefined;
     if (있는것 !== undefined) {
       // 본문이 고칠 내용의 정본이다 — 옛 본문(옛 값 → 새 값)이 남은 채 끝나면 사람이 틀린 근거로 반영한다
-      if (!트리에서('gh', PR본문고치기인자(있는것, 본문)).ok) return { 까닭: 'PR 본문을 수정하지 못했다' };
+      if (!트리에서('gh', PR본문고치기인자(있는것, 본문)).ok) return { 이유: 'PR 본문을 수정하지 못했다' };
       return { 값: 있는것 };
     }
     const r = 트리에서('gh', PR만들기인자(판.뿌리, 편집PR제목(판.뿌리, 판.서비스), 본문));
     const 주소 = r.낸것.trim().split('\n').pop() ?? '';
-    return r.ok && 주소.startsWith('https://') ? { 값: 주소 } : { 까닭: r.까닭 || 'PR 주소가 안 찍혔다' };
+    return r.ok && 주소.startsWith('https://') ? { 값: 주소 } : { 이유: r.이유 || 'PR 주소가 안 찍혔다' };
   });
-  if ('까닭' in PR) return 실패(`PR 을 못 만들었다: ${PR.까닭}`);
+  if ('이유' in PR) return 실패(`PR 을 못 만들었다: ${PR.이유}`);
   await 손.끝내기({ status: 'DONE', prUrl: PR.값 });
 }

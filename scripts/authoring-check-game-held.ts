@@ -21,10 +21,10 @@ const 네경로 = ['다른 칸', '행동 뒤 결과', '같은 순간 계산', '�
 export function 경로빠진보류(표글: string, 자료: string): string[] {
   const 이번 = 이번기록들(자료);
   return 표읽기(표글, '요구사항').flatMap((줄) => {
-    const 까닭 = /보류 — (.+)$/.exec(줄['출처'] ?? '')?.[1];
-    if (까닭 === undefined || 환경보류.test(까닭) || /디바이스를 못 잡음/.test(까닭) || !/해 본 것:/.test(까닭)) return [];
-    if (![...까닭.matchAll(기록형태)].some((m) => 이번.has(m[0]))) return [];
-    const 빠진 = 네경로.filter((경로) => !new RegExp(`\`?${경로}\`?\\s*[:：]\\s*[^·\\s)]`).test(까닭));
+    const 이유 = /보류 — (.+)$/.exec(줄['출처'] ?? '')?.[1];
+    if (이유 === undefined || 환경보류.test(이유) || /디바이스를 못 잡음/.test(이유) || !/해 본 것:/.test(이유)) return [];
+    if (![...이유.matchAll(기록형태)].some((m) => 이번.has(m[0]))) return [];
+    const 빠진 = 네경로.filter((경로) => !new RegExp(`\`?${경로}\`?\\s*[:：]\\s*[^·\\s)]`).test(이유));
     return 빠진.length === 0 ? [] : [`요구 ${줄['요구'] ?? '?'}(${백틱벗기기(줄['tcId'] ?? '')}) — 보류 사유에 없는 경로: ${빠진.join(' · ')}. 그 경로로 해 보고 적거나, 맞지 않으면 "<경로>: 해당 없음(<이유>)"으로 적는다(tpx-cases game.md §4)`];
   });
 }
@@ -63,12 +63,12 @@ export function 안해본보류(표글: string, 자료: string, 볼?: ReadonlySe
   const 넘긴 = 넘긴근거들(자료);
   return 표읽기(표글, '요구사항').flatMap((줄) => {
     const tcId = 백틱벗기기(줄['tcId'] ?? '');
-    const 까닭 = /보류 — (.+)$/.exec(줄['출처'] ?? '')?.[1];
-    if (까닭 === undefined || 환경보류.test(까닭) || (볼 !== undefined && !볼.has(tcId) && /해 본 것:/.test(까닭))) return [];
+    const 이유 = /보류 — (.+)$/.exec(줄['출처'] ?? '')?.[1];
+    if (이유 === undefined || 환경보류.test(이유) || (볼 !== undefined && !볼.has(tcId) && /해 본 것:/.test(이유))) return [];
     // 디바이스를 한 번도 못 잡았으면(이번 기록 0) 그 이유는 환경이다
-    if (이번.size === 0 && /디바이스를 못 잡음/.test(까닭)) return [];
+    if (이번.size === 0 && /디바이스를 못 잡음/.test(이유)) return [];
     const 받는 = 이어받은기록(넘긴, 줄['출처'] ?? '');
-    if (/해 본 것:/.test(까닭) && [...까닭.matchAll(기록형태)].some((m) => 이번.has(m[0]) || 받는.has(m[0]))) return [];
-    return [`요구 ${줄['요구'] ?? '?'}(${tcId}) — 「${까닭}」 보류에 이번 케이스 세션의 판 기록이 없다. 디바이스에서 펼치고 해 본 뒤 보류 등록 명령을 --해본 '<game-play 기록 이름>.json · 무엇을 몇 번' 으로 다시 부르거나 보류를 풀고 케이스를 쓴다(tpx-author game.md §6)`];
+    if (/해 본 것:/.test(이유) && [...이유.matchAll(기록형태)].some((m) => 이번.has(m[0]) || 받는.has(m[0]))) return [];
+    return [`요구 ${줄['요구'] ?? '?'}(${tcId}) — "${이유}" 보류에 이번 케이스 세션의 판 기록이 없다. 디바이스에서 펼치고 해 본 뒤 보류 등록 명령을 --해본 '<game-play 기록 이름>.json · 무엇을 몇 번' 으로 다시 부르거나 보류를 풀고 케이스를 쓴다(tpx-author game.md §6)`];
   });
 }

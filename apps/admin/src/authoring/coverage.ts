@@ -49,9 +49,9 @@ const 글목록인가 = (v: unknown): v is string[] =>
 export function 커버리지모양검사(v: unknown): 커버리지 | null {
   if (!객체인가(v)) return null;
   if ('none' in v) {
-    const 까닭 = v.none;
+    const 이유 = v.none;
     const 하나뿐 = Object.keys(v).length === 1;
-    return 하나뿐 && typeof 까닭 === 'string' && 까닭.length > 0 && 까닭.length <= 이유상한 ? { none: 까닭 } : null;
+    return 하나뿐 && typeof 이유 === 'string' && 이유.length > 0 && 이유.length <= 이유상한 ? { none: 이유 } : null;
   }
   if (Object.keys(v).some((k) => !셈키.includes(k)) || 필수키.some((k) => !(k in v))) return null;
   const { total, cased, held, excluded, missing, later, unread, uiOnly, casedFn, casedUi } = v;

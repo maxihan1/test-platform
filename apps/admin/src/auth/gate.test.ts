@@ -785,21 +785,21 @@ describe('등급 표', () => {
 
   // 옛 viewer·operator 는 기능 셋을 한꺼번에 가져서 통로를 엉뚱한 기능에 묶어도 위 대조가 Pass 다 (계획 BLOCKER 1)
   // 접두사와 다른 기능에 일부러 묶은 자리. 이유가 없으면 여기 넣지 않는다
-  const 접두사예외: Record<string, { 기능: 기능; 까닭: string }> = {
-    'GET /api/cases/:tcId/history': { 기능: 'runs', 까닭: '주소는 케이스 아래지만 내용은 실행 결과 이력이다 (execution/routes.ts)' },
-    'GET /api/cases/:tcId/rerun-target': { 기능: 'runs', 까닭: '주소는 케이스 아래지만 한 건 실행이 붙을 실행을 알려 준다 (execution/routes.ts · 도메인/실행 §7)' },
-    'POST /api/cases/:tcId/test-run': { 기능: 'runs', 까닭: '주소는 케이스 아래지만 브라우저를 돌리는 실행이다 (execution/trialRoutes.ts)' },
-    'GET /api/cases/:tcId/test-run/:trialId': { 기능: 'runs', 까닭: '테스트 실행 결과 읽기다 (execution/trialRoutes.ts)' },
-    'GET /api/cases/:tcId/test-run/:trialId/live': { 기능: 'runs', 까닭: '도는 테스트 실행의 장면이다 (execution/trialRoutes.ts)' },
-    'GET /api/cases/:tcId/test-run/:trialId/pc-screen': { 기능: 'runs', 까닭: '도는 윈도우 PC 테스트 실행의 화면 영상이다 (execution/pcScreen.ts)' },
-    'POST /api/cases/:tcId/test-run/:trialId/abort': { 기능: 'runs', 까닭: '도는 테스트 실행을 멈춘다 (execution/trialRoutes.ts)' },
-    'GET /api/dashboard': { 기능: 'runs', 까닭: '주소에 기능 접두사가 없다. 돌려주는 것이 실행 결과 집계다 (reporting/routes.ts)' },
-    'GET /api/notifications': { 기능: 'runs', 까닭: '주소에 기능 접두사가 없다. 도는 실행과 작성 요청을 함께 주며 작성 쪽은 라우트가 작성 read 로 거른다 (notifications/routes.ts)' },
-    'POST /api/perf/ai-jobs/claim': { 기능: 'authoring', 까닭: '주소는 성능 아래지만 작성 에이전트가 집는 AI 일이다 — 작성 집기와 같은 무게 (perf/aiRoutes.ts · 도메인/성능 §7)' },
-    'POST /api/perf/ai-jobs/:id/finish': { 기능: 'authoring', 까닭: '작성 에이전트가 AI 일 결과를 돌려준다 (perf/aiRoutes.ts)' },
-    'POST /api/chat/agent/claim': { 기능: 'authoring', 까닭: '작성 서버가 Scout 질문을 가져간다 — 성능 AI 일 집기와 같은 무게 (chat/agentRoutes.ts · 도메인/챗봇 §7)' },
-    'POST /api/chat/agent/questions/:id/chunks': { 기능: 'authoring', 까닭: '작성 서버가 Scout 답 조각을 보낸다 (chat/agentRoutes.ts)' },
-    'POST /api/chat/agent/questions/:id/finish': { 기능: 'authoring', 까닭: '작성 서버가 Scout 질문 끝을 알린다 (chat/agentRoutes.ts)' },
+  const 접두사예외: Record<string, { 기능: 기능; 이유: string }> = {
+    'GET /api/cases/:tcId/history': { 기능: 'runs', 이유: '주소는 케이스 아래지만 내용은 실행 결과 이력이다 (execution/routes.ts)' },
+    'GET /api/cases/:tcId/rerun-target': { 기능: 'runs', 이유: '주소는 케이스 아래지만 한 건 실행이 붙을 실행을 알려 준다 (execution/routes.ts · 도메인/실행 §7)' },
+    'POST /api/cases/:tcId/test-run': { 기능: 'runs', 이유: '주소는 케이스 아래지만 브라우저를 돌리는 실행이다 (execution/trialRoutes.ts)' },
+    'GET /api/cases/:tcId/test-run/:trialId': { 기능: 'runs', 이유: '테스트 실행 결과 읽기다 (execution/trialRoutes.ts)' },
+    'GET /api/cases/:tcId/test-run/:trialId/live': { 기능: 'runs', 이유: '도는 테스트 실행의 장면이다 (execution/trialRoutes.ts)' },
+    'GET /api/cases/:tcId/test-run/:trialId/pc-screen': { 기능: 'runs', 이유: '도는 윈도우 PC 테스트 실행의 화면 영상이다 (execution/pcScreen.ts)' },
+    'POST /api/cases/:tcId/test-run/:trialId/abort': { 기능: 'runs', 이유: '도는 테스트 실행을 멈춘다 (execution/trialRoutes.ts)' },
+    'GET /api/dashboard': { 기능: 'runs', 이유: '주소에 기능 접두사가 없다. 돌려주는 것이 실행 결과 집계다 (reporting/routes.ts)' },
+    'GET /api/notifications': { 기능: 'runs', 이유: '주소에 기능 접두사가 없다. 도는 실행과 작성 요청을 함께 주며 작성 쪽은 라우트가 작성 read 로 거른다 (notifications/routes.ts)' },
+    'POST /api/perf/ai-jobs/claim': { 기능: 'authoring', 이유: '주소는 성능 아래지만 작성 에이전트가 집는 AI 일이다 — 작성 집기와 같은 무게 (perf/aiRoutes.ts · 도메인/성능 §7)' },
+    'POST /api/perf/ai-jobs/:id/finish': { 기능: 'authoring', 이유: '작성 에이전트가 AI 일 결과를 돌려준다 (perf/aiRoutes.ts)' },
+    'POST /api/chat/agent/claim': { 기능: 'authoring', 이유: '작성 서버가 Scout 질문을 가져간다 — 성능 AI 일 집기와 같은 무게 (chat/agentRoutes.ts · 도메인/챗봇 §7)' },
+    'POST /api/chat/agent/questions/:id/chunks': { 기능: 'authoring', 이유: '작성 서버가 Scout 답 조각을 보낸다 (chat/agentRoutes.ts)' },
+    'POST /api/chat/agent/questions/:id/finish': { 기능: 'authoring', 이유: '작성 서버가 Scout 질문 끝을 알린다 (chat/agentRoutes.ts)' },
   };
   it('표의 기능은 경로 접두사가 정한 기능과 같다 — 접두사예외만 빼고', () => {
     const 경로의기능 = (틀: string): 기능 | null => {

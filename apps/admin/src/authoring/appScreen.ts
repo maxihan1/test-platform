@@ -27,7 +27,7 @@ export type 앱화면답 = { screen: string | null; reason: string | null };
 export type 앱탐색 = { url: string; app: string; token?: string };
 
 /** 팜에서 폰을 잡아 그 번호로 일을 맡기고 놓는다 — 라우트는 팜폰으로, 검사는 가짜를 넘긴다 */
-export type 폰잡기 = (일: (udid: string) => Promise<앱화면답>, 못잡음: (까닭: string) => 앱화면답) => Promise<앱화면답>;
+export type 폰잡기 = (일: (udid: string) => Promise<앱화면답>, 못잡음: (이유: string) => 앱화면답) => Promise<앱화면답>;
 
 /** 러너의 어느 통로를 얼마나 기다리나. 에이전트의 기다림이 이보다 길어야 러너가 폰을 읽는 중에 에이전트가 먼저 끊지 않는다 —
  * 앞뒤의 팜 잡기 · 놓기(farm.ts — 정리 중 기다림 20초 · 부를 때마다 10초)를 더해도 남게 잡았다 */
@@ -60,7 +60,7 @@ export async function 앱화면읽기(
   if (잡기 === undefined) return { screen: null, reason: 'Device VISION(DEVICE_FARM_URL)이 연결되어 있지 않다' };
   if (!폰을바로잡는다()) return { screen: null, reason: '디바이스가 다른 실행에 쓰이는 중이다' };
   try {
-    return await 잡기((udid) => 러너에묻는다(appPath, udid, 러너, 부르기, 곳, 토큰), (까닭) => ({ screen: null, reason: 까닭 }));
+    return await 잡기((udid) => 러너에묻는다(appPath, udid, 러너, 부르기, 곳, 토큰), (이유) => ({ screen: null, reason: 이유 }));
   } finally {
     폰을놓는다();
   }

@@ -39,8 +39,8 @@ const 뿌리줄env = (서비스: number, 행: 뿌리후보): Promise<string | nu
 async function 최근뿌리(후보: 뿌리후보[], 재료: 보류재료): Promise<{ 행: 뿌리후보; 상태: Awaited<ReturnType<typeof 이어작성상태읽기>> } | null> {
   for (const 행 of 후보) {
     const 상태 = await 이어작성상태읽기(Number(행.id), undefined, 재료);
-    const 까닭 = 막는이유(상태);
-    if (까닭 === 'NOT_MERGED' || 까닭 === 'ALREADY_CONTINUED') continue;
+    const 이유 = 막는이유(상태);
+    if (이유 === 'NOT_MERGED' || 이유 === 'ALREADY_CONTINUED') continue;
     return { 행, 상태 };
   }
   return null;

@@ -13,16 +13,16 @@ const 화면 = (주소: string) => `export class P {\n  static readonly 주소 =
 function 가짜깃(파일들: Record<string, string>, 실패?: string) {
   return (인자: string[]) => {
     const 막힌다 = 실패 === 'ls-tree' ? 인자[0] === 'ls-tree' : 인자[0] === 'show' && 인자.join(' ').includes(실패 ?? '\0');
-    if (막힌다) return { ok: false, 낸것: '', 까닭: '망가짐' };
+    if (막힌다) return { ok: false, 낸것: '', 이유: '망가짐' };
     if (인자[0] === 'ls-tree') return { ok: true, 낸것: Object.keys(파일들).map((f) => `${f}\0`).join('') };
     const 경로 = (인자[1] ?? '').split(':')[1] ?? '';
-    return 경로 in 파일들 ? { ok: true, 낸것: 파일들[경로] ?? '' } : { ok: false, 낸것: '', 까닭: '없음' };
+    return 경로 in 파일들 ? { ok: true, 낸것: 파일들[경로] ?? '' } : { ok: false, 낸것: '', 이유: '없음' };
   };
 }
 const 입력 = (깃: ReturnType<typeof 가짜깃>) => ({ 깃, 기준: 'abc123', 서비스: 'MKT', 폴더: 'mkt' });
 const 덮은틀들 = (x: ReturnType<typeof 입력>) => {
   const 지도 = 기준화면지도(x);
-  return '까닭' in 지도 ? 지도 : 지도.덮은틀;
+  return '이유' in 지도 ? 지도 : 지도.덮은틀;
 };
 
 const 기본파일 = {
@@ -83,7 +83,7 @@ describe('기준화면지도 — 덮은틀', () => {
   });
 
   it.each(['ls-tree', 'board.spec.ts'])('git 실패(%s)는 이유다 — 모르고 돌면 테스트가 확인한 화면을 또 쓴다', (자리) => {
-    expect(덮은틀들(입력(가짜깃(기본파일, 자리)))).toEqual({ 까닭: expect.stringContaining('망가짐') });
+    expect(덮은틀들(입력(가짜깃(기본파일, 자리)))).toEqual({ 이유: expect.stringContaining('망가짐') });
   });
 });
 

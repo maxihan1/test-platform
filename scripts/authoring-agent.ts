@@ -77,9 +77,9 @@ export function 켤때검사(env: NodeJS.ProcessEnv) {
   const 챗봇 = 몫 === 'only' ? 0 : 챗봇상한(env);
   if (typeof 챗봇 !== 'number') return 챗봇;
   const 계정 = 계정들(env, 상한, process.getuid?.() ?? -1, 챗봇);
-  if (계정 !== null && '까닭' in 계정) return 계정;
+  if (계정 !== null && '이유' in 계정) return 계정;
   if (env.AUTHORING_CLAUDE_AUTOUPDATE === '1' && 업데이트인자(env.AUTHORING_CLAUDE_VERSION) === null) {
-    return { 까닭: `AUTHORING_CLAUDE_VERSION(${env.AUTHORING_CLAUDE_VERSION}) 은 stable · latest · x.y.z 중 하나다` };
+    return { 이유: `AUTHORING_CLAUDE_VERSION(${env.AUTHORING_CLAUDE_VERSION}) 은 stable · latest · x.y.z 중 하나다` };
   }
   return { 상한, 챗봇, 계정, 몫 };
 }
@@ -104,14 +104,14 @@ async function 돈다(): Promise<number> {
 
   // 켤 때 한 번 읽는다 — 틀린 값으로 매 건 claude 를 띄워 실패시키느니 여기서 멈춘다
   const 모델 = 모델설정(process.env);
-  if ('까닭' in 모델) {
-    console.error(`[거부] ${모델.까닭}`);
+  if ('이유' in 모델) {
+    console.error(`[거부] ${모델.이유}`);
     return 1;
   }
   console.log(`[작성] 모델 ${모델.model} · effort ${모델.effort} · 예비 ${모델.fallback ?? '없음'}`);
   const 켜기 = 켤때검사(process.env);
-  if ('까닭' in 켜기) {
-    console.error(`[거부] ${켜기.까닭}`);
+  if ('이유' in 켜기) {
+    console.error(`[거부] ${켜기.이유}`);
     return 1;
   }
   if (process.env.AUTHORING_CLAUDE_AUTOUPDATE === '1') 클로드최신화(process.env.AUTHORING_CLAUDE_VERSION);
@@ -159,7 +159,7 @@ async function 돈다(): Promise<number> {
   const 원천 = process.cwd();
   const 원격 = 친다('git', ['remote', 'get-url', 'origin'], 원천);
   if (!원격.ok) {
-    console.error(`[거부] 서버 저장소의 origin 주소를 못 읽었다: ${원격.까닭}`);
+    console.error(`[거부] 서버 저장소의 origin 주소를 못 읽었다: ${원격.이유}`);
     return 1;
   }
   const 바탕 = process.env.AUTHORING_WORK_DIR || join(tmpdir(), 'authoring-work');
@@ -213,7 +213,7 @@ async function 돈다(): Promise<number> {
   const 도는건 = new Set<number>();
   /** 거절로 빠져 RUNNING 이 남은 건이 있는 애플리케이션 — 다시 집을 수 있게 되면 닫는다. 줄이 닫혔다 열리기 전에 되돌린 경우도 여기서 닫힌다 */
   const 남긴줄 = new Set<string>();
-  const 반영줄 = 반영줄들(60_000, () => 멈춤.까닭 !== null);
+  const 반영줄 = 반영줄들(60_000, () => 멈춤.이유 !== null);
 
   /**
    * 서비스 하나의 줄. **자리를 먼저 잡고 나서 가져간다** — 가져간 채 자리를 기다리면 단계 글 없이 30분이 지나 「응답 없음」으로 보인다.
@@ -222,7 +222,7 @@ async function 돈다(): Promise<number> {
    */
   const 줄돌기 = async (서비스: string): Promise<void> => {
     let 앞거절 = false;
-    while (멈춤.까닭 === null) {
+    while (멈춤.이유 === null) {
       // 도는 claude(Scout 자식 포함)가 없을 때만 판을 바꾼다. 동기라 도는 동안 다른 줄도 안 집는다 — 그것이 잠금이다
       if (자동최신화 && 업데이트할까(Date.now(), 마지막최신화, 표.도는수() + 도는질문수())) {
         클로드최신화(process.env.AUTHORING_CLAUDE_VERSION);
@@ -230,7 +230,7 @@ async function 돈다(): Promise<number> {
       }
       const 자리번호 = await 표.잡기();
       // 자리를 기다리는 동안 다른 줄이 거절을 받았으면 손을 뗀다. 그 행은 다음에 켤 때 멈춘 것으로 닫힌다
-      if (멈춤.까닭 !== null) {
+      if (멈춤.이유 !== null) {
         표.놓기(자리번호);
         return;
       }
@@ -343,13 +343,13 @@ async function 돈다(): Promise<number> {
       일들.더하기(줄, 서비스);
       return 줄;
     },
-    () => 멈춤.까닭 !== null,
+    () => 멈춤.이유 !== null,
   );
   // Scout 자리는 작성 자리 · 성능 AI 일과 따로 돈다. 프로젝트를 가리지 않고 가져간다 (도메인/챗봇 §3.14 결정 17)
   const 챗봇자리들 = Array.from({ length: 켜기.챗봇 }, (_, j) => 챗봇자리돌기(주소, 토큰, j, 켜기.계정?.챗봇[j] ?? null));
   await Promise.all([...서비스들.map(줄돌기), ...(켜기.몫 === 'only' ? [] : [성능일돌기(주소, 토큰)]), ...챗봇자리들]);
   await 일들.다기다리기();
-  console.error(`[멈춤] ${멈춤.까닭}`);
+  console.error(`[멈춤] ${멈춤.이유}`);
   return 1;
 }
 
@@ -363,7 +363,7 @@ function 클로드최신화(판값: string | undefined): void {
   const 전 = 버전뽑기(친다('claude', ['--version'], '/').낸것);
   const 받기 = 친다('npm', 인자, '/', undefined, 600_000);
   if (!받기.ok) {
-    console.error(`[최신화] 못 받았다 — ${전 ?? '현재 버전'} 그대로 돈다: ${받기.까닭}`);
+    console.error(`[최신화] 못 받았다 — ${전 ?? '현재 버전'} 그대로 돈다: ${받기.이유}`);
     return;
   }
   const 후 = 버전뽑기(친다('claude', ['--version'], '/').낸것);

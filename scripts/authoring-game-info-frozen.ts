@@ -8,7 +8,7 @@ import { 멈추기, type 해보기 } from './authoring-game-play-freeze.js';
 import { 펼쳐남기기 } from './authoring-game-props.js';
 import { 이름만, 화면그림인가 } from './authoring-game-watch-report.js';
 
-const 까닭 = (e: unknown): string => (e instanceof Error ? e.message : String(e));
+const 이유 = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 const 주소로 = (f: Found): string => (f.id === undefined ? f.path : `//*[@id=${f.id}]`);
 
 /** 꺼진 오브젝트도 읽는 게임 — 펼치기가 부르는 세 명령에 inactive 를 붙인다 */
@@ -55,7 +55,7 @@ export async function 멈춘채읽기(game: Game, o: { 자료: string; 주소들
       await 펼쳐남기기(꺼진게임, 주소로(f), 이름만(f.path), { 종류: k, 장면, 자료: o.자료, 덧: o.덧, ...(f.active === false ? { 꺼진채: true as const } : {}) });
       펼침.push(k);
     } catch (e) {
-      못한것.push(`멈춘 채 펼치기 ${k}: ${까닭(e)}`);
+      못한것.push(`멈춘 채 펼치기 ${k}: ${이유(e)}`);
     }
   }
   const 안함 = 할것.size - 펼침.length - 못한것.length;

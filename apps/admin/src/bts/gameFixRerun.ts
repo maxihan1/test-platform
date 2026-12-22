@@ -16,8 +16,8 @@ async function db(): Promise<Pool> {
 }
 
 /** 게임 줄을 끝낸다 — 도는 줄만. 이슈가 없어 줄 상태와 이유만 적는다 */
-export async function 게임줄끝내기(ids: (number | string)[], state: 'PASSED' | 'FAILED' | 'GAVE_UP' | 'FLAKY', 까닭: string | null): Promise<void> {
-  await (await db()).query(`UPDATE bts_test_fix SET state = $2, reason = $3, updated_at = now() WHERE id = ANY($1::bigint[]) AND issue_key IS NULL AND state = ANY($4)`, [ids, state, 까닭, 도는상태]);
+export async function 게임줄끝내기(ids: (number | string)[], state: 'PASSED' | 'FAILED' | 'GAVE_UP' | 'FLAKY', 이유: string | null): Promise<void> {
+  await (await db()).query(`UPDATE bts_test_fix SET state = $2, reason = $3, updated_at = now() WHERE id = ANY($1::bigint[]) AND issue_key IS NULL AND state = ANY($4)`, [ids, state, 이유, 도는상태]);
 }
 
 interface 재료 {
@@ -114,8 +114,8 @@ export async function 게임끝보기(줄: 줄): Promise<void> {
   if (통과) return 게임줄끝내기([줄.id], 'PASSED', null);
   // 고친 테스트가 틀린 것이 아니라 데이터 준비가 안 됐다 — 스스로 다시 걸지 않는다
   if (실행?.status === 'PREP_FAILED') {
-    const 까닭 = '테스트 데이터 준비에 실패해 확인하지 못했어요. 수정한 테스트는 반영됐어요 — 준비가 되면 그 테스트를 다시 실행해 주세요';
-    return 게임줄끝내기([줄.id], 'FAILED', 실행.prep_note === null ? 까닭 : `${까닭}\n${실행.prep_note}`);
+    const 이유 = '테스트 데이터 준비에 실패해 확인하지 못했어요. 수정한 테스트는 반영됐어요 — 준비가 되면 그 테스트를 다시 실행해 주세요';
+    return 게임줄끝내기([줄.id], 'FAILED', 실행.prep_note === null ? 이유 : `${이유}\n${실행.prep_note}`);
   }
   // 고친 케이스가 앞 케이스에 막혔으면 다시 고치지 않고 사람에게 넘기되 막은 케이스를 적는다 (도메인/게임 §3.10 「실패 자동 수정」 5)
   const 막음 = 막힌대상(항목);

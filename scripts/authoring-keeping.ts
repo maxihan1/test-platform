@@ -53,7 +53,7 @@ function 보관쓰기(자리: 사본, 값: 보관): void {
 function 명령들(목록: { 명령: string; 인자: string[] }[], 자리: 사본): string | null {
   for (const c of 목록) {
     const r = 친다(c.명령, c.인자, 자리.뿌리, undefined, 120_000);
-    if (!r.ok) return `${c.명령} ${c.인자.slice(0, 2).join(' ')} — ${r.까닭}`;
+    if (!r.ok) return `${c.명령} ${c.인자.slice(0, 2).join(' ')} — ${r.이유}`;
   }
   return null;
 }
@@ -139,7 +139,7 @@ export async function 작업방준비(
       let 기준 = 표시.기준;
       let 옛케이스 = 표시.옛케이스;
       const 메인 = 진짜main묻기(판.원천);
-      if ('까닭' in 메인) await 손.단계(`최신 main 위로 못 옮겨 앞 기준으로 잇는 중 — ${메인.까닭}`);
+      if ('이유' in 메인) await 손.단계(`최신 main 위로 못 옮겨 앞 기준으로 잇는 중 — ${메인.이유}`);
       else if (메인.sha !== 기준) {
         const 못옮김 = 명령들(기준올리기명령(자리, 기준, 메인.sha), 자리);
         if (못옮김 === null) {
@@ -178,13 +178,13 @@ export async function 작업방준비(
 
   // 기준은 GitHub 이 말하는 main 이다. 서버 저장소의 origin/main 은 이전 버전일 수 있다
   const 메인 = 진짜main묻기(판.원천);
-  if ('까닭' in 메인) {
-    await 손.끝내기({ status: 'FAILED', error: 메인.까닭 });
+  if ('이유' in 메인) {
+    await 손.끝내기({ status: 'FAILED', error: 메인.이유 });
     return null;
   }
   const 만든것 = await 사본만들기(것.id, 판.바탕, 판.원천, 판.원격주소, 메인.sha, 자식);
-  if ('까닭' in 만든것) {
-    await 손.끝내기({ status: 'FAILED', error: 만든것.까닭 });
+  if ('이유' in 만든것) {
+    await 손.끝내기({ status: 'FAILED', error: 만든것.이유 });
     return null;
   }
   const 옛케이스 = 케이스파일들(join(만든것.자리.트리, 'tests', 케이스폴더));
@@ -213,7 +213,7 @@ async function 남길지묻기(주소기지: string, 토큰: string, 서비스: 
 export async function 보관훑기(바탕: string, 주소기지: string, 토큰: string, 잠글자식: 계정 | null): Promise<void> {
   // 자식을 못 거둬 멈추는 중이면 손대지 않는다 — 살아남은 자식이 root 가 지우는 도중에 폴더를 링크로 바꿔
   // 트리 밖을 지우게 할 수 있다. 에이전트가 다시 켜지면(프로세스가 다 죽은 뒤) 켤 때 훑기가 한다 (2026-09-28 보안 검사)
-  if (멈춤.까닭 !== null) return;
+  if (멈춤.이유 !== null) return;
   mkdirSync(바탕, { recursive: true, mode: 0o755 });
   // 화면 기록 저장본은 DB 로 옮겼다(PRD-F6-01). 옛 디스크 저장본은 아무도 안 읽는데 로그인 화면의 이름 · 이메일이 들어 있어 지운다
   rmSync(join(바탕, 'screens'), { recursive: true, force: true });

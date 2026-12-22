@@ -119,12 +119,12 @@ export function PerfPages({ service, run, 쓰나 }: { service: ServiceRow; run?:
           if (!살음) return;
           if (도는중인가(상세.status)) continue;
           if (상세.status === 'ERROR') {
-            const 까닭 = (await perfApi.events(측정중)).events.filter((줄) => /warn/i.test(줄.level)).at(-1)?.message;
-            if (살음) set알림(까닭 === undefined ? t('측정이 오류로 종료되었습니다') : t('측정이 오류로 종료되었습니다 — {까닭}', { 까닭 }));
+            const 이유 = (await perfApi.events(측정중)).events.filter((줄) => /warn/i.test(줄.level)).at(-1)?.message;
+            if (살음) set알림(이유 === undefined ? t('측정이 오류로 종료되었습니다') : t('측정이 오류로 종료되었습니다 — {이유}', { 이유 }));
           } else if (상세.status === 'STOPPED') {
             // 사람이 중단한 것은 오류가 아니다
             if (상세.stopReason === null || 상세.stopReason === 'USER') set중단글(t('측정을 중단했습니다'));
-            else set알림(t('측정이 중단되었습니다 — {까닭}', { 까닭: 사유이름(상세.stopReason, t, 'PAGE') }));
+            else set알림(t('측정이 중단되었습니다 — {이유}', { 이유: 사유이름(상세.stopReason, t, 'PAGE') }));
             // 중단한 측정은 서버가 숫자를 남기지 않아 보던 결과를 그대로 둔다. 재는 중에 연 화면은 그 실행을 들고 있어 앞 결과를 다시 찾는다
             if (읽은 === null || 읽은.run.id === 측정중) {
               const 앞 = 가장최근번호((await perfApi.pagesRuns(service.id)).runs);

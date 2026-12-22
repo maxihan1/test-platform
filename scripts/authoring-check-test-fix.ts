@@ -25,7 +25,7 @@ const 공용형태 = /^tests\/[^/]+\/(?:helpers|pages|components)\//;
 export function 공용파일결과(트리: string, env: NodeJS.ProcessEnv): { 이름: string; ok: boolean; 줄들: string[] }[] {
   if (env[테스트수정환경] !== '1') return [];
   const 바뀐 = 바뀐것(트리, env.AUTHORING_BASE_LIST);
-  if ('까닭' in 바뀐) return [{ 이름: '공용 파일', ok: false, 줄들: [`변경된 파일을 못 읽어 공용 파일 변경을 확인하지 못했다 — ${바뀐.까닭}`] }];
+  if ('이유' in 바뀐) return [{ 이름: '공용 파일', ok: false, 줄들: [`변경된 파일을 못 읽어 공용 파일 변경을 확인하지 못했다 — ${바뀐.이유}`] }];
   const 키트목록 = env[키트목록환경];
   if (!키트목록) return [{ 이름: '공용 파일', ok: false, 줄들: ['kit 기준 목록이 없어 packages/kit 변경을 확인하지 못했다 — 에이전트 기록을 본다'] }];
   const 공용 = [...바뀐.filter((f) => 공용형태.test(f)), ...기준과다른것(트리, readFileSync(키트목록, 'utf8'), 'packages/kit')];

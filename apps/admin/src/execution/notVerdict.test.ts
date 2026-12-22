@@ -11,8 +11,8 @@ describe('판정이 아닌 결과', () => {
   });
 
   it('미실행은 사유 글자로 가르고 모르는 글은 그 밖으로 본다', () => {
-    for (const 까닭 of ['BLOCKED', 'ABORTED', 'PREP_FAILED', 'TIMEOUT', 'PROCEDURE_CHANGED', 'UNREAD']) {
-      expect(판정아닌이유를가른다('NA', 까닭)).toBe(까닭);
+    for (const 이유 of ['BLOCKED', 'ABORTED', 'PREP_FAILED', 'TIMEOUT', 'PROCEDURE_CHANGED', 'UNREAD']) {
+      expect(판정아닌이유를가른다('NA', 이유)).toBe(이유);
     }
     expect(판정아닌이유를가른다('NA', 'Test timeout of 120000ms exceeded.')).toBe('TIMEOUT');
     expect(판정아닌이유를가른다('NA', '러너에 닿지 못했습니다')).toBe('OTHER');

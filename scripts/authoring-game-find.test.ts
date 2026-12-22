@@ -1,7 +1,7 @@
 // 게임 지도 찾기 — 목차(빈 종류까지) · 종류 요약 · 열쇠 하나 전부 · 단어 찾기 · 점검(근거 없음 · 값 다름 · 빌드 다름 · 없는 관련 열쇠 · 줄 적은 만든 종류)
 import { describe, expect, it } from 'vitest';
 
-import { 근거들, 목차, 얹기, 적은줄들, 점검, 지도읽기, 찾기 } from './authoring-game-find.js';
+import { 근거들, 목차, 배움떼기, 얹기, 적은줄들, 점검, 지도읽기, 찾기 } from './authoring-game-find.js';
 
 const 배움 = (v: object) => ` · 배움 ${JSON.stringify(v)}`;
 const 글 = [
@@ -123,5 +123,14 @@ describe('아직 안 올린 배운 줄 얹기', () => {
     expect(적은줄들('{')).toEqual([]);
     expect(적은줄들(null)).toEqual([]);
     expect(적은줄들(JSON.stringify({ elements: [null, { kind: 'RULE', key: 'rule:a', name: 'a', learned: {} }, { kind: 'RULE', key: 'rule:b', name: 'b', learned: null, reqIds: 'x' }] }))).toEqual([]);
+  });
+});
+
+describe('옛 칸 이름으로 적은 배운 줄', () => {
+  it('지도 글과 아직 안 올린 줄의 data 에 옛 칸 이름(까닭)이 있으면 새 칸 이름(이유)으로 읽는다', () => {
+    const 줄 = 'stage:둘째 · 둘째 맵 · 배움 {"text":"다리가 막혀 못 간다","belief":"SEEN","data":{"상태":"못감","까닭":"다리가 막힘"}}';
+    expect(배움떼기(줄).learned?.data).toEqual({ 상태: '못감', 이유: '다리가 막힘' });
+    const 적은 = 적은줄들(JSON.stringify({ elements: [{ kind: 'PLAY', key: 'play:1', name: '1판', learned: { text: '회고', belief: 'SEEN', data: { ['까닭']: '손' } } }] }));
+    expect(적은[0]?.learned?.data).toEqual({ 이유: '손' });
   });
 });

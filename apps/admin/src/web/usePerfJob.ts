@@ -42,7 +42,7 @@ export function usePerfJob<T>(끝: (결과: T, jobId: number) => void): { 도나
         }
         if (일.status === 'FAILED') {
           set도나(false);
-          set오류(t('AI 가 만들지 못했습니다. {까닭}', { 까닭: 일.error ?? '' }));
+          set오류(t('AI 가 만들지 못했습니다. {이유}', { 이유: 일.error ?? '' }));
           return;
         }
         await new Promise((풀기) => setTimeout(풀기, 묻는간격.ms));

@@ -28,7 +28,7 @@ const 원장 = {
   모드: { a: '번호' as const },
   경고: [],
   빠진자료: [],
-  꼴: { a: '.md/그대로' },
+  형태: { a: '.md/그대로' },
 };
 const 기준 = { 사람이뺌: new Set<string>(), 다음요청: new Set<string>() };
 

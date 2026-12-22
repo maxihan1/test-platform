@@ -22,7 +22,7 @@ export interface 다시실행결과 {
  * 수정 시각은 그 파일이 쓰는 파일까지 본 값이라, 같은 값을 다른 파일도 가지면 같이 쓰는 파일을 수정한 것이다.
  * ponytail: 한 파일만 쓰는 도우미를 수정한 것은 자기 파일 수정으로 센다. 줄에는 무엇을 수정했는지가 없다
  */
-export function 다시실행세기(줄들: readonly 빨강줄[], 갈래: '앱' | '게임', 최종인가: (기록: string) => boolean): 다시실행결과 | null {
+export function 다시실행세기(줄들: readonly 빨강줄[], 앱게임: '앱' | '게임', 최종인가: (기록: string) => boolean): 다시실행결과 | null {
   const 실행들 = new Map<string, 빨강줄[]>();
   const 쓰는파일 = new Map<number, Set<string>>();
   for (const x of 줄들) {
@@ -51,7 +51,7 @@ export function 다시실행세기(줄들: readonly 빨강줄[], 갈래: '앱' |
     const 앞Fail = [...(지난?.판정 ?? [])].filter(([, x]) => x.오류 !== null);
     if (종류 === 'noEdit') {
       const 변한 = 앞Fail.filter(([tcId]) => 이번.get(tcId)?.오류 === null).length;
-      if (앞Fail.length > 0 && (지난!.이어서 > 0 || !앞Fail.some(([, x]) => 다시볼이유(갈래, x.이유 ?? '')))) {
+      if (앞Fail.length > 0 && (지난!.이어서 > 0 || !앞Fail.some(([, x]) => 다시볼이유(앱게임, x.이유 ?? '')))) {
         더하기(결과.skippable);
         결과.skippable.pass += 변한;
       }
@@ -74,8 +74,8 @@ export function 다시실행세기(줄들: readonly 빨강줄[], 갈래: '앱' |
 
 /** 결과 폴더의 판정 줄을 읽어 센다. 작성 하나는 종류가 하나라 줄이 있는 쪽이다. 셀 줄이 없으면(웹 · API · 옛 줄) null */
 export function 다시실행읽기(결과폴더: string): 다시실행결과 | null {
-  for (const [갈래, 머리] of [['앱', 'gate3-app'], ['게임', 'gate3-game']] as const) {
-    const 셈 = 다시실행세기(빨강줄읽기(결과폴더, 머리), 갈래, (기록) => 기록.startsWith(`${끝머리(머리)}-`));
+  for (const [앱게임, 머리] of [['앱', 'gate3-app'], ['게임', 'gate3-game']] as const) {
+    const 셈 = 다시실행세기(빨강줄읽기(결과폴더, 머리), 앱게임, (기록) => 기록.startsWith(`${끝머리(머리)}-`));
     if (셈 !== null) return 셈;
   }
   return null;

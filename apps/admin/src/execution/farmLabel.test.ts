@@ -55,8 +55,8 @@ describe('사용 시작 본문', () => {
     const { 본문, 부르기 } = 가짜팜();
 
     await 잡는다(팜, 'R3CR10TCVCD', 부르기, 30, undefined, 't-1', 표시);
-    await 팜폰으로(팜, async () => '돌림', (까닭) => 까닭, 부르기, async () => {}, 30, undefined, undefined, 표시);
-    await 폰Chrome으로(팜, async () => '돌림', (까닭) => 까닭, undefined, 30, 부르기, 표시);
+    await 팜폰으로(팜, async () => '돌림', (이유) => 이유, 부르기, async () => {}, 30, undefined, undefined, 표시);
+    await 폰Chrome으로(팜, async () => '돌림', (이유) => 이유, undefined, 30, 부르기, 표시);
 
     const 잡기 = { 경로: '/api/devices/R3CR10TCVCD/hold', minutes: 30, exclusive: true, ticket: expect.any(String), requestedBy: '김QA', purpose: 'run' };
     expect(본문.filter((b) => (b as { 경로: string }).경로.endsWith('/hold'))).toEqual([잡기, 잡기, 잡기]);

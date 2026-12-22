@@ -100,7 +100,7 @@ export function 판정줄({ x, 겹침, 고른표, on고름, 편집, on편집 }: 
       ) : 저장함 === null ? null : (
         <저장한문장 글={저장함} on다시={() => on편집(x.key, 저장함)} />
       )}
-      <막힘줄 까닭={x.blockedBy} open={[]} />
+      <막힘줄 이유={x.blockedBy} open={[]} />
     </div>
   );
 }

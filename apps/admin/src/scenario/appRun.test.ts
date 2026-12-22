@@ -40,7 +40,7 @@ vi.mock('../execution/runner.js', async (원래) => ({
 vi.mock('../execution/farm.js', async (원래) => ({
   ...(await 원래<typeof import('../execution/farm.js')>()),
   팜주소: () => 가짜.팜,
-  팜폰으로: async <T,>(_팜: string, 일: (udid: string, 화면: string | undefined) => Promise<T>, 못잡음: (까닭: string) => T, _f?: unknown, _s?: unknown, 분?: number, _토큰?: unknown, 패키지?: string) => {
+  팜폰으로: async <T,>(_팜: string, 일: (udid: string, 화면: string | undefined) => Promise<T>, 못잡음: (이유: string) => T, _f?: unknown, _s?: unknown, 분?: number, _토큰?: unknown, 패키지?: string) => {
     가짜.잡은분.push(분 ?? 0);
     가짜.거른패키지.push(패키지);
     return 가짜.못잡음 === null ? 일('UDID-XAE', 가짜.폰화면) : 못잡음(가짜.못잡음);

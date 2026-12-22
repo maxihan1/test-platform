@@ -128,14 +128,14 @@ export async function main합치기(판: 합칠판): Promise<{ 합침: boolean }
   const { 트리, 깃, mainSha, 표경로, 폴더 } = 판;
   if (깃(['merge-base', '--is-ancestor', mainSha, 'HEAD']).ok) return { 합침: false };
   const 바탕 = 깃(['merge-base', 'HEAD', mainSha]);
-  if (!바탕.ok) return { 사유: `main 과 갈라진 자리를 못 찾았다: ${바탕.까닭 ?? ''}` };
+  if (!바탕.ok) return { 사유: `main 과 갈라진 자리를 못 찾았다: ${바탕.이유 ?? ''}` };
   // -z — 한글 · 특수 문자 이름을 git 이 따옴표로 감싸 내면 이름이 안 맞는다
   const 바뀐 = 깃(['diff', '--name-only', '-z', 바탕.낸것.trim(), mainSha]);
-  if (!바뀐.ok) return { 사유: `main 에서 변경된 파일을 못 읽었다: ${바뀐.까닭 ?? ''}` };
+  if (!바뀐.ok) return { 사유: `main 에서 변경된 파일을 못 읽었다: ${바뀐.이유 ?? ''}` };
   const main바뀐것 = 바뀐.낸것.split('\0').filter((f) => f !== '');
 
   const 내바뀐 = 깃(['diff', '--name-only', '-z', 바탕.낸것.trim(), 'HEAD']);
-  if (!내바뀐.ok) return { 사유: `요청에서 변경된 파일을 못 읽었다: ${내바뀐.까닭 ?? ''}` };
+  if (!내바뀐.ok) return { 사유: `요청에서 변경된 파일을 못 읽었다: ${내바뀐.이유 ?? ''}` };
   const 부품 = [`tests/${폴더}/pages/`, `tests/${폴더}/components/`, `tests/${폴더}/helpers/`];
   const 둘다 = new Set(내바뀐.낸것.split('\0').filter((f) => f !== ''));
   const 부품겹침 = main바뀐것.filter((f) => 둘다.has(f) && 부품.some((p) => f.startsWith(p)));
@@ -148,7 +148,7 @@ export async function main합치기(판: 합칠판): Promise<{ 합침: boolean }
   const 합침 = 깃(['-c', 'merge.conflictStyle=diff3', 'merge', '--no-commit', '--no-ff', mainSha]);
   if (!합침.ok) {
     const 충돌 = 깃(['diff', '--name-only', '-z', '--diff-filter=U']).낸것.split('\0').filter((f) => f !== '');
-    if (충돌.length === 0) return 되돌리기(`main 을 반영하지 못했다: ${합침.까닭 ?? ''}`);
+    if (충돌.length === 0) return 되돌리기(`main 을 반영하지 못했다: ${합침.이유 ?? ''}`);
     const 요약 = 요약경로(표경로);
     const 남의것 = 충돌.filter((f) => f !== 표경로 && f !== 요약 && !부품겹침.includes(f) && !JSON겹침.includes(f));
     if (남의것.length > 0) return 되돌리기(`main 과 같은 파일을 수정해 반영하지 못했다 — ${남의것.join(' · ')}. 다시 작성한다`);
@@ -218,6 +218,6 @@ export async function main합치기(판: 합칠판): Promise<{ 합침: boolean }
   // AI 가 합친 파일은 커밋에 남긴다 — 병합 뒤 그 케이스가 깨지면 어디서 왔는지 찾을 길이 이것뿐이다
   const AI줄 = AI합친것.length > 0 ? ['-m', `AI 가 합친 Page Object — ${AI합친것.join(' · ')}`] : [];
   const 커밋 = 깃(['commit', '-q', '-m', 판.메시지, '-m', 반영표시, ...AI줄]);
-  if (!커밋.ok) return 되돌리기(`합침 커밋을 못 만들었다: ${커밋.까닭 ?? ''}`);
+  if (!커밋.ok) return 되돌리기(`합침 커밋을 못 만들었다: ${커밋.이유 ?? ''}`);
   return { 합침: true };
 }

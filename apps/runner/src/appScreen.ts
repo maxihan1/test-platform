@@ -85,8 +85,8 @@ async function 부른다(url: string, init: RequestInit, 제한: number): Promis
   const res = await fetch(url, { ...init, signal: AbortSignal.timeout(제한) });
   const body = (await res.json().catch(() => null)) as { value?: unknown } | null;
   if (!res.ok) {
-    const 까닭 = (body?.value as { message?: string } | undefined)?.message ?? '';
-    throw new Error(`Appium 이 HTTP ${res.status} 로 답했다${까닭 === '' ? '' : `: ${까닭}`}`);
+    const 이유 = (body?.value as { message?: string } | undefined)?.message ?? '';
+    throw new Error(`Appium 이 HTTP ${res.status} 로 답했다${이유 === '' ? '' : `: ${이유}`}`);
   }
   return body?.value;
 }

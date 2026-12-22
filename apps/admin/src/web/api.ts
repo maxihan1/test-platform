@@ -1032,7 +1032,7 @@ export interface AuthoringMadeCase {
 
 /**
  * 한 실행이 뽑은 원장 전체의 셈. `cased` 는 보류 케이스로 덮은 것까지 넣고 `held` 는 그중 보류로만 덮은 수다.
- * 원장을 못 만들면 `{ none: 까닭 }` 만 온다
+ * 원장을 못 만들면 `{ none: 이유 }` 만 온다
  */
 export type AuthoringCoverage =
   | {

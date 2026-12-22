@@ -141,8 +141,8 @@ export function 만들기있는보류(표글: string, 원문: readonly { 메서�
   const 보기 = `${만들기.slice(0, 5).join(' · ')}${만들기.length > 5 ? ` 외 ${String(만들기.length - 5)}개` : ''}`;
   return 표읽기(표글, '요구사항').flatMap((줄) => {
     const tcId = 백틱벗기기(줄['tcId'] ?? '');
-    const 까닭 = /보류 — (.+)$/.exec(줄['출처'] ?? '')?.[1];
-    if (까닭 === undefined || /계정 미등록|서버 오류|끊김/.test(까닭) || (볼 !== undefined && !볼.has(tcId))) return [];
+    const 이유 = /보류 — (.+)$/.exec(줄['출처'] ?? '')?.[1];
+    if (이유 === undefined || /계정 미등록|서버 오류|끊김/.test(이유) || (볼 !== undefined && !볼.has(tcId))) return [];
     return [`요구 ${줄['요구'] ?? '?'}(${tcId}). 보류 전에 API 문서 원문의 만들기 API(${보기})로 그 데이터를 만들 수 있는지 확인한다. 만들 수 있으면 시드 · 보류로 가지 않고 준비에서 만든 뒤 finally 에서 지운다`];
   });
 }
@@ -160,14 +160,14 @@ interface 결과 {
  */
 export function API준비결과(
   트리: string,
-  바뀐: string[] | { 까닭: string } | null,
+  바뀐: string[] | { 이유: string } | null,
   폴더: string,
   접두사: string,
   자료: string,
-  기준읽기: (경로들: string[]) => Map<string, string> | { 까닭: string },
+  기준읽기: (경로들: string[]) => Map<string, string> | { 이유: string },
   볼?: ReadonlySet<string>,
 ): 결과[] {
-  if (바뀐 === null || '까닭' in 바뀐) return [{ 이름: 'API admin · 도우미 경로', ok: true, 경고: true, 줄들: [`바뀐 파일을 못 읽어 건너뛰었다${바뀐 === null ? '' : `. ${바뀐.까닭}`}`] }];
+  if (바뀐 === null || '이유' in 바뀐) return [{ 이름: 'API admin · 도우미 경로', ok: true, 경고: true, 줄들: [`바뀐 파일을 못 읽어 건너뛰었다${바뀐 === null ? '' : `. ${바뀐.이유}`}`] }];
   let 문서: unknown = null;
   try {
     문서 = JSON.parse(안전히읽기(자료, 판파일이름, 16_000_000) ?? 'null');

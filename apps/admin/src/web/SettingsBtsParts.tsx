@@ -167,7 +167,7 @@ const 항목쓰임: Record<BTS설정결과['what'], string> = {
 /** 결과가 없으면(아직 안 눌렀으면) 항목마다 이름과 쓰임만 보인다. 막힌 것만 ✕ 와 이유 */
 export function 자동설정결과({ 결과 }: { 결과: BTS설정결과[] | null }) {
   const t = use말();
-  const 까닭 = (r: BTS설정결과) =>
+  const 이유 = (r: BTS설정결과) =>
     r.status === 403 ? t('권한 없음') : r.what === 'BOARD' && r.status === 404 ? t('보드 없음') : r.status === 0 || r.status === undefined ? t('접속하지 못함') : t('실패 ({코드})', { 코드: r.status });
   const 웹훅막힘 = 결과?.some((r) => r.what === 'WEBHOOK' && r.status === 403) ?? false;
   return (
@@ -184,7 +184,7 @@ export function 자동설정결과({ 결과 }: { 결과: BTS설정결과[] | nul
             <li key={what} className={r === undefined ? '' : r.ok ? 'ok' : 'no'}>
               <b aria-hidden="true">{r === undefined ? '·' : r.ok ? '✓' : '✕'}</b>
               <span>{t(항목이름[what])}</span>
-              <small>{r === undefined || r.ok ? t(항목쓰임[what]) : 까닭(r)}</small>
+              <small>{r === undefined || r.ok ? t(항목쓰임[what]) : 이유(r)}</small>
             </li>
           );
         })}

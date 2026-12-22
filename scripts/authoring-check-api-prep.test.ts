@@ -202,12 +202,12 @@ describe('API준비결과', () => {
 
   it('기준 글을 못 읽으면 경로 대조는 경고로만 낸다', () => {
     writeFileSync(join(자료, 'api-doc.json'), JSON.stringify(문서));
-    expect(API준비결과(트리, 바뀐, 'ntf', 'NTF', 자료, () => ({ 까닭: '기준 없음' }))).toEqual([expect.objectContaining({ ok: true, 경고: true })]);
+    expect(API준비결과(트리, 바뀐, 'ntf', 'NTF', 자료, () => ({ 이유: '기준 없음' }))).toEqual([expect.objectContaining({ ok: true, 경고: true })]);
   });
 
   it('원문을 못 읽으면 경고로만 내고, 바뀐 파일을 못 읽으면 건너뛴다', () => {
     expect(API준비결과(트리, 바뀐, 'ntf', 'NTF', 자료, 새파일)).toEqual([expect.objectContaining({ ok: true, 경고: true })]);
-    expect(API준비결과(트리, { 까닭: 'x' }, 'ntf', 'NTF', 자료, 새파일)).toEqual([expect.objectContaining({ ok: true, 경고: true, 줄들: [expect.stringContaining('건너뛰었다')] })]);
+    expect(API준비결과(트리, { 이유: 'x' }, 'ntf', 'NTF', 자료, 새파일)).toEqual([expect.objectContaining({ ok: true, 경고: true, 줄들: [expect.stringContaining('건너뛰었다')] })]);
   });
 
   it('이번에 바뀐 케이스 파일이 없으면 경로 줄을 안 낸다', () => {

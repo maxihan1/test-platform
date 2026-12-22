@@ -50,11 +50,11 @@ export const 못읽음인가 = (row: Pick<사유재료, 'status' | 'error'>): bo
 // 돌지 못한 항목을 가려낸다. 사유를 돌려주면 미실행, null 이면 그대로 담는다.
 // 판별이 두 분기인 것은 닫는 쪽이 둘이기 때문이다 — 아무도 안 닫은 행과 중단 처리가 닫은 행
 export function 미실행사유를찾는다(row: 사유재료, 실행상태: RunStatus): string | null {
-  const 까닭 = 판정아닌이유를가른다(row.status, 오류글(row.error));
+  const 이유 = 판정아닌이유를가른다(row.status, 오류글(row.error));
   // 중단 처리(store.ts CLOSE_UNFINISHED)는 finished_at 을 채우고 간다. error 말고는 가려낼 표가 없다.
   // recoverRunning() 도 같은 문자열을 쓴다. 사람이 멈춘 것인지 서버가 죽어 끊긴 것인지 DB 가 구분하지 못하므로 구분하는 척하지 않는다 (SPEC §6)
-  if (까닭 === 'ABORTED' || (row.status === 'NA' && 오류글(row.error) === 'STOPPED')) return '실행이 중단되어 수행되지 않았습니다';
-  if (까닭 === 'PREP_FAILED') return 준비실패사유;
+  if (이유 === 'ABORTED' || (row.status === 'NA' && 오류글(row.error) === 'STOPPED')) return '실행이 중단되어 수행되지 않았습니다';
+  if (이유 === 'PREP_FAILED') return 준비실패사유;
   // 아무도 안 닫은 행. 러너 결과를 저장하다 실패했거나 프로세스가 도중에 죽었다
   if (row.finished_at === null) return 미실행사유[실행상태];
   // 그 밖의 NA 는 돌다가 판정을 못 낸 것이지 안 돈 것이 아니다. 손대지 않는다
@@ -68,12 +68,12 @@ export function 미실행사유를찾는다(row: 사유재료, 실행상태: Run
 export function 돈항목사유(row: Pick<사유재료, 'status' | 'error'>, 절차들: 절차재료[], 비밀: string[]): string | null {
   if (row.status === 'NA') {
     const 원문 = 오류글(row.error);
-    const 까닭 = 판정아닌이유를가른다(row.status, 원문);
-    if (까닭 === 'BLOCKED') return null;
+    const 이유 = 판정아닌이유를가른다(row.status, 원문);
+    if (이유 === 'BLOCKED') return null;
     // 원문이 사유 글자(UNREAD) 뿐이라 사람이 읽는 한 줄로 바꾼다. 읽지 못한 값의 이유는 확인 문장 쪽에 있다
-    if (까닭 === 'UNREAD') return '값을 읽지 못해 확인하지 못했습니다';
+    if (이유 === 'UNREAD') return '값을 읽지 못해 확인하지 못했습니다';
     // 러너가 끊은 TIMEOUT 과 kit 이 케이스 한도에서 끊은 「Test timeout of …」는 사람에게 같은 말이다 — 화면 미실행 사유와 같은 글자다(web/runState.ts)
-    if (까닭 === 'TIMEOUT') return 시간초과글;
+    if (이유 === 'TIMEOUT') return 시간초과글;
     return 원문 === '' ? null : (가린다(원문, 비밀) as string);
   }
   if (row.status !== 'FAIL' || 절차들.some((s) => s.assertions.some((a) => a.status === 'FAIL'))) return null;

@@ -36,7 +36,7 @@ function 글들({ 조각들 }: { 조각들: 글조각[] }) {
   );
 }
 
-function 목록({ 줄들 }: { 줄들: Extract<덩이, { 꼴: 'list' }>['rows'] }) {
+function 목록({ 줄들 }: { 줄들: Extract<덩이, { 형태: 'list' }>['rows'] }) {
   const t = use말();
   const [다봄, set다봄] = useState(false);
   const 보일것 = 다봄 ? 줄들 : 줄들.slice(0, 목록상한);
@@ -118,7 +118,7 @@ export function ScoutAnswer({ q, btsUrl, 앞, 꺼짐, 다시질문 }: { q: 질�
           </>
         )}
         {덩이들.map((덩이, i) =>
-          덩이.꼴 === 'para' ? (
+          덩이.형태 === 'para' ? (
             <p key={i}>
               <글들 조각들={덩이.줄} />
             </p>

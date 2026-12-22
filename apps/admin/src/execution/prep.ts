@@ -54,7 +54,7 @@ export async function 차례를잡는다(열쇠들: readonly string[], 끊김: A
 export type 준비답 = { ok: true } | { ok: false; 끊김: true } | { ok: false; 끊김: false; note: string };
 
 /** 실패 이유는 300자까지 — 가린 뒤에 자른다. 먼저 자르면 잘린 자리에 걸친 비밀값 조각이 가림 무늬에 안 걸린다 */
-const 까닭 = (글: string, 준비: 준비): string => 글가린다(글, [준비.value]).slice(0, 300);
+const 이유 = (글: string, 준비: 준비): string => 글가린다(글, [준비.value]).slice(0, 300);
 
 /** POST 한 번. 2xx 면 성공이고 본문은 안 읽는다. 다른 곳으로 넘기는 응답(3xx)은 따라가지 않는다 — 비밀 헤더가 다른 주인에게 간다 */
 export async function 준비를부른다(준비: 준비, 본문: object, 끊김: AbortSignal): Promise<준비답> {
@@ -72,13 +72,13 @@ export async function 준비를부른다(준비: 준비, 본문: object, 끊김:
       return { ok: true };
     }
     const 글 = await res.text().catch(() => '');
-    return { ok: false, 끊김: false, note: 까닭(`HTTP ${String(res.status)} · ${글}`, 준비) };
+    return { ok: false, 끊김: false, note: 이유(`HTTP ${String(res.status)} · ${글}`, 준비) };
   } catch (err) {
     if (끊김.aborted) return { ok: false, 끊김: true };
     if (한도.aborted) return { ok: false, 끊김: false, note: `시간 초과 ${String(준비.timeoutSec)}초` };
     const e = err instanceof Error ? err : new Error(String(err));
     const 원인 = e.cause instanceof Error ? ` (${e.cause.message})` : '';
-    return { ok: false, 끊김: false, note: 까닭(`연결 오류 · ${e.message}${원인}`, 준비) };
+    return { ok: false, 끊김: false, note: 이유(`연결 오류 · ${e.message}${원인}`, 준비) };
   }
 }
 

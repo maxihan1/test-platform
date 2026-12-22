@@ -152,7 +152,7 @@ export function PerfRunList({ serviceId }: { serviceId: number }) {
                 </thead>
                 <tbody>
                   {줄들.map((줄) => {
-                    const 꼴 = 판정종류(줄);
+                    const 형태 = 판정종류(줄);
                     // 페이지 · 기기 측정은 결과를 그 화면이 보인다 (§8.14). 이름 칸은 빈 글이라 화면 이름을 대신 적는다
                     const 자리 = 측정자리(줄.kind);
                     const 주소 = 자리 === null ? `#/perf/runs/${String(줄.id)}` : `${자리}?run=${String(줄.id)}`;
@@ -174,15 +174,15 @@ export function PerfRunList({ serviceId }: { serviceId: number }) {
                         <td className="perf-faint">{시각글(줄.startedAt, 언어)}</td>
                         <td className="r mono">{줄.durationSec === null ? '-' : 분초(줄.durationSec)}</td>
                         <td>
-                          {꼴 === 'LIVE' ? (
+                          {형태 === 'LIVE' ? (
                             <>
                               <span className="perf-pulse" aria-hidden="true" />
                               {t(실행상태글자[줄.status] ?? '실행 중')}
                             </>
                           ) : (
                             <>
-                              <span className={`verdict ${판정형태[꼴]}`}>{판정이름(꼴, t)}</span>
-                              {꼴 === 'STOP' && 줄.stopReason !== null ? <div className="perf-faint">{사유이름(줄.stopReason, t, 줄.kind)}</div> : null}
+                              <span className={`verdict ${판정형태[형태]}`}>{판정이름(형태, t)}</span>
+                              {형태 === 'STOP' && 줄.stopReason !== null ? <div className="perf-faint">{사유이름(줄.stopReason, t, 줄.kind)}</div> : null}
                             </>
                           )}
                         </td>

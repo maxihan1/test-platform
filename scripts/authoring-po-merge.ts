@@ -111,8 +111,8 @@ export function 합친답풀기(낸것: string): { 글: string } | { 사유: str
   if (typeof 몸 !== 'object' || 몸 === null || typeof 몸.ok !== 'boolean') return { 사유: 'AI 답 모양이 틀렸다' };
   if (!몸.ok) {
     // 끝 마침표는 뗀다 — 부르는 쪽이 "… — <경로>: <이유>. 다시 작성한다"로 잇는다
-    const 까닭 = typeof 몸.reason === 'string' ? 몸.reason.replace(/\s+/g, ' ').trim().replace(/\.+$/, '').slice(0, 사유상한) : '';
-    return { 사유: 까닭 || '이유를 남기지 않았다' };
+    const 이유 = typeof 몸.reason === 'string' ? 몸.reason.replace(/\s+/g, ' ').trim().replace(/\.+$/, '').slice(0, 사유상한) : '';
+    return { 사유: 이유 || '이유를 남기지 않았다' };
   }
   if (typeof 몸.content !== 'string' || 몸.content.trim() === '') return { 사유: '합쳤다면서 글이 비었다' };
   return { 글: 몸.content.endsWith('\n') ? 몸.content : `${몸.content}\n` };

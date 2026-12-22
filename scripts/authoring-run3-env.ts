@@ -28,7 +28,7 @@ export function 앱줄주소(env: NodeJS.ProcessEnv, 계정먼저 = false): stri
 
 /** kit 이 팜 폰에 붙는 환경값 — 정식 실행의 러너(execute.ts gameEnv)와 같다. 앱도 셋 다 적는다 — 셸의 게임 값을 물려받으면 kit 이 게임 설정으로 붙는다 */
 export const 게임환경 = (폰: string): Record<string, string> => ({ PLATFORM_ENGINE: 'GAME', PLATFORM_GAME_LINK: 'farm', PLATFORM_DEVICE_UDID: 폰 });
-export const 폰환경 = (갈래: 폰갈래, 폰: string): Record<string, string> => (갈래 === '게임' ? 게임환경(폰) : { PLATFORM_ENGINE: '', PLATFORM_GAME_LINK: '', PLATFORM_DEVICE_UDID: 폰 });
+export const 폰환경 = (종류: 폰갈래, 폰: string): Record<string, string> => (종류 === '게임' ? 게임환경(폰) : { PLATFORM_ENGINE: '', PLATFORM_GAME_LINK: '', PLATFORM_DEVICE_UDID: 폰 });
 
 /** 맵의 「확인」 돌발 팝업 행을 실행 요청 형태로 — 창 열쇠의 장면 머리를 떼고(서버 돌발팝업들과 같다) 제어 문자 · 200자 넘는 행은 빼고 100개까지 (GAME-F5-03 · 05) */
 const 차례 = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);

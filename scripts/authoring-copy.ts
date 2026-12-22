@@ -109,17 +109,17 @@ export function 사본환경(자리: 사본): Record<string, string> {
 }
 
 /** 동시에 도는 작업 수. 한 건이 claude + Chromium 3회라 메모리(compose mem_limit)와 구독 한도가 이 수에 곱해진다 */
-export function 동시상한(env: Record<string, string | undefined>): number | { 까닭: string } {
+export function 동시상한(env: Record<string, string | undefined>): number | { 이유: string } {
   const 값 = env.AUTHORING_MAX_PARALLEL || '2';
   const 수 = /^\d+$/.test(값) ? Number(값) : NaN;
-  return 수 >= 1 && 수 <= 8 ? 수 : { 까닭: `AUTHORING_MAX_PARALLEL(${값}) 은 1~8 이다` };
+  return 수 >= 1 && 수 <= 8 ? 수 : { 이유: `AUTHORING_MAX_PARALLEL(${값}) 은 1~8 이다` };
 }
 
 /** Scout 챗봇 자리 수 (도메인/챗봇 §3.14 「돌리는 곳」). 자리마다 claude 하나라 메모리(compose mem_limit 1g)와 구독 속도 제한이 이 수에 곱해진다 */
-export function 챗봇상한(env: Record<string, string | undefined>): number | { 까닭: string } {
+export function 챗봇상한(env: Record<string, string | undefined>): number | { 이유: string } {
   const 값 = env.CHAT_MAX_PARALLEL || '2';
   const 수 = /^\d+$/.test(값) ? Number(값) : NaN;
-  return 수 >= 1 && 수 <= 8 ? 수 : { 까닭: `CHAT_MAX_PARALLEL(${값}) 은 1~8 이다` };
+  return 수 >= 1 && 수 <= 8 ? 수 : { 이유: `CHAT_MAX_PARALLEL(${값}) 은 1~8 이다` };
 }
 
 /** 이 에이전트가 맡는 요청 — `only` 는 fun QA 측정만, `none` 은 그 밖 전부, 비면 전부(맥 · 에이전트가 하나인 서버) */
@@ -129,9 +129,9 @@ export type 펀QA담당 = '' | 'only' | 'none';
  * fun QA 전용 에이전트를 따로 띄웠나 (도메인/작성-에이전트 결정 1). 두 에이전트가 같은 계정이라 서버는 누가 맡았는지 이 값으로만 가린다.
  * 틀린 값을 빈 값으로 읽으면 서로의 실행을 끊으므로 켜지 않는다
  */
-export function 펀QA담당읽기(env: Record<string, string | undefined>): 펀QA담당 | { 까닭: string } {
+export function 펀QA담당읽기(env: Record<string, string | undefined>): 펀QA담당 | { 이유: string } {
   const 값 = env.AUTHORING_FUNQA ?? '';
-  return 값 === '' || 값 === 'only' || 값 === 'none' ? 값 : { 까닭: `AUTHORING_FUNQA(${값}) 는 only · none 중 하나이거나 비워 둔다` };
+  return 값 === '' || 값 === 'only' || 값 === 'none' ? 값 : { 이유: `AUTHORING_FUNQA(${값}) 는 only · none 중 하나이거나 비워 둔다` };
 }
 
 export interface 계정 {
@@ -155,22 +155,22 @@ export function 계정들(
   상한: number,
   지금uid: number,
   챗봇수 = 0,
-): { 자식: 계정[]; 챗봇: 계정[]; 호스트: 계정 } | null | { 까닭: string } {
+): { 자식: 계정[]; 챗봇: 계정[]; 호스트: 계정 } | null | { 이유: string } {
   if (지금uid !== 0) return null;
   const 기본 = 숫자(env.AUTHORING_CHILD_UID);
-  if (기본 === null) return { 까닭: 'root 로 켰는데 AUTHORING_CHILD_UID 가 없다 — 자식이 root 로 돈다' };
+  if (기본 === null) return { 이유: 'root 로 켰는데 AUTHORING_CHILD_UID 가 없다 — 자식이 root 로 돈다' };
   const 호스트uid = 숫자(env.HOST_UID);
-  if (호스트uid === null) return { 까닭: 'root 로 켰는데 HOST_UID 가 없다 — 서버 저장소에 root 소유 파일이 남는다' };
+  if (호스트uid === null) return { 이유: 'root 로 켰는데 HOST_UID 가 없다 — 서버 저장소에 root 소유 파일이 남는다' };
   const 호스트 = { uid: 호스트uid, gid: 숫자(env.HOST_GID) ?? 호스트uid };
   const 자식 = Array.from({ length: 상한 }, (_, k) => ({ uid: 기본 + k, gid: 기본 + k }));
   const 챗봇 = Array.from({ length: 챗봇수 }, (_, j) => ({ uid: 기본 + 상한 + j, gid: 기본 + 상한 + j }));
   const 겹침 = [...자식, ...챗봇].find((c) => c.uid === 0 || c.uid === 호스트.uid);
   if (겹침 !== undefined) {
-    return { 까닭: `자식 uid(${겹침.uid})가 root(0) 나 HOST_UID(${호스트.uid}) 와 겹친다 — AUTHORING_CHILD_UID 를 변경해라` };
+    return { 이유: `자식 uid(${겹침.uid})가 root(0) 나 HOST_UID(${호스트.uid}) 와 겹친다 — AUTHORING_CHILD_UID 를 변경해라` };
   }
   const 그룹겹침 = [...자식, ...챗봇].find((c) => c.gid === 0 || c.gid === 호스트.gid);
   if (그룹겹침 !== undefined) {
-    return { 까닭: `자식 gid(${그룹겹침.gid})가 root(0) 나 HOST_GID(${호스트.gid}) 와 겹친다 — 서버 저장소의 그룹 쓰기 파일에 쓴다` };
+    return { 이유: `자식 gid(${그룹겹침.gid})가 root(0) 나 HOST_GID(${호스트.gid}) 와 겹친다 — 서버 저장소의 그룹 쓰기 파일에 쓴다` };
   }
   return { 자식, 챗봇, 호스트 };
 }

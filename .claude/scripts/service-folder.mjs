@@ -22,9 +22,9 @@ export function 서비스폴더인가(폴더경로) {
   for (const d of readdirSync(폴더경로, { withFileTypes: true })) {
     if (d.isDirectory()) {
       if (!Object.hasOwn(하위꼴, d.name)) return false;
-      const 꼴 = 하위꼴[d.name];
+      const 형태 = 하위꼴[d.name];
       const 안 = readdirSync(join(폴더경로, d.name), { withFileTypes: true });
-      if (!안.every((e) => e.isFile() && 꼴.test(경로(`${d.name}/${e.name}`)))) return false;
+      if (!안.every((e) => e.isFile() && 형태.test(경로(`${d.name}/${e.name}`)))) return false;
     } else if (d.isFile() && 케이스파일꼴.test(경로(d.name))) {
       접두사들.push(d.name.split('-')[0]);
     } else if (!(d.isFile() && 계획파일꼴.test(경로(d.name)))) {

@@ -36,8 +36,8 @@ function 막대({ 이름, 비율, 흐림 = false }: { 이름: string; 비율: nu
  * 종류 수는 둘째 줄로 뗀다 — 한 줄에 이으면 「기능 247 · UI 152」가 만든 수(368)를 넘어 틀린 셈으로 읽혔다 (점검 N16).
  * 판정이 아니라 잉크로만 적는다 (DESIGN.md 원칙 1)
  */
-function 커버리지글(c: AuthoringCoverage, 상태: AuthoringRow['status'], 한종류: boolean, 통과요구: number | null, t: ReturnType<typeof use말>): { 셈: string; 갈래: string | null } {
-  if ('none' in c) return { 셈: t('집계 없음 — {까닭}', { 까닭: c.none }), 갈래: null };
+function 커버리지글(c: AuthoringCoverage, 상태: AuthoringRow['status'], 한종류: boolean, 통과요구: number | null, t: ReturnType<typeof use말>): { 셈: string; 종류: string | null } {
+  if ('none' in c) return { 셈: t('집계 없음 — {이유}', { 이유: c.none }), 종류: null };
   const 제외 = Object.values(c.excluded).reduce((합, 수) => 합 + 수, 0);
   const 원장밖 = c.unread?.length ?? 0;
   // 보류는 DONE 때만 센다 — 중단된 실행의 null 은 「모름」이 아니라 「안 셈」이라 빼 둔다
@@ -54,7 +54,7 @@ function 커버리지글(c: AuthoringCoverage, 상태: AuthoringRow['status'], �
     원장밖 > 0 ? t('PRD 밖 자료 {수}', { 수: 원장밖 }) : null,
   ];
   // 종류 수는 이 칸 전 실행에 없다 — 0 으로 채우면 "그 종류로 덮은 요구 0개"로 읽힌다
-  const 갈래 =
+  const 종류 =
     c.casedFn === undefined || c.casedUi === undefined
       ? null
       : t(
@@ -63,7 +63,7 @@ function 커버리지글(c: AuthoringCoverage, 상태: AuthoringRow['status'], �
             : '만든 {덮음}건 중 기능 테스트가 커버한 것 {기능} · UI 테스트가 커버한 것 {UI} — 둘 다 커버한 요구사항은 양쪽에 집계합니다',
           { 덮음: c.cased, 기능: c.casedFn, UI: c.casedUi },
         );
-  return { 셈: 칸.filter((x): x is string => x !== null).join(' · '), 갈래 };
+  return { 셈: 칸.filter((x): x is string => x !== null).join(' · '), 종류 };
 }
 
 /** 빠진 요구 번호 — 수만 보이면 무엇이 빠졌는지 찾으러 가야 했다 (점검 12.10). 길어지면 앞의 열 개만 */
@@ -252,10 +252,10 @@ export function AuthoringStatusCard({
           <span className="status-label">{t('PRD 요구사항')}</span>
           <span className="status-sub">
             {셈글.셈}
-            {셈글.갈래 === null ? null : (
+            {셈글.종류 === null ? null : (
               <>
                 <br />
-                <span className="hint">{셈글.갈래}</span>
+                <span className="hint">{셈글.종류}</span>
               </>
             )}
             {빠진.length === 0 ? null : (

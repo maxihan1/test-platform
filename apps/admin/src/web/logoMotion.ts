@@ -16,9 +16,9 @@ type 품 = { getAnimations?: (o?: GetAnimationsOptions) => Animation[] };
 export function 로고움직임다시(문서: Pick<Document, 'querySelectorAll'> = document): void {
   const 것들: 움직임[] = [];
   for (const el of 문서.querySelectorAll('.side-logo, .rail-logo')) {
-    const 꼴 = el as unknown as 품;
-    if (typeof 꼴.getAnimations !== 'function') continue;
-    for (const a of 꼴.getAnimations({ subtree: true }) as 움직임[]) {
+    const 형태 = el as unknown as 품;
+    if (typeof 형태.getAnimations !== 'function') continue;
+    for (const a of 형태.getAnimations({ subtree: true }) as 움직임[]) {
       if (a.animationName !== undefined && 로고움직임.has(a.animationName)) 것들.push(a);
     }
   }

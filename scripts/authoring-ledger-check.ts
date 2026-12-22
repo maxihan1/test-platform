@@ -59,7 +59,7 @@ export interface 대조결과 {
   /** UI 케이스로만 덮인 원장 번호(원장 순서) — R19 를 사람이 PR 에서 보게 하는 보고용이다. 빠짐으로 세지 않는다 */
   UI만: string[];
   /** 그 종류 케이스가 하나라도 덮은 원장 번호 수. 두 종류가 같이 덮은 번호는 둘 다에 든다 — 대시보드가 종류를 따로 본다 (작성 §3.6 「셈을 남긴다」) */
-  갈래: { 기능: number; UI: number };
+  종류: { 기능: number; UI: number };
   /** tcId 가 칸 번호와 다른 요구 줄 · 번호를 못 매긴 줄. 덮음 · 셈은 그대로다 — 번호 하나 틀렸다고 덮은 요구를 빠짐으로 떨구지 않는다 (작성 §3.6 「칸과 번호」) */
   칸어긋남: string[];
   칸알림: string[];
@@ -174,7 +174,7 @@ export function 원장대조(
     const 종류 = (행['종류'] ?? '').trim();
     const 번호들 = 번호찾기(요구).번호들;
     번호들.forEach((b) => 표번호.add(b));
-    const 틀림 = (까닭: string) => 형식오류.push(`제외 줄 「${요구}」 — ${까닭}`);
+    const 틀림 = (이유: string) => 형식오류.push(`제외 줄 「${요구}」 — ${이유}`);
     if (/[~～]/.test(요구)) {
       틀림('범위는 못 쓴다');
       continue;
@@ -254,7 +254,7 @@ export function 원장대조(
     제외번호,
     계정보류,
     UI만: 원장.map((h) => h.번호).filter((b) => 케이스로.has(b) && !기능으로.has(b)),
-    갈래: { 기능: 원장.filter((h) => 기능으로.has(h.번호)).length, UI: 원장.filter((h) => UI로.has(h.번호)).length },
+    종류: { 기능: 원장.filter((h) => 기능으로.has(h.번호)).length, UI: 원장.filter((h) => UI로.has(h.번호)).length },
     칸어긋남,
     칸알림,
   };

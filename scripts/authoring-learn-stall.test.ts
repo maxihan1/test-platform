@@ -19,7 +19,7 @@ afterEach(() => rmSync(자료, { recursive: true, force: true }));
 
 const 줄 = (kind: string, key: string, data: object, belief = 'SEEN') => ({ kind, key, name: key, line: '', learned: { text: 'ㄱ', belief, data } });
 const 곳 = 'stage:셋째 맵';
-const 회고 = (n: number, 나아감: number, 까닭 = '믿은것', 어느곳 = 곳) => 줄('PLAY', `play:2026112600000000${n}-판`, { 까닭, 나아감, 곳: 어느곳, 계획: 'trial:셋째' });
+const 회고 = (n: number, 나아감: number, 이유 = '믿은것', 어느곳 = 곳) => 줄('PLAY', `play:2026112600000000${n}-판`, { 이유, 나아감, 곳: 어느곳, 계획: 'trial:셋째' });
 const 나아감들 = (...v: number[]) => v.map((x, i) => 회고(i, x));
 
 describe('곳막힘', () => {

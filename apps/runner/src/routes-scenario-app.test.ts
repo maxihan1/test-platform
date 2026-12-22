@@ -73,11 +73,11 @@ describe('POST /execute-scenario — 앱 · 게임 단계', () => {
     ['바꿔 보내기를 건다', [앱({ links: [{ kind: 'rewrite', method: 'POST', urlPattern: '**/a', to: { method: 'PUT', path: '/a/{}', value: 앞응답 } }] })], '값 주입만 건다'],
     ['넘겨받기를 끈다', [앱({ carryOver: false })], '로그인 이어받기를 끌 수 없다'],
     ['모킹 구간 안에 있다', [모킹, 케이스(), 앱()], '3번 앱 · 게임 단계가 모킹 구간 안에 있다'],
-  ])('앱 단계에 %s 면 400 이다', async (_이름, parts, 까닭) => {
+  ])('앱 단계에 %s 면 400 이다', async (_이름, parts, 이유) => {
     const res = await 보냄(요청({ parts }));
 
     expect(res.statusCode).toBe(400);
-    expect(res.json()).toMatchObject({ error: 'INVALID_REQUEST', detail: expect.stringContaining(까닭) });
+    expect(res.json()).toMatchObject({ error: 'INVALID_REQUEST', detail: expect.stringContaining(이유) });
     expect(executeScenario).not.toHaveBeenCalled();
   });
 

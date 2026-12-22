@@ -84,8 +84,8 @@ async function 케이스실행(x: 줄, 앱: 앱, env: string, 회차: 회차정�
  * 거절이 아닌 오류(DB 끊김 등)는 던진다 — 부르는 쪽이 이번 점검을 접고 다음 점검에 같은 줄을 다시 본다
  */
 export async function 줄돌리기(x: 줄, 고름: 서버고름, 재: 재료, 회차: 회차정보, 로그: (말: string) => void): Promise<줄결과> {
-  const 까닭 = 빠진이유(x, 고름, 재);
-  if (까닭 !== null) return { reason: 까닭 };
+  const 이유 = 빠진이유(x, 고름, 재);
+  if (이유 !== null) return { reason: 이유 };
   const 앱 = 줄앱(x, 재)!;
   const env = 고름.get(앱.id)!;
   const 정기 = { occurrenceId: 회차.occurrenceId, setName: 회차.setName };

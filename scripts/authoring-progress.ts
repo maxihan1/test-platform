@@ -224,8 +224,8 @@ export function 끝낼상태(
 }
 
 /** 올리기에서 막힌 것 — 다 만든 케이스가 남아 거절 이유만 고치면 이어간다 (작성 §7 REJECTED) */
-export function 거절로(까닭: string): Record<string, unknown> {
-  return { status: 'STOPPED', stopReason: 'REJECTED', error: 까닭 };
+export function 거절로(이유: string): Record<string, unknown> {
+  return { status: 'STOPPED', stopReason: 'REJECTED', error: 이유 };
 }
 
 /** stage 응답(`부른다` 의 답)에 멈추라는 말이 있나 */

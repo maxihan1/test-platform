@@ -33,8 +33,8 @@ describe('로그인돌리기', () => {
   it('스크립트가 실패하면 종료 코드와 끝 줄 — 계정 비밀번호는 가린다', () => {
     vi.stubEnv('TARGET_LOGIN_PASSWORD', 'member-pw-77');
     vi.stubEnv('PLATFORM_ACCOUNTS', JSON.stringify([{ role: '관리자', loginPassword: 'admin-pw-99' }]));
-    const 까닭 = 로그인돌리기(스크립트("console.error('틀림 member-pw-77 admin-pw-99'); process.exit(4);"), join(폴더, 's.json'), '관리자');
-    expect(까닭).toBe('로그인 스크립트가 실패했다(종료 코드 4) — 틀림 •••••• ••••••');
+    const 이유 = 로그인돌리기(스크립트("console.error('틀림 member-pw-77 admin-pw-99'); process.exit(4);"), join(폴더, 's.json'), '관리자');
+    expect(이유).toBe('로그인 스크립트가 실패했다(종료 코드 4) — 틀림 •••••• ••••••');
   });
 
   it('상태 파일을 새로 안 쓰면 실패다', () => {

@@ -45,14 +45,14 @@ const 형식들 = [
  * **형식마다 따로 본다.** 하나가 실패했다고 다른 형식까지 막으면
  * 엑셀이 안 나왔을 때 낼 수 있는 PDF 까지 못 만든다.
  */
-function 한형식(꼴: (typeof 형식들)[number], 문서들: EvidenceRow[], 언어: 언어): 증적버튼모양 {
-  const 그것들 = 문서들.filter((it) => it.format.toUpperCase() === 꼴.format);
-  const 바탕 = { format: 꼴.format, 라벨: t(꼴.라벨, 언어) };
+function 한형식(형태: (typeof 형식들)[number], 문서들: EvidenceRow[], 언어: 언어): 증적버튼모양 {
+  const 그것들 = 문서들.filter((it) => it.format.toUpperCase() === 형태.format);
+  const 바탕 = { format: 형태.format, 라벨: t(형태.라벨, 언어) };
 
   // **「만드는 중」은 화면이 아니라 DB 가 기억한다** — `PENDING` 행이 그 표시다.
   // 화면 상태로만 막으면 새로고침할 때마다 또 눌리고 문서 행이 쌓인다
   if (그것들.some((it) => it.status === 'PENDING')) {
-    return { ...바탕, 누를수있나: false, 글: t('{라벨} 생성 중', 언어, { 라벨: t(꼴.라벨, 언어) }), 사유: null };
+    return { ...바탕, 누를수있나: false, 글: t('{라벨} 생성 중', 언어, { 라벨: t(형태.라벨, 언어) }), 사유: null };
   }
 
   // **마지막 행을 본다.** 서버가 id 오름차순으로 주므로 `find` 는 언제나 옛것을 잡는다 —
@@ -62,7 +62,7 @@ function 한형식(꼴: (typeof 형식들)[number], 문서들: EvidenceRow[], �
     return {
       ...바탕,
       누를수있나: true,
-      글: t('{라벨} 다시 생성', 언어, { 라벨: t(꼴.라벨, 언어) }),
+      글: t('{라벨} 다시 생성', 언어, { 라벨: t(형태.라벨, 언어) }),
       사유: 마지막.error ?? t('알 수 없는 사유로 만들지 못했습니다', 언어),
     };
   }
@@ -74,8 +74,8 @@ function 한형식(꼴: (typeof 형식들)[number], 문서들: EvidenceRow[], �
     누를수있나: true,
     글:
       그것들.length === 0
-        ? t(꼴.라벨, 언어)
-        : t('{라벨} 다시 생성', 언어, { 라벨: t(꼴.라벨, 언어) }),
+        ? t(형태.라벨, 언어)
+        : t('{라벨} 다시 생성', 언어, { 라벨: t(형태.라벨, 언어) }),
     사유: null,
   };
 }
@@ -101,7 +101,7 @@ export function 증적버튼들(
     return { 버튼들: [], 안내: t('실행이 완료되면 리포트를 만들 수 있습니다', 언어) };
   }
 
-  return { 버튼들: 형식들.map((꼴) => 한형식(꼴, 문서들, 언어)), 안내: null };
+  return { 버튼들: 형식들.map((형태) => 한형식(형태, 문서들, 언어)), 안내: null };
 }
 
 /**
@@ -117,7 +117,7 @@ export function 증적버튼들(
  * 모르는 형식은 서버가 준 글자를 그대로 쓴다 — 이름이 비면 어느 줄이 무엇인지 못 읽는다.
  */
 export function 받는법(format: string, 언어: 언어): { 글: string; 새창: boolean; 라벨: string } {
-  const 꼴 = 형식들.find((it) => it.format === format.toUpperCase());
-  const 새창 = 꼴?.새창 === true;
-  return { 글: 새창 ? t('열기 ↗', 언어) : t('다운로드', 언어), 새창, 라벨: t(꼴?.라벨 ?? format, 언어) };
+  const 형태 = 형식들.find((it) => it.format === format.toUpperCase());
+  const 새창 = 형태?.새창 === true;
+  return { 글: 새창 ? t('열기 ↗', 언어) : t('다운로드', 언어), 새창, 라벨: t(형태?.라벨 ?? format, 언어) };
 }

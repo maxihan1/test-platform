@@ -24,7 +24,7 @@ const 지도글 = (줄들: 줄재료[]): string => {
 const 확인 = { text: '심으면 고기 5 를 쓴다', belief: 'CONFIRMED', seen: 2, build: '59', shape: 'FIXED', data: { 고기: -5, 대봄: { 값: { 주소: 'MeatText' }, 기대: [{ 값: 5 }] } } };
 const 랜덤 = { text: '피해가 때마다 다르다', belief: 'CONFIRMED', seen: 12, build: '59', shape: 'RANGE', data: { 최소: 3, 최대: 8 } };
 const 다름 = { ...확인, data: { ...확인.data, 고기: -6, 글: '심으면 고기 5를 씁니다', 글다름: '빈 칸에 심었더니 고기가 6 줄었다' } };
-const 갈래 = (learned: object, 종류 = 'RULE', 열쇠 = 'rule:심기') => 가르기(지도읽기(지도글([[종류, 열쇠, learned]])).줄들[0]!, '59');
+const 종류 = (learned: object, 종류 = 'RULE', 열쇠 = 'rule:심기') => 가르기(지도읽기(지도글([[종류, 열쇠, learned]])).줄들[0]!, '59');
 const 들 = (줄들: 줄재료[]) => 가른줄들(지도읽기(지도글(줄들)), '59');
 const 항목 = (x: Partial<옮긴항목>): 옮긴항목 => ({ 임시: 'CGP-NEW-001', feature: '심기', text: '빈 칸에 심으면 고기 5 를 쓴다', basis: [{ from: '화면', quote: '고기 20 에서 심으니 15' }], status: 'NEEDS_CHECK', ...x }) as 옮긴항목;
 const 고기판 = (계획: string, 글: string) => ({ 끝글: [{ 주소: 'MeatText', 경로: '/C/MeatText', 글 }], 값기록: { 계획: `trial:${계획}`, 볼값: [], 간격ms: 2000, 때: [], 어긋남: null, 화면다름: [] } });
@@ -50,24 +50,24 @@ const 새항목 = (x: object = {}) => ({ reqId: 'CGP-NEW-001', feature: '심기'
 
 describe('가르기', () => {
   it('확인은 확인 필요 항목, 게임 글은 안 쟀어도 확인 필요 항목이다', () => {
-    expect(갈래(확인)).toEqual({ 갈래: '확인' });
-    expect(갈래({ text: '글', belief: 'GAME_TEXT', data: { 글: '심으면 고기 5를 씁니다' } })).toEqual({ 갈래: '확인' });
+    expect(종류(확인)).toEqual({ 종류: '확인' });
+    expect(종류({ text: '글', belief: 'GAME_TEXT', data: { 글: '심으면 고기 5를 씁니다' } })).toEqual({ 종류: '확인' });
   });
 
   it('fun QA 영역 줄은 PRD 로 안 간다 — 가른 줄에도 안 잡힌다. 값 파일 칸을 대봄으로 단 줄은 funqa 여도 기능 줄로 가른다', () => {
-    expect(갈래({ ...확인, data: { 영역: 'funqa' } })).toBeNull();
-    expect(갈래({ ...확인, belief: 'GUESS', data: { 영역: 'funqa' } })).toBeNull();
+    expect(종류({ ...확인, data: { 영역: 'funqa' } })).toBeNull();
+    expect(종류({ ...확인, belief: 'GUESS', data: { 영역: 'funqa' } })).toBeNull();
     expect(들([['RULE', 'rule:기능', 확인], ['RULE', 'rule:재기', { ...확인, data: { 영역: 'funqa' } }]]).map((x) => x.줄.key)).toEqual(['rule:기능']);
-    expect(갈래({ ...확인, data: { 영역: 'funqa', 대봄: { 값파일: 'PlantTypeData' } } })).toEqual({ 갈래: '확인' });
-    expect(갈래({ ...확인, data: { 영역: 'funqa', 대봄: { 값: { 값파일: 'PlantTypeData', 칸: 'A.b' }, 기대: [{ 값: 5 }] } } })).toEqual({ 갈래: '확인' });
-    expect(갈래({ ...확인, data: { 영역: '기능' } })).toEqual({ 갈래: '확인' });
+    expect(종류({ ...확인, data: { 영역: 'funqa', 대봄: { 값파일: 'PlantTypeData' } } })).toEqual({ 종류: '확인' });
+    expect(종류({ ...확인, data: { 영역: 'funqa', 대봄: { 값: { 값파일: 'PlantTypeData', 칸: 'A.b' }, 기대: [{ 값: 5 }] } } })).toEqual({ 종류: '확인' });
+    expect(종류({ ...확인, data: { 영역: '기능' } })).toEqual({ 종류: '확인' });
   });
 
   it('게임 글과 잰 값이 다르면 판정 요청이다 — 게임 글 원문이 없거나 덜 쟀으면 지도에만 둔다', () => {
-    expect(갈래(다름)).toEqual({ 갈래: '판정' });
-    expect(갈래({ ...다름, data: { 글다름: '6 줄었다' } })).toMatchObject({ 갈래: '지도', 까닭: expect.stringContaining('게임 글 원문') as string });
-    expect(갈래({ ...다름, seen: 1 })).toMatchObject({ 갈래: '지도' });
-    expect(갈래({ ...다름, belief: 'GAME_TEXT' })).toMatchObject({ 갈래: '지도' });
+    expect(종류(다름)).toEqual({ 종류: '판정' });
+    expect(종류({ ...다름, data: { 글다름: '6 줄었다' } })).toMatchObject({ 종류: '지도', 이유: expect.stringContaining('게임 글 원문') as string });
+    expect(종류({ ...다름, seen: 1 })).toMatchObject({ 종류: '지도' });
+    expect(종류({ ...다름, belief: 'GAME_TEXT' })).toMatchObject({ 종류: '지도' });
   });
 
   it.each([
@@ -82,75 +82,75 @@ describe('가르기', () => {
     ['1번 봄 — 2번부터', { ...확인, seen: 1 }],
     ['9번 봄 — 랜덤은 10번부터', { ...랜덤, seen: 9 }],
     ['씨앗을 고정하고 봄', { ...랜덤, marks: ['SEED'] }],
-  ])('%s 은 지도에만 둔다', (까닭, learned) => {
-    expect(갈래(learned)).toEqual({ 갈래: '지도', 까닭 });
+  ])('%s 은 지도에만 둔다', (이유, learned) => {
+    expect(종류(learned)).toEqual({ 종류: '지도', 이유 });
   });
 
   it('빌드 데이터 값을 적은 확인 줄은 지도에만 둔다 — 대봄 · 빌드 이름은 안 본다', () => {
-    expect(갈래({ ...확인, text: '돌려받는 고기 = 올림(빌드 PlantTypeData ReturnMeatnum × 체력 비율)' })).toEqual({ 갈래: '지도', 까닭: 빌드근거 });
-    expect(갈래({ ...확인, data: { 고기: -5, 출처: '빌드 데이터' } })).toEqual({ 갈래: '지도', 까닭: 빌드근거 });
-    expect(갈래({ ...확인, text: '빌드 2.1.3 에서 심으면 고기 5 를 쓴다' })).toEqual({ 갈래: '확인' });
-    expect(갈래({ ...확인, text: '빌드 Release 에서 심으면 고기 5 를 쓴다' })).toEqual({ 갈래: '확인' });
-    expect(갈래({ ...확인, text: '연출 값 — 빌드 TypeData 와 같다', data: { 고기: -5, 안옮김: '화면에만 있다' } })).toMatchObject({ 까닭: '안 옮기기로 함 — 화면에만 있다' });
-    expect(갈래({ ...확인, data: { 고기: -5, 대봄: { 값: { 주소: '빌드 Meat' }, 기대: [{ 값: 5 }] } } })).toEqual({ 갈래: '확인' });
+    expect(종류({ ...확인, text: '돌려받는 고기 = 올림(빌드 PlantTypeData ReturnMeatnum × 체력 비율)' })).toEqual({ 종류: '지도', 이유: 빌드근거 });
+    expect(종류({ ...확인, data: { 고기: -5, 출처: '빌드 데이터' } })).toEqual({ 종류: '지도', 이유: 빌드근거 });
+    expect(종류({ ...확인, text: '빌드 2.1.3 에서 심으면 고기 5 를 쓴다' })).toEqual({ 종류: '확인' });
+    expect(종류({ ...확인, text: '빌드 Release 에서 심으면 고기 5 를 쓴다' })).toEqual({ 종류: '확인' });
+    expect(종류({ ...확인, text: '연출 값 — 빌드 TypeData 와 같다', data: { 고기: -5, 안옮김: '화면에만 있다' } })).toMatchObject({ 이유: '안 옮기기로 함 — 화면에만 있다' });
+    expect(종류({ ...확인, data: { 고기: -5, 대봄: { 값: { 주소: '빌드 Meat' }, 기대: [{ 값: 5 }] } } })).toEqual({ 종류: '확인' });
   });
 
   it('판 기록이 없다 · 곳이 닫혔다는 안옮김 이유는 안 받는다 — 다른 이유는 그대로 안 옮긴다', () => {
-    const 안옮김 = (이유: string) => 갈래({ ...확인, data: { 고기: -5, 안옮김: 이유 } });
-    expect(안옮김('이 값을 잰 판 기록(앞 세션)이 자료 폴더 game-play 에 없어 대봄으로 다시 읽을 수 없다')).toMatchObject({ 갈래: '지도', 까닭: expect.stringContaining(안받은안옮김) as string });
-    expect(안옮김('펼친 오브젝트 값이라 판 기록(2초 볼값)에 그 칸이 없다')).toMatchObject({ 까닭: expect.stringContaining(안받은안옮김) as string });
-    expect(안옮김('stage:첫 맵 은 시뮬불가로 닫혀 판을 다시 돌지 않는다')).toMatchObject({ 까닭: expect.stringContaining(안받은안옮김) as string });
-    expect(안옮김('판이 시뮬과 안 맞은 계산 줄이다 — stage:첫 맵 은 시뮬불가로 닫혔다')).toEqual({ 갈래: '지도', 까닭: '안 옮기기로 함 — 판이 시뮬과 안 맞은 계산 줄이다 — stage:첫 맵 은 시뮬불가로 닫혔다' });
-    expect(안옮김('판 기록에는 남지만 연출 값이라 따로 읽을 이유가 없다')).toEqual({ 갈래: '지도', 까닭: '안 옮기기로 함 — 판 기록에는 남지만 연출 값이라 따로 읽을 이유가 없다' });
-    expect(안옮김('판 기록이 지워졌다')).toMatchObject({ 까닭: expect.stringContaining(안받은안옮김) as string });
-    expect(안옮김('화면에만 있고 읽을 자리가 없다')).toEqual({ 갈래: '지도', 까닭: '안 옮기기로 함 — 화면에만 있고 읽을 자리가 없다' });
+    const 안옮김 = (이유: string) => 종류({ ...확인, data: { 고기: -5, 안옮김: 이유 } });
+    expect(안옮김('이 값을 잰 판 기록(앞 세션)이 자료 폴더 game-play 에 없어 대봄으로 다시 읽을 수 없다')).toMatchObject({ 종류: '지도', 이유: expect.stringContaining(안받은안옮김) as string });
+    expect(안옮김('펼친 오브젝트 값이라 판 기록(2초 볼값)에 그 칸이 없다')).toMatchObject({ 이유: expect.stringContaining(안받은안옮김) as string });
+    expect(안옮김('stage:첫 맵 은 시뮬불가로 닫혀 판을 다시 돌지 않는다')).toMatchObject({ 이유: expect.stringContaining(안받은안옮김) as string });
+    expect(안옮김('판이 시뮬과 안 맞은 계산 줄이다 — stage:첫 맵 은 시뮬불가로 닫혔다')).toEqual({ 종류: '지도', 이유: '안 옮기기로 함 — 판이 시뮬과 안 맞은 계산 줄이다 — stage:첫 맵 은 시뮬불가로 닫혔다' });
+    expect(안옮김('판 기록에는 남지만 연출 값이라 따로 읽을 이유가 없다')).toEqual({ 종류: '지도', 이유: '안 옮기기로 함 — 판 기록에는 남지만 연출 값이라 따로 읽을 이유가 없다' });
+    expect(안옮김('판 기록이 지워졌다')).toMatchObject({ 이유: expect.stringContaining(안받은안옮김) as string });
+    expect(안옮김('화면에만 있고 읽을 자리가 없다')).toEqual({ 종류: '지도', 이유: '안 옮기기로 함 — 화면에만 있고 읽을 자리가 없다' });
   });
 
   it('대봄이 판 기록 전부에서 맞으면 본 횟수 문턱을 그 판 수로 채운다 — 맞지 않으면 적은 seen 만 본다', () => {
     const 줄 = 지도읽기(지도글([['RULE', 'rule:심기', { ...확인, seen: 1 }]])).줄들[0]!;
-    expect(가르기(줄, '59', undefined, 2)).toEqual({ 갈래: '확인' });
-    expect(가르기(줄, '59', undefined, null)).toEqual({ 갈래: '지도', 까닭: '1번 봄 — 2번부터' });
+    expect(가르기(줄, '59', undefined, 2)).toEqual({ 종류: '확인' });
+    expect(가르기(줄, '59', undefined, null)).toEqual({ 종류: '지도', 이유: '1번 봄 — 2번부터' });
     const 랜덤줄 = 지도읽기(지도글([['RULE', 'rule:피해', { ...랜덤, seen: 0 }]])).줄들[0]!;
-    expect(가르기(랜덤줄, '59', undefined, 10)).toEqual({ 갈래: '확인' });
+    expect(가르기(랜덤줄, '59', undefined, 10)).toEqual({ 종류: '확인' });
     const 결과 = (n: number, 글: string, 계획 = String(n)) => ({ 이름: `2026112900${n}000000-판`, ...고기판(계획, 글) });
     const 대봄 = { ...확인, seen: 1, data: { 고기: 20, 대봄: { 값: { 주소: 'MeatText' }, 기대: [{ 값: 20 }] } } };
     const 지금 = 지도읽기(지도글([['RULE', 'rule:시작 고기', 대봄]]));
-    expect(가른줄들(지금, '59', undefined, [결과(10, '20'), 결과(11, '20')])[0]!.가름).toEqual({ 갈래: '확인' });
-    expect(가른줄들(지금, '59', undefined, [결과(10, '20'), 결과(11, '25')])[0]!.가름).toMatchObject({ 갈래: '지도', 까닭: expect.stringContaining(대봄틀림) as string });
-    expect(가른줄들(지금, '59')[0]!.가름).toEqual({ 갈래: '지도', 까닭: '1번 봄 — 2번부터' });
+    expect(가른줄들(지금, '59', undefined, [결과(10, '20'), 결과(11, '20')])[0]!.가름).toEqual({ 종류: '확인' });
+    expect(가른줄들(지금, '59', undefined, [결과(10, '20'), 결과(11, '25')])[0]!.가름).toMatchObject({ 종류: '지도', 이유: expect.stringContaining(대봄틀림) as string });
+    expect(가른줄들(지금, '59')[0]!.가름).toEqual({ 종류: '지도', 이유: '1번 봄 — 2번부터' });
     // 같은 계획을 다시 한 판은 몇 번이든 한 번이다 · AI 가 적은 seen 이 커도 판 기록이 센 수가 이긴다
-    expect(가른줄들(지도읽기(지도글([['RULE', 'rule:시작 고기', { ...대봄, seen: 5 }]])), '59', undefined, [결과(10, '20', '가'), 결과(11, '20', '가'), 결과(12, '20', '가')])[0]!.가름).toMatchObject({ 까닭: expect.stringContaining('다른 계획(TRIAL)') as string });
+    expect(가른줄들(지도읽기(지도글([['RULE', 'rule:시작 고기', { ...대봄, seen: 5 }]])), '59', undefined, [결과(10, '20', '가'), 결과(11, '20', '가'), 결과(12, '20', '가')])[0]!.가름).toMatchObject({ 이유: expect.stringContaining('다른 계획(TRIAL)') as string });
   });
 
   it('실행 중 CLI 로 펼친 값 파일만 대조한 줄도 확인 필요 항목이 된다 — 덜 봄은 지도에만(정리할 줄로 다시) · 빌드 데이터 근거는 지금처럼 지도에만', () => {
     const 값파일 = [{ 이름: '값파일 Walker_Level1.json', 값파일: { 종류: 'Walker_Level1', 칸: { 'Stats.Speed': 30 } } }];
     const 대봄 = { 대봄: { 값: { 값파일: 'Walker_Level1', 칸: 'Stats.Speed' }, 기대: [{ 값: 30 }] } };
     const 한칸줄 = 지도읽기(지도글([['DATA', 'data:Walker_Level1', { ...확인, seen: 1, data: 대봄 }]]));
-    expect(가른줄들(한칸줄, '59', undefined, 값파일)[0]!.가름).toEqual({ 갈래: '확인' });
+    expect(가른줄들(한칸줄, '59', undefined, 값파일)[0]!.가름).toEqual({ 종류: '확인' });
     const 통째 = 지도읽기(지도글([['DATA', 'data:Walker_Level1', { ...확인, seen: 1, data: { 'Stats.Speed': 30, 대봄: { 값파일: 'Walker_Level1' } } }]]));
-    expect(가른줄들(통째, '59', undefined, 값파일)[0]!.가름).toEqual({ 갈래: '확인' });
-    expect(갈래({ ...확인, belief: 'SEEN', data: { 대봄: { 값파일: 'Walker_Level1' } } }, 'DATA', 'data:Walker_Level1')).toEqual({ 갈래: '지도', 까닭: 믿음.SEEN });
-    expect(갈래({ ...확인, text: '빌드 데이터에서 속도 30', data: 대봄 }, 'DATA', 'data:Walker_Level1')).toEqual({ 갈래: '지도', 까닭: 빌드근거 });
+    expect(가른줄들(통째, '59', undefined, 값파일)[0]!.가름).toEqual({ 종류: '확인' });
+    expect(종류({ ...확인, belief: 'SEEN', data: { 대봄: { 값파일: 'Walker_Level1' } } }, 'DATA', 'data:Walker_Level1')).toEqual({ 종류: '지도', 이유: 믿음.SEEN });
+    expect(종류({ ...확인, text: '빌드 데이터에서 속도 30', data: 대봄 }, 'DATA', 'data:Walker_Level1')).toEqual({ 종류: '지도', 이유: 빌드근거 });
     const 동작 = { 대봄: { 값: { 주소: 'SpeedText' }, 조건: { 값파일: 'Walker_Level1', 칸: 'Stats.Speed' }, 기대: [{ 조건값: 30, 값: 30 }, { 조건값: 40, 값: 40 }] } };
-    expect(갈래({ ...확인, data: 동작 })).toEqual({ 갈래: '확인' });
+    expect(종류({ ...확인, data: 동작 })).toEqual({ 종류: '확인' });
   });
 
   it('요구가 될 수 없는 종류와 「없음」 줄은 안 가른다 — 게임이 만든 종류는 가른다', () => {
-    for (const k of ['SYSTEM', 'PLAY', 'FAIL', 'PROBE', 'TRIAL', 'ASK']) expect(갈래(확인, k, `${k.toLowerCase()}:하나`)).toBeNull();
-    expect(갈래(확인, 'MULTI', 'multi:없음')).toBeNull();
-    expect(갈래(확인, 'WEATHER', 'weather:비')).toEqual({ 갈래: '확인' });
+    for (const k of ['SYSTEM', 'PLAY', 'FAIL', 'PROBE', 'TRIAL', 'ASK']) expect(종류(확인, k, `${k.toLowerCase()}:하나`)).toBeNull();
+    expect(종류(확인, 'MULTI', 'multi:없음')).toBeNull();
+    expect(종류(확인, 'WEATHER', 'weather:비')).toEqual({ 종류: '확인' });
   });
 
   it('버그 후보(ODD)는 판정 요청 카드로 간다 — 확인이 아니어도 · 뒤집힌 옛 줄 · 「없음」 줄은 안 간다 · 치트 · 빌드 다름은 지도에만', () => {
-    expect(갈래({ ...확인, belief: 'SEEN' }, 'ODD', 'odd:세계수-체력')).toEqual({ 갈래: '버그' });
-    expect(갈래({ ...확인, belief: 'OVERTURNED' }, 'ODD', 'odd:세계수-체력')).toBeNull();
-    expect(갈래(확인, 'ODD', 'odd:없음')).toBeNull();
-    expect(갈래({ ...확인, marks: ['CHEAT'] }, 'ODD', 'odd:세계수-체력')).toEqual({ 갈래: '지도', 까닭: '치트로 봄' });
-    expect(갈래({ ...확인, build: '58' }, 'ODD', 'odd:세계수-체력')).toEqual({ 갈래: '지도', 까닭: '빌드 58 에서 봄 — 재확인 전' });
+    expect(종류({ ...확인, belief: 'SEEN' }, 'ODD', 'odd:세계수-체력')).toEqual({ 종류: '버그' });
+    expect(종류({ ...확인, belief: 'OVERTURNED' }, 'ODD', 'odd:세계수-체력')).toBeNull();
+    expect(종류(확인, 'ODD', 'odd:없음')).toBeNull();
+    expect(종류({ ...확인, marks: ['CHEAT'] }, 'ODD', 'odd:세계수-체력')).toEqual({ 종류: '지도', 이유: '치트로 봄' });
+    expect(종류({ ...확인, build: '58' }, 'ODD', 'odd:세계수-체력')).toEqual({ 종류: '지도', 이유: '빌드 58 에서 봄 — 재확인 전' });
     // 안 옮기기로 한 줄 · 사람이 바로잡은 줄 · 추측은 카드가 안 된다
-    expect(갈래({ ...확인, data: { 안옮김: '화면에만 있다' } }, 'ODD', 'odd:세계수-체력')).toMatchObject({ 갈래: '지도', 까닭: expect.stringContaining('안 옮기기로 함') as string });
-    expect(갈래({ ...확인, marks: ['HUMAN'] }, 'ODD', 'odd:세계수-체력')).toMatchObject({ 갈래: '지도' });
-    expect(갈래({ ...확인, belief: 'GUESS' }, 'ODD', 'odd:세계수-체력')).toEqual({ 갈래: '지도', 까닭: '추측' });
+    expect(종류({ ...확인, data: { 안옮김: '화면에만 있다' } }, 'ODD', 'odd:세계수-체력')).toMatchObject({ 종류: '지도', 이유: expect.stringContaining('안 옮기기로 함') as string });
+    expect(종류({ ...확인, marks: ['HUMAN'] }, 'ODD', 'odd:세계수-체력')).toMatchObject({ 종류: '지도' });
+    expect(종류({ ...확인, belief: 'GUESS' }, 'ODD', 'odd:세계수-체력')).toEqual({ 종류: '지도', 이유: '추측' });
   });
 });
 
@@ -318,7 +318,7 @@ describe('화면만이 「PRD 에 없는 화면 0」으로 닫는 길', () => {
 describe('탐색 체크포인트', () => {
   it('더 볼 것이 남았으면 케이스 작성 세션을 띄우지 않고 그 이유로 멈춘다', async () => {
     vi.stubGlobal('fetch', async () => new Response('{}', { status: 404 }));
-    쓰기('game-explore.json', { 목표: [{ 기능: '심기', 열쇠: ['game:Main'], 결과: '진행 불가', 까닭: '창을 못 엶' }] });
+    쓰기('game-explore.json', { 목표: [{ 기능: '심기', 열쇠: ['game:Main'], 결과: '진행 불가', 이유: '창을 못 엶' }] });
     const 한번 = vi.fn(async () => ({ 돌린것: { 코드: 0, 낸것: '', 오류: '', 시간초과: false, 멈춤으로죽음: false }, 크레딧으로: false, 앞낸것: [] }));
     const o = { 탐색: true, 통로: { 주소기지: 'http://admin:3000', 토큰: 't', 번호: 7 }, 자료, 비밀: [], 한번, 거두기: async () => true, 멈추라했다: () => false, 알린다: () => undefined };
     const r = await 세션띄우기({ ...o, 더볼것: () => ['배운 줄 1개를 PRD 로 안 옮겼다 — rule:심기'] });

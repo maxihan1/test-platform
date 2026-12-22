@@ -47,8 +47,8 @@ export function 같은첫오류(줄들: readonly (readonly [이름: string, 오�
  * BRMO 는 창 객체 함수 하나가 케이스 10건을 막았는데 안내는 서버부터 보라고만 했다(#16830).
  * `자리들` 은 케이스마다 오류가 난 tests/ 코드다(못 찾은 것은 뺀다). 묶음의 모든 케이스가 한 함수에서 났을 때만 그 이름을 댄다
  */
-export function 같은오류말(묶음: { 오류: string; 케이스들: readonly string[] }, 갈래: '앱' | '게임', 자리들: readonly 오류자리말[] = []): string {
-  const 확인 = 상태확인(갈래);
+export function 같은오류말(묶음: { 오류: string; 케이스들: readonly string[] }, 종류: '앱' | '게임', 자리들: readonly 오류자리말[] = []): string {
+  const 확인 = 상태확인(종류);
   const 함수들 = new Set(자리들.map((x) => `${x.파일} ${x.함수 ?? ''}`));
   const 한곳 = 함수들.size === 1 && 자리들.length === 묶음.케이스들.length && 자리들[0]!.함수 !== undefined ? ` ${자리들[0]!.함수}(${자리들[0]!.파일}:${자리들[0]!.줄})` : '';
   const 할일 = 서버오류(묶음.오류) || 자리들.length === 0
@@ -57,8 +57,8 @@ export function 같은오류말(묶음: { 오류: string; 케이스들: readonly
   return [`서로 다른 케이스 ${묶음.케이스들.length}건이 같은 첫 오류로 Fail — ${할일}`, `첫 오류: ${묶음.오류}`, ...케이스목록(묶음.케이스들)].join('\n');
 }
 
-export const 상태확인 = (갈래: '앱' | '게임') =>
-  갈래 === '앱' ? '앱은 `npm run -s authoring:run -- 앱서버`' : '게임은 가이드의 서버 상태 주소를 부르고 tpx-cases references/game.md 의 "같은 첫 오류로 서로 다른 케이스 셋이 실패하면" 절 순서대로 본다';
+export const 상태확인 = (종류: '앱' | '게임') =>
+  종류 === '앱' ? '앱은 `npm run -s authoring:run -- 앱서버`' : '게임은 가이드의 서버 상태 주소를 부르고 tpx-cases references/game.md 의 "같은 첫 오류로 서로 다른 케이스 셋이 실패하면" 절 순서대로 본다';
 
 const 케이스목록 = (케이스들: readonly string[]) => [...케이스들.slice(0, 10).map((이름) => `- ${이름}`), ...(케이스들.length > 10 ? [`- 외 ${케이스들.length - 10}건`] : [])];
 
@@ -72,7 +72,7 @@ export function 같은연결이유(줄들: readonly (readonly [이름: string, �
 }
 
 /** 연결 이유로 멈출 때 찍는 안내 — 케이스 탓이 아니라 서버 · 디바이스 상태다 */
-export function 연결이유말(묶음: { 이유: string; 케이스들: readonly string[] }, 갈래: '앱' | '게임'): string {
-  const 할일 = `케이스 탓이 아니라 케이스 · 도우미 · 화면 객체를 수정하지 않는다. 서버와 디바이스 상태부터 확인하고(${상태확인(갈래)}), 고장이면 그대로 중단한다`;
+export function 연결이유말(묶음: { 이유: string; 케이스들: readonly string[] }, 종류: '앱' | '게임'): string {
+  const 할일 = `케이스 탓이 아니라 케이스 · 도우미 · 화면 객체를 수정하지 않는다. 서버와 디바이스 상태부터 확인하고(${상태확인(종류)}), 고장이면 그대로 중단한다`;
   return [`서로 다른 케이스 ${묶음.케이스들.length}건이 같은 이유(${묶음.이유})로 Fail. ${할일}`, ...케이스목록(묶음.케이스들)].join('\n');
 }

@@ -194,7 +194,7 @@ export function 화면고르기({
         </details>
       )}
       {오류 === null || 뺄것 !== null ? null : <p className="error-text">{오류}</p>}
-      <막힘줄 까닭={x.screens === null ? 'AUTHORING_OPEN' : x.blockedBy} open={open} />
+      <막힘줄 이유={x.screens === null ? 'AUTHORING_OPEN' : x.blockedBy} open={open} />
       {뺄것 === null ? null : (
         <Modal
           제목={t('화면 제외')}

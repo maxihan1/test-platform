@@ -29,9 +29,9 @@ export function 요청고리({ 번호들 }: { 번호들: readonly number[] }) {
 }
 
 /** 버튼이 없는 이유 — 누구에게 부탁할 일인지 알게 한 줄 남긴다(화면공통 §8 「등급이 낮아서 못 하는 것은 보이지 않는다」의 예외 줄) */
-export function 막힘줄({ 까닭, open }: { 까닭: 막힘 | null; open: readonly number[] }) {
+export function 막힘줄({ 이유, open }: { 이유: 막힘 | null; open: readonly number[] }) {
   const t = use말();
-  if (까닭 === 'AUTHORING_OPEN') {
+  if (이유 === 'AUTHORING_OPEN') {
     return (
       <small className="hint">
         <요청고리 번호들={open} /> {t('이 반영된 뒤에 집계합니다')}
@@ -43,7 +43,7 @@ export function 막힘줄({ 까닭, open }: { 까닭: 막힘 | null; open: reado
     NO_WRITE: t('작성 쓰기 권한이 있는 사람이 선택합니다'),
     NO_RUN_WRITE: t('결함 판정은 실행 쓰기 권한이 있는 사람이 합니다'),
   };
-  return 까닭 === null ? null : <small className="hint">{글[까닭]}</small>;
+  return 이유 === null ? null : <small className="hint">{글[이유]}</small>;
 }
 
 /**
@@ -123,7 +123,7 @@ export function 반영대기({ x, 고른, on고름 }: { x: 항목of<'APPLY'>; �
           ['REJECT', t('반려')],
         ]}
       />
-      <막힘줄 까닭={x.blockedBy} open={[]} />
+      <막힘줄 이유={x.blockedBy} open={[]} />
     </div>
   );
 }
@@ -187,7 +187,7 @@ function 자동수정글({ fix }: { fix: 판정자동수정 }) {
       </>
     );
   if (fix.state === 'FLAKY') return <>{t('다시 실행하니 통과해서 수정하지 않았습니다')}</>;
-  return <>{fix.reason === null ? t('그만뒀습니다') : t('그만뒀습니다 · {까닭}', { 까닭: fix.reason })}</>;
+  return <>{fix.reason === null ? t('그만뒀습니다') : t('그만뒀습니다 · {이유}', { 이유: fix.reason })}</>;
 }
 
 export function 실패판정({ x, 고른, on고름 }: { x: 항목of<'FAIL'>; 고른: 고른값 | undefined; on고름: 고름하기 }) {
@@ -238,7 +238,7 @@ export function 실패판정({ x, 고른, on고름 }: { x: 항목of<'FAIL'>; 고
           ['SCREEN', t('PRD 수정')],
         ]}
       />
-      {x.picks.length > 0 && x.blockedBy !== 'NO_RUN_WRITE' ? null : <막힘줄 까닭={x.blockedBy} open={[]} />}
+      {x.picks.length > 0 && x.blockedBy !== 'NO_RUN_WRITE' ? null : <막힘줄 이유={x.blockedBy} open={[]} />}
     </div>
   );
 }

@@ -79,7 +79,7 @@ export function ScenarioWizard({ 띠서비스, user }: { 띠서비스: ServiceRo
   const 후보이름 = 방법 === 'ai' && 고른후보 !== null ? (흐름.결과?.candidates?.[고른후보]?.name ?? null) : null;
   // 후보 이름을 칸 값으로 채우면 칸을 눌러 친 글자가 그 뒤에 붙는다(SC-1633) — 칸은 비워 두고 빈 채 저장할 때만 쓴다
   const 쓸이름 = 이름.trim() === '' ? (후보이름 ?? '') : 이름;
-  const 끝 = useWizardEnd({ 서비스, 디바이스, 이름: 쓸이름, 보낼, 앱들, on까닭: set이유 });
+  const 끝 = useWizardEnd({ 서비스, 디바이스, 이름: 쓸이름, 보낼, 앱들, on이유: set이유 });
   const { 시험, 저장됨 } = 끝;
 
   const 목록: 마법사단계[] = ['start', ...(방법 === 'ai' ? (['ai'] as const) : []), 'steps', 'values', 'trial', 'save'];
@@ -123,9 +123,9 @@ export function ScenarioWizard({ 띠서비스, user }: { 띠서비스: ServiceRo
   };
 
   async function 저장누름(실행: boolean) {
-    const 까닭 = await 끝.저장(실행);
-    if (까닭 === null) return;
-    set이유(까닭);
+    const 이유 = await 끝.저장(실행);
+    if (이유 === null) return;
+    set이유(이유);
     set흔들((n) => n + 1);
   }
 
@@ -135,9 +135,9 @@ export function ScenarioWizard({ 띠서비스, user }: { 띠서비스: ServiceRo
   };
 
   function 다음() {
-    const 까닭 = 막는이유(st, 막는상황);
-    if (까닭 !== null) {
-      set이유(까닭);
+    const 이유 = 막는이유(st, 막는상황);
+    if (이유 !== null) {
+      set이유(이유);
       set흔들((n) => n + 1);
       return;
     }

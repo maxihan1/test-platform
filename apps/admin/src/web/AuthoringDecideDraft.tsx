@@ -105,7 +105,7 @@ function 끝난초안({ x, 고른, on고름 }: { x: 초안항목; 고른: 고른
           <small className="hint">{t('테스트를 다시 만든 뒤 E2E 메뉴에서 만들 수 있습니다')}</small>
         </div>
       )}
-      {x.picks.length > 0 ? null : <막힘줄 까닭={x.blockedBy} open={[]} />}
+      {x.picks.length > 0 ? null : <막힘줄 이유={x.blockedBy} open={[]} />}
     </div>
   );
 }
@@ -115,7 +115,7 @@ function 못만든초안({ x, 고른, on고름 }: { x: 초안항목; 고른: 고
   const t = use말();
   const 언어 = use언어();
   const 키들 = x.issues.map((이슈) => 이슈.key).join(', ');
-  const 까닭 = x.state === 'FAILED' ? (x.reason ?? '').split('\n')[0]! : 중단이유라벨(x.reason, 언어);
+  const 이유 = x.state === 'FAILED' ? (x.reason ?? '').split('\n')[0]! : 중단이유라벨(x.reason, 언어);
   const 글들: ['RETRY' | 'DROP', string][] = [
     ['RETRY', t('재생성')],
     ['DROP', t('초안 삭제')],
@@ -139,8 +139,8 @@ function 못만든초안({ x, 고른, on고름 }: { x: 초안항목; 고른: 고
         )}
       </div>
       <이슈고리 x={x} />
-      {까닭 === '' ? null : <small className="hint">{까닭}</small>}
-      {x.picks.length > 0 ? null : <막힘줄 까닭={x.blockedBy} open={[]} />}
+      {이유 === '' ? null : <small className="hint">{이유}</small>}
+      {x.picks.length > 0 ? null : <막힘줄 이유={x.blockedBy} open={[]} />}
     </div>
   );
 }

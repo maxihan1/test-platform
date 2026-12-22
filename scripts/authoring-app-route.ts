@@ -235,7 +235,7 @@ export function 경로(줄들: 맵줄[], 목표: string, 출발: string): { 줄�
 /**
  * 출발 — 준 열쇠가 있으면 그것, 없으면 들어오는 확인 이동이 없는 화면이 하나일 때만(앱 첫 화면 파일에는 화면 키가 없다). 못 정하면 이유
  */
-export function 출발고르기(줄들: 맵줄[], 준것?: string): { 출발: string } | { 까닭: string } {
+export function 출발고르기(줄들: 맵줄[], 준것?: string): { 출발: string } | { 이유: string } {
   if (준것 !== undefined) return { 출발: 준것 };
   // 들어오는 이동은 상태를 가리지 않는다 — 「다시 확인」 이동으로만 닿는 화면이 첫 화면 후보로 섞이지 않게
   const 이동 = 줄들.filter((r) => r.kind === 'MOVE' && r.to !== null);
@@ -243,7 +243,7 @@ export function 출발고르기(줄들: 맵줄[], 준것?: string): { 출발: st
   const 후보 = [...new Set(이동.filter((r) => r.status === 'OK').map((r) => r.from))].filter((k) => !들어옴.has(k));
   if (후보.length === 1) return { 출발: 후보[0]! };
   const 보기 = 후보.slice(0, 10).join(' · ') + (후보.length > 10 ? ` 외 ${String(후보.length - 10)}개` : '');
-  return { 까닭: `들어오는 이동이 없는 화면이 ${후보.length === 0 ? '맵에 없다' : `여럿이다 — ${보기}`} — 앱을 켠 직후 화면 키를 --from 으로 준다` };
+  return { 이유: `들어오는 이동이 없는 화면이 ${후보.length === 0 ? '맵에 없다' : `여럿이다 — ${보기}`} — 앱을 켠 직후 화면 키를 --from 으로 준다` };
 }
 
 const 쓰는법 = '쓰는 법: npx tsx scripts/authoring-app-route.ts <자료 폴더> <목표 화면 키> [--from <출발 화면 키>]';
@@ -269,8 +269,8 @@ export function 실행(인자: string[]): number {
   }
   if (맵.틀림 !== null) console.error(`[경로 검색] ${맵.틀림} — 이번 작성이 적은 줄은 빼고 찾는다`);
   const 출발 = 출발고르기(맵.줄들, 준출발);
-  if ('까닭' in 출발) {
-    console.error(`[경로 검색] ${출발.까닭}`);
+  if ('이유' in 출발) {
+    console.error(`[경로 검색] ${출발.이유}`);
     return 2;
   }
   // 맵에 없는 출발(오타 · 다른 activity)이면 목표가 아니라 출발이 틀린 것이다 — 「길 없음」으로 목표를 폰에서 다시 해 보게 하지 않는다

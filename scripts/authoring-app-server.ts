@@ -66,8 +66,8 @@ async function 폰에서두드리기(appium: string, 폰: string, 자리: { 호�
  */
 export async function 앱서버확인(트리: string, env: NodeJS.ProcessEnv, 두드리기: typeof 폰에서두드리기 = 폰에서두드리기): Promise<number> {
   const 머리 = '[앱 서버]';
-  const 모름 = (까닭: string) => {
-    console.error(`${머리} 닿는지 확인 못 함 — ${까닭}. 멈추지 않고 간다 — 결과 요약 「못 읽은 자료」 줄에 \`앱 서버 — 확인 못 함(${까닭})\` 을 적는다`);
+  const 모름 = (이유: string) => {
+    console.error(`${머리} 닿는지 확인 못 함 — ${이유}. 멈추지 않고 간다 — 결과 요약 「못 읽은 자료」 줄에 \`앱 서버 — 확인 못 함(${이유})\` 을 적는다`);
     return 2;
   };
   if (!env.PLATFORM_APPIUM_URL) return 모름('디바이스 팜이 안 붙었다');

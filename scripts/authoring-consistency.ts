@@ -33,7 +33,7 @@ export function 번호표읽기(글: string): Map<string, string[]> {
 }
 
 /** 축 → 종류. 이 밖의 축은 칸이 아니다 */
-const 갈래 = new Map([
+const 종류 = new Map([
   ['UI', 'UI'],
   ['정상', 'FN'],
   ['경계', 'FN'],
@@ -94,7 +94,7 @@ export function 실행요약(파일들: 파일글[], 표?: string, 바꾸기?: R
     const 번호들 = 원장만(줄.번호들);
     if (번호들.length > 0) 덮음.set(줄.tcId, new Set([...(덮음.get(줄.tcId) ?? []), ...번호들]));
   }
-  const 칸줄 = 줄들.map((줄) => ({ 번호들: 원장만(줄.번호들), 축: 줄.축 })).filter((줄) => 줄.번호들.length > 0 && 갈래.has(줄.축));
+  const 칸줄 = 줄들.map((줄) => ({ 번호들: 원장만(줄.번호들), 축: 줄.축 })).filter((줄) => 줄.번호들.length > 0 && 종류.has(줄.축));
 
   const 셈 = new Map<string, number>();
   for (const 줄 of 표읽기(표, '제외')) {
@@ -150,7 +150,7 @@ function 칸겹침(a: NonNullable<실행['칸줄']>, b: NonNullable<실행['칸�
     new Map(
       줄들.map((줄) => {
         const 요구 = 줄.번호들.reduce((x, y) => ((차례.get(y) ?? 0) < (차례.get(x) ?? 0) ? y : x));
-        return [`${요구}|${갈래.get(줄.축) ?? ''}|${줄.축}`, 요구] as const;
+        return [`${요구}|${종류.get(줄.축) ?? ''}|${줄.축}`, 요구] as const;
       }),
     );
   const [가, 나] = [칸들(a), 칸들(b)];

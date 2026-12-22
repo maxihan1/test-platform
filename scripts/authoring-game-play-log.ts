@@ -14,7 +14,7 @@ export const 조작기록자리 = 게임자리.조작기록;
 const 찍을줄 = 20;
 const 줄길이 = 200;
 
-const 까닭 = (e: unknown): string => (e instanceof Error ? e.message : String(e));
+const 이유 = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
 /** 자료 폴더에 남긴다 — 지도에는 잰 값과 횟수만 올리고 원본은 여기 둔다. 자료 폴더가 없으면 null */
 export function 기록남기기(자료: string | undefined, 함수: string, 인자: unknown[], r: 조작결과, 비밀들: readonly string[], 지금 = new Date()): string | null {
@@ -23,7 +23,7 @@ export function 기록남기기(자료: string | undefined, 함수: string, 인�
   try {
     mkdirSync(폴더, { recursive: true, mode: 0o755 });
   } catch (e) {
-    r.못한것.push(`기록 남기기: ${까닭(e)}`);
+    r.못한것.push(`기록 남기기: ${이유(e)}`);
     return null;
   }
   if (!폴더인가(폴더)) return null;
@@ -51,7 +51,7 @@ export function 기록남기기(자료: string | undefined, 함수: string, 인�
       try {
         writeFileSync(join(폴더, 파일), 그림!, { flag: 'wx' });
       } catch (e) {
-        r.못한것.push(`${파일} 남기기: ${까닭(e)}`);
+        r.못한것.push(`${파일} 남기기: ${이유(e)}`);
       }
     }
     if (나온것 !== undefined && 나온것.펼침.length > 0) {
@@ -59,7 +59,7 @@ export function 기록남기기(자료: string | undefined, 함수: string, 인�
       try {
         writeFileSync(join(폴더, 펼친파일이름(이름)), 비밀가리기(펼친파일글(나온것), 비밀들), { flag: 'wx' });
       } catch (e) {
-        r.못한것.push(`${펼친파일이름(이름)} 남기기: ${까닭(e)}`);
+        r.못한것.push(`${펼친파일이름(이름)} 남기기: ${이유(e)}`);
       }
     }
     // 한 장이 안 써져도 나머지는 남긴다
@@ -67,12 +67,12 @@ export function 기록남기기(자료: string | undefined, 함수: string, 인�
       try {
         writeFileSync(join(폴더, 도중파일이름(이름, 장.초)), 장.그림, { flag: 'wx' });
       } catch (e) {
-        r.못한것.push(`도중 화면 ${도중파일이름(이름, 장.초)} 남기기: ${까닭(e)}`);
+        r.못한것.push(`도중 화면 ${도중파일이름(이름, 장.초)} 남기기: ${이유(e)}`);
       }
     }
     return join(폴더, 이름);
   } catch (e) {
-    r.못한것.push(`기록 남기기: ${까닭(e)}`);
+    r.못한것.push(`기록 남기기: ${이유(e)}`);
     return null;
   }
 }
@@ -92,7 +92,7 @@ function 판멈춤줄(r: 조작결과, 기록: string | null): string[] {
   const 이름 = 기록 === null ? null : basename(기록);
   const 바뀐 = Object.entries(m.바뀐것).map(([k, [앞, 뒤]]) => `${k} ${앞}→${뒤}`);
   return [
-    `판 중간 멈춤 ${m.초.toFixed(0)}초 — ${m.까닭}`,
+    `판 중간 멈춤 ${m.초.toFixed(0)}초 — ${m.이유}`,
     `  그 순간 값: ${Object.entries(m.값).map(([k, v]) => `${k} ${v ?? '못 읽음'}`).join(' · ') || '없음'}${r.멈춤사진 === undefined || 이름 === null ? '' : ` · 사진 ${멈춤파일이름(이름)}`}`,
     `  20초 동안 수가 바뀐 것: ${바뀐.join(' · ') || '없음'}`,
     ...(m.로그.length === 0 ? ['  20초 동안 게임 로그: 없음'] : [`  20초 동안 게임 로그 ${m.로그.length}줄`, ...m.로그.slice(-10).map((x) => `    ${x.slice(0, 줄길이)}`)]),

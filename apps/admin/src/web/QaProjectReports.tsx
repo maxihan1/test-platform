@@ -21,7 +21,7 @@ const 오늘 = (): string => new Intl.DateTimeFormat('sv-SE', { timeZone: 시간
 function 만들기창({ projectId, on닫기 }: { projectId: number; on닫기: () => void }) {
   const t = use말();
   const 언어 = use언어();
-  const [꼴, set꼴] = useState<기간형태>('week');
+  const [형태, set형태] = useState<기간형태>('week');
   const 지금 = 오늘();
   const [직접, set직접] = useState(() => 빠른기간(지금, 'week'));
   const [중, set중] = useState(false);
@@ -29,7 +29,7 @@ function 만들기창({ projectId, on닫기 }: { projectId: number; on닫기: ()
   const [눌렀나, set눌렀나] = useState(false);
   const [묻나, set묻나] = useState(false);
   const { 상자, 첫오류로 } = use첫오류();
-  const 기간 = 꼴 === 'custom' ? 직접 : 빠른기간(지금, 꼴);
+  const 기간 = 형태 === 'custom' ? 직접 : 빠른기간(지금, 형태);
   const 빈날 = 기간.from === '' || 기간.to === '';
   const 시작오류 = 눌렀나 && 기간.from === '' ? t('시작일을 선택해 주세요') : null;
   const 끝오류 = 눌렀나 && 기간.to === '' ? t('종료일을 선택해 주세요') : null;
@@ -58,12 +58,12 @@ function 만들기창({ projectId, on닫기 }: { projectId: number; on닫기: ()
     <div className="qar-make" ref={상자} role="group" aria-label={t('리포트 기간')}>
       <div className="chip-group">
         {고르개.map((g) => (
-          <button key={g.값} type="button" className="chip" aria-pressed={꼴 === g.값} onClick={() => set꼴(g.값)}>
+          <button key={g.값} type="button" className="chip" aria-pressed={형태 === g.값} onClick={() => set형태(g.값)}>
             {g.이름}
           </button>
         ))}
       </div>
-      {꼴 === 'custom' ? (
+      {형태 === 'custom' ? (
         <div className="qar-dates">
           <div>
             <label>

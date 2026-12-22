@@ -116,7 +116,7 @@ function 남기기(a: 인자, 판: 판, 시작: number, 돈: { 상태들: string
   // 에이전트가 저장본을 갈 때 본다 — 다 봤을 때만 이번에 못 본 화면을 지운다
   writeFileSync(join(a.출력, 'summary.json'), JSON.stringify({ 멈춘까닭: 판.멈춘까닭, 따라가기: a.따라가기, 상태들: 돈.상태들, 예외: 돈.예외 }));
   const 걸러짐 = [...판.걸러짐].map(([주소, v]) => ({ 주소, ...v }));
-  const 뺀수 = 걸러짐.filter((x) => x.까닭 === '뺄 경로').length;
+  const 뺀수 = 걸러짐.filter((x) => x.이유 === '뺄 경로').length;
   writeFileSync(join(a.출력, 'index.json'), JSON.stringify({ 화면: 판.본, 걸러짐 }, null, 1));
   writeFileSync(join(a.출력, 'list.json'), JSON.stringify(목록, null, 1));
   // 화면 연결 — 자식은 읽지 않는다(대화 토큰). 에이전트가 화면 기록을 올릴 때 같이 올린다 (PRD-F6-02)
@@ -185,9 +185,9 @@ async function main(): Promise<void> {
         if (역할 === 기본역할) a.역할상태.set(상태, a.상태파일!);
         else {
           const 파일 = 역할파일(i);
-          const 까닭 = a.로그인 === null ? '로그인 스크립트(--login)가 없다' : 로그인돌리기(a.로그인, 파일, 역할);
-          if (까닭 !== null) {
-            console.error(`크롤: ${역할} 역할로 로그인 못 해 그 역할은 안 훑는다 — ${까닭}`);
+          const 이유 = a.로그인 === null ? '로그인 스크립트(--login)가 없다' : 로그인돌리기(a.로그인, 파일, 역할);
+          if (이유 !== null) {
+            console.error(`크롤: ${역할} 역할로 로그인 못 해 그 역할은 안 훑는다 — ${이유}`);
             돈.못돈.push(역할);
             continue;
           }

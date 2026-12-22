@@ -394,7 +394,7 @@ describe('웹준비결과', () => {
   });
   afterEach(() => rmSync(트리, { recursive: true, force: true }));
 
-  const 결과 = (기준: Map<string, string> | { 까닭: string } = new Map()) => 웹준비결과(트리, [도우미경로], 'mtw', 'MTW', 자료, 기록, () => 기준);
+  const 결과 = (기준: Map<string, string> | { 이유: string } = new Map()) => 웹준비결과(트리, [도우미경로], 'mtw', 'MTW', 자료, 기록, () => 기준);
 
   it('표본 실행 기록이 없으면 막고, 경로는 지도에 있어 통과한다', () => {
     const 들 = 결과();
@@ -432,7 +432,7 @@ describe('웹준비결과', () => {
   });
 
   it('기준 글을 못 읽으면 경고로만 내고, 바뀐 파일을 못 읽으면 건너뛴다', () => {
-    expect(결과({ 까닭: '기준 없음' }).find((r) => r.이름 === '웹 준비 도우미 표본 실행')).toMatchObject({ ok: true, 경고: true });
-    expect(웹준비결과(트리, { 까닭: 'x' }, 'mtw', 'MTW', 자료, 기록, () => new Map())).toEqual([expect.objectContaining({ ok: true, 경고: true })]);
+    expect(결과({ 이유: '기준 없음' }).find((r) => r.이름 === '웹 준비 도우미 표본 실행')).toMatchObject({ ok: true, 경고: true });
+    expect(웹준비결과(트리, { 이유: 'x' }, 'mtw', 'MTW', 자료, 기록, () => new Map())).toEqual([expect.objectContaining({ ok: true, 경고: true })]);
   });
 });

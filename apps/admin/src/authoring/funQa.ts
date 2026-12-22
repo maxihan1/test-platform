@@ -85,8 +85,8 @@ function 로그검사(v: unknown): string | null {
 }
 
 /** 리포트를 본다. 맞으면 리포트, 틀리면 사람이(AI 가) 고칠 수 있는 이유 한 줄. 접두사를 주면 항목 번호가 그 접두사로 시작해야 한다 */
-export function 리포트검사(v: unknown, 접두사?: string): { 리포트: 펀QA리포트 } | { 까닭: string } {
-  const 틀림 = (까닭: string) => ({ 까닭 });
+export function 리포트검사(v: unknown, 접두사?: string): { 리포트: 펀QA리포트 } | { 이유: string } {
+  const 틀림 = (이유: string) => ({ 이유 });
   if (!객체인가(v)) return 틀림('리포트는 JSON 객체다');
   const 남 = 키만(v, ['summary', 'caveat', 'build', 'stages', 'items', 'sim']);
   if (남 !== null) return 틀림(`모르는 칸 ${남}`);

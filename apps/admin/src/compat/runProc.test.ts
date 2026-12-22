@@ -22,7 +22,7 @@ describe('연결칸', () => {
 
   it('모바일 웹에서 Chrome 을 못 켜면 키를 싣지 않고 이유만 돌려준다', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ value: { message: '디바이스 없음' } }), { status: 404 })));
-    expect(await 연결칸(재료('WEB'), 'mobile', 'FA1')).toEqual({ 까닭: 'Device VISION 이 디바이스 Chrome 을 켜지 못했습니다: 디바이스 없음' });
+    expect(await 연결칸(재료('WEB'), 'mobile', 'FA1')).toEqual({ 이유: 'Device VISION 이 디바이스 Chrome 을 켜지 못했습니다: 디바이스 없음' });
   });
 
   it('android 앱 항목은 점검 · 앱 · 어드민 키를 싣는다', async () => {
@@ -49,7 +49,7 @@ describe('연결칸', () => {
       const r = await 연결칸(재, 'android', 'FA1');
       expect('칸' in r && r.칸.app).toMatch(/^http:\/\/hub\.test\/api\/builds\/72\/apk\?exp=\d+&sig=/);
       vi.stubEnv('PLATFORM_PUBLIC_URL', '');
-      expect(await 연결칸(재, 'android', 'FA1')).toEqual({ 까닭: '빌드 72 를 받을 주소를 못 만들었다 — PLATFORM_PUBLIC_URL 을 채운다' });
+      expect(await 연결칸(재, 'android', 'FA1')).toEqual({ 이유: '빌드 72 를 받을 주소를 못 만들었다 — PLATFORM_PUBLIC_URL 을 채운다' });
     } finally {
       vi.unstubAllEnvs();
     }

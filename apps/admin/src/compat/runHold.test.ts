@@ -16,7 +16,7 @@ vi.mock('./devices.js', () => ({
 }));
 vi.mock('./runStore.js', () => ({ 케이스끝: vi.fn(async () => undefined) }));
 vi.mock('../execution/pcFarm.js', () => ({
-  깐다: vi.fn(async (_팜: string, serial: string) => (serial === 'pc-bad' ? { 까닭: 'Device VISION 이 Windows 빌드를 설치하지 못했습니다: 디스크 부족' } : { 게임: 'CatsGo.exe' })),
+  깐다: vi.fn(async (_팜: string, serial: string) => (serial === 'pc-bad' ? { 이유: 'Device VISION 이 Windows 빌드를 설치하지 못했습니다: 디스크 부족' } : { 게임: 'CatsGo.exe' })),
 }));
 
 const 팜 = 'http://farm.test';

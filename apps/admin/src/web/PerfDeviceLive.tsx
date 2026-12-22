@@ -17,7 +17,7 @@ import { message } from './ui.js';
 /** 마지막 초에서 이만큼 앞부터 다시 받는다 — 팜이 숫자를 5초마다 묶어 보내 같은 초가 뒤늦게 온다 */
 const 겹침초 = 10;
 
-const 글 = (값: number | null | undefined, 꼴: (n: number) => string): string => (값 === null || 값 === undefined ? '-' : 꼴(값));
+const 글 = (값: number | null | undefined, 형태: (n: number) => string): string => (값 === null || 값 === undefined ? '-' : 형태(값));
 /** 타일의 작은 FPS 선이 보는 구간(초) */
 const 선구간 = 120;
 

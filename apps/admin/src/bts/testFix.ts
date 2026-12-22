@@ -148,8 +148,8 @@ const 결과틀 = z
   .refine((v) => {
     if (v.files === undefined || v.held === undefined) return true;
     const 든 = v.files.filter((f) => f.outcome === 'IN_PR');
-    const 까닭 = new Set(든.flatMap((f) => (f.why === undefined ? [] : [f.why])));
-    return 까닭.size === new Set(v.held).size && [...까닭].every((k) => (v.held as string[]).includes(k)) && (v.autoMerge !== true || 든.length > 0);
+    const 이유 = new Set(든.flatMap((f) => (f.why === undefined ? [] : [f.why])));
+    return 이유.size === new Set(v.held).size && [...이유].every((k) => (v.held as string[]).includes(k)) && (v.autoMerge !== true || 든.length > 0);
   });
 
 /** 자동 병합에 걸린 이유 — 빈 배열이면 자동 병합한다. 판정 칸이 없거나 형태가 틀리면 「재지 못함」 (도메인/BTS §3.12 「테스트 수정 바퀴」 3) */
@@ -228,7 +228,7 @@ export async function 테스트수정PR열림(요청: { serviceId: number; param
       다시넣을.push({ 줄, 수정: 끝.수정 });
     } else {
       // PR 주소를 비워 둔다 — 반영 뒤 복원(제외복원)이 이 줄을 PR 에 들지 않은 줄로 찾는다
-      await pool.query(`UPDATE bts_test_fix SET pr_url = NULL, state = $2, reason = $3, updated_at = now() WHERE id = $1`, [줄.id, 끝.끝, 끝.끝 === 'FAILED' ? await 요약가리기(뿌리번호, 끝.까닭) : null]);
+      await pool.query(`UPDATE bts_test_fix SET pr_url = NULL, state = $2, reason = $3, updated_at = now() WHERE id = $1`, [줄.id, 끝.끝, 끝.끝 === 'FAILED' ? await 요약가리기(뿌리번호, 끝.이유) : null]);
     }
   }
   const 든줄 = (

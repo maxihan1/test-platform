@@ -37,7 +37,7 @@ export const 흔들림글 = '수정 전 실행에서 통과해 수정하지 않�
 export const 먼저반영글 = '기대 결과를 변경하는 수정은 다음 정각에 기획서 변경과 함께 따로 PR 을 열어요. 그 PR 은 사람이 반영해요';
 
 /** QUEUED 는 기대 결과가 그대로인 파일을 먼저 반영하려고 PR 에서 뗀 케이스다(PRD_WAIT). 수정은 그 케이스의 수정 내용이다 */
-export type 케이스끝 = { 끝: 'IN_PR' } | { 끝: 'FLAKY' } | { 끝: 'FAILED'; 까닭: string } | { 끝: 'QUEUED'; 수정: string };
+export type 케이스끝 = { 끝: 'IN_PR' } | { 끝: 'FLAKY' } | { 끝: 'FAILED'; 이유: string } | { 끝: 'QUEUED'; 수정: string };
 
 /** 뺀 파일 케이스의 이유 — 자식이 남긴 해 본 것을 뒤에 붙인다. 다음 묶음이 prior 로 이어받는다. 이전 에이전트는 note 에 이유 글을 그대로 실어 그때는 이유 글만이다 (도메인/BTS §3.12 "테스트 수정 묶음" 4) */
 const 제외이유 = (글: string, 해본: string | undefined): string => (해본 === undefined || 해본 === '' || 해본 === 글 ? 글 : `${글} — ${해본}`.slice(0, 300));
@@ -54,7 +54,7 @@ export function 케이스끝들(결과: unknown): Map<string, 케이스끝> | nu
   const 끝 = new Map<string, 케이스끝>();
   for (const c of 케이스 ?? []) {
     if (c.outcome === 'FLAKY') 끝.set(c.tcId, { 끝: 'FLAKY' });
-    else if (c.outcome === 'NOT_FOUND') 끝.set(c.tcId, { 끝: 'FAILED', 까닭: c.note === undefined || c.note === '' ? 고칠곳없음 : `${고칠곳없음} — ${c.note}` });
+    else if (c.outcome === 'NOT_FOUND') 끝.set(c.tcId, { 끝: 'FAILED', 이유: c.note === undefined || c.note === '' ? 고칠곳없음 : `${고칠곳없음} — ${c.note}` });
   }
   // 파일 판정이 이긴다 — 뺀 파일의 케이스는 에이전트가 NOT_FOUND 로도 싣지만 이유는 파일 쪽이 정확하다
   const 해본 = new Map((케이스 ?? []).map((c) => [c.tcId, c]));
@@ -62,7 +62,7 @@ export function 케이스끝들(결과: unknown): Map<string, 케이스끝> | nu
     if (f.outcome !== 'DROPPED' || f.why === undefined) continue;
     for (const t of f.tcIds) {
       const c = 해본.get(t);
-      if (끝.get(t)?.끝 !== 'FLAKY') 끝.set(t, f.why === 'PRD_WAIT' ? { 끝: 'QUEUED', 수정: (c?.fix ?? c?.note ?? '').trim() } : { 끝: 'FAILED', 까닭: 제외이유(이유글[f.why], c?.note) });
+      if (끝.get(t)?.끝 !== 'FLAKY') 끝.set(t, f.why === 'PRD_WAIT' ? { 끝: 'QUEUED', 수정: (c?.fix ?? c?.note ?? '').trim() } : { 끝: 'FAILED', 이유: 제외이유(이유글[f.why], c?.note) });
     }
   }
   return 끝;
@@ -112,9 +112,9 @@ export async function 먼저반영대기(줄: { id: string; project_id: string; 
 }
 
 /** 끝낸 줄의 복원 댓글 — [테스트 수정] 줄은 사람 확인 글, 닫기 사유 줄은 상태를 안 바꾸는 알림 글이다 */
-function 복원글(종류: string | null | undefined, state: string, 까닭: string | null): string {
+function 복원글(종류: string | null | undefined, state: string, 이유: string | null): string {
   if (state === 'FLAKY') return 흔들림글;
-  return 닫힌줄인가(종류) ? 닫힌복원글(까닭 ?? 고칠곳없음) : `${사람확인글} — ${까닭 ?? 고칠곳없음}`;
+  return 닫힌줄인가(종류) ? 닫힌복원글(이유 ?? 고칠곳없음) : `${사람확인글} — ${이유 ?? 고칠곳없음}`;
 }
 
 interface 끝낸줄 extends 이슈자리 {

@@ -60,7 +60,7 @@ function 받은창들(몸: unknown): (저장한창 & { 글: string; 훑은때: s
   );
 }
 
-const 까닭 = (e: unknown): string => (e instanceof Error ? e.message : String(e));
+const 이유 = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
 /** 지도 · 맵 글 하나를 받아 자료 폴더에 쓴다 — 못 받으면 이유(작성은 간다) */
 export async function 글받기(통로: 화면통로, 자료: string, 길: 'game-map' | 'game-route', 자리: string): Promise<string | null> {
@@ -71,7 +71,7 @@ export async function 글받기(통로: 화면통로, 자료: string, 길: 'game
     새로쓰기(join(자료, 자리), 글);
     return null;
   } catch (e) {
-    return 까닭(e);
+    return 이유(e);
   }
 }
 
@@ -99,7 +99,7 @@ export async function 게임준비(통로: 화면통로, 자료: string): Promis
       새로쓰기(join(저장본, 'index.json'), JSON.stringify(목록));
     }
   } catch (e) {
-    못받음('창 기록 저장본', 까닭(e));
+    못받음('창 기록 저장본', 이유(e));
   }
   // 조작 맵은 경로 검색 명령이 읽는다 — 못 받으면 맵이 빈 것과 같아 목표를 전부 폰에서 해 본다 (도메인/게임 §3.10 「탐색 플레이 · 조작 맵」)
   for (const [길, 무엇, 자리] of [['game-map', '게임 지도', 게임자리.지도], ['game-route', '조작 맵', 게임자리.맵]] as const) {
@@ -131,7 +131,7 @@ export function 안다룬요소줄(자료: string, 케이스폴더: string, 비�
     if (계정섞였나(남은, 비밀)) return [`게임 지도: 아직 안 다룬 요소 ${남은.length}개 / ${열쇠.size}개 — 열쇠에 테스트 계정 비밀번호가 들어 있어 안 적음`];
     return [`게임 지도: 아직 안 다룬 요소 ${남은.length}개 / ${열쇠.size}개 — ${남은.slice(0, 안다룬상한).join(', ')}${남은.length > 안다룬상한 ? ` 외 ${남은.length - 안다룬상한}개` : ''}`];
   } catch (e) {
-    return [`게임 지도: 안 다룬 요소를 못 셈 — ${까닭(e)}`];
+    return [`게임 지도: 안 다룬 요소를 못 셈 — ${이유(e)}`];
   }
 }
 
@@ -243,7 +243,7 @@ async function 창올리기(통로: 화면통로, 자료: string, 비밀: readon
       (끝.status === 200 ? '' : ` · 찾은 창 저장 실패(서버 ${끝.status})`)
     );
   } catch (e) {
-    return `게임 창 기록 저장: 실패 — ${까닭(e)}`;
+    return `게임 창 기록 저장: 실패 — ${이유(e)}`;
   }
 }
 
@@ -267,6 +267,6 @@ async function 요소올리기(통로: 화면통로, 자료: string, 비밀: rea
     const 자리 = (답.몸 as { detail?: unknown } | null)?.detail;
     return `게임 지도: 못 올림 — 서버 ${답.status}${typeof 자리 === 'string' ? ` (${자리.slice(0, 100)})` : ''}`;
   } catch (e) {
-    return `게임 지도: 못 올림 — ${까닭(e)}`;
+    return `게임 지도: 못 올림 — ${이유(e)}`;
   }
 }

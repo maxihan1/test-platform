@@ -7,7 +7,7 @@ import { 배우는중인가 } from './authoring-learn-retro.js';
 /** 돌린다의 해본다 — 던지면 못한것에 적고 null */
 export type 해보기 = <T>(무엇: string, 일: () => Promise<T>) => Promise<T | null>;
 
-const 까닭 = (e: unknown): string => (e instanceof Error ? e.message : String(e));
+const 이유 = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
 export interface 풀림 {
   /** 함수가 도는 배율 — 풀었으면 푼 뒤 값 */
@@ -66,7 +66,7 @@ export async function 멈추기(게임: Pick<Game, 'timeScale' | 'setTimeScale'>
   try {
     멈춤표시쓰기(자료, 배율바꿈 && 풀린배율 !== null ? 풀린배율 : 지금);
   } catch (e) {
-    return 못남김(`멈춤 표시를 못 써서 멈추지 않았다(${까닭(e)})`);
+    return 못남김(`멈춤 표시를 못 써서 멈추지 않았다(${이유(e)})`);
   }
   if (함수가멈춤) return { 멈춘뒤배율: 0, 알림말: [] };
   await 해본다('시간 배율 멈추기', () => 게임.setTimeScale(0));

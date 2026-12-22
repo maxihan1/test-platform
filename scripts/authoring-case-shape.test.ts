@@ -5,7 +5,7 @@ import { 모양확인들, 문구모양, 코드모양 } from './authoring-case-sh
 import { 읽기 } from './authoring-held-apply.js';
 
 const 절차 = (몸: string): string => `test(spec, async ({ page }) => {\n  await test.step('누른다', async () => {\n${몸}\n  });\n});\n`;
-const 종류들 = (글: string) => 코드모양(읽기(글)).map((x) => x.갈래);
+const 종류들 = (글: string) => 코드모양(읽기(글)).map((x) => x.종류);
 
 describe('코드모양 — 기다림', () => {
   it('누른 뒤 기다림 없이 isVisible 을 읽으면 짚는다', () => {
@@ -47,7 +47,7 @@ describe('코드모양 — 기다림', () => {
 describe('코드모양 — 화면 요소', () => {
   it('케이스 파일 안 getBy · page.goto 를 짚고 Page Object 메서드는 넘긴다', () => {
     const 글 = 절차(`    await page.goto('/board');\n    await 줄.getByRole('button', { name: '수정' }).click();\n    await 게시판.글쓰기();`);
-    expect(코드모양(읽기(글)).map((x) => [x.갈래, x.줄])).toEqual([
+    expect(코드모양(읽기(글)).map((x) => [x.종류, x.줄])).toEqual([
       ['화면 요소', 3],
       ['화면 요소', 4],
     ]);
@@ -158,8 +158,8 @@ describe('문구모양', () => {
 describe('모양확인들', () => {
   it('볼 tcId 만 줄로 만든다 — 줄 번호가 없는 문구 지적은 줄을 빼고 적는다', () => {
     const 케이스들 = [
-      { tcId: 'A-FN-001', 모양: [{ 갈래: '문구' as const, 줄: 0, 글: 'name 「x」 — y' }] },
-      { tcId: 'A-FN-002', 모양: [{ 갈래: '기다림' as const, 줄: 7, 글: '「z」 — w' }] },
+      { tcId: 'A-FN-001', 모양: [{ 종류: '문구' as const, 줄: 0, 글: 'name 「x」 — y' }] },
+      { tcId: 'A-FN-002', 모양: [{ 종류: '기다림' as const, 줄: 7, 글: '「z」 — w' }] },
     ];
     expect(모양확인들(케이스들, new Set(['A-FN-002']))).toEqual(['A-FN-002 7줄 [기다림] 「z」 — w']);
     expect(모양확인들(케이스들)).toHaveLength(2);

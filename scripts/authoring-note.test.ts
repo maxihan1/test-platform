@@ -158,10 +158,10 @@ describe('출력 읽기', () => {
   });
 
   it('JSON 이 아니거나 형태가 틀리면 이유를 낸다', () => {
-    expect(출력읽기('abc')).toHaveProperty('까닭');
-    expect(출력읽기('{}')).toHaveProperty('까닭');
-    expect(출력읽기(JSON.stringify({ docs: [{ name: 'a' }] }))).toHaveProperty('까닭');
-    expect(출력읽기(JSON.stringify({ docs: [], remove: [1] }))).toHaveProperty('까닭');
+    expect(출력읽기('abc')).toHaveProperty('이유');
+    expect(출력읽기('{}')).toHaveProperty('이유');
+    expect(출력읽기(JSON.stringify({ docs: [{ name: 'a' }] }))).toHaveProperty('이유');
+    expect(출력읽기(JSON.stringify({ docs: [], remove: [1] }))).toHaveProperty('이유');
   });
 });
 

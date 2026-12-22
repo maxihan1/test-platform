@@ -62,16 +62,16 @@ export async function 디바이스로돌린다(단위들: readonly 실행단위[
   const { runId, 멈췄나, 돌기 } = 설정;
   const 부르기 = 설정.부르기 ?? fetch;
   const 쉬기 = 설정.쉬기 ?? ((ms: number) => new Promise<void>((깨운다) => setTimeout(깨운다, ms)));
-  const 닫는다 = async (목록: readonly 실행단위[], 까닭: string, stack?: string): Promise<void> => {
-    for (const u of 목록) if (!멈췄나()) await 단위를닫는다(u, 까닭, stack);
+  const 닫는다 = async (목록: readonly 실행단위[], 이유: string, stack?: string): Promise<void> => {
+    for (const u of 목록) if (!멈췄나()) await 단위를닫는다(u, 이유, stack);
   };
 
   // 실행을 만들 때 닫기로 한 멀티 디바이스 케이스(두 계정이 같거나 없다)는 러너에 안 보낸다
   const 남은: 실행단위[] = [];
   for (const u of 단위들) {
-    const 까닭 = 표(u)?.닫을까닭;
-    if (까닭 === undefined) 남은.push(u);
-    else await 닫는다([u], 까닭);
+    const 이유 = 표(u)?.닫을까닭;
+    if (이유 === undefined) 남은.push(u);
+    else await 닫는다([u], 이유);
   }
   if (남은.length === 0) return;
   const 팜 = 팜주소();
@@ -108,40 +108,40 @@ export async function 디바이스로돌린다(단위들: readonly 실행단위[
   const 예약 = 고른.length > 0 ? await 회차예약들(runId) : new Map<string, 회차예약>();
 
   // 할당 한 번 — 답을 못 받으면 닿지 못한 이유고, 할당했는데 이 서버의 다른 실행이 먼저 잠갔으면 그쪽이 쓴다
-  const 한번 = async (부름: () => ReturnType<typeof 조건잡기>): Promise<{ 까닭: string; 다시: boolean } | null> => {
+  const 한번 = async (부름: () => ReturnType<typeof 조건잡기>): Promise<{ 이유: string; 다시: boolean } | null> => {
     let 답: Awaited<ReturnType<typeof 조건잡기>>;
     try {
       답 = await 부름();
     } catch (err) {
       // VISION 이 할당해 둔 디바이스는 조건잡기 · 번호잡기가 같은 번호표로 반납하고 던진다 (러너 §5.2 "번호표")
-      return { 까닭: `Device VISION 에 닿지 못했습니다: ${글(err)}`, 다시: false };
+      return { 이유: `Device VISION 에 닿지 못했습니다: ${글(err)}`, 다시: false };
     }
-    if ('거절' in 답) return { 까닭: 답.거절, 다시: 답.다시 };
+    if ('거절' in 답) return { 이유: 답.거절, 다시: 답.다시 };
     // 이 서버의 다른 실행 · 시험 실행 · 화면 읽기가 먼저 잠갔으면 그쪽이 쓴다. 조건 할당은 빈 디바이스만 주고 번호 할당은 exclusive 라 이 할당은 이번 요청 것뿐이다.
     // 할당해 보기를 마치면 반납한다. 안 하면 할당 시간 내내 묶인다 (실행 §3.2 "디바이스 줄이 디바이스마다로 바뀐다" · LEFT-F1-08)
     if (!디바이스를바로잡는다(답.serial)) {
       진할당.push(답);
-      return { 까닭: 이서버가쓰는중, 다시: true };
+      return { 이유: 이서버가쓰는중, 다시: true };
     }
     잡은.push(답);
     return null;
   };
   // 못 잡으면 이유와 기다리면 풀릴 수 있는지(빈 디바이스가 없을 뿐인지)
-  const 하나잡기 = async (): Promise<{ 까닭: string; 다시: boolean } | null> => {
+  const 하나잡기 = async (): Promise<{ 이유: string; 다시: boolean } | null> => {
     const 분 = 게임 ? 게임잡는_분 : 앱잡는_분;
     if (고른.length === 0) return 한번(async () => 조건잡기(팜, 분, await 다시받기(), 패키지, 부르기, 쉬기, 표시));
     // 선택한 디바이스를 차례로 할당해 본다 — 사용 중이거나 이 서버의 다른 실행이 쥔 디바이스는 건너뛰고 다음 것으로 간다.
     // 다 안 되면 기다리면 풀릴 거절(사용 중)을 먼저 알린다 — 빠진 디바이스 하나 때문에 쓰는 중인 다른 디바이스를 안 기다리면 안 된다 (실행 §3.2 "디바이스 선택")
-    let 못: { 까닭: string; 다시: boolean } | null = null;
+    let 못: { 이유: string; 다시: boolean } | null = null;
     for (const s of 고른.filter((x) => !잡은.some((d) => d.serial === x))) {
       const 받음 = await 한번(async () => 번호잡기(팜, s, 분, await 다시받기(), 부르기, 표시, 예약.get(s)?.번호표));
       if (받음 === null) return null;
       // 예약 구간이 지나 VISION 이 거절했으면 다음 예약이 쓰는 중이라 기다려도 안 풀린다 — 뒤 줄도 기다리지 않고 닫는다 (§3.16 "완료 시각을 넘기면").
       // 닿지 못함 · 이 서버의 다른 실행이 잠금은 VISION 거절이 아니라 그 이유 그대로다
-      const 이번 = 받음.다시 && 받음.까닭 !== 이서버가쓰는중 && 예약이지났나(예약.get(s)) ? { 까닭: 예약지남, 다시: false } : 받음;
+      const 이번 = 받음.다시 && 받음.이유 !== 이서버가쓰는중 && 예약이지났나(예약.get(s)) ? { 이유: 예약지남, 다시: false } : 받음;
       if (못 === null || (이번.다시 && !못.다시)) 못 = 이번;
     }
-    return 못 ?? { 까닭: 'Device VISION 이 디바이스를 할당하지 않았습니다: 선택한 디바이스를 모두 쓰고 있습니다', 다시: false };
+    return 못 ?? { 이유: 'Device VISION 이 디바이스를 할당하지 않았습니다: 선택한 디바이스를 모두 쓰고 있습니다', 다시: false };
   };
   const 놓기 = async (d: 잡은디바이스): Promise<void> => {
     const 자리 = 잡은.indexOf(d);
@@ -170,7 +170,7 @@ export async function 디바이스로돌린다(단위들: readonly 실행단위[
   try {
     // 1. 보통 묶음 — 고른 대수와 묶음 수 가운데 작은 수만큼 잡는다. 덜 잡히면 잡힌 만큼으로 돈다. 혼자 도는 줄만 있으면 한 대다
     const 바라는 = 묶음들.length > 0 ? Math.min(표(남은[0]!)?.대수 ?? 1, 묶음들.length) : 혼자.length > 0 ? 1 : 0;
-    let 못잡음: { 까닭: string; 다시: boolean } | null = null;
+    let 못잡음: { 이유: string; 다시: boolean } | null = null;
     while (잡은.length < 바라는 && !멈췄나()) {
       못잡음 = await 하나잡기();
       if (못잡음 === null) continue;
@@ -184,7 +184,7 @@ export async function 디바이스로돌린다(단위들: readonly 실행단위[
     await 진할당반납();
     if (바라는 > 0 && 잡은.length === 0) {
       // 한 대도 못 잡으면 지금 규칙 그대로다 — 그 항목들은 그 이유의 NA (러너 §5.2 "못 잡으면 그 항목만 NA 다")
-      if (못잡음 !== null) await 닫는다([...묶음들.flatMap((m) => m.단위들), ...혼자], 못잡음.까닭);
+      if (못잡음 !== null) await 닫는다([...묶음들.flatMap((m) => m.단위들), ...혼자], 못잡음.이유);
     } else {
       // 혼자 도는 줄이 끝날 때까지 건다 — 그동안 멀티 디바이스 케이스에 쓸 둘째 디바이스가 쉬며 기다린다
       const 쉬는동안 = setInterval(() => void 늘리기([...잡은]), 쉬는동안_늘리는_ms);
@@ -207,13 +207,13 @@ export async function 디바이스로돌린다(단위들: readonly 실행단위[
     // ponytail: 두 실행이 같은 순간에 잡아 보면 한 대씩 잡았다 놓기를 되풀이할 수 있다. 자주 나면 이 서버에서 한 실행만 쥔 채 기다리게 한다.
     // 기다려도 안 풀리는 거절(그 앱이 남는 디바이스 0대 · 토큰 · 팜에 못 닿음)은 기다리지 않고 그 이유로 닫는다
     if (멀티.length > 0 && !멈췄나()) {
-      let 까닭 = 두대못받음;
+      let 이유 = 두대못받음;
       // 시계 대신 횟수로 센다 — 1분마다 30번이면 30분이다
       for (let 번 = 0; 잡은.length < 2 && !멈췄나(); ) {
         const 못 = await 하나잡기();
         if (못 === null) continue;
         if (!못.다시) {
-          까닭 = 못.까닭;
+          이유 = 못.이유;
           break;
         }
         if ((번 += 1) > 멀티기다림_ms / 다시_잡기_ms) break;
@@ -222,7 +222,7 @@ export async function 디바이스로돌린다(단위들: readonly 실행단위[
       }
       await 진할당반납();
       if (잡은.length < 2) {
-        await 닫는다(멀티, 까닭);
+        await 닫는다(멀티, 이유);
         return;
       }
       for (const u of 멀티) {

@@ -84,8 +84,8 @@ async function 빌드파일(buildId: number): Promise<string | null> {
  * 항목을 차례로 돌리고 놓는다. 폰 게임 실행과 같은 형태고 폰 디바이스 줄은 안 쓴다 (도메인/게임 §3.10 「실행 하나의 흐름」)
  */
 async function PC실행(runId: number, 단위들: 실행단위[]): Promise<void> {
-  const 닫는다 = async (까닭: string): Promise<void> => {
-    for (const 단위 of 단위들) if (!멈춘실행.has(runId)) await 단위를닫는다(단위, 까닭);
+  const 닫는다 = async (이유: string): Promise<void> => {
+    for (const 단위 of 단위들) if (!멈춘실행.has(runId)) await 단위를닫는다(단위, 이유);
   };
   await PC차례(async () => {
     const 팜 = 팜주소();

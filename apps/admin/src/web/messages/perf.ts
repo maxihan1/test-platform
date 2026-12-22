@@ -31,7 +31,7 @@ export const 성능말: Record<string, string> = {
   'Swagger 가져오기': 'Import Swagger',
   'JMeter · nGrinder 가져오기': 'Import JMeter·nGrinder',
   'AI 가 트랜잭션 목록을 만드는 중입니다. 녹화는 몇 분 걸립니다': 'AI is building the transaction list. Recording takes a few minutes',
-  'AI 가 만들지 못했습니다. {까닭}': 'AI could not build it. {까닭}',
+  'AI 가 만들지 못했습니다. {이유}': 'AI could not build it. {이유}',
   '.jmx 또는 nGrinder 스크립트 파일': '.jmx or nGrinder script file',
   '변환하지 못한 부분(BeanShell · 자바 코드)은 따로 보여 줍니다. 1MB까지 업로드할 수 있습니다': 'Parts that cannot be converted (BeanShell, Java code) are listed separately. Up to 1MB',
   'E2E 시나리오와 대상 서버를 선택해 주세요': 'Pick an E2E scenario and a target server',

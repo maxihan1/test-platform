@@ -176,11 +176,11 @@ export function 목표풀기(열쇠들: readonly string[]): 목표 | null {
 }
 
 /** 출발 — 준 열쇠가 있으면 그것, 없으면 맵의 장면 첫 화면이 하나일 때만. 못 정하면 이유 */
-export function 출발고르기(행들: 맵행[], 준것?: string): { 출발: string } | { 까닭: string } {
+export function 출발고르기(행들: 맵행[], 준것?: string): { 출발: string } | { 이유: string } {
   if (준것 !== undefined) return { 출발: 준것 };
   const 첫화면들 = 장면첫화면들(행들);
   if (첫화면들.length === 1) return { 출발: 첫화면들[0]! };
-  return { 까닭: `장면 첫 화면(game:<장면>)이 ${첫화면들.length === 0 ? '맵에 없다' : `여럿이다 — ${첫화면들.join(' · ')}`} — 로그인 직후 화면 키를 출발로 준다` };
+  return { 이유: `장면 첫 화면(game:<장면>)이 ${첫화면들.length === 0 ? '맵에 없다' : `여럿이다 — ${첫화면들.join(' · ')}`} — 로그인 직후 화면 키를 출발로 준다` };
 }
 
 const 쓰는법 = '쓰는 법: npx tsx scripts/authoring-game-route.ts <자료 폴더> <목표 열쇠…> [--from <출발 열쇠>] — 목표 열쇠는 state:<이름>=<값>,… 와 창 · 구역 열쇠 하나';
@@ -202,8 +202,8 @@ export function 실행(인자: string[]): number {
   }
   if (맵.틀림 !== null) console.error(`[경로 검색] ${맵.틀림} — 이번 작성이 적은 행은 빼고 찾는다`);
   const 출발 = 출발고르기(맵.행들, 준출발);
-  if ('까닭' in 출발) {
-    console.error(`[경로 검색] ${출발.까닭.replace('출발로 준다', '--from 으로 준다')}`);
+  if ('이유' in 출발) {
+    console.error(`[경로 검색] ${출발.이유.replace('출발로 준다', '--from 으로 준다')}`);
     return 2;
   }
   const { 줄들, 다찾음 } = 경로(맵.행들, 목표, 출발.출발);

@@ -23,7 +23,7 @@ function 폭들(수: number): number[] {
   return Array.from({ length: 수 }, (_, i) => (i === 수 - 1 ? 글폭 - 하나 * (수 - 1) : 하나));
 }
 
-function 표(d: Extract<덩이, { 꼴: '표' }>): string {
+function 표(d: Extract<덩이, { 형태: '표' }>): string {
   const 수 = Math.max(d.머리.length, ...d.줄.map((z) => z.칸.length));
   const 폭 = 폭들(수);
   const 선 = ['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map((자리) => `<w:${자리} w:val="single" w:sz="4" w:space="0" w:color="C9C5BF"/>`).join('');
@@ -53,11 +53,11 @@ function 표(d: Extract<덩이, { 꼴: '표' }>): string {
 }
 
 export function 덩이로(d: 덩이): string {
-  switch (d.꼴) {
+  switch (d.형태) {
     case '절':
-      return 문단(d.글, { 꼴: 'Heading1' });
+      return 문단(d.글, { 형태: 'Heading1' });
     case '소절':
-      return 문단(d.글, { 꼴: 'Heading2' });
+      return 문단(d.글, { 형태: 'Heading2' });
     case '구분':
       // 띠는 제목 단계가 아니다 — 아래 호환성 · 성능 · 안정화가 기능 · UI · E2E 와 같은 Heading1 이라 띠까지 Heading1 이면 탐색 창에서 한 단으로 늘어선다
       return 문단(`━━ ${d.글} ━━`, { 꾸밈: `<w:b/><w:color w:val="${강조글색}"/>` });
@@ -71,7 +71,7 @@ export function 덩이로(d: 덩이): string {
     case '표':
       return 표(d);
     case 'AI상자':
-      return d.글들.map((g) => 덩이로({ 꼴: '글', ...g })).join('');
+      return d.글들.map((g) => 덩이로({ 형태: '글', ...g })).join('');
     case '흐름':
       return 문단(d.단계.map((s) => `${s.글} · ${s.판정}`).join(' → '));
   }
@@ -80,13 +80,13 @@ export function 덩이로(d: 덩이): string {
 export function renderQaReportDocx(재료: 문서재료): Promise<Buffer> {
   const r = 재료.리포트;
   const 몸 = [
-    문단(리포트제목(r), { 꼴: 'Title' }),
+    문단(리포트제목(r), { 형태: 'Title' }),
     문단(`버전 ${r.version} · ${r.approval === null ? '승인 전' : '승인됨'} · ${시각(r.updatedAt)} 기준`, { 꾸밈: `<w:color w:val="${흐린글색}"/>` }),
     ...(r.approval === null ? [] : [문단(승인뒤다시, { 꾸밈: `<w:color w:val="${흐린글색}"/>` })]),
     ...첫장글(r).map(덩이로),
     ...구획들(재료).flatMap((g) => [
       ...g.머리.map(덩이로),
-      ...(g.케이스 === undefined ? [] : [덩이로({ 꼴: '소절', 글: '케이스' }), 덩이로(케이스목록(재료.항목.filter((i) => 재료.종류.get(i.tcId) === g.케이스)))]),
+      ...(g.케이스 === undefined ? [] : [덩이로({ 형태: '소절', 글: '케이스' }), 덩이로(케이스목록(재료.항목.filter((i) => 재료.종류.get(i.tcId) === g.케이스)))]),
       ...(g.시나리오 ?? []).flatMap((s) => [...s.머리.map(덩이로), 덩이로(단계목록(s.doc))]),
     ]),
   ].join('');

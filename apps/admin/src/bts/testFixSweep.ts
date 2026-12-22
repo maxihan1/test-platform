@@ -58,7 +58,7 @@ async function PR없이끝(뿌리번호: string): Promise<void> {
       x.id,
       flaky ? 'FLAKY' : 'FAILED',
       // 자식이 해 본 것은 실패 실행의 비밀값을 가려 남긴다. 반영 뒤 복원 댓글로 나간다
-      flaky ? null : 끝?.끝 === 'FAILED' ? await 요약가리기(Number(뿌리번호), 끝.까닭) : 고칠곳없음,
+      flaky ? null : 끝?.끝 === 'FAILED' ? await 요약가리기(Number(뿌리번호), 끝.이유) : 고칠곳없음,
     ]);
   }
 }
@@ -103,10 +103,10 @@ async function 남은묶음정리(부르기: 부르기함수): Promise<void> {
 /** 고침 작성이 PR 없이 끝났거나 실패 · 중단 · 삭제됐으면 되돌리거나 케이스 끝대로 끝내고, 묶음이 다 끝났으면 정리한다 */
 async function 작성끝살피기(줄: 줄, 부르기: 부르기함수): Promise<boolean> {
   if (줄.issue_key === null) return 게임작성끝살피기(줄);
-  const 까닭 = await 작성끝이유(줄);
-  if (까닭 === null) return false;
-  if (까닭 === 고칠곳없음 && 줄.request_id !== null) await PR없이끝(줄.request_id);
-  else if (await 이어가나(줄, 부르기)) await 되돌리기(줄, 까닭);
+  const 이유 = await 작성끝이유(줄);
+  if (이유 === null) return false;
+  if (이유 === 고칠곳없음 && 줄.request_id !== null) await PR없이끝(줄.request_id);
+  else if (await 이어가나(줄, 부르기)) await 되돌리기(줄, 이유);
   if (줄.request_id !== null) await 묶음정리(줄.request_id, 부르기);
   return true;
 }

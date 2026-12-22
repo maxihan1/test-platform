@@ -30,7 +30,7 @@ const 최대초 = 300;
 /** 게임이 멎었을 때 기다리는 한도 — 셸이 먼저 끊으면 기록이 없다 */
 const 거둠ms = 25_000;
 
-const 까닭 = (e: unknown): string => (e instanceof Error ? e.message : String(e));
+const 이유 = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 const 쉼 = (ms: number): Promise<void> => new Promise((깨운다) => setTimeout(깨운다, ms));
 
 export interface 인자들 {
@@ -98,7 +98,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
   try {
     비밀들 = 것?.비밀들 ?? 환경비밀번호들(env);
   } catch (e) {
-    console.error(`[지켜보기] ${까닭(e)}`);
+    console.error(`[지켜보기] ${이유(e)}`);
     return 2;
   }
   const 환경 = 것?.환경 ?? { ...env, ...게임환경(폰), PLATFORM_PAD: '', PLATFORM_GAME_POPUPS: 돌발팝업값(자료) };
@@ -131,7 +131,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     그만 = true;
     await Promise.race([보기, 쉼(거둠ms)]);
   } catch (e) {
-    console.error(`[지켜보기] 게임에 못 붙었다 — ${비밀가리기(까닭(e), 비밀들)}`);
+    console.error(`[지켜보기] 게임에 못 붙었다 — ${비밀가리기(이유(e), 비밀들)}`);
     return 2;
   } finally {
     그만 = true;

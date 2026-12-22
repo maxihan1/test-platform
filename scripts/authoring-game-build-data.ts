@@ -153,7 +153,7 @@ const 지울것 = (자료: string): void => {
  */
 export async function 게임빌드데이터꺼내기(입력: 꺼내기입력): Promise<void> {
   const { 자료, 알린다, 캐시자리 } = 입력;
-  const 건너뜀 = (까닭: string): void => 알린다(`게임 빌드 데이터를 안 꺼낸다(작성은 간다): ${까닭}`);
+  const 건너뜀 = (이유: string): void => 알린다(`게임 빌드 데이터를 안 꺼낸다(작성은 간다): ${이유}`);
   const 링크 = 입력.링크 ?? 안전히읽기(자료, basename(앱링크파일(자료)), 8_192)?.trim() ?? '';
   const 주소 = 링크 === '' ? null : 받을주소(링크, 입력.관리주소);
   const 빌드 = 링크 === '' ? null : 빌드열쇠(링크);

@@ -7,7 +7,7 @@ import type { SecRow } from '../perf/judge.js';
 import type { 곡선칸 } from './difficultyCurve.js';
 import type { 실패유형 } from './failureType.js';
 import type { 리포트응답 } from './qaReportDoc.js';
-import type { 까닭, 테스트줄 } from './qaReportChanges.js';
+import type { 이유, 테스트줄 } from './qaReportChanges.js';
 import type { 첫장 } from './qaReportSummary.js';
 import { 남은리스크, 승인 } from './qaReportTextEnd.js';
 import { 결과글, 종류이름, 품질특성 } from './qaReportWords.js';
@@ -24,14 +24,14 @@ export interface 표줄 {
 
 export type 덩이 =
   /** 상자 — 남은 리스크는 AI 상자, 승인은 점선 상자로 절 몸을 감싼다(HTML). 접기 — HTML 응답만 제목 옆에 요약(건수)을 단다. 절은 펼쳐 두고 긴 표만 앞 10줄을 보인다(PDF · 워드는 요약 없이 다 펼친다) */
-  | { 꼴: '절'; 글: string; 상자?: 'AI' | '승인'; 접기?: { 요약: string } }
-  | { 꼴: '소절'; 글: string }
+  | { 형태: '절'; 글: string; 상자?: 'AI' | '승인'; 접기?: { 요약: string } }
+  | { 형태: '소절'; 글: string }
   /** 「비기능 검증」 구분 머리 — 기능 구획과 비기능 구획 사이 띠 */
-  | { 꼴: '구분'; 글: string }
+  | { 형태: '구분'; 글: string }
   /** 머리 = 소절 아래 작은 머리(「AI 분석」 · 「트랜잭션별 결과」) */
-  | { 꼴: '글'; 글: string; 결?: '흐림' | '강조' | '머리' }
+  | { 형태: '글'; 글: string; 결?: '흐림' | '강조' | '머리' }
   | {
-      꼴: '표';
+      형태: '표';
       머리: string[];
       줄: 표줄[];
       /** 이 칸의 줄은 「<케이스> <판정>」 — HTML 은 판정을 색 칩으로 그린다 */
@@ -40,13 +40,13 @@ export type 덩이 =
       격자?: true;
     }
   /** E2E 흐름 한 줄 — HTML 은 단계 알약, 워드는 「→」 로 이은 글 */
-  | { 꼴: '흐름'; 단계: { 글: string; 판정: string }[] }
+  | { 형태: '흐름'; 단계: { 글: string; 판정: string }[] }
   /** 성능 시간대별 추이 — HTML · PDF 는 성능 PDF 와 같은 그림, 워드는 그림 대신 안내 한 줄 */
-  | { 꼴: '추이'; rows: SecRow[] }
+  | { 형태: '추이'; rows: SecRow[] }
   /** fun QA 난이도 곡선 — HTML · PDF 는 SVG 그림, 워드는 그림 대신 안내 한 줄 (difficultyCurve.ts) */
-  | { 꼴: '난이도곡선'; stages: 곡선칸[] }
+  | { 형태: '난이도곡선'; stages: 곡선칸[] }
   /** 구획 안의 AI 글 상자(fun QA 요약) — 절 전체를 감싸는 상자와 달리 글 몇 줄만 감싼다. 워드는 글만 */
-  | { 꼴: 'AI상자'; 글들: { 글: string; 결?: '흐림' | '머리' }[] };
+  | { 형태: 'AI상자'; 글들: { 글: string; 결?: '흐림' | '머리' }[] };
 
 /** 문서 안 시각은 한 형태다 — 받는 사람이 어디서 열어도 한국 시간으로 적는다 (저장은 UTC) */
 export const 시각 = 한국시각;
@@ -104,9 +104,9 @@ function 개요(r: 리포트응답): 덩이[] {
   const 빌드 = r.buildNo ?? `빌드 번호 없음 (${r.runId !== null ? `실행 RUN ${r.runId}` : `성능 실행 ${r.perfRunId ?? ''}`})`;
   const 줄 = (k: string, v: string): 표줄 => ({ 칸: [k, v] });
   return [
-    { 꼴: '절', 글: '개요' },
+    { 형태: '절', 글: '개요' },
     {
-      꼴: '표',
+      형태: '표',
       머리: [],
       줄: [
         줄('애플리케이션', o.serviceName),
@@ -125,9 +125,9 @@ function 개요(r: 리포트응답): 덩이[] {
 
 function 결과요약(s: 첫장): 덩이[] {
   return [
-    { 꼴: '절', 글: '결과 요약' },
+    { 형태: '절', 글: '결과 요약' },
     {
-      꼴: '표',
+      형태: '표',
       머리: ['종류', '품질 특성', '결과'],
       줄: [
         { 칸: ['기능 검증'], 결: '묶음' },
@@ -139,7 +139,7 @@ function 결과요약(s: 첫장): 덩이[] {
   ];
 }
 
-function 이유글(c: 까닭 | null): string {
+function 이유글(c: 이유 | null): string {
   if (c === null) return '사유 기록 없음';
   const 무엇 = { TEST_FIX: `테스트 수정${c.issueKey === null ? '' : ` · ${c.issueKey}`}`, EDIT: '케이스 수정 요청', PRD_APPLY: 'PRD 반영', AUTHOR: '테스트 작성' }[c.kind];
   return `${무엇} (작성 요청 #${c.requestId})${c.prUrl === null ? '' : `\n${c.prUrl}`}`;
@@ -171,17 +171,17 @@ function 변경사항(s: 첫장): 덩이[] {
   // 빌드 없는 리포트는 비교할 빌드가 없어 절을 통째로 그리지 않는다 (§3.17 「변경 사항」)
   if (c === null) return [];
   // 표가 길면 아래 절(실패 분류 · 남은 리스크 · 승인)이 멀어진다. HTML 은 표마다 앞 10줄만 보이고 제목 옆에 건수를 단다 (§3.17)
-  const 덩이들: 덩이[] = [{ 꼴: '절', 글: '변경 사항', 접기: { 요약: 변경요약(c) } }, { 꼴: '소절', 글: '제품' }];
+  const 덩이들: 덩이[] = [{ 형태: '절', 글: '변경 사항', 접기: { 요약: 변경요약(c) } }, { 형태: '소절', 글: '제품' }];
   const p = c.product;
-  if (!p.linked) 덩이들.push({ 꼴: '글', 글: 'Issue Bunker 미연결' });
-  else if (p.deploys.length === 0) 덩이들.push({ 꼴: '글', 글: '연결된 배포 없음' });
+  if (!p.linked) 덩이들.push({ 형태: '글', 글: 'Issue Bunker 미연결' });
+  else if (p.deploys.length === 0) 덩이들.push({ 형태: '글', 글: '연결된 배포 없음' });
   else {
-    덩이들.push({ 꼴: '글', 글: `배포 ${p.deploys.map((d) => `${d.buildNo} (${시각(d.at)})`).join(', ')}` });
+    덩이들.push({ 형태: '글', 글: `배포 ${p.deploys.map((d) => `${d.buildNo} (${시각(d.at)})`).join(', ')}` });
     덩이들.push(
       p.issues.length === 0
-        ? { 꼴: '글', 글: '이 배포에 든 이슈 없음' }
+        ? { 형태: '글', 글: '이 배포에 든 이슈 없음' }
         : {
-            꼴: '표',
+            형태: '표',
             머리: ['이슈', '종류', '제목', 'PR'],
             // PR 제목은 빌 수 있다(Bunker 자동 설정 규칙은 제목을 안 싣는다) — 번호 · 주소만 믿는다
             줄: p.issues.map((i) => ({
@@ -191,28 +191,28 @@ function 변경사항(s: 첫장): 덩이[] {
     );
   }
 
-  덩이들.push({ 꼴: '소절', 글: '요구사항' });
+  덩이들.push({ 형태: '소절', 글: '요구사항' });
   const q = c.requirements;
-  if (q === null) 덩이들.push({ 꼴: '글', 글: '비교할 이전 빌드 없음' });
+  if (q === null) 덩이들.push({ 형태: '글', 글: '비교할 이전 빌드 없음' });
   else {
-    덩이들.push({ 꼴: '글', 글: `PRD 버전 ${q.from ?? '없음'} → ${q.to ?? '없음'}` });
+    덩이들.push({ 형태: '글', 글: `PRD 버전 ${q.from ?? '없음'} → ${q.to ?? '없음'}` });
     const 줄: 표줄[] = [
       ...q.added.map((x) => ({ 칸: ['신규', x.reqId, x.text] })),
       ...q.changed.map((x) => ({ 칸: ['수정', x.reqId, x.text] })),
       ...q.removed.map((x) => ({ 칸: ['삭제', x.reqId, x.text] })),
     ];
-    덩이들.push(줄.length === 0 ? { 꼴: '글', 글: '변경된 요구사항 없음' } : { 꼴: '표', 머리: ['구분', '요구사항', '문장'], 줄 });
+    덩이들.push(줄.length === 0 ? { 형태: '글', 글: '변경된 요구사항 없음' } : { 형태: '표', 머리: ['구분', '요구사항', '문장'], 줄 });
   }
 
-  덩이들.push({ 꼴: '소절', 글: '테스트' });
+  덩이들.push({ 형태: '소절', 글: '테스트' });
   const t = c.tests;
-  if (t === null) 덩이들.push({ 꼴: '글', 글: '비교할 이전 빌드 없음' });
-  else if (!t.recorded) 덩이들.push({ 꼴: '글', 글: '기록 없음' });
+  if (t === null) 덩이들.push({ 형태: '글', 글: '비교할 이전 빌드 없음' });
+  else if (!t.recorded) 덩이들.push({ 형태: '글', 글: '기록 없음' });
   else {
-    덩이들.push({ 꼴: '글', 글: `테스트 커밋 ${짧은커밋(t.fromCommit)} → ${짧은커밋(t.toCommit)}` });
+    덩이들.push({ 형태: '글', 글: `테스트 커밋 ${짧은커밋(t.fromCommit)} → ${짧은커밋(t.toCommit)}` });
     const 케이스 = (x: 테스트줄) => `${x.tcId} ${x.name}`;
     const 기대 = t.modified.filter((x) => x.expected).length;
-    if (기대 > 0) 덩이들.push({ 꼴: '글', 글: `기대 결과가 변경된 케이스 ${기대}건`, 결: '강조' });
+    if (기대 > 0) 덩이들.push({ 형태: '글', 글: `기대 결과가 변경된 케이스 ${기대}건`, 결: '강조' });
     const 줄: 표줄[] = [
       // 기대 결과가 바뀐 줄을 먼저 — 결과가 바뀐 이유가 제품인지 테스트인지 가르는 첫 단서다
       ...[...t.modified]
@@ -226,12 +226,12 @@ function 변경사항(s: 첫장): 덩이[] {
       ...t.added.map((x) => ({ 칸: ['신규', 케이스(x), '—', 이유글(x.reason)] })),
       ...t.removed.map((x) => ({ 칸: ['삭제', 케이스(x), '—', 이유글(x.reason)] })),
     ];
-    덩이들.push(줄.length === 0 ? { 꼴: '글', 글: '변경된 케이스 없음' } : { 꼴: '표', 머리: ['구분', '케이스', '변경된 곳', '사유'], 줄 });
+    덩이들.push(줄.length === 0 ? { 형태: '글', 글: '변경된 케이스 없음' } : { 형태: '표', 머리: ['구분', '케이스', '변경된 곳', '사유'], 줄 });
   }
   if (c.confirmed.length > 0) {
-    덩이들.push({ 꼴: '소절', 글: '이번 빌드에서 사람이 확인한 케이스' });
+    덩이들.push({ 형태: '소절', 글: '이번 빌드에서 사람이 확인한 케이스' });
     덩이들.push({
-      꼴: '표',
+      형태: '표',
       머리: ['케이스', '판정', '판정한 사람', '시각'],
       줄: c.confirmed.map((x) => ({ 칸: [`${x.tcId} (RUN ${x.runId})`, x.verdict === 'BUG' ? '결함' : '화면이 맞음', x.byName, 시각(x.at)] })),
     });
@@ -256,35 +256,35 @@ function 계획대비차이(s: 첫장): 덩이[] {
     ],
     '차이 없음',
   );
-  const 덩이들: 덩이[] = [{ 꼴: '절', 글: '계획 대비 차이', 접기: { 요약 } }];
+  const 덩이들: 덩이[] = [{ 형태: '절', 글: '계획 대비 차이', 접기: { 요약 } }];
   for (const c of s.plan.cases) {
-    덩이들.push({ 꼴: '글', 글: `${종류이름[c.kind]} — 활성 케이스 ${c.planned}건 중 ${c.ran}건 실행` });
+    덩이들.push({ 형태: '글', 글: `${종류이름[c.kind]} — 활성 케이스 ${c.planned}건 중 ${c.ran}건 실행` });
     const 줄: 표줄[] = [
       ...c.notIncluded.map((x) => ({ 칸: [`${x.tcId} ${x.name}`, '—', '실행에 안 담김 · 사유 기록 없음'] })),
       ...c.notRun.map((x) => ({ 칸: [`${x.tcId} ${x.name}`, 디바이스이름[x.platform] ?? x.platform, `Not tested · ${미실행이유(x)}`] })),
     ];
-    if (줄.length > 0) 덩이들.push({ 꼴: '표', 머리: ['케이스', '디바이스', '사유'], 줄 });
+    if (줄.length > 0) 덩이들.push({ 형태: '표', 머리: ['케이스', '디바이스', '사유'], 줄 });
   }
   const 안돈것 = [
     ['E2E 시나리오', s.plan.e2e],
     ['호환성 세트', s.plan.compat],
     ['성능 시나리오', s.plan.perf],
   ] as const;
-  for (const [이름, 목록] of 안돈것) if (목록.length > 0) 덩이들.push({ 꼴: '글', 글: `이번 빌드에 실행하지 않은 ${이름}: ${목록.join(' · ')}` });
+  for (const [이름, 목록] of 안돈것) if (목록.length > 0) 덩이들.push({ 형태: '글', 글: `이번 빌드에 실행하지 않은 ${이름}: ${목록.join(' · ')}` });
   return 덩이들;
 }
 
 function 실패분류(s: 첫장): 덩이[] {
   const f = s.failures;
-  const 덩이들: 덩이[] = [{ 꼴: '절', 글: '실패 분류' }];
-  if (f.counts.UNCLASSIFIED > 0) 덩이들.push({ 꼴: '글', 글: `판정이 필요한 실패 ${f.counts.UNCLASSIFIED}건`, 결: '강조' });
+  const 덩이들: 덩이[] = [{ 형태: '절', 글: '실패 분류' }];
+  if (f.counts.UNCLASSIFIED > 0) 덩이들.push({ 형태: '글', 글: `판정이 필요한 실패 ${f.counts.UNCLASSIFIED}건`, 결: '강조' });
   // 네 분류를 한 줄로 — 두 칸 세로 표는 이름과 숫자 사이가 벌어져 읽기 어렵다
   const 분류들 = ['PRODUCT', 'TEST', 'ENV', 'UNCLASSIFIED'] as const;
-  덩이들.push({ 꼴: '표', 머리: 분류들.map((k) => 분류이름[k]), 줄: [{ 칸: 분류들.map((k) => `${f.counts[k]}건`) }] });
-  if (f.items.length === 0) 덩이들.push({ 꼴: '글', 글: '통과하지 못한 케이스 없음' });
+  덩이들.push({ 형태: '표', 머리: 분류들.map((k) => 분류이름[k]), 줄: [{ 칸: 분류들.map((k) => `${f.counts[k]}건`) }] });
+  if (f.items.length === 0) 덩이들.push({ 형태: '글', 글: '통과하지 못한 케이스 없음' });
   else
     덩이들.push({
-      꼴: '표',
+      형태: '표',
       머리: ['케이스', '종류', '디바이스', '분류', '가른 근거'],
       줄: f.items.map((x) => ({
         칸: [
@@ -303,6 +303,6 @@ function 실패분류(s: 첫장): 덩이[] {
 export function 첫장글(r: 리포트응답): 덩이[] {
   let 번호 = 0;
   return [...개요(r), ...결과요약(r.summary), ...변경사항(r.summary), ...계획대비차이(r.summary), ...실패분류(r.summary), ...남은리스크(r), ...승인(r)].map((d) =>
-    d.꼴 === '절' ? { ...d, 글: `${++번호}. ${d.글}` } : d,
+    d.형태 === '절' ? { ...d, 글: `${++번호}. ${d.글}` } : d,
   );
 }

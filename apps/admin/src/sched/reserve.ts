@@ -16,7 +16,7 @@ export type 충돌 = { serial: string; from: string; to: string };
 /** 저장을 막은 이유 — 다른 예약(400 DEVICE_RESERVED) · 그 밖의 VISION 거절(모르는 디바이스 · 지난 시각 같은 것 · 400) · 닿지 못함(502) */
 export type 예약이유 = { conflicts: 충돌[] } | { 거절: { serial: string; 말: string } } | 'FARM_UNREACHABLE';
 export interface 예약막힘 {
-  까닭: 예약이유;
+  이유: 예약이유;
   /** 저장을 되돌린(ROLLBACK) 뒤 부른다 — 먼저 취소한 옛 예약을 다시 예약한다. 던지지 않는다 */
   되돌리기: () => Promise<void>;
 }
@@ -113,7 +113,7 @@ export async function 예약맞추기(c: 질의, setId: number, 방식: '저장'
   const 만든: string[] = [];
   const 먼저취소한: 예약줄[] = [];
   const conflicts: 충돌[] = [];
-  let 까닭: 예약이유 | null = null;
+  let 이유: 예약이유 | null = null;
   try {
     for (const d of 원함) {
       const r = 있는.get(열쇠(d.on, d.serial));
@@ -139,7 +139,7 @@ export async function 예약맞추기(c: 질의, setId: number, 방식: '저장'
       if (방식 === '점검') continue;
       // 다른 예약과 맞물린 것만 DEVICE_RESERVED 다(VISION 거절 문장 "… 과 겹칩니다"). 모르는 디바이스 · 지난 시각 같은 거절은 그 문장으로 막는다
       if (!('거절' in 답 && 답.거절.includes('겹칩니다'))) {
-        까닭 = { 거절: { serial: d.serial, 말: '거절' in 답 ? 답.거절 : 없는디바이스말 } };
+        이유 = { 거절: { serial: d.serial, 말: '거절' in 답 ? 답.거절 : 없는디바이스말 } };
         break;
       }
       conflicts.push({ serial: d.serial, from: d.start.toISOString(), to: 끝시각(d).toISOString() });
@@ -153,12 +153,12 @@ export async function 예약맞추기(c: 질의, setId: number, 방식: '저장'
     }
     로그(`[sched] 세트 ${String(setId)} 디바이스 예약 중 ${err.message}`);
     if (방식 === '점검') return null;
-    까닭 = 'FARM_UNREACHABLE';
+    이유 = 'FARM_UNREACHABLE';
   }
-  if (까닭 === null && conflicts.length > 0) 까닭 = { conflicts };
-  if (까닭 !== null) {
+  if (이유 === null && conflicts.length > 0) 이유 = { conflicts };
+  if (이유 !== null) {
     await 만든것취소(팜, 토큰, 만든, 로그);
-    return { 까닭, 되돌리기: () => 옛예약다시(팜, 토큰, 세트.name, 먼저취소한, 로그) };
+    return { 이유, 되돌리기: () => 옛예약다시(팜, 토큰, 세트.name, 먼저취소한, 로그) };
   }
   await 남은예약풀기(c, setId, 세트.is_on, 줄들.filter((r) => !원함.some((d) => 열쇠(d.on, d.serial) === 열쇠(r.on, r.serial))), 팜, 토큰, 로그);
   return null;

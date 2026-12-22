@@ -66,9 +66,9 @@ export async function 한상태(브라우저: Browser, 상태: 상태, a: 인자
     판.다시로그인++;
     await 맥락.close();
     await 모바일.맥락.close();
-    const 까닭 = 로그인돌리기(a.로그인!, 상태파일!, 상태.slice('로그인:'.length));
-    if (까닭 !== null) {
-      console.error(`크롤: 다시 로그인 못 함 — ${까닭}`);
+    const 이유 = 로그인돌리기(a.로그인!, 상태파일!, 상태.slice('로그인:'.length));
+    if (이유 !== null) {
+      console.error(`크롤: 다시 로그인 못 함 — ${이유}`);
       return false;
     }
     ({ 맥락, 쪽 } = await 새쪽(브라우저, 상태파일));
@@ -117,9 +117,9 @@ export async function 한상태(브라우저: Browser, 상태: 상태, a: 인자
         if (!연주소.has(다음) && (틀들.get(다음틀)?.length ?? 0) < 더볼수(다음틀)) 대기.push(다음);
         continue;
       }
-      const 까닭 = 걸러진이유(l.href, l.text, 본.최종);
+      const 이유 = 걸러진이유(l.href, l.text, 본.최종);
       // 위험 글자 · 동작 단어 링크는 이동하지 않고 아래 누르기로 누른다 — 확인 창 처리기를 거치게
-      if (까닭 === '내려받기') 판.걸러짐.set(new URL(l.href, 본.최종).toString(), { 글자: l.text, 까닭 });
+      if (이유 === '내려받기') 판.걸러짐.set(new URL(l.href, 본.최종).toString(), { 글자: l.text, 이유 });
     }
     const 상황 = { 상태, 탈퇴흐름, 다시로그인: 로그인남음() };
     let 이화면 = 0;
@@ -236,7 +236,7 @@ export async function 한상태(브라우저: Browser, 상태: 상태, a: 인자
       // 시작 주소도 여기서 걸린다. 본 것으로 적어 두어 다른 화면의 같은 링크가 대기에 다시 안 쌓이게 (SPEC 도메인/작성 §3.6)
       if (빼는주소인가(주소, a.뺄)) {
         연주소.add(주소);
-        판.걸러짐.set(주소, { 글자: '', 까닭: '뺄 경로' });
+        판.걸러짐.set(주소, { 글자: '', 이유: '뺄 경로' });
         continue;
       }
       const 틀 = 틀키(주소);

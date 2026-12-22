@@ -9,7 +9,7 @@ import type { 고친값표, 글자표 } from './pickRun.js';
 import { type Field, initialText, schemaToFields, toValues } from './schema.js';
 import { fieldErrors } from './validation.js';
 
-type 갈래 = 'params' | 'expected';
+type 종류 = 'params' | 'expected';
 type 칸글자 = { params: Record<string, string>; expected: Record<string, string> };
 export type 칸오류표 = Record<string, 칸글자 | undefined>;
 /** 칸 아래 출처 줄이 말할 것 — 저장값 · 코드 기본값 그대로 · 그것과 다름(이번 실행에만) · 이 창에서 방금 저장함 (도메인/실행 §8.10) */
@@ -88,7 +88,7 @@ export function useRunPickValues(케이스들: CaseRow[], 초기글자: 글자�
    * **2026-09-21 에 접개를 없애면서 「처음 펼 때 채운다」가 「처음부터 채워 둔다」가 됐다** —
    * 값이 한 뎁스 안에 있으면 무엇을 돌리는지 보려고 케이스마다 한 번씩 눌러야 한다 (SPEC §8.10).
    */
-  function 글자of(tcId: string, which: 갈래): Record<string, string> {
+  function 글자of(tcId: string, which: 종류): Record<string, string> {
     const 칸 = 칸들.get(tcId);
     return 채운글자((which === 'params' ? 칸?.params : 칸?.expected) ?? [], 글자[tcId]?.[which]);
   }
@@ -106,7 +106,7 @@ export function useRunPickValues(케이스들: CaseRow[], 초기글자: 글자�
    * 칸 아래 사유. 걸기 · 테스트 실행을 누른 뒤에는 명세 검사, 그 전에는 서버가 준 칸별 사유다.
    * 서버 사유는 칸 이름으로 입력값 · 기대결과에 나눠 붙인다 — 한 표를 둘 다에 주면 한 칸의 사유가 두 자리에 뜬다
    */
-  function 칸오류(tcId: string, which: 갈래, 검사보임: boolean): Record<string, string> {
+  function 칸오류(tcId: string, which: 종류, 검사보임: boolean): Record<string, string> {
     if (검사보임) return 오류[tcId]?.[which] ?? {};
     const 칸 = 칸들.get(tcId);
     const 표: Record<string, string> = {};
@@ -167,7 +167,7 @@ export function useRunPickValues(케이스들: CaseRow[], 초기글자: 글자�
     set글자((전) => Object.fromEntries(Object.entries(전).filter(([key]) => key !== tcId)));
   }
 
-  function 고치기(tcId: string, which: 갈래) {
+  function 고치기(tcId: string, which: 종류) {
     return (key: string, value: string) => {
       손댐();
       set서버오류({});

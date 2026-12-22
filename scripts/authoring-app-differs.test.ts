@@ -105,10 +105,10 @@ const 케이스표 = [
 ].join('\n');
 const 비교 = JSON.stringify({
   항목: [
-    { 요구: 'MDA-REQ-001', 갈래: '다름' },
-    { 요구: 'MDA-REQ-002', 갈래: '같음' },
-    { 요구: 'MDA-REQ-003', 갈래: '기획서에만' },
-    { 요구: 'MDA-REQ-004', 갈래: '다름' },
+    { 요구: 'MDA-REQ-001', 종류: '다름' },
+    { 요구: 'MDA-REQ-002', 종류: '같음' },
+    { 요구: 'MDA-REQ-003', 종류: '기획서에만' },
+    { 요구: 'MDA-REQ-004', 종류: '다름' },
   ],
   앱에만: [],
 });
@@ -121,7 +121,7 @@ describe('비교다름들 — 기획서 비교 표의 다름 요구사항을 출
   it('표가 없거나 깨졌거나 다름 항목이 없으면 빈 목록이다', () => {
     expect(비교다름들(null, () => 케이스표)).toEqual(new Map());
     expect(비교다름들('{깨짐', () => 케이스표)).toEqual(new Map());
-    expect(비교다름들(JSON.stringify({ 항목: [{ 요구: 'MDA-REQ-001', 갈래: '같음' }] }), () => 케이스표)).toEqual(new Map());
+    expect(비교다름들(JSON.stringify({ 항목: [{ 요구: 'MDA-REQ-001', 종류: '같음' }] }), () => 케이스표)).toEqual(new Map());
     expect(비교다름들(비교, () => null)).toEqual(new Map());
   });
 });
@@ -170,7 +170,7 @@ describe('비교다름적기 — 실행 명령이 표시 파일에 적는다', (
     const { 결과폴더, 트리, 자료 } = 준비();
     빨강줄적기(결과폴더, 'gate3-app', [줄('MDA-FN-COMPOSE-071', '검증 실패: 문구가 노출된다 (기대 3 · 화면 2)')]);
     비교다름적기(결과폴더, 트리, 자료);
-    writeFileSync(join(자료, 'app-compare.json'), JSON.stringify({ 항목: [{ 요구: 'MDA-REQ-001', 갈래: '같음' }] }));
+    writeFileSync(join(자료, 'app-compare.json'), JSON.stringify({ 항목: [{ 요구: 'MDA-REQ-001', 종류: '같음' }] }));
     expect(비교다름적기(결과폴더, 트리, undefined)).toEqual([]);
     expect(다름읽기(결과폴더)).toEqual(new Set(['MDA-FN-COMPOSE-071']));
     비교다름적기(결과폴더, 트리, 자료);

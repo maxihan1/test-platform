@@ -1,8 +1,8 @@
 // 작성 에이전트가 병합 직전에 PR 의 바뀐 파일을 어떻게 읽고 언제 병합을 막는지 정하는 순수 함수
 import { 머지거부사유 } from './authoring-chain.js';
 
-type 친결과 = { ok: boolean; 낸것: string; 까닭: string };
-type 받은커밋 = { sha: string } | { 까닭: string };
+type 친결과 = { ok: boolean; 낸것: string; 이유: string };
+type 받은커밋 = { sha: string } | { 이유: string };
 
 /**
  * 병합 직전 판정을 한 줄로. 올릴 때 판정했어도 그 뒤 누가 브랜치에 더 얹었을 수 있다.
@@ -20,10 +20,10 @@ export function 병합직전막힘(입력: {
   테스트만: (파일들: string[], 기준: string) => boolean;
 }): string | null {
   const { 메인, 머리 } = 입력;
-  if ('까닭' in 메인) return `최신 main 을 못 받아 판정을 못 했다: ${메인.까닭}`;
-  if ('까닭' in 머리) return `PR 머리를 못 받아 판정을 못 했다: ${머리.까닭}`;
+  if ('이유' in 메인) return `최신 main 을 못 받아 판정을 못 했다: ${메인.이유}`;
+  if ('이유' in 머리) return `PR 머리를 못 받아 판정을 못 했다: ${머리.이유}`;
   const 목록 = 입력.목록(메인.sha, 머리.sha);
-  if (!목록.ok) return `PR 의 바뀐 파일을 못 읽었다: ${목록.까닭}`;
+  if (!목록.ok) return `PR 의 바뀐 파일을 못 읽었다: ${목록.이유}`;
   const 파일들 = 목록.낸것.split('\n').filter((f) => f !== '');
   return 머지거부사유(입력.테스트만(파일들, 메인.sha), 파일들);
 }

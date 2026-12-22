@@ -150,7 +150,7 @@ export function SchedReport({
 /** 리포트 일정 칸 — 담을 기간 한 줄과 못 만든 이유 (§3.16 「리포트 일정」) */
 export function 리포트줄({ c }: { c: 칩 }) {
   const t = use말();
-  const 까닭 = c.회차?.notes ?? [];
+  const 이유 = c.회차?.notes ?? [];
   return (
     <ul className="sched-runs">
       <li>
@@ -163,7 +163,7 @@ export function 리포트줄({ c }: { c: 칩 }) {
           )}
         </span>
       </li>
-      {까닭.map((n, i) => (
+      {이유.map((n, i) => (
         <li key={i} className="error-text">
           {n.reason}
         </li>

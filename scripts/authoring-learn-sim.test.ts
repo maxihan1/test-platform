@@ -261,7 +261,7 @@ describe('시뮬불가 — 실제로 한 번은 해 보고, 다른 맵을 다 �
     expect(곳셈(들 as never, 진판).find((x) => x.열쇠 === 곳)).toMatchObject({ 판: 0, 놀이: 1 });
     expect(남은깰곳(들 as never, 진판)).toEqual(['아직 못 깬 곳 1(stage:다른 0판)']);
     expect(놀이막기({ 곳, 쓸것: ['calc:가'] }, 들 as never, 진판)).toContain('다른 맵을 다 돈 뒤에');
-    const 깬다른 = 줄('STAGE', 'stage:다른', { 결과, 상태: '못깸', 까닭: 'ㄱ' });
+    const 깬다른 = 줄('STAGE', 'stage:다른', { 결과, 상태: '못깸', 이유: 'ㄱ' });
     const 다돎 = [불가곳(짐), 깬다른, 계획줄, 짐];
     expect(남은깰곳(다돎 as never, 진판)).toEqual([expect.stringContaining('다시 시뮬 남은 곳 1(stage:시험)')]);
     expect(놀이막기({ 곳, 쓸것: ['calc:가', `${곳}#적`] }, 다돎 as never, 진판)).toBeNull();
@@ -279,7 +279,7 @@ describe('시뮬불가 — 실제로 한 번은 해 보고, 다른 맵을 다 �
   it('열 판을 해 보고 시뮬불가로 넘긴 곳은 다시 시뮬 남은 곳으로 열린다', () => {
     const 짐 = 계산줄('가', 입력({ 지킬것: { 체력: 4, 자리: [10, 0] } }));
     const 판들 = Array.from({ length: 10 }, (_, i) => ({ 이름: `2026112800000${i}000-판`, 값기록: { 계획: 'trial:가', 볼값: [], 간격ms: 2000, 때: [], 어긋남: null, 화면다름: [] }, 끝글: [{ 주소: '/결과', 경로: '', 글: '패배' }] }));
-    const 들 = [불가곳(짐), 줄('STAGE', 'stage:다른', { 결과, 상태: '못깸', 까닭: 'ㄱ' }), 계획줄, 짐];
+    const 들 = [불가곳(짐), 줄('STAGE', 'stage:다른', { 결과, 상태: '못깸', 이유: 'ㄱ' }), 계획줄, 짐];
     expect(곳셈(들 as never, 판들).find((x) => x.열쇠 === 곳)).toMatchObject({ 판: 10, 깸: 0 });
     expect(남은깰곳(들 as never, 판들)).toEqual([expect.stringContaining('다시 시뮬 남은 곳 1(stage:시험)')]);
   });

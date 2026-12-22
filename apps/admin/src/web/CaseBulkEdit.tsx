@@ -70,8 +70,8 @@ export function 고른것고치기({ service, 고른, 다되면 }: { service: st
         못보낸 = 못보낸.filter((row) => !묶음.includes(row));
       }
     } catch (err: unknown) {
-      const 까닭 = 고치기오류문장(err, 언어);
-      set오류(번호들.length === 0 ? 까닭 : t('나머지 {수}건은 보내지 못했습니다. {까닭}', { 수: 못보낸.length, 까닭 }));
+      const 이유 = 고치기오류문장(err, 언어);
+      set오류(번호들.length === 0 ? 이유 : t('나머지 {수}건은 보내지 못했습니다. {이유}', { 수: 못보낸.length, 이유 }));
     }
     set남은(못보낸);
     set만든번호들(번호들);

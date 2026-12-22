@@ -186,19 +186,19 @@ describe('가림표케이스 — 케이스에 가림표가 남으면 비밀값 �
     expect(가림표케이스([{ 경로: 'tests/mkt/MKT-001.spec.ts', 글: "fill('••••••')" }])).toContain('TARGET_LOGIN_PASSWORD');
   });
   it('Page Object(.page.ts)에 가림표가 있으면 이유와 그 경로를 낸다', () => {
-    const 까닭 = 가림표케이스([{ 경로: 'tests/mkt/pages/login.page.ts', 글: "fill('••••••')" }]);
-    expect(까닭).toContain('TARGET_LOGIN_PASSWORD');
-    expect(까닭).toContain('tests/mkt/pages/login.page.ts');
+    const 이유 = 가림표케이스([{ 경로: 'tests/mkt/pages/login.page.ts', 글: "fill('••••••')" }]);
+    expect(이유).toContain('TARGET_LOGIN_PASSWORD');
+    expect(이유).toContain('tests/mkt/pages/login.page.ts');
   });
   it('Component(.component.ts)에 가림표가 있으면 이유와 그 경로를 낸다', () => {
-    const 까닭 = 가림표케이스([{ 경로: 'tests/mkt/components/login-form.component.ts', 글: "fill('••••••')" }]);
-    expect(까닭).toContain('TARGET_LOGIN_PASSWORD');
-    expect(까닭).toContain('tests/mkt/components/login-form.component.ts');
+    const 이유 = 가림표케이스([{ 경로: 'tests/mkt/components/login-form.component.ts', 글: "fill('••••••')" }]);
+    expect(이유).toContain('TARGET_LOGIN_PASSWORD');
+    expect(이유).toContain('tests/mkt/components/login-form.component.ts');
   });
   it('Helper(.helper.ts)에 가림표가 있으면 이유와 그 경로를 낸다', () => {
-    const 까닭 = 가림표케이스([{ 경로: 'tests/mkt/helpers/login.helper.ts', 글: "fill('••••••')" }]);
-    expect(까닭).toContain('TARGET_LOGIN_PASSWORD');
-    expect(까닭).toContain('tests/mkt/helpers/login.helper.ts');
+    const 이유 = 가림표케이스([{ 경로: 'tests/mkt/helpers/login.helper.ts', 글: "fill('••••••')" }]);
+    expect(이유).toContain('TARGET_LOGIN_PASSWORD');
+    expect(이유).toContain('tests/mkt/helpers/login.helper.ts');
   });
   it('표(md)가 기획서 문장을 옮긴 가림표는 괜찮다', () => {
     expect(가림표케이스([{ 경로: 'docs/cases/MKT.md', 글: '비밀번호 •••••• 로 로그인' }])).toBeNull();

@@ -38,7 +38,7 @@ async function 토큰받기(지금창: 창, 모음: 토큰모음, 인증: ApiAut
     return 있음.값;
   }
 
-  const 실패 = (까닭: string) => new Error(`API 인증 '${인증.name}' 토큰을 받지 못했습니다 — ${까닭}`);
+  const 실패 = (이유: string) => new Error(`API 인증 '${인증.name}' 토큰을 받지 못했습니다 — ${이유}`);
   // RFC 6749 4.4 — 원문 그대로 싼다. 이유는 kit apiAuth.ts 기본인증
   const basic = Buffer.from(`${인증.clientId}:${인증.clientSecret}`).toString('base64');
   비밀.add(basic);

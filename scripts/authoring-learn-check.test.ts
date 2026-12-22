@@ -252,11 +252,11 @@ describe('회고 · 다음 해 보기 막기 · 끝 조건', () => {
     const 기록들: 판기록[] = [{ 이름: 기록이름, 값기록: 값기록('trial:첫 맵', [{ 초: 0, 값: { 웨이브: 1, 나아감: 0 } }, { 초: 2, 값: { 웨이브: 3, 나아감: 0 } }], { 초: 2, 값이름: '세계수', 값: 42, 기대: '세계수 >= 50' }) }];
     const 들 = [계획줄, 줄('ASK', 'ask:먹이기', {}, 'GUESS')];
     const 회고 = (data: object) => 회고채우기(`play:${기록이름}`, { text: '3웨이브에 짐', belief: 'SEEN', data }, 찾기(들), 기록들);
-    expect(회고({ 까닭: '몰랐던것', 열쇠: 'ask:먹이기', 다음: 'trial:첫 맵' })).toMatchObject({ data: { 계획: 'trial:첫 맵', 목표: { 값: '웨이브', 기준: 6, 닿은: 3 }, 나아감: 0, 어긋남: { 초: 2 } } });
-    expect(회고({ 까닭: '모름', 다음: 'trial:첫 맵' })).toContain('data.까닭');
-    expect(회고({ 까닭: '몰랐던것', 열쇠: 'trial:첫 맵', 다음: 'trial:첫 맵' })).toContain('ASK');
-    expect(회고({ 까닭: '손' })).toContain('data.다음');
-    expect(회고({ 까닭: '됨' })).toMatchObject({ data: { 까닭: '됨' } });
+    expect(회고({ 이유: '몰랐던것', 열쇠: 'ask:먹이기', 다음: 'trial:첫 맵' })).toMatchObject({ data: { 계획: 'trial:첫 맵', 목표: { 값: '웨이브', 기준: 6, 닿은: 3 }, 나아감: 0, 어긋남: { 초: 2 } } });
+    expect(회고({ 이유: '모름', 다음: 'trial:첫 맵' })).toContain('data.이유');
+    expect(회고({ 이유: '몰랐던것', 열쇠: 'trial:첫 맵', 다음: 'trial:첫 맵' })).toContain('ASK');
+    expect(회고({ 이유: '손' })).toContain('data.다음');
+    expect(회고({ 이유: '됨' })).toMatchObject({ data: { 이유: '됨' } });
     expect(회고채우기('play:20261126009999999-없음', { text: 'ㄱ', belief: 'SEEN', data: {} }, 찾기(들), 기록들)).toContain('값 기록이 없다');
     expect(회고없는판(기록들, 들 as never)).toBe(기록이름);
     expect(회고없는판(기록들, [...들, 줄('PLAY', `play:${기록이름}`, {})] as never)).toBeNull();
@@ -266,14 +266,14 @@ describe('회고 · 다음 해 보기 막기 · 끝 조건', () => {
     const 기 = { ...값기록('trial:첫 맵', [{ 초: 0, 값: { 웨이브: 1, 세계수: 60 } }, { 초: 2, 값: { 웨이브: 3, 세계수: null } }]), 볼값: [{ 이름: '웨이브', 주소: 'w' }, { 이름: '세계수', 주소: 's' }, { 이름: '없음', 주소: 'n' }], 서있음: 0.4567 };
     const 기록들: 판기록[] = [{ 이름: 기록이름, 값기록: 기, 시간표: { 읽기ms: 70_400, 입력ms: 49_600, 기타ms: 200, 기다림ms: 120_499 } }];
     const 들 = [계획줄];
-    const r = 회고채우기(`play:${기록이름}`, { text: '짐', belief: 'SEEN', data: { 까닭: '손', 다음: 'trial:첫 맵' } }, 찾기(들), 기록들);
+    const r = 회고채우기(`play:${기록이름}`, { text: '짐', belief: 'SEEN', data: { 이유: '손', 다음: 'trial:첫 맵' } }, 찾기(들), 기록들);
     expect(r).toMatchObject({ data: { 시간표: { 읽기초: 70, 입력초: 50, 기타초: 0, 기다림초: 120 }, 서있음: 0.46, 끝값: { 웨이브: 3, 세계수: 60 } } });
     expect((r as { data: Record<string, unknown> }).data.끝값).not.toHaveProperty('없음');
-    const 없음 = 회고채우기(`play:${기록이름}`, { text: '짐', belief: 'SEEN', data: { 까닭: '손', 다음: 'trial:첫 맵' } }, 찾기(들), [{ 이름: 기록이름, 값기록: 값기록('trial:첫 맵', []) }]);
+    const 없음 = 회고채우기(`play:${기록이름}`, { text: '짐', belief: 'SEEN', data: { 이유: '손', 다음: 'trial:첫 맵' } }, 찾기(들), [{ 이름: 기록이름, 값기록: 값기록('trial:첫 맵', []) }]);
     expect((없음 as { data: Record<string, unknown> }).data).not.toHaveProperty('시간표');
     expect((없음 as { data: Record<string, unknown> }).data).not.toHaveProperty('서있음');
     // AI 가 지어 적은 수는 기록에 없으면 버린다
-    const 지어냄 = 회고채우기(`play:${기록이름}`, { text: '짐', belief: 'SEEN', data: { 까닭: '손', 다음: 'trial:첫 맵', 서있음: 0.1, 시간표: { 읽기초: 1 }, 끝값: { 웨이브: 9 } } }, 찾기(들), [{ 이름: 기록이름, 값기록: 값기록('trial:첫 맵', []) }]);
+    const 지어냄 = 회고채우기(`play:${기록이름}`, { text: '짐', belief: 'SEEN', data: { 이유: '손', 다음: 'trial:첫 맵', 서있음: 0.1, 시간표: { 읽기초: 1 }, 끝값: { 웨이브: 9 } } }, 찾기(들), [{ 이름: 기록이름, 값기록: 값기록('trial:첫 맵', []) }]);
     expect((지어냄 as { data: Record<string, unknown> }).data).not.toHaveProperty('서있음');
     expect((지어냄 as { data: Record<string, unknown> }).data).not.toHaveProperty('시간표');
     expect((지어냄 as { data: Record<string, unknown> }).data).not.toHaveProperty('끝값');
@@ -325,7 +325,7 @@ describe('회고 · 다음 해 보기 막기 · 끝 조건', () => {
   });
 
   it('손만 고친 회고가 세 번 이어지고 나아감이 안 늘면 그 세 계획 · 어디서로는 다시 못 한다', () => {
-    const 회고 = (n: number, 까닭: string, 나아감: number) => 줄('PLAY', `play:2026112600000000${n}-판`, { 까닭, 나아감, 계획: n === 0 ? 'trial:앞' : 'trial:첫 맵' });
+    const 회고 = (n: number, 이유: string, 나아감: number) => 줄('PLAY', `play:2026112600000000${n}-판`, { 이유, 나아감, 계획: n === 0 ? 'trial:앞' : 'trial:첫 맵' });
     const 들 = [계획줄, 회고(0, '됨', 1), 회고(1, '손', 0), 회고(2, '손', 1), 회고(3, '손', 0)];
     expect(손막힘(들 as never)).toEqual({ 계획들: ['trial:첫 맵', 'trial:첫 맵', 'trial:첫 맵'], 어디서들: ['ask:첫 맵', 'ask:첫 맵', 'ask:첫 맵'] });
     expect(손막힘([...들.slice(0, 4), 회고(3, '손', 2)] as never)).toBeNull();
@@ -336,16 +336,16 @@ describe('회고 · 다음 해 보기 막기 · 끝 조건', () => {
     const 지도 = (들: object[]) => ({ 줄들: 들.map((x) => ({ ...x, name: 'ㄱ', line: '' })) as never, 이름: new Map() });
     expect(남은배울것(지도([]), '2026-11-26')).toEqual(['갈 곳(STAGE) 줄이 없다', 'goal:나아감 줄이 없다', '꼭 배울 것 확인 줄 없음 승패(GOAL) · 상태 흐름(MOVE) · 재화 흐름(FLOW) · 막히는 동작(BOUND)']);
     const 곳 = (상태: object) => 줄('STAGE', 'stage:둘째 맵', 상태);
-    const 꼭 = ['GOAL', 'MOVE', 'FLOW', 'BOUND'].map((k) => 줄(k, `${k.toLowerCase()}:없음`, { 까닭: '이 게임에 없다' }));
-    expect(남은배울것(지도([곳({ 상태: '못감' }), 나아감줄, 줄('ASK', 'ask:가', {}, 'GUESS'), ...꼭]), '2026-11-26')).toEqual(['열린 물음 1', '가 봤거나 못 가는 까닭이 안 적힌 곳 1(stage:둘째 맵)']);
-    expect(남은배울것(지도([곳({ 상태: '못감', 까닭: '잠김' }), 나아감줄, ...꼭]), '2026-11-26')).toEqual([]);
+    const 꼭 = ['GOAL', 'MOVE', 'FLOW', 'BOUND'].map((k) => 줄(k, `${k.toLowerCase()}:없음`, { 이유: '이 게임에 없다' }));
+    expect(남은배울것(지도([곳({ 상태: '못감' }), 나아감줄, 줄('ASK', 'ask:가', {}, 'GUESS'), ...꼭]), '2026-11-26')).toEqual(['열린 물음 1', '가 봤거나 못 가는 이유가 안 적힌 곳 1(stage:둘째 맵)']);
+    expect(남은배울것(지도([곳({ 상태: '못감', 이유: '잠김' }), 나아감줄, ...꼭]), '2026-11-26')).toEqual([]);
     const 여섯 = [1, 2, 3, 4, 5, 6].map((n) => 줄('STAGE', `stage:Scene${n}`, { 상태: '안감' }));
-    expect(남은배울것(지도([...여섯, 나아감줄, ...꼭]), '2026-11-26')).toEqual(['가 봤거나 못 가는 까닭이 안 적힌 곳 6(stage:Scene1 · stage:Scene2 · stage:Scene3 · stage:Scene4 · stage:Scene5 외 1개)']); // words-ok 도구가 찍는 문구를 그대로 본다
+    expect(남은배울것(지도([...여섯, 나아감줄, ...꼭]), '2026-11-26')).toEqual(['가 봤거나 못 가는 이유가 안 적힌 곳 6(stage:Scene1 · stage:Scene2 · stage:Scene3 · stage:Scene4 · stage:Scene5 외 1개)']); // words-ok 도구가 찍는 문구를 그대로 본다
   });
 
   it('꼭 배울 것 — 종류마다 확인 줄이나 「없음」 줄이 있어야 한다 · 덜 봄 줄과 나아감 줄은 안 친다', () => {
     const 지도 = (들: object[]) => ({ 줄들: 들.map((x) => ({ ...x, name: 'ㄱ', line: '' })) as never, 이름: new Map() });
-    const 곳 = 줄('STAGE', 'stage:첫 맵', { 상태: '못감', 까닭: '잠김' });
+    const 곳 = 줄('STAGE', 'stage:첫 맵', { 상태: '못감', 이유: '잠김' });
     const 셋 = ['MOVE', 'FLOW', 'BOUND'].map((k) => 줄(k, `${k.toLowerCase()}:가`, {}, 'CONFIRMED'));
     expect(남은배울것(지도([곳, { ...나아감줄, learned: { ...나아감줄.learned, belief: 'CONFIRMED' } }, ...셋]), '2026-11-26')).toEqual(['꼭 배울 것 확인 줄 없음 승패(GOAL)']);
     expect(남은배울것(지도([곳, 나아감줄, 줄('GOAL', 'goal:승리', {}, 'SEEN'), ...셋]), '2026-11-26')).toEqual(['꼭 배울 것 확인 줄 없음 승패(GOAL)']);
@@ -360,7 +360,7 @@ describe('적는 명령 — 확인 · 회고를 판 기록으로 대조한다', 
     expect(합치기(빈지도, [], [확인], [])).toContain('save:최고 기록 — 확인으로 못 받는다');
     expect(합치기(빈지도, [], [{ ...확인, learned: { ...확인.learned, belief: 'SEEN' } }], [])).toMatchObject({ 수: 1 });
     const 기록들: 판기록[] = [{ 이름: '20261126003600000-판', 값기록: 값기록('trial:첫 맵', [{ 초: 0, 값: { 웨이브: 2, 나아감: 0 } }]) }];
-    const r = 합치기(빈지도, [], [{ ...줄('TRIAL', 'trial:첫 맵', 계획data, 'GUESS'), name: '첫 맵' }, { kind: 'PLAY', key: 'play:20261126003600000-판', name: '회고', learned: { text: '2웨이브에 짐', belief: 'SEEN', data: { 까닭: '손', 다음: 'trial:첫 맵' } } }], 기록들);
+    const r = 합치기(빈지도, [], [{ ...줄('TRIAL', 'trial:첫 맵', 계획data, 'GUESS'), name: '첫 맵' }, { kind: 'PLAY', key: 'play:20261126003600000-판', name: '회고', learned: { text: '2웨이브에 짐', belief: 'SEEN', data: { 이유: '손', 다음: 'trial:첫 맵' } } }], 기록들);
     expect(typeof r === 'string' ? r : r.elements.at(-1)).toMatchObject({ learned: { data: { 목표: { 닿은: 2 }, 나아감: 0 } } });
     expect(합치기(빈지도, [], [{ ...줄('TRIAL', 'trial:나쁨', { 볼값: [] }, 'GUESS'), name: 'ㄱ' }], [])).toContain('data.볼값');
     expect(합치기(빈지도, [], [{ ...줄('STAGE', 'stage:둘째', { 상태: '못감' }), name: 'ㄱ' }], [])).toContain('data.상태');
