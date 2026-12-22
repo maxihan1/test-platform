@@ -74,7 +74,7 @@ function 기록대보기(서버지도: 지도, 앞: readonly { key: string }[], 
     }
     if (열쇠 === 나아감열쇠 && 나아감자리(l.data) === null) return `${열쇠} — data 에 얼마나 나아갔나를 읽을 자리를 { 주소, 칸? } 로 적는다(깬 맵 수 · 레벨 · 해금 수)`;
     const 상태 = 객체(l.data).상태;
-    if (x.kind === 'STAGE' && 상태 !== undefined && !(상태 === '가봄' || 상태 === '안감' || ((상태 === '못감' || 상태 === '못깸') && typeof 객체(l.data).이유 === 'string'))) return `${열쇠} — data.상태 는 가봄 · 안감 · 못감 · 못깸이다(못감 · 못깸은 data.까닭)`;
+    if (x.kind === 'STAGE' && 상태 !== undefined && !(상태 === '가봄' || 상태 === '안감' || ((상태 === '못감' || 상태 === '못깸') && typeof 객체(l.data).이유 === 'string'))) return `${열쇠} — data.상태 는 가봄 · 안감 · 못감 · 못깸이다(못감 · 못깸은 data.이유)`;
     const 곳틀림 = x.kind === 'STAGE' ? (맵검사(l.data, 기록들) ?? (typeof 결과읽기(l.data) === 'string' ? (결과읽기(l.data) as string) : null) ?? 시뮬불가검사(열쇠, l.data, 찾기, 객체(l.data).시뮬불가 === undefined ? 0 : (곳셈(합, 기록들).find((y) => y.열쇠 === 열쇠)?.깸 ?? 0)) ?? (객체(l.data).시뮬불가 === undefined ? null : (재현?.(열쇠, l.data, 합) ?? null))) : null;
     if (곳틀림 !== null) return `${열쇠} — ${곳틀림}`;
     if (x.kind === 'STAGE' && 상태 === '못깸') {
@@ -161,7 +161,9 @@ export function 실행(인자: string[], 입력: string, env: NodeJS.ProcessEnv 
   try {
     새 = JSON.parse(입력);
     // 옛 칸 이름(data 의 `까닭`)으로 적어도 받는다 — 지시문이 바뀌기 전에 시작한 세션이 있다
-    if (Array.isArray(새)) 새 = 새.map((r: unknown) => (typeof r === 'object' && r !== null && 'learned' in r ? { ...r, learned: 배운것풀기((r as { learned: unknown }).learned) } : r));
+    // 줄 하나를 객체로 보내도 합치기가 받으니 그것도 풀어 준다
+    const 풀기 = (r: unknown) => (typeof r === 'object' && r !== null && 'learned' in r ? { ...r, learned: 배운것풀기((r as { learned: unknown }).learned) } : r);
+    새 = Array.isArray(새) ? 새.map(풀기) : 풀기(새);
   } catch {
     console.error('[배운 줄] 표준 입력을 JSON 으로 못 읽었다 — 아무것도 안 적었다');
     return 1;

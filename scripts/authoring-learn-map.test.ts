@@ -290,6 +290,9 @@ describe('배운 줄 적기', () => {
     writeFileSync(join(자료, 'game-map.txt'), 지도글([]));
     expect(적기실행([자료], JSON.stringify([규칙('rule:가', { text: '고기를 먹인다', belief: 'GUESS', data: { ['까닭']: '손' } })]), {})).toBe(0);
     expect(JSON.parse(readFileSync(join(자료, 'game-learned.json'), 'utf8')).elements[0].learned.data).toEqual({ 이유: '손' });
+    // 줄 하나를 배열 없이 객체로 보내도 같다
+    expect(적기실행([자료], JSON.stringify(규칙('rule:나', { text: '물을 준다', belief: 'GUESS', data: { ['까닭']: '믿은것' } })), {})).toBe(0);
+    expect(JSON.parse(readFileSync(join(자료, 'game-learned.json'), 'utf8')).elements.find((e: { key: string }) => e.key === 'rule:나').learned.data).toEqual({ 이유: '믿은것' });
   });
 
   it('명령 — 비밀번호가 들면 안 적는다 · 지도 글이 없으면 2', () => {

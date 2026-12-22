@@ -16,7 +16,7 @@ WHERE jsonb_typeof(learned->'data') = 'object' AND (learned->'data') ? '까닭';
 
 -- migrate:down
 
--- 옛 이름을 쓰던 줄은 STAGE(못 가는 이유)와 PLAY(회고)뿐이었다
+-- up 과 같은 범위(모든 kind)를 되돌린다. kind 는 AI 가 더할 수 있어 종류를 좁히지 않는다
 UPDATE game_element
 SET learned = jsonb_set(learned, '{data}', ((learned->'data') - '이유'::text) || jsonb_build_object('까닭', learned->'data'->'이유'))
-WHERE kind IN ('STAGE', 'PLAY') AND jsonb_typeof(learned->'data') = 'object' AND (learned->'data') ? '이유';
+WHERE jsonb_typeof(learned->'data') = 'object' AND (learned->'data') ? '이유';

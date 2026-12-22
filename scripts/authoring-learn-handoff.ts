@@ -21,7 +21,7 @@ export function 인수인계(지도: { 줄들: 지도줄[] }, 기록들: readonl
     const d = 칸(x);
     const 목표 = 객체(d.목표);
     const 어 = 객체(d.어긋남);
-    return `  - ${x.key} · 계획 ${String(d.계획 ?? '?')} · 목표 ${String(목표.값 ?? '?')} ${String(목표.기준 ?? '?')} 에 ${String(목표.닿은 ?? '못 읽음')}까지${Object.keys(어).length === 0 ? '' : ` · ${String(어.초 ?? '?')}초에 어긋남(${String(어.값이름)} ${String(어.값)} · 기대 ${String(어.기대)})`} · 까닭 ${String(d.이유)}${typeof d.열쇠 === 'string' ? `(${d.열쇠})` : ''} — ${자름(한칸(x.learned!.text), 160)}`;
+    return `  - ${x.key} · 계획 ${String(d.계획 ?? '?')} · 목표 ${String(목표.값 ?? '?')} ${String(목표.기준 ?? '?')} 에 ${String(목표.닿은 ?? '못 읽음')}까지${Object.keys(어).length === 0 ? '' : ` · ${String(어.초 ?? '?')}초에 어긋남(${String(어.값이름)} ${String(어.값)} · 기대 ${String(어.기대)})`} · 이유 ${String(d.이유)}${typeof d.열쇠 === 'string' ? `(${d.열쇠})` : ''} — ${자름(한칸(x.learned!.text), 160)}`;
   };
   const 다음 = 칸(회고.at(-1)).다음;
   const 계획 = typeof 다음 === 'string' ? 지도.줄들.find((x) => x.key === 다음 && x.learned !== null) : undefined;

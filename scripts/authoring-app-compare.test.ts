@@ -55,7 +55,7 @@ describe('장치 ③ — 비교검사', () => {
       지금판: [항목('MTA-REQ-001'), 항목('MTA-REQ-002', { status: 'NEEDS_CHECK' }), 항목('MTA-REQ-003')],
     }));
     expect(r).toEqual([
-      expect.stringMatching(/^MTA-REQ-003 — 갈래가 없다/),
+      expect.stringMatching(/^MTA-REQ-003 — 종류가 없다/),
       expect.stringMatching(/rule:덜 는 확인 줄이 아니다\(SEEN\)/),
       expect.stringMatching(/rule:옛 는 확인 줄이 아니다\(CONFIRMED · 빌드 58\)/),
       expect.stringMatching(/MTA-REQ-002\(다름\) — 확인 필요 항목인데 .*observed/),
@@ -76,7 +76,7 @@ describe('장치 ③ — 비교검사', () => {
     expect(비교검사(지남)).toEqual([]);
     const 틀림 = 비교검사({ ...지남, 표: { 항목: [], 앱에만: [{ 배운줄: 'rule:더함', 요구: 'MTA-REQ-001' }] } });
     expect(틀림).toEqual([
-      expect.stringMatching(/^MTA-REQ-009 — 갈래가 없다/),
+      expect.stringMatching(/^MTA-REQ-009 — 종류가 없다/),
       expect.stringMatching(/MTA-REQ-001 는 근거 「화면」을 단 확인 필요 항목이어야 한다/),
       expect.stringMatching(/확인 줄 1개가 표에 없다 .* input:빠짐$/),
     ]);
@@ -112,7 +112,7 @@ describe('장치 ③ — 비교검사', () => {
 
   it('이어 작성 · 반영은 맡은 요구만 보고 빠짐을 세지 않으며 앱에만을 더하지 않는다', () => {
     const r = 비교검사(재료({ 표: { 항목: [], 앱에만: [{ 배운줄: 'rule:가', 요구: 'MTA-REQ-002' }] }, 줄들: [줄('RULE', 'rule:가'), 줄('RULE', 'rule:나')], 지금판: [항목('MTA-REQ-001'), 항목('MTA-REQ-002', { status: 'NEEDS_CHECK', basis: [{ from: '화면', quote: 'x' }] })], 범위: { 맡은요구: ['MTA-REQ-001'] } }));
-    expect(r).toEqual([expect.stringMatching(/^MTA-REQ-001 — 갈래가 없다/), expect.stringMatching(/이어 작성 · 반영은 앱에만을/)]);
+    expect(r).toEqual([expect.stringMatching(/^MTA-REQ-001 — 종류가 없다/), expect.stringMatching(/이어 작성 · 반영은 앱에만을/)]);
   });
 });
 

@@ -27,7 +27,7 @@ export const 회고머리 = 'play:';
 /** 전략 계산 줄(CALC)의 열쇠 머리 — `authoring-game-calc.ts` 가 이 열쇠로 줄 초안을 낸다 */
 export const 계산머리 = 'calc:';
 const 기록이름형태 = /^\d{17}-[^/\\]+$/;
-export const 까닭들 = ['손', '믿은것', '몰랐던것', '됨'] as const;
+export const 이유들 = ['손', '믿은것', '몰랐던것', '됨'] as const;
 const 비교들: readonly string[] = ['>=', '<=', '==', '>', '<'];
 const 볼값상한 = 10;
 

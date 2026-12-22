@@ -182,14 +182,14 @@ function 모으기(줄들: ReturnType<typeof 미점검들>) {
   const 열쇠 = (x: { 이유: string; 디바이스: string[] }) => `${x.이유}|${x.디바이스.join(',')}`;
   const m = new Map<string, { 열쇠: string; 이유: string; 디바이스: string[]; 화면들: string[] }>();
   for (const 줄 of 줄들)
-    for (const x of 줄.까닭들) {
+    for (const x of 줄.이유들) {
       const 앞 = m.get(열쇠(x)) ?? { 열쇠: 열쇠(x), 이유: x.이유, 디바이스: x.디바이스, 화면들: [] };
       앞.화면들.push(줄.name);
       m.set(열쇠(x), 앞);
     }
   const 모음 = [...m.values()].filter((x) => x.화면들.length >= 3);
   const 모은 = new Set(모음.map((x) => x.열쇠));
-  const 남은 = 줄들.map((줄) => ({ ...줄, 까닭들: 줄.까닭들.filter((x) => !모은.has(열쇠(x))) })).filter((줄) => 줄.까닭들.length > 0);
+  const 남은 = 줄들.map((줄) => ({ ...줄, 이유들: 줄.이유들.filter((x) => !모은.has(열쇠(x))) })).filter((줄) => 줄.이유들.length > 0);
   return { 모음, 남은 };
 }
 
@@ -226,7 +226,7 @@ export function 미점검구획({ data, 세트주소 }: { data: CompatRunResult;
         <div key={줄.key} className="cr-line">
           <b>{줄.name}</b>
           <span>
-            {줄.까닭들.map((x) => (
+            {줄.이유들.map((x) => (
               <span key={x.이유} className="cr-why">
                 {t('{수}대 미점검', { 수: x.디바이스.length })} — {x.이유} <span className="compat-faint">({x.디바이스.join(' · ')})</span>
               </span>

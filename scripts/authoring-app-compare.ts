@@ -52,7 +52,7 @@ const JSON읽기 = (자리: string, 이름: string, 상한: number): unknown => 
 /** 표를 읽는다. 없거나 형태가 틀리면 이유 글 */
 export function 비교표읽기(글: string | null): 비교표 | string {
   const 이름 = 앱비교자리.표;
-  if (글 === null) return `${이름} 이 없거나 1MB 를 넘는다 — 표준 기획서 항목마다 갈래를 적는다`;
+  if (글 === null) return `${이름} 이 없거나 1MB 를 넘는다 — 표준 기획서 항목마다 종류를 적는다`;
   let 몸: { 항목?: unknown; 앱에만?: unknown } | null;
   try {
     몸 = JSON.parse(글) as typeof 몸;
@@ -172,8 +172,8 @@ export function 비교검사(r: 비교재료): string[] {
   for (const n of [...r.표.항목.map((x) => x.요구), ...r.표.앱에만.flatMap((x) => [x.요구].filter(글인가))]) 종류수.set(n, (종류수.get(n) ?? 0) + 1);
   for (const n of 볼항목(r, 모두)) {
     const 수 = 종류수.get(n) ?? 0;
-    if (수 === 0) 틀림.push(`${n} — 갈래가 없다(같음 · 다름 · 기획서에만, 앱에만으로 더한 항목이면 앱에만 줄의 요구)`);
-    else if (수 > 1) 틀림.push(`${n} — 갈래가 ${String(수)}개다 — 하나만 적는다`);
+    if (수 === 0) 틀림.push(`${n} — 종류가 없다(같음 · 다름 · 기획서에만, 앱에만으로 더한 항목이면 앱에만 줄의 요구)`);
+    else if (수 > 1) 틀림.push(`${n} — 종류가 ${String(수)}개다 — 하나만 적는다`);
   }
   for (const x of r.표.항목) {
     const 자리 = `${x.요구}(${x.종류})`;

@@ -7,7 +7,7 @@ import type { 배운것 } from '../apps/admin/src/prd/gameKinds.js';
 import { 게임자리 } from './authoring-game.js';
 import type { 지도줄 } from './authoring-game-find.js';
 import { 열린물음, 오늘글 } from './authoring-game-tree.js';
-import { type 기대, type 볼값, type 판기록, 가장큰, 결과이름, 계획읽기, 기대글, 놀이계획검사, 어긋난기대, 까닭들, 나아감, 나아감열쇠, 나아감자리, 이어진조각, 회고기록이름, 회고머리 } from './authoring-learn-check.js';
+import { type 기대, type 볼값, type 판기록, 가장큰, 결과이름, 계획읽기, 기대글, 놀이계획검사, 어긋난기대, 이유들, 나아감, 나아감열쇠, 나아감자리, 이어진조각, 회고기록이름, 회고머리 } from './authoring-learn-check.js';
 import { 멈춤표시읽기 } from './authoring-game-freeze.js';
 import { 놀이시작뒤, 놀이회고뒤, 상태읽기 } from './authoring-learn-io.js';
 import { 결과읽기, 계산안고침, 계산찍기, 곳안늚, 맵빈곳, 맵종류, 놀이막기 } from './authoring-learn-play.js';
@@ -41,12 +41,12 @@ export function 회고채우기(열쇠: string, learned: 배운것, 찾기: (열
   const 기 = 판?.값기록;
   if (기 === undefined) return `판 기록 ${이름}.json 에 계획으로 해 본 값 기록이 없다 — 회고는 --plan 으로 해 본 판에만 단다`;
   const d = 객체(learned.data);
-  if (!까닭들.includes(d.이유 as (typeof 까닭들)[number])) return `data.이유 는 ${까닭들.join(' · ')} 가운데 하나다(손 — 하려던 것이 판에서 안 됐다 · 믿은것 — 쓴 지도 줄이 틀렸다 · 몰랐던것 — 새 물음 · 됨 — 목표에 닿았다)`;
+  if (!이유들.includes(d.이유 as (typeof 이유들)[number])) return `data.이유 는 ${이유들.join(' · ')} 가운데 하나다(손 — 하려던 것이 판에서 안 됐다 · 믿은것 — 쓴 지도 줄이 틀렸다 · 몰랐던것 — 새 물음 · 됨 — 목표에 닿았다)`;
   if (d.이유 === '믿은것' && (!글인가(d.열쇠) || 찾기(d.열쇠) === undefined)) return 'data.열쇠 에 틀린 것으로 드러난 지도 줄 열쇠를 적는다(지도에 있어야 한다)';
   if (d.이유 === '몰랐던것' && (!글인가(d.열쇠) || 찾기(d.열쇠)?.kind !== 'ASK')) return 'data.열쇠 에 새로 단 물음(ASK) 줄 열쇠를 적는다(이번에 같이 적어도 된다)';
   const 다음 = 글인가(d.다음) ? 찾기(d.다음) : undefined;
   // 목표에 닿아 끝내는 마지막 회고에 지어낸 계획을 쓰게 하지 않는다
-  if (!(d.이유 === '됨' && d.다음 === undefined) && (다음?.kind !== 'TRIAL' || typeof 계획읽기(칸(다음)) === 'string')) return 'data.다음 에 다음에 해 볼 계획(TRIAL) 줄 열쇠를 적는다 — 그 줄에 볼값 · 기대 · 목표가 있어야 한다(이번에 같이 적어도 된다 · 까닭이 「됨」이면 안 적어도 된다)';
+  if (!(d.이유 === '됨' && d.다음 === undefined) && (다음?.kind !== 'TRIAL' || typeof 계획읽기(칸(다음)) === 'string')) return 'data.다음 에 다음에 해 볼 계획(TRIAL) 줄 열쇠를 적는다 — 그 줄에 볼값 · 기대 · 목표가 있어야 한다(이번에 같이 적어도 된다 · 이유가 "됨"이면 안 적어도 된다)';
   const 계획 = 계획읽기(칸(찾기(기.계획)));
   const 목표 = typeof 계획 === 'string' ? null : { ...계획.목표, 닿은: 가장큰(기, 계획.목표.값) };
   const 표 = 판?.시간표;
