@@ -77,6 +77,8 @@ const 남길종류 = new Set(['fetch', 'xhr', 'document']);
 // API 요청 문맥(request 도구)의 줄은 종류가 비어 온다 — API 로 친다
 const API종류 = new Set(['fetch', 'xhr', 'api']);
 const 글본문 = /json|text|xml|javascript|x-www-form-urlencoded/i;
+/** 이유 없이 답이 안 온 요청의 failure 글. 안정화 판정(stability/webJudge.ts)이 이 글로 갈라 세지 않는다 */
+export const 응답없음 = '응답 없음';
 // 케이스가 남기는 증적 사진이다. 사람의 조작이 아니다
 const 뺄조작 = new Set(['Screenshot']);
 // E2E 러너가 부품마다 부르는 창 열기 · 닫기 · 모킹 응답이다. 케이스의 조작이 아니다 — 부른 자리(첫 stack 칸)로 가른다 (도메인/시나리오 §7 「실패 기록」)
@@ -157,7 +159,7 @@ export async function trace를푼다(zip: Buffer | JSZip, 설정: { 본문: bool
       const 종류 = 글(s._resourceType) ?? 'api';
       const 상태 = 수(res.status);
       const status = 상태 !== null && 상태 > 0 ? 상태 : null;
-      const failure = 글(res._failureText) ?? (status === null ? '응답 없음' : null);
+      const failure = 글(res._failureText) ?? (status === null ? 응답없음 : null);
       if (!남길종류.has(종류) && 종류 !== 'api' && failure === null && (status ?? 0) < 400) continue;
       const at = 수(s._monotonicTime) ?? 시작;
       const 본문읽나 = 설정.본문 && API종류.has(종류);

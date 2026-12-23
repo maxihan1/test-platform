@@ -203,6 +203,22 @@ describe.skipIf(연결 === undefined)('안정화 웹 집계', () => {
     expect(await 집계줄(끊긴)).toBeUndefined();
   });
 
+  it('기록이 있는 케이스가 0건인 날은 집계 줄 · AI 요약 일을 만들지 않고 해결 처리한 오류도 해결 확인으로 넘기지 않는다', async () => {
+    const 첫날 = await 실행('qa5', 'FN', '2001-09-01T18:00:00Z');
+    await 콘솔(await 항목(첫날, 'XAG-FN-001', 'PASS'), 'pageerror', 'Error: G');
+    expect(await 집계(첫날)).toBe('집계함');
+    await pool.query("UPDATE stab_error SET resolved_at = '2001-09-02T10:00:00Z', resolved_by = 'xag' WHERE service_id = $1 AND env = 'qa5'", [서비스]);
+    const 요약일수 = async () => Number((await pool.query<{ n: string }>('SELECT count(*) AS n FROM perf_ai_job WHERE service_id = $1', [서비스])).rows[0]!.n);
+    const 앞 = await 요약일수();
+
+    const 빈날 = await 실행('qa5', 'FN', '2001-09-02T18:00:00Z');
+    await 항목(빈날, 'XAG-FN-001', 'NA', 'NONE');
+    expect(await 집계(빈날)).toBe('건너뜀');
+    expect(await 집계줄(빈날)).toBeUndefined();
+    expect(await 요약일수()).toBe(앞);
+    expect((await pool.query("SELECT confirmed_run_id FROM stab_error WHERE service_id = $1 AND env = 'qa5'", [서비스])).rows).toEqual([{ confirmed_run_id: null }]);
+  });
+
   it('견본은 이번 묶음 것을 앞에 두고 가장 최근 셋만 남긴다', async () => {
     const 첫 = await 실행('qa4', 'FN', '2001-06-01T18:00:00Z');
     await 콘솔(await 항목(첫, 'XAG-FN-001', 'PASS'), 'pageerror', 'Error: E', 100);

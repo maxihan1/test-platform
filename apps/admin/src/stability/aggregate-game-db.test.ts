@@ -150,4 +150,11 @@ describe.skipIf(연결 === undefined)('안정화 게임 집계', () => {
       await pool.query("UPDATE service SET game_platform = 'android' WHERE id = $1", [서비스]);
     }
   });
+
+  it('Device VISION 에서 PC 를 할당받지 못해 케이스가 모두 미실행인 날은 집계하지 않는다', async () => {
+    const fn = await 실행('qa4', 'FN', '2001-05-04T18:00:00Z');
+    await 항목(fn, 'XGX-FN-001', 'NA', null, null, 'windows', { model: 'pc-pc1', osVersion: 'Windows' });
+    expect(await 집계(fn)).toBe('건너뜀');
+    expect(await 집계줄(fn)).toBeUndefined();
+  });
 });
