@@ -1,9 +1,9 @@
 // fun QA 싱크 — 맵마다 몬테카를로 N회 시뮬로 난이도를 잰다. 회차마다 실제 플레이 행동 표본(hand-samples.json)을 복원 추출해
-// kit 손 계산으로 손 시간 · 걷기 속도 · 실패 비용을 다시 내고, 보스 식물 기절 씨앗도 회차마다 달리한다(FQS-F2-02)
+// kit 손 계산으로 손 시간 · 걷기 속도 · 실패 비용을 다시 내고, 보스 식물 기절 씨앗과 보스가 오는 길도 회차마다 달리한다(FQS-F2-02 · F4-02). 표본은 그 맵에서 플레이한 판이 있으면 그것만 쓴다
 // 한 번 실행하는 예측은 걷기 속도 0.3 차이로 결과가 뒤집혀(FQS-F2-01) 클리어 확률로 본다
 // --players 를 주면 그 인원마다 고양이 조합 전부(중복 허용 · 순서 없음)를 돌리기여럿 으로 실행하고, 고양이마다 같은 작전을 쓴다(FQS-F2-03)
 // 작전 파일에 팀 · 정책들이 있으면 그 팀 하나를 고양이마다 그 정책으로 실행한다(--players 는 안 본다). --hand 로 다른 손 표본(4인 실제 기록 · extract-hand --out)을 준다(FQS-F4-04)
-// --heuristic 은 맵마다 작전 후보를 만들어 선택한다. 1P 는 kit 휴리스틱고르기(FQS-F3-01), --players · --teams 를 주면 팀마다 kit 팀휴리스틱고르기(맡을 길 · 구역 · 고기 쓰는 법 · FQS-F3-02)
+// --heuristic 은 맵마다 작전 후보를 만들어 선택한다. 1P 는 kit 휴리스틱고르기(FQS-F3-01)로 후보를 모두 재어 클리어율과 안 깎인 비율(싱크가 맞으려면 거점이 거의 안 깎여야 한다)의 평균이 높은 것을 고르고, --players · --teams 를 주면 팀마다 kit 팀휴리스틱고르기(맡을 길 · 구역 · 고기 쓰는 법 · FQS-F3-02)
 // 실행: npx tsx scripts/funqa-sync/montecarlo.ts [--runs 1000] [--seed 1] [--maps winter,winter2] [--plan <작전 json>] [--hand <손 표본 json>] [--players 2,3,4 | --teams 루미+루미,캣피+캣피+캣피] [--heuristic] [--out <결과 json>] [--db --build 2.1.3-sdk0.20 [--service CAT]]
 // --db 는 회차를 운영 DB(DATABASE_URL · 이 맥은 SSH 터널)의 funqa_sim_batch · funqa_sim_round 에 쓴다. 빌드 데이터 · 손 표본 실제 기록은 import-db.ts 로 먼저 넣어 둔다(FQS-F2-05)
 import { execFileSync } from 'node:child_process';
@@ -60,27 +60,30 @@ export function 버린손셈(들: readonly 표본행동[]): ReturnType<typeof �
   return { ...(기본 ?? { 행동초: 2.6 }), ...(Object.keys(종류별).length === 0 ? {} : { 종류별 }) };
 }
 
-export interface 회차 { 이김: boolean; 짐웨이브?: string; 짐초?: number; 끝지킬것: number; 웨이브끝지킬것: number[] }
-export interface 집계 { 회수: number; 클리어: number; 클리어율: number; 웨이브별짐: Record<string, number>; 세계수: { 평균: number; p10: number; p50: number; p90: number } }
+/** 싱크 비교가 맞은 점으로 치는 깎인 양(최대 체력의 비율). 정본은 authoring-funqa-check.ts 규칙확인값.허용 이다. real.ts 가 측정 컨테이너의 따로 떨어진 폴더에서 이 파일을 불러와 위 폴더를 가져오지 못한다 */
+export const 싱크허용 = 0.05;
+/** 안깎임 — 이겼고 거점이 싱크허용 안으로만 깎였다. 그보다 깎이면 그 뒤 비교점이 끝까지 어긋나, 이기기만 하는 작전으로는 싱크 95% 가 안 나온다(FQS-F4-02) */
+export interface 회차 { 이김: boolean; 안깎임: boolean; 짐웨이브?: string; 짐초?: number; 끝지킬것: number; 웨이브끝지킬것: number[] }
+export interface 집계 { 회수: number; 클리어: number; 클리어율: number; 안깎인율: number; 웨이브별짐: Record<string, number>; 세계수: { 평균: number; p10: number; p50: number; p90: number } }
 
 const 분위 = (정렬: readonly number[], q: number): number => (정렬.length === 0 ? 0 : 정렬[Math.min(정렬.length - 1, Math.floor(q * 정렬.length))]!);
 
-/** 회차들을 클리어율 · 웨이브별 짐 수 · 마지막 세계수 분포(진 회차는 0)로 모은다 */
+/** 회차들을 클리어율 · 안 깎인 비율 · 웨이브별 짐 수 · 마지막 세계수 분포(진 회차는 0)로 모은다 */
 export function 모으기(회차들: readonly 회차[]): 집계 {
   const 클리어 = 회차들.filter((x) => x.이김).length;
   const 웨이브별짐: Record<string, number> = {};
   for (const x of 회차들) if (!x.이김) 웨이브별짐[x.짐웨이브 ?? '?'] = (웨이브별짐[x.짐웨이브 ?? '?'] ?? 0) + 1;
   const 세계수 = 회차들.map((x) => (x.이김 ? x.끝지킬것 : 0)).sort((a, b) => a - b);
   return {
-    회수: 회차들.length, 클리어, 클리어율: 회차들.length === 0 ? 0 : 클리어 / 회차들.length, 웨이브별짐,
+    회수: 회차들.length, 클리어, 클리어율: 회차들.length === 0 ? 0 : 클리어 / 회차들.length, 안깎인율: 회차들.length === 0 ? 0 : 회차들.filter((x) => x.안깎임).length / 회차들.length, 웨이브별짐,
     세계수: { 평균: Math.round((세계수.reduce((a, v) => a + v, 0) / Math.max(1, 세계수.length)) * 10) / 10, p10: 분위(세계수, 0.1), p50: 분위(세계수, 0.5), p90: 분위(세계수, 0.9) },
   };
 }
 
-export const 회차로 = (r: 시뮬결과): 회차 => ({
-  이김: r.이김, ...(r.짐 ? { 짐웨이브: r.짐.웨이브, 짐초: Math.round(r.짐.초) } : {}),
-  끝지킬것: r.웨이브.at(-1)?.끝지킬것 ?? 0, 웨이브끝지킬것: r.웨이브.map((w) => w.끝지킬것),
-});
+export const 회차로 = (r: 시뮬결과, 체력: number): 회차 => {
+  const 끝지킬것 = r.웨이브.at(-1)?.끝지킬것 ?? 0;
+  return { 이김: r.이김, 안깎임: r.이김 && 끝지킬것 >= 체력 * (1 - 싱크허용), ...(r.짐 ? { 짐웨이브: r.짐.웨이브, 짐초: Math.round(r.짐.초) } : {}), 끝지킬것, 웨이브끝지킬것: r.웨이브.map((w) => w.끝지킬것) };
+};
 
 /** 양의 정수 옵션 — 아니면 오류로 멈춘다(NaN 이면 회차 0 번으로 빈 결과가 나온다) */
 export function 양의정수(이름: string, 글: string): number {
@@ -97,6 +100,22 @@ interface 표본파일 { 고양이?: string; 판들: 표본판[] }
 interface 작전파일 { 정책: 규칙[]; 팀?: string[]; 정책들?: 규칙[][] }
 
 /**
+ * 그 맵에 쓸 표본 판들과 판별 걷기 속도(느린 순) — 그 맵에서 플레이한 판이 있으면 그것만, 없으면 모든 판이다. 놓기 성공률이 맵마다 달라 섞으면 안 된다.
+ * 메리 크리스마스 같은 작전을 300회씩 실행하면 1스테이지 표본이 대부분인 손으로는 1웨이브에 1%, 이 맵 표본으로는 14% 졌다(실제 10회 중 2회 · FQS-F4-02)
+ */
+export function 맵표본(판들: readonly 표본판[], 장면: string): { 판들: readonly 표본판[]; 판속도: number[] } {
+  const 그맵 = 판들.filter((p) => p.장면 === 장면);
+  const 고른 = 그맵.length > 0 ? 그맵 : 판들;
+  return { 판들: 고른, 판속도: 고른.flatMap((p) => { const s = 버린손셈(p.행동들)?.걷기속도; return s === undefined ? [] : [s]; }).sort((a, b) => a - b) };
+}
+
+/** 작전 후보를 세울 모델 — 표본 판들을 합친 보통 손 시간 · 걷기 속도. 모델 기본(손 시간 0)으로 세우면 먹이 나중 같은 차이가 판에 안 나타나 같은 판으로 묶여 빠진다 */
+export function 보통모델(기본: 모델, 판들: readonly 표본판[]): 모델 {
+  const 잰 = 버린손셈(판들.flatMap((p) => p.행동들));
+  return { ...기본, 손: { 행동초: 잰?.행동초 ?? 2.6, ...(잰?.종류별 ? { 종류별: 잰.종류별 } : {}) }, 캐릭터: { ...기본.캐릭터, 걷기속도: 잰?.걷기속도 ?? 기본.캐릭터.걷기속도 } };
+}
+
+/**
  * 회차 하나의 모델 — 표본 판 하나를 뽑아 그 행동을 복원 추출해 손 시간 · 걷기 속도를 다시 내고, 같은 맵 판이면 첫 웨이브를 당기고, 보스 식물 기절 씨앗과 보스가 오는 길을 뽑는다.
  * 걷기 속도가 안 나온 회차(걸은 시간 3초 미만)는 판별 측정 걷기 속도의 중앙값(판속도) — 빌드 값은 실제보다 빠르다
  */
@@ -111,15 +130,14 @@ export function 회차모델(기본: 모델, 장면: string, 판들: readonly �
   return { m: 보스길넣기(m, 길들[Math.floor(난수() * 길들.length)]), 걸음, 손 };
 }
 
-/** 1P 정책 하나의 몬테카를로 클리어율 — 씨앗이 같으면 같은 회차들이라 후보끼리 운이 아니라 작전 차이로 갈린다 */
-export function 클리어율(기본: 모델, 장면: string, 판들: readonly 표본판[], 판속도: readonly number[], 씨: number, 정책: 규칙[], 회수: number, 걷기: Parameters<typeof 돌리기>[2]): number {
+/** 1P 정책 하나의 몬테카를로 점수 — 클리어율과 안 깎인 비율의 평균. 씨앗이 같으면 같은 회차들이라 후보끼리 운이 아니라 작전 차이로 갈린다 */
+export function 작전점수(기본: 모델, 장면: string, 판들: readonly 표본판[], 판속도: readonly number[], 씨: number, 정책: 규칙[], 회수: number, 걷기: Parameters<typeof 돌리기>[2]): number {
   const 난수 = 난수만들기(씨);
-  let 이김 = 0;
-  for (let i = 0; i < 회수; i += 1) if (돌리기(회차모델(기본, 장면, 판들, 판속도, 난수, 1, [정책]).m, 정책, 걷기).이김) 이김 += 1;
-  return 이김 / 회수;
+  const s = 모으기(Array.from({ length: 회수 }, () => 회차로(돌리기(회차모델(기본, 장면, 판들, 판속도, 난수, 1, [정책]).m, 정책, 걷기), 기본.지킬것.체력)));
+  return (s.클리어율 + s.안깎인율) / 2;
 }
 
-/** 팀 몫들의 몬테카를로 클리어율 — 1P 클리어율과 같은 회차 뽑기에 팀 작전(팀작전 + 몫싣기)을 싣는다 */
+/** 팀 몫들의 몬테카를로 클리어율 — 1P 작전점수와 같은 회차 뽑기에 팀 작전(팀작전 + 몫싣기)을 싣는다 */
 export function 팀클리어율(기본: 모델, 장면: string, 판들: readonly 표본판[], 판속도: readonly number[], 씨: number, 팀: readonly string[], 몫들: readonly 캐릭터몫[], 회수: number, 걷기: Parameters<typeof 돌리기>[2], 기준고양이?: string): number {
   const 난수 = 난수만들기(씨);
   let 이김 = 0;
@@ -171,7 +189,7 @@ async function 실행(): Promise<void> {
   // 휴리스틱은 작전 파일 대신 맵(1P) · 팀과 맵(멀티)마다 선택한 작전을 쓴다
   const 휴리 = v.heuristic;
   if (휴리 && (v.plan !== undefined || v.db)) throw new Error('--heuristic 은 작전 파일 · DB 저장을 쓰지 않습니다(--plan · --db 없이) — DB 작전 표가 맵마다 다른 작전을 담지 못한다');
-  const 휴리작전: Record<string, { 이름: string; 틀: 휴리스틱틀; 정책: 규칙[]; 후보: 휴리스틱선택['후보'] }> = {};
+  const 휴리작전: Record<string, { 이름: string; 틀: 휴리스틱틀; 정책: 규칙[]; 후보: { 이름: string; 점수: number; 회수: number }[] }> = {};
   // 팀 휴리스틱 — 팀(+ 로 이음)마다 맵마다. 기준은 고른 틀을 담당 그대로(모델 담당) 각자 따라 한(배치 첫째 · 1P 작전을 다 같이 따라 하던 것) 보고 회차 클리어율이다
   const 팀휴리작전: Record<string, Record<string, { 이름: string; 틀: 휴리스틱틀; 배치: 팀배치; 몫들: 캐릭터몫[]; 후보: 휴리스틱선택['후보']; 기준: { 이름: string; 클리어율: number } }>> = {};
   const 자료 = join(dirname(fileURLToPath(import.meta.url)), 'data');
@@ -180,19 +198,15 @@ async function 실행(): Promise<void> {
   // 고양이 j 의 정책 — 작전에 정책들이 있으면 j 번째, 없으면 모두 같은 정책
   const 정책 = (j: number): 규칙[] => 작전.정책들?.[j] ?? 작전.정책;
   const 손파일 = JSON.parse(readFileSync(v.hand ?? join(자료, 'hand-samples.json'), 'utf8')) as 표본파일;
-  const 판들 = 손파일.판들;
-  const 표본 = 판들.map((p) => p.행동들);
-  // 표본이 어느 맵 플레이인지 — 다른 맵에도 같은 손을 쓰므로 결과와 함께 남긴다
-  const 표본장면 = 판들.map((p) => `${p.파일} ${p.장면}`);
+  // 표본이 어느 맵 플레이인지 — 표본이 없는 맵에는 다른 맵 손을 쓰므로 결과와 함께 남긴다
+  const 표본장면 = 손파일.판들.map((p) => `${p.파일} ${p.장면}`);
   console.log(`행동 표본: ${표본장면.join(' · ')}`);
   // 시뮬 전에 DB 에 필요한 줄이 다 있는지 본다 — 몇 분 실행한 뒤에 빌드 데이터가 없어 멈추지 않게
   const 디비 = v.db ? await 연결해서(async (c) => {
     const { serviceId, buildDataId } = await 빌드데이터번호(c, v.service, v.build!);
-    return { serviceId, buildDataId, handPlayIds: await 실제기록번호들(c, serviceId, 판들.map((p) => p.파일)) };
+    return { serviceId, buildDataId, handPlayIds: await 실제기록번호들(c, serviceId, 손파일.판들.map((p) => p.파일)) };
   }) : null;
   const 줄들: { 파일: string; 장면: string; 줄: Omit<회차줄, 'mapModelId' | 'planId'> }[] = [];
-  // 걷기 속도가 안 나온 회차(걸은 시간 3초 미만)는 판별 측정 걷기 속도의 중앙값 — 빌드 값은 실제보다 빠르다
-  const 판속도 = 표본.flatMap((p) => { const s = 버린손셈(p)?.걷기속도; return s === undefined ? [] : [s]; }).sort((a, b) => a - b);
   const 고른 = v.maps?.split(',');
   // 인원을 안 주면 1P 루미 하나(돌리기) · 주면 인원마다 조합 전부 · --teams 면 그 팀들. 팀 이름은 고양이를 + 로 잇는다
   const 팀들 = 작전.팀 !== undefined ? [작전.팀] : v.teams !== undefined ? 팀글읽기(v.teams) : v.players === undefined ? [null] : v.players.split(',').flatMap((n) => 조합들(양의정수('players', n)));
@@ -201,14 +215,17 @@ async function 실행(): Promise<void> {
     if (고른 !== undefined && !고른.includes(파일)) continue;
     const f = JSON.parse(readFileSync(join(자료, `stages/${파일}_lumi.json`), 'utf8')) as { 모델: 모델 };
     const { 걷기 } = 격자걷기(장면격자[장면]!);
+    const { 판들, 판속도 } = 맵표본(손파일.판들, 장면);
     const 난수 = 난수만들기(씨);
     const 회차들: 회차[] = [];
-    // 휴리스틱 — 맵마다 후보를 만들어 같은 씨앗의 클리어율로 선택하고, 선택한 정책으로 아래 회차들을 실행한다(FQS-F3-01).
+    // 휴리스틱 — 맵마다 후보를 만들어 같은 씨앗의 점수(클리어율과 안 깎인 비율의 평균)로 선택하고, 선택한 정책으로 아래 회차들을 실행한다(FQS-F3-01).
     // 선택은 보고하는 회차와 다른 씨앗으로 한다 — 같은 회차에서 가장 많이 이긴 후보를 그 회차로 보고하면 클리어율이 부풀려진다
-    const 휴리안 = 휴리 && 팀 === null ? 휴리스틱고르기(f.모델, (p, n) => 클리어율(f.모델, 장면, 판들, 판속도, 씨 + 선택씨차, p, n, 걷기), 걷기, { 거름수: 20, 거름회수: Math.min(100, 회수), 남길수: 2, 최종회수: 회수 }) : null;
+    // 후보는 보통 손으로 세워 모두 40회씩 재고 앞 5개를 다시 잰다. 한 번 실행한 차례의 앞 20개만 재면 가을은 1위 작전(보통 손 113위 · 클리어 25%)을 놓치고 5% 짜리를 골랐다(FQS-F4-02)
+    const 휴리안 = 휴리 && 팀 === null ? 휴리스틱고르기(보통모델(f.모델, 판들), (p, n) => 작전점수(f.모델, 장면, 판들, 판속도, 씨 + 선택씨차, p, n, 걷기), 걷기, { 거름수: Infinity, 거름회수: Math.min(40, 회수), 남길수: 5, 최종회수: 회수 }) : null;
     if (휴리안 !== null) {
-      휴리작전[파일] = { 이름: 휴리안.안.이름, 틀: 휴리안.안.틀, 정책: 휴리안.안.정책, 후보: 휴리안.후보 };
-      console.log(`${이름}(${파일}) 후보 ${휴리안.후보.map((x) => `${x.이름} ${(x.클리어율 * 100).toFixed(1)}%/${x.회수}`).join(' | ')}`);
+      const 후보 = 휴리안.후보.slice(0, 20).map((x) => ({ 이름: x.이름, 점수: x.클리어율, 회수: x.회수 }));
+      휴리작전[파일] = { 이름: 휴리안.안.이름, 틀: 휴리안.안.틀, 정책: 휴리안.안.정책, 후보 };
+      console.log(`${이름}(${파일}) 후보 ${휴리안.후보.length}개 가운데 점수(클리어율과 안 깎인 비율의 평균) ${후보.map((x) => `${x.이름} ${(x.점수 * 100).toFixed(1)}/${x.회수}`).join(' | ')}`);
     }
     // 팀 휴리스틱 — 인원을 담은 모델 · 판별 걷기 속도 중앙값으로 후보를 세우고 다른 씨앗의 팀 클리어율로 고른다(FQS-F3-02)
     const 팀모델 = 휴리 && 팀 !== null ? { ...f.모델, 인원: 팀.length } as 모델 : null;
@@ -226,17 +243,17 @@ async function 실행(): Promise<void> {
       const r = 팀 === null ? 돌리기(m, 맵정책, 걷기)
         : 팀안 !== null ? 돌리기여럿(m, 몫싣기(m, 팀작전(m, 팀, [], 걸음, 손파일.고양이), 팀안.안.몫들), false, 걷기)
         : 돌리기여럿(m, 팀.map((k, j) => 팀작전(m, [k], 정책(j), 걸음, 손파일.고양이)[0]!), false, 걷기);
-      const x = 회차로(r);
+      const x = 회차로(r, f.모델.지킬것.체력);
       회차들.push(x);
       if (디비) 줄들.push({ 파일, 장면, 줄: { team: 팀 === null ? ['루미'] : [...팀], hand: { ...손, 걷기속도: 걸음 }, seed: m.기절씨, win: x.이김, lostWave: x.짐웨이브 ?? null, lostAt: x.짐초 ?? null, waveHp: x.웨이브끝지킬것 } });
     }
     const s = 모으기(회차들);
     (결과[팀?.join('+') ?? '루미'] ??= {})[파일] = s;
     const 짐 = Object.entries(s.웨이브별짐).map(([w, n]) => `${w} ${n}`).join(' · ');
-    console.log(`${팀 === null ? '' : `[${팀.join('+')}] `}${이름}(${파일}) ${s.회수}회 · 클리어 ${(s.클리어율 * 100).toFixed(1)}% · 마지막 세계수 평균 ${s.세계수.평균} · p10/50/90 ${s.세계수.p10}/${s.세계수.p50}/${s.세계수.p90}${짐 ? ` · 짐 ${짐}` : ''}`);
+    console.log(`${팀 === null ? '' : `[${팀.join('+')}] `}${이름}(${파일}) ${s.회수}회(표본 ${판들.length}판) · 클리어 ${(s.클리어율 * 100).toFixed(1)}% · 안 깎임 ${(s.안깎인율 * 100).toFixed(1)}% · 마지막 세계수 평균 ${s.세계수.평균} · p10/50/90 ${s.세계수.p10}/${s.세계수.p50}/${s.세계수.p90}${짐 ? ` · 짐 ${짐}` : ''}`);
   }
   // 결과 파일을 DB 보다 먼저 쓴다 — 끝에 SSH 터널이 끊겨도 몇 분 실행한 결과는 남는다
-  if (v.out) writeFileSync(v.out, JSON.stringify(팀들[0] === null ? { 작전: 작전이름, 인원: 1, 회수, 씨, 표본장면, 결과: 결과['루미'], ...(휴리 ? { 맵작전: 휴리작전 } : {}) } : { 작전: 작전이름, 인원: 작전.팀?.length ?? v.teams ?? v.players, 회수, 씨, 표본장면, 걷기: `표본 속도 × 빌드 걷기 / ${손파일.고양이 ?? '루미'} ${고양이[손파일.고양이 ?? '루미']!.걷기}`, 결과, ...(휴리 ? { 팀작전: 팀휴리작전 } : {}) }, null, 1));
+  if (v.out) writeFileSync(v.out, JSON.stringify(팀들[0] === null ? { 작전: 작전이름, 인원: 1, 회수, 씨, 표본장면, 결과: 결과['루미'], ...(휴리 ? { 고르는기준: '후보 점수 = 클리어율과 안 깎인 비율(이겼고 거점이 최대 체력의 5% 안으로만 깎임)의 평균', 맵작전: 휴리작전 } : {}) } : { 작전: 작전이름, 인원: 작전.팀?.length ?? v.teams ?? v.players, 회수, 씨, 표본장면, 걷기: `표본 속도 × 빌드 걷기 / ${손파일.고양이 ?? '루미'} ${고양이[손파일.고양이 ?? '루미']!.걷기}`, 결과, ...(휴리 ? { 팀작전: 팀휴리작전 } : {}) }, null, 1));
   if (디비) {
     // 묶음 · 작전 · 맵 모델 · 회차를 한 트랜잭션으로 — 중간에 끊기면 반쪽 묶음을 남기지 않는다
     const 커밋 = (() => { try { return execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(); } catch { return null; } })();
