@@ -212,6 +212,19 @@ describe.skipIf(연결 === undefined)('maxihan 계정(SSO) 로그인', () => {
     expect(me.statusCode).toBe(401);
   });
 
+  it('Auth 에 로그인한 지 7일이 지나면 방금 구운 출입증도 끊기고, 다음 로그인은 앞사람의 로그인 시각을 물려받지 않는다', async () => {
+    const 나 = async (res: LightMyRequestResponse) => (await app.inject({ method: 'GET', url: '/api/auth/me', cookies: 쿠키(res) })).statusCode;
+    const 일주일 = 7 * 24 * 60 * 60;
+    const 로그인한지 = (초: number): 받은사람 => ({ ...사람('xso-sub-linked', 'xso-linked'), authTime: Math.floor(Date.now() / 1000) - 초 });
+
+    const { back: 지난것 } = await 왕복(로그인한지(일주일 + 1));
+    expect(await 나(지난것)).toBe(401);
+    expect(await 나((await 왕복(로그인한지(일주일 - 60))).back)).toBe(200);
+
+    const { back: 다음 } = await 왕복(사람('xso-sub-linked', 'xso-linked'), '/api/auth/sso/start', 쿠키(지난것));
+    expect(await 나(다음)).toBe(200);
+  });
+
   it('교환이 실패하면 다시 시도 안내로 간다', async () => {
     const { back } = await 왕복(new Error('state 불일치'));
     expect(back.headers.location).toBe('/?sso=failed');

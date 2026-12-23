@@ -5,7 +5,7 @@ import type { FastifyInstance } from 'fastify';
 
 import { 대화키바꾸기, 사람대화지우기, sid대화지우기 } from '../chat/store.js';
 import { 작성계정인가 } from './agentToken.js';
-import { 교환, 로그아웃토큰확인, 시작, type SSO설정, type 로그아웃알림, type 받은사람, type 시작갈래 } from './oidc.js';
+import { 교환, 로그아웃토큰확인, 시작, 열쇠못받음, type SSO설정, type 로그아웃알림, type 받은사람, type 시작갈래 } from './oidc.js';
 import { 아이디모양, 이름최대 } from './rules.js';
 import { SSO칸들 } from './session.js';
 import { 사용자와해시 } from './store.js';
@@ -140,9 +140,10 @@ export default async function ssoRoutes(app: FastifyInstance, opts: { sso: SSO�
 
     req.session.set('username', 계정.username);
     req.session.set('method', 'sso');
-    // 로그아웃 때 Auth_platform 에 내밀 id token, Auth 가 로그아웃을 알릴 때 비교할 Auth 세션과 구운 시각 (§7 Auth)
+    // 로그아웃 때 Auth_platform 에 내밀 id token, Auth 가 로그아웃을 알릴 때 비교할 Auth 세션과 구운 시각, 7일을 셀 Auth 로그인 시각 (§7 Auth)
     req.session.set('idToken', 사람.idToken);
     if (사람.sid !== undefined) req.session.set('authSid', 사람.sid);
+    if (사람.authTime !== undefined) req.session.set('authTime', 사람.authTime);
     req.session.set('loginAt', Date.now());
     await 대화키바꾸기(req.session);
     // Grafana 에서 왔으면 그리로 돌려보낸다. 대시보드 칸이 없는 사람을 보내면 403 JSON 만 보고 멈춰서 앱 첫 화면으로 보낸다
@@ -165,6 +166,7 @@ export default async function ssoRoutes(app: FastifyInstance, opts: { sso: SSO�
       알림 = await 로그아웃토큰확인(sso, token);
     } catch (err) {
       req.log.warn({ err }, '[SSO] back-channel 로그아웃 token 을 받지 않았다');
+      if (err instanceof 열쇠못받음) return reply.code(503).send({ error: 'AUTH_UNREACHABLE' });
       return reply.code(400).send({ error: 'INVALID_LOGOUT_TOKEN' });
     }
     await 로그아웃적기(알림);

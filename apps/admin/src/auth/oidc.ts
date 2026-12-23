@@ -35,9 +35,10 @@ function 발견(s: SSO설정): Promise<oidc.Configuration> {
   const 키 = `${s.issuer} ${s.clientId}`;
   let 값 = 발견캐시.get(키);
   if (값 === undefined) {
-    // 로컬 Auth_platform 은 http 다. 운영 issuer 는 https 라 이 옵션이 걸리지 않는다
-    const 옵션 = s.issuer.startsWith('http://') ? { execute: [oidc.allowInsecureRequests] } : undefined;
-    값 = oidc.discovery(new URL(s.issuer), s.clientId, undefined, oidc.ClientSecretBasic(s.clientSecret), 옵션);
+    // id token 서명은 켜 달라고 해야 본다(enableNonRepudiationChecks). 표준은 token endpoint 와 TLS 로 바로 주고받으면 안 봐도 된다고 한다.
+    // 로컬 Auth_platform 은 http 다. 운영 issuer 는 https 라 allowInsecureRequests 가 걸리지 않는다
+    const execute = [oidc.enableNonRepudiationChecks, ...(s.issuer.startsWith('http://') ? [oidc.allowInsecureRequests] : [])];
+    값 = oidc.discovery(new URL(s.issuer), s.clientId, undefined, oidc.ClientSecretBasic(s.clientSecret), { execute });
     값.catch(() => 발견캐시.delete(키));
     발견캐시.set(키, 값);
   }
@@ -81,6 +82,8 @@ export interface 받은사람 {
   idToken: string;
   /** Auth 세션 id 해시. Auth 가 이 세션이 끝났다고 알리면 그 출입증을 끊는다 (sso.ts back-channel). S23 전 Auth 는 안 싣는다 */
   sid?: string;
+  /** Auth 에 로그인한 시각(초). 출입증은 여기서 7일을 넘기지 않는다 (session.ts Auth세션수명). S23 전 Auth 는 안 싣는다 */
+  authTime?: number;
 }
 
 /** 돌아온 주소의 code 를 token 으로 바꾸고 id token 을 검증한다 (서명 · iss · aud · nonce · state 는 라이브러리가 본다) */
@@ -99,7 +102,8 @@ export async function 교환(s: SSO설정, 돌아온주소: URL, 왕복: 왕복�
   }
   const 이름 = typeof claims.name === 'string' && claims.name.trim() !== '' ? claims.name.trim() : username;
   const sid = typeof claims.sid === 'string' && claims.sid !== '' ? { sid: claims.sid } : {};
-  return { sub: claims.sub, username, displayName: 이름, idToken: tokens.id_token, ...sid };
+  const authTime = claims.auth_time === undefined ? {} : { authTime: claims.auth_time };
+  return { sub: claims.sub, username, displayName: 이름, idToken: tokens.id_token, ...sid, ...authTime };
 }
 
 /** Auth_platform 세션까지 끊는 주소 (RP-initiated logout). 끝나면 이 플랫폼 첫 화면으로 돌아온다 — Auth 에 이 주소가 등록돼 있어야 한다 */
@@ -125,9 +129,16 @@ function 열쇠묶음읽기(s: SSO설정): ReturnType<typeof createRemoteJWKSet>
   return 열쇠;
 }
 
+// 토큰 탓이 아니라 열쇠 묶음을 못 받은 탓인 jose 오류 — 시간 끝 · 200 아닌 답 · 깨진 묶음. fetch 가 던진 것(닿지 못함)은 JOSEError 가 아니다
+const 닿지못한오류 = new Set(['ERR_JOSE_GENERIC', 'ERR_JWKS_TIMEOUT', 'ERR_JWKS_INVALID']);
+const 열쇠를못받았나 = (err: unknown): boolean => !(err instanceof errors.JOSEError) || 닿지못한오류.has(err.code);
+
+/** 열쇠 묶음을 못 받아 토큰이 맞는지 모른다. 틀린 토큰과 달리 부르는 쪽이 503 으로 답한다 (Auth_platform docs/token-policy.md §7) */
+export class 열쇠못받음 extends Error {}
+
 /**
  * Auth_platform 이 back-channel 로 보낸 logout_token 을 확인한다 (OIDC Back-Channel Logout 1.0 · Auth_platform S24 plan §1). 틀리면 던진다.
- * typ 을 `logout+jwt` 로 못박아야 id token · access token 을 logout_token 으로 돌려쓰지 못한다
+ * 열쇠 묶음을 못 받았으면 `열쇠못받음` 을 던진다. typ 을 `logout+jwt` 로 못박아야 id token · access token 을 logout_token 으로 돌려쓰지 못한다
  */
 export async function 로그아웃토큰확인(s: SSO설정, token: string): Promise<로그아웃알림> {
   const { payload } = await jwtVerify(token, 열쇠묶음읽기(s), {
@@ -139,6 +150,8 @@ export async function 로그아웃토큰확인(s: SSO설정, token: string): Pro
     maxTokenAge: '5m',
     // 두 서버 시계가 조금 어긋나도 iat 가 「앞날」로 보여 버리지 않게 봐준다
     clockTolerance: 30,
+  }).catch((err: unknown) => {
+    throw 열쇠를못받았나(err) ? new 열쇠못받음(`Auth 열쇠 묶음(${s.issuer}/oauth2/jwks)을 받지 못했다`, { cause: err }) : err;
   });
   const 사건 = payload.events;
   if (typeof 사건 !== 'object' || 사건 === null || !Object.hasOwn(사건, 로그아웃사건)) throw new Error('logout_token 의 events 에 back-channel 로그아웃이 없다');
@@ -153,9 +166,6 @@ export const MCP자원 = (s: SSO설정): string => `${s.publicUrl}/mcp`;
 
 /** sid 는 브라우저 로그인 때의 Auth 세션 — back-channel 로그아웃이 그 세션을 끝내면 이 토큰도 막는다(Auth 가 VISION 때문에 access token 에도 싣는다 · S26) */
 export type MCP토큰답 = { sub: string; sid?: string; iat?: number } | '틀림' | '닿지못함';
-
-// 토큰 탓이 아니라 열쇠 묶음을 못 받은 탓인 jose 오류 — 시간 끝 · 200 아닌 답 · 깨진 묶음. fetch 가 던진 것(닿지 못함)은 JOSEError 가 아니다
-const 닿지못한오류 = new Set(['ERR_JOSE_GENERIC', 'ERR_JWKS_TIMEOUT', 'ERR_JWKS_INVALID']);
 
 /**
  * Claude 가 브라우저 로그인으로 받아 온 access token(JWT)을 확인한다 (MCP 인가 2025-11-25 · Auth_platform S28).
@@ -174,7 +184,7 @@ export async function MCP토큰확인(s: SSO설정, token: string): Promise<MCP�
     if (typeof payload.sub !== 'string' || payload.sub === '') return '틀림';
     return { sub: payload.sub, ...(typeof payload.sid === 'string' && payload.sid !== '' && { sid: payload.sid }), ...(payload.iat !== undefined && { iat: payload.iat }) };
   } catch (err) {
-    if (err instanceof errors.JOSEError && !닿지못한오류.has(err.code)) return '틀림';
+    if (!열쇠를못받았나(err)) return '틀림';
     console.error(`[mcp] Auth 열쇠 묶음(${s.issuer}/oauth2/jwks)을 받지 못했다: ${err instanceof Error ? err.message : String(err)}`);
     return '닿지못함';
   }
