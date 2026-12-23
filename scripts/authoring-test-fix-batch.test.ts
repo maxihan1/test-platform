@@ -217,6 +217,9 @@ describe('파일마다 판정', () => {
     expect(판정.든케이스).toEqual(['MDA-FN-001']);
     expect(판정.files.find((f) => f.path === 경로('MDA-FN-002'))).toMatchObject({ outcome: 'DROPPED', why: 'BUDGET' });
     expect(판정.복원).toEqual([경로('MDA-FN-002')]);
+    // 시간을 넘겨 끊긴 것이 아니면 디바이스를 못 써서 못 돌린 것이다. 이유를 시간 부족으로 적지 않는다
+    const 못돌림 = 파일판정하기({ 고침: 하나, 자식출력: [고장('MDA-FN-001'), 생략줄('MDA-FN-002')].join('\n'), 비밀: [], 예산넘음: false, 재기: 재기({}), 바뀐: [경로('MDA-FN-002')], 기획서변경: [], 실행안됨: (f) => f === 경로('MDA-FN-002') });
+    expect(못돌림.files.find((f) => f.path === 경로('MDA-FN-002'))).toMatchObject({ outcome: 'DROPPED', why: 'NOT_MEASURED' });
   });
 
   it('조건을 지킨 파일은 PR 에 넣고, 확인 문장이 준 파일은 빼고, 수정 전 Pass(FLAKY)는 파일 줄 없이 케이스 끝으로만 싣는다', () => {

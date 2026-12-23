@@ -151,7 +151,8 @@ describe('프로시저 파일 찾기', () => {
       expect(다시돌림세기(결과, ['XQ-FN-101'], 폴더).횟수).toBe(2);
       expect(다시돌림세기(결과, ['XQ-FN-999'], 폴더).기기).toEqual([]);
       expect(고친뒤안돌았나(결과, 폴더, 파일)).toBe(false);
-      expect(고친뒤안돌았나(결과, 폴더, 'tests/xq/XQ-TP-002.spec.ts')).toBe(false);
+      // 실행 기록이 하나도 없는 파일은 한 번도 안 돈 것이다
+      expect(고친뒤안돌았나(결과, 폴더, 'tests/xq/XQ-TP-002.spec.ts')).toBe(true);
       writeFileSync(join(폴더, 파일), `${프로시저()}\n// 복원하지 않은 고장`);
       expect(고친뒤안돌았나(결과, 폴더, 파일)).toBe(true);
       writeFileSync(join(폴더, 파일), 프로시저());
