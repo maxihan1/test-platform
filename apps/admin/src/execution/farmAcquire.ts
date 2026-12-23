@@ -102,6 +102,7 @@ export async function 할당끝난이유(팜: string, d: 쥔할당, 토큰: stri
 type 볼결과 = Pick<CaseResult, 'status' | 'error' | 'blockedBy'> & Partial<Pick<CaseResult, 'steps' | 'finishedAt'>>;
 
 // 깨진 때(ms). 처음 깨진 절차가 끝난 때고, 절차 밖에서 깨졌으면 케이스가 끝난 때다. 가지 못한 케이스처럼 모르면 NaN 이다
+// 테스트 실행기 시계의 값이다. admin 과 같은 서버에서 돌아(docker-compose.yml runner) 할당이 종료된 때와 그대로 비교한다
 function 깨진때(r: 볼결과): number {
   const 절차 = r.steps?.find((s) => s.status === 'FAIL');
   return 절차?.startedAt === undefined ? Date.parse(r.finishedAt ?? '') : Date.parse(절차.startedAt) + 절차.durationMs;
