@@ -109,7 +109,8 @@ const 표본뜨기 = async (): Promise<void> => {
     표본.push({ 초: Math.round((Date.now() - t0) / 100) / 10, 적, 식물 });
   } finally { 표본중 = false; }
 };
-const 표본타이머 = setInterval(() => void 표본뜨기(), 4000);
+// 표본 하나를 못 떠도 플레이는 이어 간다. 안 잡으면 적 목록이나 식물을 한 번 못 읽을 때 플레이 전체가 끊긴다
+const 표본타이머 = setInterval(() => void 표본뜨기().catch((e: unknown) => 알림들.push(`${Math.round((Date.now() - t0) / 100) / 10} [표본] 못 떴다 ${String(e).slice(0, 200)}`)), 4000);
 // 캐릭터 자리 1초마다 — 걷는 길이 고기 떨어진 자리를 지나가나 본다
 const 나자리: [number, number, number][] = [];
 const 나타이머 = setInterval(() => void 위치(game as never).then((p) => 나자리.push([Math.round((Date.now() - t0) / 100) / 10, Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10])).catch(() => undefined), 1000);
