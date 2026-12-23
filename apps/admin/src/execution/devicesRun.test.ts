@@ -241,6 +241,72 @@ describe('디바이스로돌린다', () => {
     expect(단위를닫는다).not.toHaveBeenCalled();
   });
 
+  const 할당종료 = 'Device VISION 의 디바이스 할당 시간이 종료되어 실행하지 못했습니다';
+
+  /** 디바이스마다 남은 시간 뒤에 할당이 종료되는 가짜 팜. 뒤에 다른 예약이 있어 연장도, 같은 번호표로 다시 요청하는 것도 거절한다 */
+  function 종료되는팜(남은ms: Record<string, number>) {
+    const 빈 = Object.keys(남은ms);
+    const 불림: string[] = [];
+    const 부르기 = vi.fn(async (주소: string | URL | Request, 설정?: RequestInit) => {
+      const 길 = String(주소).replace(팜, '');
+      불림.push(`${설정?.method ?? 'GET'} ${길}`);
+      if (설정?.method !== 'POST') return 답(200, {});
+      const 번호 = 길 === '/api/devices/acquire' ? 빈[0] : /^\/api\/devices\/([^/]+)\/hold$/.exec(길)?.[1];
+      if (번호 === undefined || !빈.includes(번호)) return 답(409, { refused: 'kim 의 예약 시간입니다 (16:00 까지)' });
+      빈.splice(빈.indexOf(번호), 1);
+      return 답(200, { held: { serial: 번호, until: 5_000_000 + 남은ms[번호]!, now: 5_000_000 } });
+    }) as unknown as typeof fetch;
+    return { 부르기, 불림 };
+  }
+
+  it.each([
+    ['빈 디바이스를 받은', undefined],
+    ['디바이스를 선택한', ['P1']],
+  ])('예약이 아닌 실행(%s 실행)도 뒤 예약 때문에 할당이 종료되면 남은 단위를 보내지 않고 할당 시간이 종료됐다는 사유로 닫는다', async (_이름, 고른) => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    돌기.mockImplementationOnce(async (u, 폰) => {
+      돈것.push([u.execId, 폰]);
+      vi.setSystemTime(Date.now() + 120_000);
+    });
+    const 더 = 고른 === undefined ? {} : { 고른 };
+    await 디바이스로돌린다([항목(1, undefined, 더), 항목(2, undefined, 더), 항목(3, undefined, 더)].map(단위), 설정(종료되는팜({ P1: 60_000 }).부르기));
+
+    expect(돈것.map(([id]) => id)).toEqual([1]);
+    expect(vi.mocked(단위를닫는다).mock.calls.map(([u, 이유]) => [u.execId, 이유])).toEqual([[2, 할당종료], [3, 할당종료]]);
+  });
+
+  it('한 디바이스의 할당만 종료되면 그 디바이스는 묶음을 더 가져가지 않고, 남은 묶음은 살아 있는 디바이스가 실행한다', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const 팜가짜 = 종료되는팜({ P1: 60_000, P2: 3_600_000 });
+    const 표 = (묶음: number, 시간: number): 나눔표 => ({ 대수: 2, 묶음, 시간 });
+    const 보는돌기 = vi.fn(async (u: 실행단위, 폰: 잡은폰 | undefined) => {
+      돈것.push([u.execId, 폰]);
+      if (u.execId === 1) vi.setSystemTime(Date.now() + 120_000);
+      // P2 는 P1 이 손을 뗄 때까지 첫 묶음을 돈다
+      if (u.execId === 2) await vi.waitFor(() => expect(팜가짜.불림).toContain('DELETE /api/devices/P1/hold'));
+    });
+    // P1 에 묶음 0(10) · 묶음 3(1), P2 에 묶음 1(9) · 묶음 2(2)가 담긴다. P1 은 묶음 0 을 도는 사이 할당이 종료된다
+    await 디바이스로돌린다([항목(1, 표(0, 10)), 항목(2, 표(1, 9)), 항목(3, 표(2, 2)), 항목(4, 표(3, 1))].map(단위), 설정(팜가짜.부르기, { 돌기: 보는돌기 }));
+
+    expect(돈것.map(([id, 폰]) => [id, 폰?.udid])).toEqual([[1, 'P1'], [2, 'P2'], [3, 'P2'], [4, 'P2']]);
+    expect(단위를닫는다).not.toHaveBeenCalled();
+  });
+
+  it('단위를 보낼 때 그 할당이 종료됐는지 묻는 함수를 같이 넘긴다. 살아 있으면 답이 없고, 종료됐으면 이유다(예약이면 예약 시간이 지났다는 문장)', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const 물음: (string | undefined)[] = [];
+    const 묻는돌기 = vi.fn(async (_u: 실행단위, _폰: 잡은폰 | undefined, 끝난이유?: () => Promise<string | undefined>) => {
+      물음.push(await 끝난이유?.());
+      vi.setSystemTime(Date.now() + 120_000);
+      물음.push(await 끝난이유?.());
+    });
+    await 디바이스로돌린다([단위(항목(1))], 설정(종료되는팜({ P1: 60_000 }).부르기, { 돌기: 묻는돌기 }));
+    예약표.set('R1', { 번호표: 'sched-7', 끝: Date.now() + 60_000 });
+    await 디바이스로돌린다([단위(항목(2, undefined, { 고른: ['R1'] }))], 설정(종료되는팜({ R1: 60_000 }).부르기, { 돌기: 묻는돌기 }));
+
+    expect(물음).toEqual([undefined, 할당종료, undefined, '예약 시간이 지나 실행하지 못했습니다']);
+  });
+
   it('예약 구간이 지난 뒤 예약 디바이스 할당이 거절되면 기다리지 않고 예약 시간이 지났다는 사유로 닫는다 — 뒤 줄도 같다', async () => {
     예약표.set('R1', { 번호표: 'sched-7', 끝: Date.now() - 1 });
     const 팜가짜 = 번호팜(['R1']);

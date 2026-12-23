@@ -110,9 +110,9 @@ export async function 잡는다(팜: string, serial: string, 부르기: typeof f
 
 /**
  * 사용 종료 시각(이 서버 시계 ms)과 시계차(이 서버 시계 − VISION 시계 ms). VISION 은 사용 시작 · 연장 답에 자기 시계의 끝(until)과 지금(now)을 준다 — 시계 차이를 빼려고 남은 시간으로 옮긴다.
- * 끝은 정기 실행 예약 디바이스가 예약 시간이 지났는지 볼 때(정기실행 §3.16 "완료 시각을 넘기면"), 시계차는 호환성이 그림을 찍은 시각을 맞출 때(호환성 §3.13 "화면 찾기" "단계") 쓴다. 옛 VISION 은 안 준다
+ * 끝은 도는 사이에 할당이 종료됐는지 볼 때(farmAcquire.ts 할당끝난이유), 시계차는 호환성이 그림을 찍은 시각을 맞출 때(호환성 §3.13 "화면 찾기" "단계") 쓴다. 옛 VISION 은 안 준다
  */
-const 사용끝 = (held: { until?: unknown; now?: unknown } | undefined): { 끝?: number; 시계차?: number } =>
+export const 사용끝 = (held: { until?: unknown; now?: unknown } | undefined): { 끝?: number; 시계차?: number } =>
   typeof held?.until === 'number' && typeof held.now === 'number' ? { 끝: Date.now() + held.until - held.now, 시계차: Date.now() - held.now } : {};
 
 // 놓아야 팜이 깐 앱 · 앱 데이터를 정리한다. 실패해도 던지지 않는다 — 이미 난 판정을 덮지 않고, 잡기는 30분 뒤 팜이 스스로 푼다.
@@ -134,7 +134,7 @@ export async function 폰을돌려준다(팜: string, serial: string, 부르기:
 
 /**
  * 긴 실행(게임)이 잡기를 30분 더 늘린다. 끝나기 10분 전이 아니면 팜이 409 로 거절하는데 그건 정상이라 조용히 넘긴다.
- * 그 밖의 실패도 던지지 않는다 — 늘리지 못해도 지금 항목은 돌고, 정말 끊기면 항목이 NA 로 닫힌다. 늘렸으면 새 사용 종료 시각이다
+ * 그 밖의 실패도 던지지 않는다 — 늘리지 못해도 지금 항목은 돌고, 할당이 종료돼 끊긴 케이스는 저장할 때 미실행으로 바꾼다(farmAcquire.ts 끊긴결과를고친다). 늘렸으면 새 사용 종료 시각이다
  */
 export async function 잡기를늘린다(팜: string, serial: string, 부르기: typeof fetch, 토큰: string | undefined, 번호표: string): Promise<number | undefined> {
   try {
@@ -163,9 +163,10 @@ export interface 잡은디바이스 {
   번호표: string;
   화면: string | undefined;
   이름: string | undefined;
-  /** 사용 종료 시각(ms) — 연장하면 바뀐다. 정기 실행 예약 디바이스의 예약 시간이 지났는지 본다 */
+  /** 사용 종료 시각(ms). 연장하면 바뀐다. 도는 사이에 할당이 종료됐는지 본다 */
   끝?: number;
 }
+export type 쥔할당 = Pick<잡은디바이스, 'serial' | '번호표' | '끝'>;
 
 export async function 모델이름(팜: string, serial: string, 부르기: typeof fetch, 토큰: string | undefined): Promise<string | undefined> {
   try {
@@ -181,12 +182,12 @@ export async function 모델이름(팜: string, serial: string, 부르기: typeo
 /**
  * 빈 폰 하나를 잡아 그 번호로 일을 맡기고, 일이 어떻게 끝나든 놓는다. 못 잡으면 이유를 넘긴다 — 던지지 않는다. 분은 팜이 받는 30 · 60 · 120.
  * 토큰은 고른 대신 PAT 다(farmToken.ts). 없으면 DEVICE_FARM_TOKEN — 고르기 · 잡기 · 놓기가 같은 주인이어야 팜이 받는다.
- * 일에 그 폰 화면 보기 링크도 넘긴다 — 테스트 모드가 누른 사람에게 새 탭으로 건넨다 (도메인/실행 §3.2 「테스트 모드」 「VISION 링크」).
+ * 일에 그 폰 화면 보기 링크도 넘긴다 — 테스트 모드가 누른 사람에게 새 탭으로 건넨다 (도메인/실행 §3.2 「테스트 모드」 「VISION 링크」). 할당은 도는 사이에 종료됐는지 볼 때 쓴다(E2E).
  * 패키지는 거를패키지 값이다 — 스토어 앱이면 그 앱이 깔린 빈 폰만 잡는다
  */
 export async function 팜폰으로<T>(
   팜: string,
-  일: (udid: string, 화면: string | undefined, 이름?: string) => Promise<T>,
+  일: (udid: string, 화면: string | undefined, 이름: string | undefined, 할당: 쥔할당) => Promise<T>,
   못잡음: (이유: string) => T,
   부르기: typeof fetch = fetch,
   쉬기: (ms: number) => Promise<void> = (ms) => new Promise((깨운다) => setTimeout(깨운다, ms)),
@@ -211,12 +212,13 @@ export async function 팜폰으로<T>(
     return 못잡음(닿지못함(err));
   }
   let 화면: string | undefined;
+  let 끝: number | undefined;
   const 번호표 = 고정?.번호표 ?? 새번호표();
   const 놓기 = 고정?.놓기 ?? ((t: string | undefined) => 폰을돌려준다(팜, serial, 부르기, t, 번호표));
   try {
     const 잡음 = await 잡는다(팜, serial, 부르기, 분, 처음, 번호표, 표시);
     if ('거절' in 잡음) return 못잡음(잡음.거절);
-    화면 = 잡음.화면;
+    ({ 화면, 끝 } = 잡음);
   } catch (err) {
     // 답이 늦게 왔을 뿐 팜은 잡았을 수 있다. 안 놓으면 그 폰이 30분 동안 빈 폰이 아니다. 번호표가 같아야 반납돼 남의 할당은 풀지 않는다
     await 놓기(처음);
@@ -228,7 +230,7 @@ export async function 팜폰으로<T>(
     return 못잡음(이서버가쓰는중);
   }
   try {
-    return await 일(serial, 화면, 이름);
+    return await 일(serial, 화면, 이름, { serial, 번호표, 끝 });
   } finally {
     디바이스를놓는다(serial);
     await 놓기(await 지금토큰().catch(() => 처음));
@@ -271,7 +273,7 @@ async function Chrome을켠다(팜: string, serial: string, 부르기: typeof fe
  */
 export function 폰Chrome으로<T>(
   팜: string,
-  일: (칸: 폰Chrome칸, 화면: string | undefined, 이름?: string) => Promise<T>,
+  일: (칸: 폰Chrome칸, 화면: string | undefined, 이름: string | undefined, 할당: 쥔할당) => Promise<T>,
   못잡음: (이유: string) => T,
   토큰?: string,
   분?: number,
@@ -281,9 +283,9 @@ export function 폰Chrome으로<T>(
   const farmToken = 토큰 ?? (process.env.DEVICE_FARM_TOKEN || undefined);
   return 팜폰으로(
     팜,
-    async (udid, 화면, 이름) => {
+    async (udid, 화면, 이름, 할당) => {
       const 켬 = await Chrome을켠다(팜, udid, 부르기, 토큰);
-      return '이유' in 켬 ? 못잡음(켬.이유) : 일({ udid, cdpUrl: 켬.cdpUrl, ...(farmToken !== undefined && { farmToken }) }, 화면, 이름);
+      return '이유' in 켬 ? 못잡음(켬.이유) : 일({ udid, cdpUrl: 켬.cdpUrl, ...(farmToken !== undefined && { farmToken }) }, 화면, 이름, 할당);
     },
     못잡음,
     부르기,

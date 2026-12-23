@@ -1,8 +1,10 @@
 // 조건 할당의 답을 못 받았을 때 같은 번호표로 다시 보내 VISION 이 할당해 둔 디바이스를 반납하는지 (러너 §5.2 "번호표" · LEFT-F1-47)
+// 도는 사이에 할당이 종료됐는지 보고 끊긴 결과를 고치는지 (실행 §3.2 "할당이 종료되면")
 
+import type { CaseResult } from '@platform/kit';
 import { describe, expect, it, vi } from 'vitest';
 
-import { 번호잡기, 조건잡기 } from './farmAcquire.js';
+import { 끊긴결과를고친다, 번호잡기, 조건잡기, 할당끝난이유 } from './farmAcquire.js';
 
 const 팜 = 'http://farm.test';
 const 답 = (status: number, value: unknown): Response => new Response(JSON.stringify({ value }), { status });
@@ -83,5 +85,65 @@ describe('번호잡기: 정기 실행 예약 번호표 (정기실행 §3.16 "회
     const { 부르기, 불림 } = 번호팜(() => Promise.reject(new Error('The operation was aborted due to timeout')));
     await expect(번호잡기(팜, 'R1', 30, undefined, 부르기, undefined, 'sched-7')).rejects.toThrow('aborted due to timeout');
     expect(불림.filter((x) => x.방법 === 'DELETE')).toEqual([]);
+  });
+});
+
+describe('할당끝난이유', () => {
+  const 묻는다 = async (d: { serial: string; 번호표: string; 끝?: number }, 다시답: () => Response | Promise<Response>) => {
+    const 부르기 = vi.fn(async () => 다시답());
+    return { 이유: await 할당끝난이유(팜, d, undefined, 부르기 as unknown as typeof fetch), 물은수: 부르기.mock.calls.length };
+  };
+  const 거절 = () => 답(409, { refused: '번호표가 다른 사용입니다' });
+  const 지남 = () => Date.now() - 1;
+
+  it('사용 종료 시각이 지난 뒤 VISION 이 같은 번호표를 거절하면 종료된 것이다. 예약 번호표면 예약 시간이, 아니면 할당 시간이 지났다는 문장이다', async () => {
+    expect(await 묻는다({ serial: 'R1', 번호표: 'sched-7', 끝: 지남() }, 거절)).toEqual({ 이유: '예약 시간이 지나 실행하지 못했습니다', 물은수: 1 });
+    expect(await 묻는다({ serial: 'R1', 번호표: 'uuid-1', 끝: 지남() }, 거절)).toEqual({ 이유: 'Device VISION 의 디바이스 할당 시간이 종료되어 실행하지 못했습니다', 물은수: 1 });
+  });
+
+  it('사용 종료 시각이 남았거나 그 시각을 모르면(옛 VISION) 묻지 않고 살아 있다고 본다', async () => {
+    expect(await 묻는다({ serial: 'R1', 번호표: 'uuid-1', 끝: Date.now() + 60_000 }, 거절)).toEqual({ 이유: undefined, 물은수: 0 });
+    expect(await 묻는다({ serial: 'R1', 번호표: 'uuid-1' }, 거절)).toEqual({ 이유: undefined, 물은수: 0 });
+  });
+
+  it('VISION 이 지금 할당을 돌려주면 다른 곳이 연장한 것이라 살아 있고 새 사용 종료 시각으로 바꾼다', async () => {
+    const d = { serial: 'R1', 번호표: 'sched-7', 끝: 지남() };
+    expect((await 묻는다(d, () => 답(200, { held: { until: 9_000_000, now: 8_400_000 } }))).이유).toBeUndefined();
+    expect(d.끝).toBeGreaterThan(Date.now() + 500_000);
+  });
+
+  it('VISION 에 닿지 못했거나 토큰이 거절되면(401) 모르는 것이라 종료됐다고 하지 않는다', async () => {
+    const 소리 = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    expect((await 묻는다({ serial: 'R1', 번호표: 'uuid-1', 끝: 지남() }, () => Promise.reject(new Error('fetch failed')))).이유).toBeUndefined();
+    expect((await 묻는다({ serial: 'R1', 번호표: 'uuid-1', 끝: 지남() }, () => 답(401, {}))).이유).toBeUndefined();
+    소리.mockRestore();
+  });
+});
+
+describe('끊긴결과를고친다', () => {
+  const 결과 = (status: CaseResult['status'], 더: Partial<CaseResult> = {}): CaseResult => ({ tcId: 'XT-FN-001', status, durationMs: 1, steps: [], ...더 });
+
+  it('Fail 과 Blocked 만 바꾼다. Pass · 시간 초과 · 못 읽음처럼 이미 다른 사유가 있는 미실행은 그대로다', async () => {
+    const 그대로 = [결과('PASS'), 결과('NA', { error: { message: 'TIMEOUT' } }), 결과('NA', { error: { message: 'UNREAD' } })];
+    // 확인 문장이 틀린 Fail 은 항목 오류가 없다
+    const 고칠 = [결과('FAIL'), 결과('FAIL', { error: { message: '비전에 없는 세션' } }), 결과('NA', { error: { message: 'BLOCKED' }, blockedBy: 'XT-FN-002' })];
+
+    expect(await 끊긴결과를고친다([...그대로, ...고칠], async () => '이유')).toEqual([
+      ...그대로,
+      결과('NA', { error: { message: '이유' } }),
+      결과('NA', { error: { message: '이유', stack: '비전에 없는 세션' } }),
+      결과('NA', { error: { message: '이유' } }),
+    ]);
+  });
+
+  it('바꿀 결과가 없으면 할당이 종료됐는지 묻지 않고, 종료되지 않았으면 받은 결과 그대로다', async () => {
+    const 물음 = vi.fn(async () => undefined);
+    const 통과 = [결과('PASS')];
+    expect(await 끊긴결과를고친다(통과, 물음)).toBe(통과);
+    expect(물음).not.toHaveBeenCalled();
+    const 실패 = [결과('FAIL')];
+    expect(await 끊긴결과를고친다(실패, 물음)).toBe(실패);
+    // 디바이스를 안 쓰는 실행 단위(웹 · API)는 물을 것이 없다
+    expect(await 끊긴결과를고친다(실패, undefined)).toBe(실패);
   });
 });

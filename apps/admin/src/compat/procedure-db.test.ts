@@ -34,6 +34,10 @@ describe.skipIf(연결 === undefined)('호환성 실행 — 테스트 프로시�
   let 한도걸림 = false;
   // Device VISION 시계가 이 서버보다 늦은 ms. null 이면 now 를 주지 않는 옛 응답이다
   let 늦음: number | null = null;
+  // 이 번째로 보낸 단위가 도는 사이에 디바이스 할당이 종료된다. 0 이면 종료되지 않는다
+  let 종료단위 = 0;
+  let 연장수 = 0;
+  let 할당끝 = Infinity;
   const 보낸것: Record<string, unknown>[] = [];
   const 옛설정 = { ...설정 };
   const 옛환경 = { DEVICE_FARM_URL: process.env.DEVICE_FARM_URL, RUNNER_URL: process.env.RUNNER_URL, PLATFORM_ARTIFACTS_DIR: process.env.PLATFORM_ARTIFACTS_DIR, PLATFORM_TESTS_DIR: process.env.PLATFORM_TESTS_DIR, DEVICE_FARM_RUN_AS: process.env.DEVICE_FARM_RUN_AS };
@@ -59,6 +63,13 @@ describe.skipIf(연결 === undefined)('호환성 실행 — 테스트 프로시�
       const json = (code: number, v: object) => res.writeHead(code, { 'content-type': 'application/json' }).end(JSON.stringify({ value: v }));
       const m = /^\/api\/devices\/([\w-]+)\/hold/.exec(req.url ?? '');
       if (req.url?.startsWith('/api/devices') && m === null) return json(200, { devices: [{ serial: 'XCVA1', state: 'IDLE', model: 'SM-V', osVersion: '14' }], now: 0 });
+      if (m !== null && 종료단위 > 0 && req.method === 'POST') {
+        const now = Date.now();
+        // 단위를 보내기 전마다 연장을 한 번 부른다. 종료될 단위 앞에서는 1초 남았다고 답한다
+        if (req.url?.endsWith('/extend') === true && (연장수 += 1) === 종료단위) 할당끝 = now + 1_000;
+        else if (req.url?.endsWith('/extend') === true || now >= 할당끝) return json(409, { refused: 'kim 의 예약 시간입니다 (16:00 까지)' });
+        return json(200, { held: { now, until: Math.min(할당끝, now + 3_600_000) } });
+      }
       if (m !== null) return json(200, { held: 늦음 === null ? {} : { now: Date.now() - 늦음, until: Date.now() - 늦음 + 1_800_000 } });
       return res.writeHead(404).end();
     });
@@ -67,6 +78,7 @@ describe.skipIf(연결 === undefined)('호환성 실행 — 테스트 프로시�
         if (req.url === '/health') return res.writeHead(200).end(JSON.stringify(프로시저됨 ? { procedure: true } : {}));
         const body = JSON.parse(await 받기(req)) as { runId: number; historyId: number };
         보낸것.push(body);
+        if (연장수 === 종료단위 && 종료단위 > 0) await 쉼(할당끝 - Date.now() + 20);
         // 101 은 1단계에서 틀리고 102 는 그 실패에 막혀 못 돈다. 103 은 101 에 안 기대 그대로 통과다. 찍힌 화면은 1단계(101) · 3단계(103) 사이
         const t0 = Date.now() - 3_000;
         const 때 = (ms: number) => new Date(t0 + ms).toISOString();
@@ -236,6 +248,43 @@ describe.skipIf(연결 === undefined)('호환성 실행 — 테스트 프로시�
       늦음 = null;
       한도걸림 = false;
     }
+  });
+
+  it('도는 사이에 디바이스 할당이 종료되면 Pass 만 두고 Fail · Blocked 를 미실행으로 적고 남은 케이스도 보내지 않고 같은 사유로 닫는다. 그 전에 난 Fail 은 그대로다', async () => {
+    const 종료 = 'Device VISION 의 디바이스 할당 시간이 종료되어 실행하지 못했습니다';
+    // 프로시저(101 · 102 · 103) 뒤에 옛 형태 케이스 201 이 돈다
+    const 두단위 = Number((await pool.query<{ id: string }>(
+      `INSERT INTO compat_set (service_id, name, devices, one_per_model, added_cases, created_by) VALUES ($1, 'XCV 두 단위', $2, false, '{XCV-FN-201}', 'xcv') RETURNING id`,
+      [앱, JSON.stringify([{ serial: 'XCVA1', model: 'SM-V', name: 'V' }])],
+    )).rows[0]?.id);
+    const 실행 = async (번째: number) => {
+      [종료단위, 연장수, 할당끝, 보낸것.length] = [번째, 0, Infinity, 0];
+      try {
+        const { runId } = (await app.inject({ method: 'POST', url: `/api/compat-sets/${두단위}/runs`, payload: { env: 'qa' } })).json<{ runId: number }>();
+        expect(await 끝나길(runId)).toBe('FINISHED');
+        const 줄 = await pool.query<{ tc_id: string; status: string; 사유: string | null; blocked_by: string | null }>(
+          `SELECT tc_id, status, error->>'message' AS 사유, blocked_by FROM compat_run_case WHERE run_id = $1 ORDER BY id`,
+          [runId],
+        );
+        return { runId, 보낸수: 보낸것.length, 줄: 줄.rows.map((x) => [x.tc_id, x.status, x.사유, x.blocked_by]) };
+      } finally {
+        종료단위 = 0;
+      }
+    };
+
+    const 첫단위 = await 실행(1);
+    expect(첫단위).toMatchObject({
+      보낸수: 1,
+      줄: [['XCV-FN-101', 'NA', 종료, null], ['XCV-FN-102', 'NA', 종료, null], ['XCV-FN-103', 'PASS', null, null], ['XCV-FN-201', 'NA', 종료, null]],
+    });
+    // 미점검 화면의 이유도 "실패" · "Blocked" 가 아니라 이 사유다
+    const 결과 = (await app.inject({ method: 'GET', url: `/api/compat-runs/${첫단위.runId}` })).json<{ rows: { key: string; cells: { reason?: string }[] }[] }>();
+    expect(결과.rows.find((r) => r.key === 'app:.Main/draft')?.cells.map((c) => c.reason)).toEqual([종료]);
+
+    expect(await 실행(2)).toMatchObject({
+      보낸수: 2,
+      줄: [['XCV-FN-101', 'FAIL', '값이 다르다', null], ['XCV-FN-102', 'NA', 'BLOCKED', 'XCV-FN-101'], ['XCV-FN-103', 'PASS', null, null], ['XCV-FN-201', 'NA', 종료, null]],
+    });
   });
 
   it('러너가 점검 없음을 남기면(비전 꺼짐 · 모르는 세션) 오류로 다루지 않고 바로 미점검으로 닫아 실행이 끝난다', async () => {

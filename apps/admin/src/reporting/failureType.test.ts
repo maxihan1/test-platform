@@ -65,6 +65,10 @@ describe('원인을가른다', () => {
     expect(미실행('Device VISION 에 빈 디바이스가 없습니다 — 모두 사용 중(kim)')).toBe('environment');
   });
 
+  it('도는 사이에 디바이스 할당이 종료돼 끊긴 미실행도 환경 오류다. 남은 절차 오류를 보지 않는다 (DRS-F2-07)', () => {
+    expect(미실행('Device VISION 의 디바이스 할당 시간이 종료되어 실행하지 못했습니다', 'element ("~알림") still not displayed after 5000ms')).toBe('environment');
+  });
+
   it('앱(Appium) 이 요소를 못 찾아 누르지 못한 오류도 요소 미검출이다', () => {
     expect(실패('Error: Can\'t call click on element with selector "id=buy_now_button" because element wasn\'t found')).toBe('notFound');
   });

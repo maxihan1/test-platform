@@ -11,7 +11,7 @@ import type { 엔진칸 } from '../execution/engineField.js';
 import { 대상줄읽기 } from '../authoring/reverse.js';
 import { testsRoot } from '../catalog/scanner.js';
 import { type 요청표시, 잡기를늘린다, 팜주소, 폰을돌려준다 } from '../execution/farm.js';
-import { 예약끝났나 } from '../execution/farmAcquire.js';
+import { 끊긴결과를고친다, 할당끝난이유 } from '../execution/farmAcquire.js';
 import { 실행팜토큰, 실행표시 } from '../execution/farmToken.js';
 import { type 빌드행, 최신빌드 } from '../execution/buildFile.js';
 import { 최신PC빌드파일 } from '../execution/pcTrial.js';
@@ -199,8 +199,9 @@ async function 돌기(runId: number, s: 도는실행): Promise<void> {
 
 async function 상태돌기(재: 실행재료, s: 도는실행, seq: number, 폰: 상태폰, 번호표: string, 케이스들: 실행케이스[]): Promise<void> {
   const 화면열쇠 = `${String(재.runId)}#${String(seq)}`;
-  // 예약 디바이스의 사용 종료 시각을 들고 다닌다. 연장할 때마다 새 끝으로 바뀐다
+  // 사용 종료 시각을 들고 다니며 연장할 때마다 바꾼다. 할당이 종료됐으면 남은 케이스를 보내지 않고 닫고, 도는 사이에 종료됐는지는 결과를 적기 전에 다시 본다 (실행 §3.2 "할당이 종료되면")
   const 할당 = { serial: 폰.serial, 번호표, ...(폰.끝 !== undefined && { 끝: 폰.끝 }) };
+  const 끝난이유 = () => 할당끝난이유(재.팜, 할당, 재.토큰, fetch, 재.표시);
   if (폰.화면 !== undefined) 폰화면들.set(화면열쇠, 폰.화면);
   const fold = 폰.기기?.fold === 'folded' ? 'FOLDED' : 폰.기기?.fold === 'unfolded' ? 'OPEN' : null;
   try {
@@ -213,13 +214,13 @@ async function 상태돌기(재: 실행재료, s: 도는실행, seq: number, 폰
     for (const [i, 단위] of 단위들.entries()) {
       if (s.멈춤) break;
       할당.끝 = (await 잡기를늘린다(재.팜, 폰.serial, fetch, 재.토큰, 번호표)) ?? 할당.끝;
-      // 예약 디바이스의 사용 종료 시각이 지났고 VISION 이 다음 예약에 넘겼다. 남은 케이스는 보내지 않고 닫는다 (정기실행 §3.16 "완료 시각을 넘기면")
-      if (await 예약끝났나(재.팜, 할당, 재.토큰, fetch, 재.표시)) {
-        for (const c of 단위들.slice(i).flat()) await 케이스끝(c.id, { status: 'NA', failedStep: null, steps: [], error: { message: 예약지남 }, checkState: null });
+      const 이유 = await 끝난이유();
+      if (이유 !== undefined) {
+        for (const c of 단위들.slice(i).flat()) await 케이스끝(c.id, { status: 'NA', failedStep: null, steps: [], error: { message: 이유 }, checkState: null });
         break;
       }
-      if (단위[0]!.execId === null) await 케이스돌기(상태재, s, seq, 폰.serial, 단위[0]!);
-      else await 프로시저돌기(상태재, s, seq, 폰.serial, 단위, 번호표);
+      if (단위[0]!.execId === null) await 케이스돌기(상태재, s, seq, 폰.serial, 단위[0]!, 끝난이유);
+      else await 프로시저돌기(상태재, s, seq, 폰.serial, 단위, 번호표, 끝난이유);
     }
   } finally {
     폰화면들.delete(화면열쇠);
@@ -231,7 +232,7 @@ async function 상태돌기(재: 실행재료, s: 도는실행, seq: number, 폰
   }
 }
 
-async function 케이스돌기(재: 실행재료, s: 도는실행, seq: number, serial: string, c: 실행케이스): Promise<void> {
+async function 케이스돌기(재: 실행재료, s: 도는실행, seq: number, serial: string, c: 실행케이스, 끝난이유: () => Promise<string | undefined>): Promise<void> {
   const 재료 = 재.케이스.get(c.tcId);
   // 지워졌거나 폰에서 안 도는 케이스 — 세트에는 남고 실행 때 건너뛴다 (§3.13 「호환성 세트」)
   if (재료 === undefined) {
@@ -252,7 +253,7 @@ async function 케이스돌기(재: 실행재료, s: 도는실행, seq: number, 
   if (s.멈춤) return;
   await 케이스시작(c.id);
   s.도는케이스 = c.id;
-  const 결과 = 한건(await 보낸다(요청));
+  const [결과] = await 끊긴결과를고친다([한건(await 보낸다(요청))], 끝난이유);
   s.도는케이스 = null;
   const 끝 = Date.now();
   const 점검받나 = 재료.platform !== 'mobile' || Chrome세션 !== undefined;
