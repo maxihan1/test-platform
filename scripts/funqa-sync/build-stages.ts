@@ -224,6 +224,8 @@ export function 세계글고치기(글: string): string {
             이번.set(e.번호, (이번.get(e.번호) ?? 0) + l.공격력);
           }
         }`],
+    // 이어 쏘는 동안은 앞 간격이 끝난 때부터 센다(본보기 세계와 같은 줄). 쏜 때부터 세면 시뮬 칸 0.1초로 올림돼 0.83초 간격이 0.9초가 되고 화분이 8% 약했다
+    ['        t.쿨 = 지금 + l.간격;\n', '        t.쿨 = Math.round(((t.쿨 > 지금 - 칸초 ? t.쿨 : 지금) + l.간격) * 1000) / 1000;\n'],
     ['        else 지갑[0] += 보상;\n',
       `        else 지갑[0] += 보상;
         const 소 = m.적종류[e.종류].죽으면소환;
@@ -283,7 +285,8 @@ function 만들기(): void {
   const 출현표 = JSON.parse(readFileSync(join(자료, 'stages/spawn-points.json'), 'utf8')).장면 as Record<string, Record<string, 점>>;
   // 식물끼리 간격 — 두 미리보기 캡슐(Blaster ColRange 1.4)이 겹치면 못 심는다. 세계 코드 놓을수있나가 이 반경을 쓴다
   // Blaster 의 레벨별 타깃수(1 · 2 · 2 · 3 · 3)는 빌드 ShotNum 이다. 서로 다른 적 수가 아니라 한 적에게 쏘는 발 수다(TargetNum 0 · 세계글고치기 참고)
-  const 설치물종류 = { ...W.설치물종류, Blaster: { ...W.설치물종류.Blaster, 한적에: true } };
+  // 발사 간격 0.827 은 실제로 이어 쏜 22번을 잰 평균이다(2026-12-11 측정). 보정 모델의 0.83 은 동작 0.5초 + 찾기 0.33초로 셈한 값이다
+  const 설치물종류 = { ...W.설치물종류, Blaster: { ...W.설치물종류.Blaster, 한적에: true, 레벨: (W.설치물종류.Blaster.레벨 as object[]).map((l) => ({ ...l, 간격: 0.827 })) } };
   const 설치물둘레 = { 반경: 식물반지름 * 2, 근거: `PlantPreview 캡슐 겹침 · ColRange ${식물반지름} + ${식물반지름} (실제 놓기 133건 중 127건)` };
   for (const [파일, 장면, 이름, 접두] of 맵들) {
     const A = JSON.parse(readFileSync(join(자료, `stages/calc/${파일}.json`), 'utf8')) as 계산;

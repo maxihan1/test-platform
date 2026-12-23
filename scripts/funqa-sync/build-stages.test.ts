@@ -33,6 +33,12 @@ describe('맵 모델', () => {
       expect([파일, m.담당]).toEqual([파일, m.지킬것.자리]);
     }
   });
+  it('Blaster 발사 간격은 실제로 잰 22번의 평균 0.827초다(동작 0.5초 + 찾기 0.33초로 셈한 0.83 이 아니다)', () => {
+    for (const [파일] of 맵들) {
+      const m = JSON.parse(readFileSync(new URL(`./data/stages/${파일}_lumi.json`, import.meta.url), 'utf8')).모델 as 모델;
+      expect([파일, [...new Set(m.설치물종류.Blaster!.레벨.map((l) => l.간격))]]).toEqual([파일, [0.827]]);
+    }
+  });
   it('출현 자리를 잰 맵은 길이 출현 자리에서 시작하고 그다음이 계산 파일의 첫 웨이포인트다', () => {
     const 표 = JSON.parse(readFileSync(new URL('./data/stages/spawn-points.json', import.meta.url), 'utf8')).장면 as Record<string, Record<string, [number, number]>>;
     for (const [파일, 장면] of 맵들) {
@@ -222,8 +228,9 @@ describe('세계글고치기', () => {
 
 describe('화분 발사 간격', () => {
   const 읽 = (곳: string): string => readFileSync(new URL(곳, import.meta.url), 'utf8');
+  const 룰 = JSON.parse(읽('./data/rules_code2_lumi.json')).모델.세계글 as string;
   const 본 = JSON.parse(읽('./data/stages/winter_lumi.json')).모델 as 모델;
-  it.each([['작성 AI 가 복사하는 예시 세계', () => 읽('../../.claude/skills/tpx-author/references/funqa-world-example.js')]])('%s 는 이어 쏘는 동안 0.83초 간격을 0.9초로 올리지 않는다', (_이름, 세계글) => {
+  it.each([['작성 AI 가 복사하는 예시 세계', () => 읽('../../.claude/skills/tpx-author/references/funqa-world-example.js')], ['싱크 맵 모델 세계', () => 세계글고치기(룰)]])('%s 는 이어 쏘는 동안 0.83초 간격을 0.9초로 올리지 않는다', (_이름, 세계글) => {
     const 처치초 = (발수: number): number => {
       const 세 = 세계만들기({ ...본, 세계글: 세계글(), 재화: { ...본.재화, 시작: 999 }, 설치물종류: { ...본.설치물종류, Blaster: { ...본.설치물종류.Blaster!, 레벨: 본.설치물종류.Blaster!.레벨.map((l) => ({ ...l, 간격: 0.83 })) } },
         적종류: { ...본.적종류, 단단: { 이름: '단단', 체력: 10 * 발수, 속도: 0.001, 닿으면피해: 0, 끝초당피해: 0.5, 보상: 1 } }, 웨이브: [{ 보스: false, 이름: '시험', 쉬는초: 1, 출현: [{ 종류: '단단', 수: 1, 간격: 0, 길: '왼', 처음초: 0 }] }] } as 모델);
