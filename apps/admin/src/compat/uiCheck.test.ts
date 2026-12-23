@@ -226,6 +226,21 @@ describe('화면줄들', () => {
     expect(줄들()).toEqual(['game:*/BossRoomHudCanvas', 'game:*/BossRoomHudCanvas', 'unknown:CAT-FN-PLANT-011#1', 'game:MainMenu/MainMenu UI Canvas/SettingPanel']);
     expect(줄들(true)).toEqual(['game:*/BossRoomHudCanvas/EndingUIRoot/EndingUI', 'game:*/BossRoomHudCanvas/EndingUIRoot/EndingUI', 'unknown:CAT-FN-PLANT-011#1', 'game:MainMenu/MainMenu UI Canvas/SettingPanel']);
   });
+
+  it('VISION 이 글자 · 조작 요소가 보이는 경로만 실으면, 속이 빈 종료 팝업이 빠진 전투 그림은 HUD 로 가고 결과 글이 뜬 그림만 종료 팝업으로 간다 (실행 21269 EndingUI)', () => {
+    const pc: 화면파일[] = [
+      { file: 'hud', key: 'game:*/BossRoomHudCanvas', 글: '' },
+      { file: 'ending', key: 'game:*/BossRoomHudCanvas/EndingUIRoot/EndingUI', 글: '' },
+    ];
+    const 그림 = (at: string, paths: string[]) => ({ before: 'game key', at, status: 'done', issues: [], game: { scene: 'BossRoom1_2', paths, visibleOnly: true } });
+    const 전투 = ['/BossRoomHudCanvas', '/BossRoomHudCanvas/WaveRoot'];
+    const 결과창 = ['/BossRoomHudCanvas/EndingUIRoot', '/BossRoomHudCanvas/EndingUIRoot/EndingUI', '/BossRoomHudCanvas/EndingUIRoot/EndingUI/Def'];
+    const 점검 = 점검읽기({ status: 'done', screens: [그림('2026-12-08T16:11:00.000Z', 전투), 그림('2026-12-08T16:12:51.000Z', [...전투, ...결과창])] })!;
+    expect(화면줄들(점검, 'CAT-FN-PLANT-016', pc, Date.parse('2026-12-08T16:12:53.000Z'), [{ seq: 1, durationMs: 173_000 }]).map((x) => x.key)).toEqual([
+      'game:*/BossRoomHudCanvas',
+      'game:*/BossRoomHudCanvas/EndingUIRoot/EndingUI',
+    ]);
+  });
 });
 
 describe('한도케이스', () => {
