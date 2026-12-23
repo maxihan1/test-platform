@@ -80,13 +80,16 @@ const 남기기 = async () => {
   const 새 = ((await game.changes(변화.at(-1)?.seq ?? 0).catch(() => ({ changes: [] }))) as { changes: { seq: number }[] }).changes;
   변화.push(...새);
   // 걸음재기 — 행동기록 걸음이 walk.ts 격자 길 길이라는 표시. extract-hand 가 이 표시 없는 옛 기록만 다시 잰다
-  writeFileSync(결과파일, JSON.stringify({ 시작: t0, 맵, 쉬는시간, 걸음재기: '격자', 보스길, 기록, 알림들, 이동기록, 근접기록, 심기기록, 표본, 변화, 나자리 }));
+  writeFileSync(결과파일, JSON.stringify({ 시작: t0, 맵, 쉬는시간, 걸음재기: '격자', 보스길, 몸통, 기록, 알림들, 이동기록, 근접기록, 심기기록, 표본, 변화, 나자리 }));
 };
 // 적 · 식물 자리 표본(4초마다) — 시뮬과 적이 어디서 막히고 죽는지 비교한다(12-11 실제 2웨이브 적 27마리가 살아 있어도 세계수가 안 깎임)
 const 표본: { 초: number; 적: [number, number, number][]; 식물: [string, number, number, number, number?][] }[] = [];
 let 표본중 = false;
 // 보스가 온 길 — 게임이 판마다 무작위로 고른다. 보스가 처음 보인 표본의 자리에서 가장 가까운 길이고, sync.ts 가 재현과 예측에 넣는다. 못 봤으면 기록에 없다(FQS-F4-02)
 let 보스길: string | undefined;
+// 적 몸통 크기 — 종류마다 처음 본 때 한 번 읽은 충돌체 크기 [x, y, z] 다(x 의 절반이 반지름). 화분은 적 몸통이 사거리에 닿기만 해도 쏘는데(PlantAI FindTargetServerRPC OverlapSphere)
+// 엔진은 적 중심까지 거리로 본다. 반지름을 몰라 아직 사거리에 안 넣었다. 못 읽으면 이유를 적고 플레이는 그대로 간다(FQS-F4-02)
+const 몸통: Record<string, unknown> = {};
 const 표본뜨기 = async (): Promise<void> => {
   if (표본중) return;
   표본중 = true;
@@ -100,6 +103,7 @@ const 표본뜨기 = async (): Promise<void> => {
       const p = await 위치(game as never, a).catch(() => null);
       if (p) 적.push([Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10, hp]);
       if (p && 보스주소.test(a)) 보스길 ??= 가까운길(f.모델.길, p);
+      몸통[a.split('/').at(-1)!.replace(/\(Clone\).*$/, '')] ??= await game.get(a, 'Collider.bounds.size').catch((e: unknown) => `못 읽음 ${String(e).slice(0, 200)}`);
     }
     const 식물 = ((await 준.설치물()) as { 종류: string; 레벨: number; 자리: 점; 유지?: number }[]).map((t) => [t.종류, t.레벨, Math.round(t.자리[0] * 10) / 10, Math.round(t.자리[1] * 10) / 10, ...(t.유지 === undefined ? [] : [Math.round(t.유지 * 100) / 100])] as [string, number, number, number, number?]);
     표본.push({ 초: Math.round((Date.now() - t0) / 100) / 10, 적, 식물 });
