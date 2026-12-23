@@ -134,6 +134,8 @@ function 다듬기(): void {
   const [회수, 씨, 분] = [양의정수('runs', v.runs), 양의정수('seed', v.seed), Number(v.minutes)];
   const 작전파일 = v.plan ?? join(자료, 'montecarlo-1p-heuristic.json');
   const 작전 = JSON.parse(readFileSync(작전파일, 'utf8'));
+  // 끝에 그 맵 작전을 이 파일에 적는다. 적을 자리가 없으면 20분 돌린 뒤에 멈춘다
+  if (작전.맵작전?.[파일] === undefined) throw new Error(`작전 파일에 ${파일} 맵 작전이 없습니다 — 휴리스틱 결과(montecarlo.ts --heuristic --out)를 주세요`);
   const 본 = (JSON.parse(readFileSync(join(자료, `stages/${파일}_lumi.json`), 'utf8')) as { 모델: 모델 }).모델;
   const { 판들 } = 맵표본((JSON.parse(readFileSync(join(자료, 'hand-samples.json'), 'utf8')) as { 판들: 표본판[] }).판들, 장면);
   const { 걷기: 걷 } = 격자걷기(장면격자[장면]!);

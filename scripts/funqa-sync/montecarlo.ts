@@ -4,6 +4,7 @@
 // --players 를 주면 그 인원마다 고양이 조합 전부(중복 허용 · 순서 없음)를 돌리기여럿 으로 실행하고, 고양이마다 같은 작전을 쓴다(FQS-F2-03)
 // 작전 파일에 팀 · 정책들이 있으면 그 팀 하나를 고양이마다 그 정책으로 실행한다(--players 는 안 본다). --hand 로 다른 손 표본(4인 실제 기록 · extract-hand --out)을 준다(FQS-F4-04)
 // --heuristic 은 맵마다 작전 후보를 만들어 선택한다. 1P 는 kit 휴리스틱고르기(FQS-F3-01)로 후보를 모두 재어 클리어율과 안 깎인 비율(싱크가 맞으려면 거점이 거의 안 깎여야 한다)의 평균이 높은 것을 고르고, --players · --teams 를 주면 팀마다 kit 팀휴리스틱고르기(맡을 길 · 구역 · 고기 쓰는 법 · FQS-F3-02)
+// --plan 에 휴리스틱 결과 파일(--heuristic --out)을 주면 맵마다 그 맵 작전으로 재고, 작전이 정한 자리도 모델에 넣는다(FQS-F4-02)
 // 실행: npx tsx scripts/funqa-sync/montecarlo.ts [--runs 1000] [--seed 1] [--maps winter,winter2] [--plan <작전 json>] [--hand <손 표본 json>] [--players 2,3,4 | --teams 루미+루미,캣피+캣피+캣피] [--heuristic] [--out <결과 json>] [--db --build 2.1.3-sdk0.20 [--service CAT]]
 // --db 는 회차를 운영 DB(DATABASE_URL · 이 맥은 SSH 터널)의 funqa_sim_batch · funqa_sim_round 에 쓴다. 빌드 데이터 · 손 표본 실제 기록은 import-db.ts 로 먼저 넣어 둔다(FQS-F2-05)
 import { execFileSync } from 'node:child_process';
@@ -205,6 +206,7 @@ async function 실행(): Promise<void> {
   const 자료 = join(dirname(fileURLToPath(import.meta.url)), 'data');
   const 작전이름 = 휴리 ? 'heuristic' : v.plan ?? 'best_upgrade_focus_lumi.json';
   const 작전 = JSON.parse(readFileSync(v.plan ?? join(자료, 'best_upgrade_focus_lumi.json'), 'utf8')) as 작전파일;
+  if (v.db && 작전.맵작전 !== undefined) throw new Error('--db 는 휴리스틱 결과 파일(--plan)과 같이 쓰지 않습니다 — DB 작전 표가 맵마다 다른 작전을 담지 못한다');
   // 고양이 j 의 정책 — 작전에 정책들이 있으면 j 번째, 없으면 모두 같은 정책
   const 정책 = (j: number): 규칙[] => 작전.정책들?.[j] ?? 작전.정책;
   const 손파일 = JSON.parse(readFileSync(v.hand ?? join(자료, 'hand-samples.json'), 'utf8')) as 표본파일;
