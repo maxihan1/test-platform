@@ -9,7 +9,7 @@ import { FARM_EVIDENCE_DIR, runDir } from '@platform/kit';
 import { 볼륨파일읽기 } from '../artifactFile.js';
 import { 팜머리 } from '../execution/farm.js';
 import { 점검저장 } from './runStore.js';
-import { type 점검파일, type 케이스단계, type 화면줄, type 화면파일, 그림이름, 점검읽기, 프로시저화면줄들, 한도케이스, 화면줄들 } from './uiCheck.js';
+import { type 점검파일, type 케이스단계, type 화면줄, type 화면파일, 그림이름, 시각맞추기, 점검읽기, 프로시저화면줄들, 한도케이스, 화면줄들 } from './uiCheck.js';
 
 // 간격 · 상한은 한 곳에 둔다 — 검사가 짧게 줄여 쓴다
 export const 설정 = {
@@ -32,6 +32,8 @@ export interface 팜곳 {
   runId: number;
   팜: string;
   토큰: string | undefined;
+  /** 점검 상태마다 다르다(runHold 상태폰). now 를 주지 않는 옛 VISION 이면 없고 0 으로 본다 */
+  시계차?: number;
 }
 
 export async function Chrome켜기(곳: 팜곳, serial: string): Promise<{ cdpUrl: string; sessionId: string | undefined } | { 이유: string }> {
@@ -136,7 +138,7 @@ async function 점검남기기(곳: 팜곳, 번호: number, ids: readonly number
       return;
     }
     // 상태 · 화면은 줄마다 따로 쓴다 — 마지막 줄을 쓸 때 그 점검 상태가 DONE 으로 닫힌다
-    for (const [id, 줄들, 상한] of 나누기(점검)) await 점검저장(id, 점검.status as Exclude<점검파일['status'], 'checking'>, 줄들, 상한);
+    for (const [id, 줄들, 상한] of 나누기(시각맞추기(점검, 곳.시계차 ?? 0))) await 점검저장(id, 점검.status as Exclude<점검파일['status'], 'checking'>, 줄들, 상한);
   } catch (e) {
     console.error(`[compat] 실행 ${곳.runId} 의 ${ids.length === 1 && ids[0] === 번호 ? '케이스 줄' : '프로시저 실행 단위'} ${번호} 점검 결과를 받다 깨져 미점검으로 닫는다: ${글(e)}`);
     for (const id of ids) await 점검저장(id, 'missing', []).catch((x: unknown) => console.error(`[compat] 케이스 ${id} 를 미점검으로도 못 닫았다(다시 켜기 정리가 닫는다): ${글(x)}`));

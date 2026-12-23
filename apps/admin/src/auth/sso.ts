@@ -5,9 +5,9 @@ import type { FastifyInstance } from 'fastify';
 
 import { 대화키바꾸기, 사람대화지우기, sid대화지우기 } from '../chat/store.js';
 import { 작성계정인가 } from './agentToken.js';
-import { 교환, 로그아웃토큰확인, 시작, type SSO설정, type 로그아웃알림, type 받은사람, type 시작갈래 } from './oidc.js';
+import { 교환, 로그아웃토큰확인, 시작, 열쇠못받음, type SSO설정, type 로그아웃알림, type 받은사람, type 시작갈래 } from './oidc.js';
 import { 아이디모양, 이름최대 } from './rules.js';
-import { SSO칸들 } from './session.js';
+import { Auth로그인지났나, SSO칸들 } from './session.js';
 import { 사용자와해시 } from './store.js';
 
 /** 첫 화면이 읽는 칸. `ok` 는 막 들어왔다는 표시(web/main.tsx), 나머지는 로그인 화면의 문장 하나씩이다 (web/Login.tsx) */
@@ -19,7 +19,7 @@ function 그래프자리(next: unknown): string | undefined {
 }
 
 /**
- * 로그인 카드가 실어 보낸 방식 (도메인/인증 §8.6 「로그인 카드」). 이 플랫폼 아이디 모양의 `login_hint` 와 `prompt=login` 만 받는다 —
+ * 로그인 카드가, 7일이 지난 로그인이면 아래 callback 이 실어 보낸 방식 (도메인/인증 §8.6 「로그인 카드」). 이 플랫폼 아이디 모양의 `login_hint` 와 `prompt=login` 만 받는다 —
  * 아무 값이나 받으면 남이 만든 링크가 Auth_platform 에 엉뚱한 요청을 싣는다
  */
 function 종류(query: { login_hint?: unknown; prompt?: unknown }): 시작갈래 {
@@ -134,15 +134,21 @@ export default async function ssoRoutes(app: FastifyInstance, opts: { sso: SSO�
       req.log.warn({ err }, '[SSO] 돌아온 로그인 처리 실패');
       return reply.redirect(첫화면('failed'));
     }
+    // 두 서버 시계가 어긋나거나 Auth 의 수명만 늘리면 이미 7일을 넘긴 로그인이 온다. 구워도 바로 끊기고, Auth 는 묻지 않고 되돌려 보내
+    // Grafana 문과 로그인 사이를 계속 오간다. 비밀번호부터 다시 묻게 한다
+    if (Auth로그인지났나(사람.authTime)) {
+      return reply.redirect(`/api/auth/sso/start?${new URLSearchParams({ prompt: 'login', ...(왕복.next !== undefined && { next: 왕복.next }) })}`);
+    }
     if (계정 === 'username') return reply.redirect(첫화면('username'));
     // 비활성 계정도 승인 대기와 같은 답이다 — 계정 상태를 밖으로 갈라 주지 않는다 (§7 로그인과 같은 규칙)
     if (!계정.is_approved || !계정.is_active) return reply.redirect(첫화면('pending'));
 
     req.session.set('username', 계정.username);
     req.session.set('method', 'sso');
-    // 로그아웃 때 Auth_platform 에 내밀 id token, Auth 가 로그아웃을 알릴 때 비교할 Auth 세션과 구운 시각 (§7 Auth)
+    // 로그아웃 때 Auth_platform 에 내밀 id token, Auth 가 로그아웃을 알릴 때 비교할 Auth 세션과 구운 시각, 7일을 셀 Auth 로그인 시각 (§7 Auth)
     req.session.set('idToken', 사람.idToken);
     if (사람.sid !== undefined) req.session.set('authSid', 사람.sid);
+    if (사람.authTime !== undefined) req.session.set('authTime', 사람.authTime);
     req.session.set('loginAt', Date.now());
     await 대화키바꾸기(req.session);
     // Grafana 에서 왔으면 그리로 돌려보낸다. 대시보드 칸이 없는 사람을 보내면 403 JSON 만 보고 멈춰서 앱 첫 화면으로 보낸다
@@ -165,6 +171,7 @@ export default async function ssoRoutes(app: FastifyInstance, opts: { sso: SSO�
       알림 = await 로그아웃토큰확인(sso, token);
     } catch (err) {
       req.log.warn({ err }, '[SSO] back-channel 로그아웃 token 을 받지 않았다');
+      if (err instanceof 열쇠못받음) return reply.code(503).send({ error: 'AUTH_UNREACHABLE' });
       return reply.code(400).send({ error: 'INVALID_LOGOUT_TOKEN' });
     }
     await 로그아웃적기(알림);

@@ -212,6 +212,30 @@ describe.skipIf(연결 === undefined)('maxihan 계정(SSO) 로그인', () => {
     expect(me.statusCode).toBe(401);
   });
 
+  const 로그인한지 = (초: number): 받은사람 => ({ ...사람('xso-sub-linked', 'xso-linked'), authTime: Math.floor(Date.now() / 1000) - 초 });
+  const 일주일 = 7 * 24 * 60 * 60;
+
+  it('출입증에 Auth 로그인 시각을 싣고, 다음 로그인은 앞사람의 시각을 물려받지 않는다', async () => {
+    const 실린시각 = (res: LightMyRequestResponse) => app.decodeSecureSession(쿠키(res).platform_session ?? '')?.get('authTime');
+    const 앞 = 로그인한지(일주일 - 60);
+    const { back: 앞사람 } = await 왕복(앞);
+    expect(실린시각(앞사람)).toBe(앞.authTime);
+    expect((await app.inject({ method: 'GET', url: '/api/auth/me', cookies: 쿠키(앞사람) })).statusCode).toBe(200);
+
+    const { back: 다음 } = await 왕복(사람('xso-sub-linked', 'xso-linked'), '/api/auth/sso/start', 쿠키(앞사람));
+    expect(다음.headers.location).toBe('/?sso=ok');
+    expect(실린시각(다음)).toBeUndefined();
+  });
+
+  it('Auth 에 로그인한 지 7일이 지난 채 돌아오면 굽지 않고 비밀번호부터 다시 묻게 보낸다 — 그대로 들이면 Grafana 문과 로그인 사이를 계속 오간다', async () => {
+    const { back } = await 왕복(로그인한지(일주일 + 1));
+    expect(back.headers.location).toBe('/api/auth/sso/start?prompt=login');
+    expect((await app.inject({ method: 'GET', url: '/api/auth/me', cookies: 쿠키(back) })).statusCode).toBe(401);
+
+    const { back: 그래프로 } = await 왕복(로그인한지(일주일 + 1), '/api/auth/sso/start?next=/grafana/d/abc');
+    expect(그래프로.headers.location).toBe('/api/auth/sso/start?prompt=login&next=%2Fgrafana%2Fd%2Fabc');
+  });
+
   it('교환이 실패하면 다시 시도 안내로 간다', async () => {
     const { back } = await 왕복(new Error('state 불일치'));
     expect(back.headers.location).toBe('/?sso=failed');

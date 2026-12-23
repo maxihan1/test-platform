@@ -11,7 +11,7 @@ const 랭킹맵이름 = '/CharSelectLocal UI Canvas/LeaderboardPanel/Header/MapN
 const 태그뗀 = (글: string): string => 글.replace(/<[^>]+>/g, '').trim();
 
 export class 맵선택창 {
-  static readonly 주소 = 'game:CharSelectLocal/MapSelectOverlay';
+  static readonly 주소 = 'game:CharSelectLocal/CharSelectLocal UI Canvas/MapSelectOverlay';
 
   private constructor(private readonly game: GameDriver) {}
 

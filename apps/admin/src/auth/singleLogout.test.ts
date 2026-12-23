@@ -13,6 +13,7 @@ import { 인증등록 } from './gate.js';
 import { 교환, 로그아웃주소, 시작 } from './oidc.js';
 import authRoutes from './routes.js';
 import { 세션등록 } from './session.js';
+import ssoRoutes from './sso.js';
 
 vi.mock('./oidc.js', async (원본) => ({
   ...(await 원본<typeof import('./oidc.js')>()),
@@ -197,6 +198,26 @@ describe.skipIf(연결 === undefined)('한 곳 로그아웃 (S24)', () => {
     }
     expect((await 알리기('')).statusCode).toBe(400);
     expect(await 나(살아있음)).toBe(200);
+  });
+
+  it('back-channel — 열쇠 묶음을 못 받아 맞는 token 인지 모르면 400 이 아니라 503 이다', async () => {
+    const 고장 = createServer((_req, res) => res.writeHead(500).end());
+    await new Promise<void>((풀림) => 고장.listen(0, '127.0.0.1', 풀림));
+    // jose 가 받아 둔 열쇠는 issuer 마다 기억된다. 위 검사들이 받아 둔 것을 쓰지 않게 issuer 가 다른 앱을 하나 더 세운다
+    const 고장난곳 = `http://127.0.0.1:${(고장.address() as AddressInfo).port}`;
+    const 앱 = Fastify();
+    await 앱.register(ssoRoutes, { prefix: '/api', sso: { issuer: 고장난곳, clientId: 'test-platform', clientSecret: 's', publicUrl: 'http://localhost:3000' } });
+    const payload = new URLSearchParams({ logout_token: await 로그아웃토큰({ iss: 고장난곳, sid: 'xsl-sid-gone' }) }).toString();
+    const 보내기 = () =>
+      앱.inject({ method: 'POST', url: '/api/auth/backchannel-logout', headers: { 'content-type': 'application/x-www-form-urlencoded' }, payload });
+
+    const 오류답 = await 보내기();
+    expect(오류답.statusCode).toBe(503);
+    expect(오류답.json()).toEqual({ error: 'AUTH_UNREACHABLE' });
+    expect(오류답.headers['cache-control']).toBe('no-store');
+    await new Promise((풀림) => 고장.close(풀림));
+    expect((await 보내기()).statusCode).toBe(503);
+    await 앱.close();
   });
 
   it('구운 지 24시간이 지난 SSO 출입증은 칸을 다시 고쳐 수명이 늘었어도 끊긴다', async () => {

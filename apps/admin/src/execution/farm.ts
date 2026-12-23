@@ -94,7 +94,7 @@ export const 할당거절 = 'Device VISION 이 디바이스를 할당하지 않�
 
 // 거절이면 그 문장, 잡았으면 그 폰 화면 보기 링크(held.screen — 옛 팜은 없다). 닿지 못하면 던진다.
 // exclusive 는 늘 싣는다. 정기 실행 · 호환성 · 디바이스 성능 · 작성이 한 계정(qahub-runner)이라, 안 실으면 VISION 이 서로 쓰는 디바이스를 내줘 반납 때 상대를 끊는다 (AFX-F8-01 · Devicefarm ADR-066)
-export async function 잡는다(팜: string, serial: string, 부르기: typeof fetch, 분: number, 토큰: string | undefined, 번호표: string, 표시?: 요청표시): Promise<{ 거절: string; 상태: number } | { 화면: string | undefined; 끝?: number }> {
+export async function 잡는다(팜: string, serial: string, 부르기: typeof fetch, 분: number, 토큰: string | undefined, 번호표: string, 표시?: 요청표시): Promise<{ 거절: string; 상태: number } | { 화면: string | undefined; 끝?: number; 시계차?: number }> {
   const 잡기 = await 부르기(`${팜}/api/devices/${encodeURIComponent(serial)}/hold`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', ...팜머리(process.env, 토큰) },
@@ -109,11 +109,11 @@ export async function 잡는다(팜: string, serial: string, 부르기: typeof f
 }
 
 /**
- * 사용 종료 시각(이 서버 시계 ms). VISION 은 사용 시작 · 연장 답에 자기 시계의 끝(until)과 지금(now)을 준다 — 시계 차이를 빼려고 남은 시간으로 옮긴다.
- * 정기 실행 예약 디바이스가 예약 시간이 지났는지 본다 (정기실행 §3.16 "완료 시각을 넘기면"). 옛 VISION 은 안 준다
+ * 사용 종료 시각(이 서버 시계 ms)과 시계차(이 서버 시계 − VISION 시계 ms). VISION 은 사용 시작 · 연장 답에 자기 시계의 끝(until)과 지금(now)을 준다 — 시계 차이를 빼려고 남은 시간으로 옮긴다.
+ * 끝은 정기 실행 예약 디바이스가 예약 시간이 지났는지 볼 때(정기실행 §3.16 "완료 시각을 넘기면"), 시계차는 호환성이 그림을 찍은 시각을 맞출 때(호환성 §3.13 "화면 찾기" "단계") 쓴다. 옛 VISION 은 안 준다
  */
-const 사용끝 = (held: { until?: unknown; now?: unknown } | undefined): { 끝?: number } =>
-  typeof held?.until === 'number' && typeof held.now === 'number' ? { 끝: Date.now() + held.until - held.now } : {};
+const 사용끝 = (held: { until?: unknown; now?: unknown } | undefined): { 끝?: number; 시계차?: number } =>
+  typeof held?.until === 'number' && typeof held.now === 'number' ? { 끝: Date.now() + held.until - held.now, 시계차: Date.now() - held.now } : {};
 
 // 놓아야 팜이 깐 앱 · 앱 데이터를 정리한다. 실패해도 던지지 않는다 — 이미 난 판정을 덮지 않고, 잡기는 30분 뒤 팜이 스스로 푼다.
 // 번호표가 다르면 VISION 이 409 로 거절한다. 같은 계정의 다른 일이 쓰는 디바이스라 반납하지 않은 것이다
