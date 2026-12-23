@@ -112,23 +112,34 @@ export function 막기거리(m: 막기모양, p: 점): number {
   return Math.hypot(Math.max(x, 0), Math.max(z, 0)) + Math.min(Math.max(x, z), 0);
 }
 
+/** 도우미가 미리보기를 맞출 때 받아 주는 어긋남의 상한(fast-plant.helper.ts 빠른미리보기 · fast.helper.ts 놓기). 막는 물체에서 이만큼 더 떨어져야 어긋나게 놓아도 심긴다 */
+const 놓기오차 = 0.45;
+/** 후보를 옮겨 볼 차이 — 1칸 안을 0.1칸 간격으로, 가까운 것부터. 첫째는 옮기지 않는 것이다 */
+const 옮길차이: 점[] = Array.from({ length: 21 * 21 }, (_, k): 점 => [(k % 21) - 10, Math.floor(k / 21) - 10]).filter(([x, z]) => Math.hypot(x, z) <= 10).sort((a, b) => Math.hypot(...a) - Math.hypot(...b)).map(([x, z]) => [x / 10, z / 10]);
+
 /**
  * 심을 자리 후보 — 게임은 미리보기 캡슐(반지름 = 식물 ColRange)에 다른 충돌체가 겹치면 못 심는다(PlantPreview.RefreshOverlap · IsPositionFree).
  * 걸을 수 있는 짝수 칸 가운데 심기 금지 충돌체(레이어 18 · 길 막기 · 물 · 막기 구)와 반지름 안에서 안 겹치고, 세계수 둘레 밖이며, 길 중심선에서 반지름 ~ 6(Blaster 1레벨 사거리 7)인 칸.
  * 12-11 실제 놓기 기록 133건 중 127건과 맞다(이미 심은 식물 간격 2.8 포함 · 세계 코드 설치물둘레).
+ * 막는 물체까지 여유가 놓기오차보다 좁은 칸은 1칸 안에서 여유가 되는 가장 가까운 지점으로 옮기고, 없으면 뺀다. 메리 크리스마스 실제 10회의 "자리 막힘" 실패 9번이 모두 여유 0.23 아래 자리였다(FQS-F4-02)
  * ponytail: 모양 정보가 없는 메시 충돌체(돌 등)는 못 본다 — 1스테이지 (20.5,23.5) · (24.5,34.5) 처럼 실제 플레이에서 막힌 자리는 맵 모델에서 뺀다
  */
 export function 자리후보만들기(격: { 최소i: number; 최소j: number; 너비: number; 높이: number; 칸: string }, 길: Record<string, 점[]>, 지킬자리: 점, 둘레: number, 막기: readonly 막기모양[], 반지름: number): 점[] {
   const 선분들 = Object.values(길).flatMap((점들) => 점들.slice(1).map((b, k) => [점들[k]!, b] as const));
+  const 심기나 = (p: 점, 여유: number): boolean => {
+    const [a, b] = [Math.floor(p[0]) - 격.최소i, Math.floor(p[1]) - 격.최소j];
+    if (a < 0 || a >= 격.너비 || 격.칸[b * 격.너비 + a] !== '1' || 막기.some((m) => 막기거리(m, p) < 반지름 + 여유 - 1e-9)) return false;
+    const d = Math.min(...선분들.map(([s, e]) => 선분거리(p, s, e)));
+    // 길 막기 충돌체가 없는 맵(BossRoom2 · 3 · 4 · 5 는 PlantBlocking 길 막기가 없다)도 길 위에 심지 않게 길 중심선에서 반지름 안은 뺀다
+    return d >= 반지름 && d <= 6 && Math.hypot(p[0] - 지킬자리[0], p[1] - 지킬자리[1]) >= 둘레;
+  };
   const 후보: 점[] = [];
   for (let i = 격.최소i; i < 격.최소i + 격.너비; i += 1) {
     for (let j = 격.최소j; j < 격.최소j + 격.높이; j += 1) {
-      if (i % 2 !== 0 || j % 2 !== 0 || 격.칸[(j - 격.최소j) * 격.너비 + (i - 격.최소i)] !== '1') continue;
       const p: 점 = [i + 0.5, j + 0.5];
-      if (막기.some((m) => 막기거리(m, p) < 반지름)) continue;
-      const d = Math.min(...선분들.map(([a, b]) => 선분거리(p, a, b)));
-      // 길 막기 충돌체가 없는 맵(BossRoom2 · 3 · 4 · 5 는 PlantBlocking 길 막기가 없다)도 길 위에 심지 않게 길 중심선에서 반지름 안은 뺀다
-      if (d >= 반지름 && d <= 6 && Math.hypot(p[0] - 지킬자리[0], p[1] - 지킬자리[1]) >= 둘레) 후보.push(p);
+      if (i % 2 !== 0 || j % 2 !== 0 || !심기나(p, 0)) continue;
+      const 옮긴 = 옮길차이.map(([x, z]): 점 => [둥(p[0] + x), 둥(p[1] + z)]).find((q) => 심기나(q, 놓기오차));
+      if (옮긴 !== undefined) 후보.push(옮긴);
     }
   }
   return 후보;
@@ -363,7 +374,7 @@ function 만들기(): void {
     const 자리후보 = 자리후보만들기(격, 길, A.지킬것.자리, W.설치물둘레.반경, (막기표[장면] ?? []).map((x) => x.모양), 식물반지름);
     const 모델: Record<string, unknown> = { ...W, 세계글, 설치물둘레, 설치물종류, 맵: { 파일, 장면, 이름 }, 곳: A.곳, 길, 지킬것: { ...W.지킬것, 자리: A.지킬것.자리 }, 담당: A.지킬것.자리, 캐릭터: { ...W.캐릭터, 자리: A.캐릭터.자리 }, 재화: { ...W.재화, 시작: A.재화.시작 }, 적종류, 웨이브, 자리후보, ...(쉬는표[장면] ? { 쉬는초인원별: 쉬는표[장면] } : {}) };
     for (const k of ['근거_출현', '근거_자리']) delete 모델[k];
-    모델.근거_맵 = `계산 파일 calc/${파일}.json(맵 값) + rules_code2_lumi.json(게임 규칙) · 출현은 게임 출현기처럼 목록을 돌며(SpawnInverval · SpawnDelay)${출현표[장면] ? ' · 길은 출현 자리(spawn-points.json)부터' : ''} · 끝 피해 0.5/1 · 처치 고기 1 · 자리후보 격자 짝수 칸 중 심기 금지 충돌체(plant-blocking.json)와 안 겹치는 ${자리후보.length}곳 · 적 규칙(공격 간격 · 죽으면 소환 · 보스 식물 기절)은 monster-rules.md`;
+    모델.근거_맵 = `계산 파일 calc/${파일}.json(맵 값) + rules_code2_lumi.json(게임 규칙) · 출현은 게임 출현기처럼 목록을 돌며(SpawnInverval · SpawnDelay)${출현표[장면] ? ' · 길은 출현 자리(spawn-points.json)부터' : ''} · 끝 피해 0.5/1 · 처치 고기 1 · 자리후보 격자 짝수 칸 중 심기 금지 충돌체(plant-blocking.json)와 안 겹치는 ${자리후보.length}곳(여유가 ${놓기오차} 보다 좁은 칸은 1칸 안에서 옮기거나 뺌) · 적 규칙(공격 간격 · 죽으면 소환 · 보스 식물 기절)은 monster-rules.md`;
     writeFileSync(join(자료, `stages/${파일}_lumi.json`), JSON.stringify({ ...기준, 모델 }));
     const 수 = 웨이브.map((w) => w.출현.reduce((a, o) => a + o.수, 0));
     console.log(`${이름}(${장면}) 길 ${Object.keys(A.길).length} · 웨이브 ${웨이브.length} · 적 ${수.join('/')} · 자리후보 ${자리후보.length}${못찾은.length > 0 ? ` · 빌드 타입 못 찾음 ${못찾은.join(',')}` : ''}`);

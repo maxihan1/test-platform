@@ -65,6 +65,13 @@ describe('맵 모델', () => {
     expect(보스초.winter2).toBeCloseTo(35.2, 1);
     expect(Math.abs(보스초.winter! - 91)).toBeLessThan(0.3);
   });
+  it('자리 후보는 모두 막는 물체에서 화분 반지름 1.4 + 도우미 오차 0.45 넘게 떨어져 있다(1스테이지는 손으로 고른 자리라 뺀다)', () => {
+    const 막기표 = JSON.parse(readFileSync(new URL('./data/stages/plant-blocking.json', import.meta.url), 'utf8')).장면 as Record<string, { 모양: Parameters<typeof 막기거리>[0] }[]>;
+    for (const [파일, 장면] of 맵들.filter(([파일]) => 파일 !== 'winter')) {
+      const m = JSON.parse(readFileSync(new URL(`./data/stages/${파일}_lumi.json`, import.meta.url), 'utf8')).모델 as 모델;
+      expect([파일, m.자리후보.filter((p) => 막기표[장면]!.some((x) => 막기거리(x.모양, p as [number, number]) < 1.85 - 1e-9))]).toEqual([파일, []]);
+    }
+  });
   it('Blaster 발사 간격은 실제로 잰 22번의 평균 0.827초다(동작 0.5초 + 찾기 0.33초로 셈한 0.83 이 아니다)', () => {
     for (const [파일] of 맵들) {
       const m = JSON.parse(readFileSync(new URL(`./data/stages/${파일}_lumi.json`, import.meta.url), 'utf8')).모델 as 모델;
@@ -103,6 +110,25 @@ describe('자리후보만들기', () => {
     expect(r).toContainEqual([4.5, 14.5]);
     expect(r).not.toContainEqual([4.5, 10.5]);
     expect(자리후보만들기(격, { 길: [[0, 10], [19, 10]] }, [18, 18], 2.3, [], 1.4).some(([, y]) => Math.abs(y - 10) < 1.4)).toBe(false);
+  });
+  it('막는 물체까지 여유가 도우미 오차 0.45 보다 좁은 칸은 1칸 안에서 여유가 되는 가장 가까운 지점으로 옮긴다 (FQS-F4-02 "자리 막힘" 9번이 모두 여유 0.23 아래였다)', () => {
+    // 상자 위쪽 가장자리가 z 12.9 라 (4.5,14.5) 는 반지름 1.4 를 빼면 0.2 남는다. 0.45 가 되려면 0.3 물러나야 한다
+    const 상자 = { 중심: [10, 10] as [number, number], 반: [10, 2.9] as [number, number], 각: 0 };
+    const r = 자리후보만들기(격, { 길: [[0, 10], [19, 10]] }, [18, 18], 2.3, [상자], 1.4);
+    expect(r).toContainEqual([4.5, 14.8]);
+    expect(r).not.toContainEqual([4.5, 14.5]);
+    expect(r.every((p) => 막기거리(상자, p) >= 1.4 + 0.45 - 1e-9)).toBe(true);
+  });
+  it('1칸 안에 그런 지점이 없으면 뺀다 · 격자 밖이나 막힌 칸으로는 옮기지 않는다', () => {
+    // 위아래 상자 사이가 좁아 어디로 옮겨도 여유가 0.2 다
+    const 상자들 = [[10, 2.9], [19, 2.9]].map(([z, 반]) => ({ 중심: [10, z] as [number, number], 반: [10, 반] as [number, number], 각: 0 }));
+    expect(자리후보만들기(격, { 길: [[0, 10], [19, 10]] }, [18, 40], 2.3, 상자들, 1.4).filter(([, z]) => z > 12)).toEqual([]);
+    // 오른쪽 위아래의 구 둘을 피하려면 왼쪽으로 0.7 물러나야 한다. (4.5,14.5) 는 옆 칸이 열렸으면 (3.8,14.5) 로 가고 막혔으면 빠진다. (0.5,14.5) 는 왼쪽이 격자 밖이라 빠진다
+    const 구둘 = (x: number) => [17.098, 11.902].map((z) => ({ 중심: [x + 1.5, z] as [number, number], 반지름: 1.55 }));
+    const 옆줄 = (칸들: string, x: number) => 자리후보만들기({ ...격, 칸: 칸들 }, { 길: [[0, 10], [19, 10]] }, [18, 40], 2.3, 구둘(x), 1.4).filter(([a, z]) => Math.abs(a - x) <= 1 && Math.abs(z - 14.5) < 1);
+    expect(옆줄(칸, 4.5)).toEqual([[3.8, 14.5]]);
+    expect(옆줄(Array.from({ length: 400 }, (_, k) => (k % 20 === 3 ? '2' : '1')).join(''), 4.5)).toEqual([]);
+    expect(옆줄(칸, 0.5)).toEqual([]);
   });
   it('막힌 칸은 후보가 아니다', () => {
     expect(자리후보만들기({ ...격, 칸: '2'.repeat(20 * 20) }, { 길: [[0, 10], [19, 10]] }, [18, 18], 2.3, [], 1.4)).toEqual([]);
