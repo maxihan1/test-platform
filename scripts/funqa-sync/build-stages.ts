@@ -4,6 +4,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import type { 모델 } from '@platform/kit/gameplay';
 import { 장면격자 } from '../../tests/cat/helpers/grid.helper.js';
 
 type 점 = [number, number];
@@ -23,23 +24,24 @@ export const 맵들 = [
   ['seashore', 'BossRoom5', '들쑥날쑥 해변', 'B5_'], ['seashore2', 'BossRoom5_2', '들쑥날쑥 해변 2', 'B5_2_'],
 ] as const;
 
-// 1스테이지 실제 기록(real-out8~10)으로 맞춘 것: 첫 출현은 웨이브 시작 1.5초 뒤
-const 첫출현초 = 1.5;
+/** 출현기의 기다림(WaitForSeconds)은 한 프레임 늦게 끝난다. 60프레임 PC 에서 1.0초가 1.017초 · 0.4초가 0.417초였다(실제 기록 22건의 출현 간격 · FQS-F4-02) */
+const 프레임초 = 1 / 60;
 /** Blaster 미리보기 캡슐 반지름(빌드 PlantTypeData BlasterType ColRange 1.4) — 자리 후보는 쌍둥이 꽃 기준이다 */
 const 식물반지름 = 1.4;
+const 둥 = (v: number): number => Math.round(v * 1000) / 1000;
 /**
- * 보스는 출현 목록의 마지막 일반 적보다 이만큼 뒤에 나온다. 게임은 목록을 다 낸 뒤 SpawnBossServerRPC 를 부른다(MonsterSpawner SpawnWave @532~551).
- * 간격은 1스테이지 실제 4회(12-11 045518 · 050603 · 051627 24.6초 · 12-14 205708 20.9초 · 처음 보인 자리에서 보스 속도 4 로 거꾸로 셈)에서 쟀다.
- * 출현 수(MonsterNumber)에는 보스가 안 잡혀 표본(4초마다)으로만 보인다. 예전 값 81.5초(웨이브 시작 기준)는 실제보다 33초 일러 6웨이브 엔진 싱크가 74~86% 였다(FQS-F4-01)
+ * 보스는 출현 목록의 마지막 적을 내보내고 그 기다림이 끝나자마자 나온다. 게임은 목록을 다 낸 뒤 SpawnBossServerRPC 를 부른다(MonsterSpawner SpawnWave @532~551).
+ * 실제 기록 16건 모두 출현 수(MonsterNumber)가 그때 1 늘었다(1스테이지 9건 1.52초 뒤 · 메리 크리스마스 7건 1.02초 뒤 · FQS-F4-02).
+ * 예전에는 표본(4초마다)에 처음 보인 자리에서 거꾸로 셈해 24초 뒤로 봤다. 1스테이지 9건은 나온 지 4 ~ 6.5초 만에 이미 길 위를 걷고 있었다
  */
-const 보스뒤초 = 24;
-/** 일반 적 마지막 출현 초(처음초 + (수 - 1) × 간격)에 보스뒤초를 더한 보스 출현 초 */
-export const 보스출현초 = (일반: readonly 출현[]): number => Math.round((Math.max(0, ...일반.map((o) => o.처음초 + (o.수 - 1) * o.간격)) + 보스뒤초) * 100) / 100;
+export const 보스출현초 = (일반: readonly 출현[]): number => 둥(Math.max(0, ...일반.map((o) => o.처음초 + o.수 * o.간격)));
 
 /**
  * 길마다 게임 출현기(MonsterSpawner SpawnWave)처럼 출현 목록을 돌아가며 처음초를 다시 매긴다 — 보스(이름이 보스)는 보스출현초(목록 끝 뒤).
  * 계산 파일의 간격은 한 번 들를 때 내보내는 수(SpawnInverval)이고 처음초는 한 마리 내보낸 뒤 기다리는 초(SpawnDelay)다. 다 나온 줄은 기다리지 않고 건너뛴다.
  * 들를 때마다 출현 한 줄(수 = 그때 내보낸 수 · 간격 = 기다리는 초)로 나눈다.
+ * 첫 적은 웨이브가 시작하자마자 나온다. 게임은 내보내기부터 하고 기다린다(SpawnWave @230~370). 2웨이브 넘게 간 실제 기록 17건 모두 남은 적이 0 이 된 뒤 15.03초 · 30.03초에
+ * 다음 첫 적이 나왔다. 예전에는 웨이브 시작 1.5초 뒤로 봐서 웨이브마다 그만큼씩 밀렸다(FQS-F4-02)
  * 예전에는 1스테이지 실측(목록 차례대로 1.52초)을 모든 맵에 썼다. 1스테이지는 SpawnDelay 가 1.5 라 맞았고, 지옥 고요한 유적지 4인 실제는 1웨이브 92마리가 8.75초에 다 나왔는데 모델은 37초로 나눠 냈다(2026-12-12 FQS-F4-04)
  */
 export function 출현다시매기기(출현들: readonly 출현[]): 출현[] {
@@ -47,15 +49,16 @@ export function 출현다시매기기(출현들: readonly 출현[]): 출현[] {
   const r: 출현[] = [];
   for (const 길 of new Set(줄들.map((o) => o.길))) {
     const 목록 = 줄들.filter((o) => o.길 === 길).map((o) => ({ o, 남은: o.수 }));
-    let t = 첫출현초;
+    let t = 0;
     for (let i = 0; 목록.some((x) => x.남은 > 0); i = (i + 1) % 목록.length) {
       const x = 목록[i]!;
       if (x.남은 === 0) continue;
       // 간격 0 줄(보스 밖에 이름이 다른 한 마리)도 한 마리씩 낸다 — 0 이면 남은 수가 안 줄어 끝나지 않는다
       const 수 = Math.min(Math.max(1, x.o.간격), x.남은);
-      r.push({ ...x.o, 수, 간격: x.o.처음초, 처음초: Math.round(t * 100) / 100 });
+      const 기다림 = x.o.처음초 + 프레임초;
+      r.push({ ...x.o, 수, 간격: 둥(기다림), 처음초: 둥(t) });
       x.남은 -= 수;
-      t += 수 * x.o.처음초;
+      t += 수 * 기다림;
     }
   }
   return [...r, ...출현들.filter((o) => o.종류 === '보스').map((o) => ({ ...o, 간격: 0, 처음초: 보스출현초(r) }))];
@@ -76,6 +79,29 @@ const 선분거리 = (p: 점, a: 점, b: 점): number => {
   return Math.hypot(p[0] - (a[0] + t * dx), p[1] - (a[1] + t * dy));
 };
 
+/** 게임 오브젝트 경로가 보스인가 — 맵마다 프리팹 이름이 …Boss · …_boss 로 끝난다(B3_2_Boss · B1_RabbitBoss · B3_MonsterGhostBig_Wave6_boss). 중간보스(…MiddleBoss…)는 아니다 */
+export const 보스주소 = /(?<!Middle)boss\(Clone\)(\[\d+\])?$/i;
+
+/**
+ * 그 자리에서 가장 가까운 길 이름 — 보스가 처음 보인 자리로 보스가 온 길을 가른다(real.ts 보스길). 표본이 늦어 몇 초 걸은 뒤여도 갈린다(두 길이 가장 가까운 곳이 메리 크리스마스 2.7칸 · 1스테이지 7.6칸)
+ * ponytail: 가을 밤의 허수아비 · 고양이 마을 2 는 나온 지 4초쯤 걷는 곳에서 길이 엇갈린다. 거기서 처음 보이면 다른 길로 남을 수 있다. 그 맵을 실제로 플레이하게 되면 표본 둘로 가른다
+ */
+export function 가까운길(길: Readonly<Record<string, readonly (readonly [number, number])[]>>, p: 점): string {
+  const 거리 = (점들: readonly (readonly [number, number])[]): number => Math.min(...점들.slice(1).map((b, i) => 선분거리(p, 점들[i] as 점, b as 점)));
+  return Object.keys(길).reduce((a, k) => (거리(길[k]!) < 거리(길[a]!) ? k : a));
+}
+
+/**
+ * 보스가 나오는 길을 바꾼 모델 — 게임은 보스 길을 판마다 무작위로 고른다(MonsterSpawner SpawnBossServerRPC @184~193 Random.Range).
+ * 모델의 보스 길은 하나뿐이라, 재현 · 예측은 실제 기록의 길을 넣고 작전 고르기는 회차마다 뽑은 길을 넣는다. 길을 모르면(옛 기록) 모델 그대로다.
+ * 메리 크리스마스 기록 051956 · 053237 은 어느 길을 넣느냐에 따라 엔진 싱크가 100% 와 52% 로 갈렸다(FQS-F4-02)
+ */
+export function 보스길넣기<T extends 모델>(m: T, 길: string | undefined): T {
+  if (길 === undefined) return m;
+  const 보스인가 = (종류: string): boolean => (m.적종류[종류] as { 보스?: boolean }).보스 === true;
+  return { ...m, 웨이브: m.웨이브.map((w) => ({ ...w, 출현: w.출현.map((o) => (보스인가(o.종류) ? { ...o, 길 } : o)) })) };
+}
+
 /** 심기 금지 충돌체(빌드 레이어 18) — 상자는 중심 · 반 크기 · y축 각도(도), 구는 중심 · 반지름. x · z 평면으로 본다 */
 export type 막기모양 = { 중심: 점; 반: 점; 각?: number } | { 중심: 점; 반지름: number };
 
@@ -89,23 +115,34 @@ export function 막기거리(m: 막기모양, p: 점): number {
   return Math.hypot(Math.max(x, 0), Math.max(z, 0)) + Math.min(Math.max(x, z), 0);
 }
 
+/** 도우미가 미리보기를 맞출 때 받아 주는 어긋남의 상한(fast-plant.helper.ts 빠른미리보기 · fast.helper.ts 놓기). 막는 물체에서 이만큼 더 떨어져야 어긋나게 놓아도 심긴다 */
+const 놓기오차 = 0.45;
+/** 후보를 옮겨 볼 차이 — 1칸 안을 0.1칸 간격으로, 가까운 것부터. 첫째는 옮기지 않는 것이다 */
+const 옮길차이: 점[] = Array.from({ length: 21 * 21 }, (_, k): 점 => [(k % 21) - 10, Math.floor(k / 21) - 10]).filter(([x, z]) => Math.hypot(x, z) <= 10).sort((a, b) => Math.hypot(...a) - Math.hypot(...b)).map(([x, z]) => [x / 10, z / 10]);
+
 /**
  * 심을 자리 후보 — 게임은 미리보기 캡슐(반지름 = 식물 ColRange)에 다른 충돌체가 겹치면 못 심는다(PlantPreview.RefreshOverlap · IsPositionFree).
  * 걸을 수 있는 짝수 칸 가운데 심기 금지 충돌체(레이어 18 · 길 막기 · 물 · 막기 구)와 반지름 안에서 안 겹치고, 세계수 둘레 밖이며, 길 중심선에서 반지름 ~ 6(Blaster 1레벨 사거리 7)인 칸.
  * 12-11 실제 놓기 기록 133건 중 127건과 맞다(이미 심은 식물 간격 2.8 포함 · 세계 코드 설치물둘레).
+ * 막는 물체까지 여유가 놓기오차보다 좁은 칸은 1칸 안에서 여유가 되는 가장 가까운 지점으로 옮기고, 없으면 뺀다. 메리 크리스마스 실제 10회의 "자리 막힘" 실패 9번이 모두 여유 0.23 아래 자리였다(FQS-F4-02)
  * ponytail: 모양 정보가 없는 메시 충돌체(돌 등)는 못 본다 — 1스테이지 (20.5,23.5) · (24.5,34.5) 처럼 실제 플레이에서 막힌 자리는 맵 모델에서 뺀다
  */
 export function 자리후보만들기(격: { 최소i: number; 최소j: number; 너비: number; 높이: number; 칸: string }, 길: Record<string, 점[]>, 지킬자리: 점, 둘레: number, 막기: readonly 막기모양[], 반지름: number): 점[] {
   const 선분들 = Object.values(길).flatMap((점들) => 점들.slice(1).map((b, k) => [점들[k]!, b] as const));
+  const 심기나 = (p: 점, 여유: number): boolean => {
+    const [a, b] = [Math.floor(p[0]) - 격.최소i, Math.floor(p[1]) - 격.최소j];
+    if (a < 0 || a >= 격.너비 || 격.칸[b * 격.너비 + a] !== '1' || 막기.some((m) => 막기거리(m, p) < 반지름 + 여유 - 1e-9)) return false;
+    const d = Math.min(...선분들.map(([s, e]) => 선분거리(p, s, e)));
+    // 길 막기 충돌체가 없는 맵(BossRoom2 · 3 · 4 · 5 는 PlantBlocking 길 막기가 없다)도 길 위에 심지 않게 길 중심선에서 반지름 안은 뺀다
+    return d >= 반지름 && d <= 6 && Math.hypot(p[0] - 지킬자리[0], p[1] - 지킬자리[1]) >= 둘레;
+  };
   const 후보: 점[] = [];
   for (let i = 격.최소i; i < 격.최소i + 격.너비; i += 1) {
     for (let j = 격.최소j; j < 격.최소j + 격.높이; j += 1) {
-      if (i % 2 !== 0 || j % 2 !== 0 || 격.칸[(j - 격.최소j) * 격.너비 + (i - 격.최소i)] !== '1') continue;
       const p: 점 = [i + 0.5, j + 0.5];
-      if (막기.some((m) => 막기거리(m, p) < 반지름)) continue;
-      const d = Math.min(...선분들.map(([a, b]) => 선분거리(p, a, b)));
-      // 길 막기 충돌체가 없는 맵(BossRoom2 · 3 · 4 · 5 는 PlantBlocking 길 막기가 없다)도 길 위에 심지 않게 길 중심선에서 반지름 안은 뺀다
-      if (d >= 반지름 && d <= 6 && Math.hypot(p[0] - 지킬자리[0], p[1] - 지킬자리[1]) >= 둘레) 후보.push(p);
+      if (i % 2 !== 0 || j % 2 !== 0 || !심기나(p, 0)) continue;
+      const 옮긴 = 옮길차이.map(([x, z]): 점 => [둥(p[0] + x), 둥(p[1] + z)]).find((q) => 심기나(q, 놓기오차));
+      if (옮긴 !== undefined) 후보.push(옮긴);
     }
   }
   return 후보;
@@ -224,6 +261,8 @@ export function 세계글고치기(글: string): string {
             이번.set(e.번호, (이번.get(e.번호) ?? 0) + l.공격력);
           }
         }`],
+    // 이어 쏘는 동안은 앞 간격이 끝난 때부터 센다(본보기 세계와 같은 줄). 쏜 때부터 세면 시뮬 칸 0.1초로 올림돼 0.83초 간격이 0.9초가 되고 화분이 8% 약했다
+    ['        t.쿨 = 지금 + l.간격;\n', '        t.쿨 = Math.round(((t.쿨 > 지금 - 칸초 ? t.쿨 : 지금) + l.간격) * 1000) / 1000;\n'],
     ['        else 지갑[0] += 보상;\n',
       `        else 지갑[0] += 보상;
         const 소 = m.적종류[e.종류].죽으면소환;
@@ -283,7 +322,8 @@ function 만들기(): void {
   const 출현표 = JSON.parse(readFileSync(join(자료, 'stages/spawn-points.json'), 'utf8')).장면 as Record<string, Record<string, 점>>;
   // 식물끼리 간격 — 두 미리보기 캡슐(Blaster ColRange 1.4)이 겹치면 못 심는다. 세계 코드 놓을수있나가 이 반경을 쓴다
   // Blaster 의 레벨별 타깃수(1 · 2 · 2 · 3 · 3)는 빌드 ShotNum 이다. 서로 다른 적 수가 아니라 한 적에게 쏘는 발 수다(TargetNum 0 · 세계글고치기 참고)
-  const 설치물종류 = { ...W.설치물종류, Blaster: { ...W.설치물종류.Blaster, 한적에: true } };
+  // 발사 간격 0.827 은 실제로 이어 쏜 22번을 잰 평균이다(2026-12-11 측정). 보정 모델의 0.83 은 동작 0.5초 + 찾기 0.33초로 셈한 값이다
+  const 설치물종류 = { ...W.설치물종류, Blaster: { ...W.설치물종류.Blaster, 한적에: true, 레벨: (W.설치물종류.Blaster.레벨 as object[]).map((l) => ({ ...l, 간격: 0.827 })) } };
   const 설치물둘레 = { 반경: 식물반지름 * 2, 근거: `PlantPreview 캡슐 겹침 · ColRange ${식물반지름} + ${식물반지름} (실제 놓기 133건 중 127건)` };
   for (const [파일, 장면, 이름, 접두] of 맵들) {
     const A = JSON.parse(readFileSync(join(자료, `stages/calc/${파일}.json`), 'utf8')) as 계산;
@@ -294,9 +334,13 @@ function 만들기(): void {
       const 보스원본 = 타입들.B3_MonsterGhostBigData_Wave6!;
       const 술 = 기절표[String(보스원본.PlantStunSkill).split('/')[1]!]!;
       const 큰유령보스 = { ...W.적종류.큰유령보스, 끝초당피해: 0.5, 공격간격: Number(보스원본.AttackTime) + 0.3, 보스: true, 기절스킬: { 표식초: 술.MarkDuration, 쓰기: 술.Uses.map((u) => ({ 초: u.TimeAfterSpawn, 수: u.TargetCount, 기절초: u.StunDuration })) } };
-      // 1스테이지 출현은 실측(차례대로 1.52초)이 출현기 순서와 같아 그대로 두고 보스만 목록 끝 뒤로 옮긴다
+      // 1스테이지 출현은 실측(차례대로 1.52초 · 프레임이 들어 있다)이 출현기 순서와 같아 간격은 그대로 두고, 첫 적을 웨이브 시작으로 당기고 보스를 목록 끝 뒤로 옮긴다
       // 담당은 다른 맵처럼 세계수 자리다. 보정 모델의 왼쪽 길 끝은 근거가 없고, 놓기가 왼쪽 길에 몰려 오른쪽 첫 식물이 늦어 1웨이브에 졌다(FQS-F4-01 · 휴리스틱 클리어 65.7% → 83.8%)
-      const 웨이브 = (W.웨이브 as { 출현: 출현[] }[]).map((w) => ({ ...w, 출현: w.출현.map((o) => (o.종류 === '큰유령보스' ? { ...o, 처음초: 보스출현초(w.출현.filter((x) => x.종류 !== '큰유령보스')) } : o)) }));
+      const 웨이브 = (W.웨이브 as { 출현: 출현[] }[]).map((w) => {
+        const 첫 = Math.min(...w.출현.map((o) => o.처음초));
+        const 일반 = w.출현.filter((o) => o.종류 !== '큰유령보스').map((o) => ({ ...o, 처음초: 둥(o.처음초 - 첫) }));
+        return { ...w, 출현: [...일반, ...w.출현.filter((o) => o.종류 === '큰유령보스').map((o) => ({ ...o, 처음초: 보스출현초(일반) }))] };
+      });
       writeFileSync(join(자료, `stages/${파일}_lumi.json`), JSON.stringify({ ...기준, 모델: { ...W, 세계글, 설치물둘레, 설치물종류, 담당: W.지킬것.자리, 맵: { 파일, 장면, 이름 }, 적종류: { ...W.적종류, 큰유령보스 }, 웨이브, ...(쉬는표[장면] ? { 쉬는초인원별: 쉬는표[장면] } : {}) } }));
       console.log(`${이름}(${장면}) 1스테이지 보정 모델 + 보스 규칙`);
       continue;
@@ -333,7 +377,7 @@ function 만들기(): void {
     const 자리후보 = 자리후보만들기(격, 길, A.지킬것.자리, W.설치물둘레.반경, (막기표[장면] ?? []).map((x) => x.모양), 식물반지름);
     const 모델: Record<string, unknown> = { ...W, 세계글, 설치물둘레, 설치물종류, 맵: { 파일, 장면, 이름 }, 곳: A.곳, 길, 지킬것: { ...W.지킬것, 자리: A.지킬것.자리 }, 담당: A.지킬것.자리, 캐릭터: { ...W.캐릭터, 자리: A.캐릭터.자리 }, 재화: { ...W.재화, 시작: A.재화.시작 }, 적종류, 웨이브, 자리후보, ...(쉬는표[장면] ? { 쉬는초인원별: 쉬는표[장면] } : {}) };
     for (const k of ['근거_출현', '근거_자리']) delete 모델[k];
-    모델.근거_맵 = `계산 파일 calc/${파일}.json(맵 값) + rules_code2_lumi.json(게임 규칙) · 출현은 게임 출현기처럼 목록을 돌며(SpawnInverval · SpawnDelay)${출현표[장면] ? ' · 길은 출현 자리(spawn-points.json)부터' : ''} · 끝 피해 0.5/1 · 처치 고기 1 · 자리후보 격자 짝수 칸 중 심기 금지 충돌체(plant-blocking.json)와 안 겹치는 ${자리후보.length}곳 · 적 규칙(공격 간격 · 죽으면 소환 · 보스 식물 기절)은 monster-rules.md`;
+    모델.근거_맵 = `계산 파일 calc/${파일}.json(맵 값) + rules_code2_lumi.json(게임 규칙) · 출현은 게임 출현기처럼 목록을 돌며(SpawnInverval · SpawnDelay)${출현표[장면] ? ' · 길은 출현 자리(spawn-points.json)부터' : ''} · 끝 피해 0.5/1 · 처치 고기 1 · 자리후보 격자 짝수 칸 중 심기 금지 충돌체(plant-blocking.json)와 안 겹치는 ${자리후보.length}곳(여유가 ${놓기오차} 보다 좁은 칸은 1칸 안에서 옮기거나 뺌) · 적 규칙(공격 간격 · 죽으면 소환 · 보스 식물 기절)은 monster-rules.md`;
     writeFileSync(join(자료, `stages/${파일}_lumi.json`), JSON.stringify({ ...기준, 모델 }));
     const 수 = 웨이브.map((w) => w.출현.reduce((a, o) => a + o.수, 0));
     console.log(`${이름}(${장면}) 길 ${Object.keys(A.길).length} · 웨이브 ${웨이브.length} · 적 ${수.join('/')} · 자리후보 ${자리후보.length}${못찾은.length > 0 ? ` · 빌드 타입 못 찾음 ${못찾은.join(',')}` : ''}`);
