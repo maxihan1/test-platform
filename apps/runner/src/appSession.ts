@@ -52,7 +52,8 @@ async function 폰상태를되돌린다(파일: string, 주소: string, headers:
     }
     try {
       const res = await fetch(`${주소}/${r.경로}`, { method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' }, body: JSON.stringify(r.본문), signal: AbortSignal.timeout(되돌리기_제한_ms) });
-      if (!res.ok) console.error(`[runner] 폰 상태를 되돌리지 못했다(${r.경로}): HTTP ${res.status}`);
+      // 위치 서비스가 이미 멈춰 있다는 답은 되돌린 것이다 (kit phoneState.ts 되돌린다 와 같은 판단)
+      if (!res.ok && !(await res.text()).includes('Service not stopped: was not running')) console.error(`[runner] 폰 상태를 되돌리지 못했다(${r.경로}): HTTP ${res.status}`);
     } catch (err) {
       console.error(`[runner] 폰 상태를 되돌리지 못했다(${r.경로}): ${오류글(err)}`);
     }

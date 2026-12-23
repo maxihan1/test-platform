@@ -114,6 +114,15 @@ describe('인자로켜기 · 앱비우기', () => {
     ]);
   });
 
+  it('패키지 이름으로 연 연결은 첫 화면이 "패키지/화면" 으로 온다. 패키지를 또 붙이지 않는다 (2026-12-23 S21+)', async () => {
+    const 폰 = 가짜폰({ appPackage: 'io.appium.android.apis', appActivity: 'io.appium.android.apis/.ApiDemos' });
+    const 인자 = { 'io.appium.android.apis.Path': 'Views' };
+    await 인자로켜기(폰.driver, 인자);
+    await 앱비우기(폰.driver, 인자);
+    const 켜기 = ['mobile: startActivity', { component: 'io.appium.android.apis/.ApiDemos', extras: [['s', 'io.appium.android.apis.Path', 'Views']] }];
+    expect(폰.보낸).toEqual([['terminateApp', 'io.appium.android.apis'], 켜기, ['mobile: clearApp', { appId: 'io.appium.android.apis' }], 켜기]);
+  });
+
   it('인자가 비었거나 첫 화면을 모르면 앱을 끄기 전에 던진다', async () => {
     const 폰 = 가짜폰({ appPackage: 'com.shop' });
     await expect(인자로켜기(폰.driver, {})).rejects.toThrow('인자 없이 껐다 켜기는 앱다시켜기 다');

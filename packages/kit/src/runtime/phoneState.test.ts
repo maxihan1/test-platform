@@ -15,11 +15,12 @@ interface 상태 {
   망: { wifi: boolean; data: boolean };
   밤: string;
   글자: string;
+  가짜위치: boolean;
 }
 
 /** 상태를 쥔 가짜 폰 — 보낸 명령을 차례대로 모으고, 막을 명령을 정할 수 있다 */
 function 가짜폰(처음: Partial<상태> = {}, 막을?: (명령: string, 인자: Record<string, unknown>) => boolean) {
-  const 폰: 상태 = { 방향: 'PORTRAIT', 망: { wifi: true, data: false }, 밤: 'no', 글자: 'null', ...처음 };
+  const 폰: 상태 = { 방향: 'PORTRAIT', 망: { wifi: true, data: false }, 밤: 'no', 글자: 'null', 가짜위치: false, ...처음 };
   const 보낸 = [] as [string, unknown][];
   const 받는다 = (명령: string, 인자: Record<string, unknown> = {}): unknown => {
     보낸.push([명령, 인자]);
@@ -35,6 +36,14 @@ function 가짜폰(처음: Partial<상태> = {}, 막을?: (명령: string, 인�
       case 'mobile: setUiMode':
         폰.밤 = String(인자.value);
         return null;
+      case 'mobile: setGeolocation':
+        폰.가짜위치 = true;
+        return null;
+      case 'mobile: stopService':
+        // 드라이버는 이미 멈춘 서비스를 멈추라 하면 던진다 (appium-android-driver 14.2.0 mobileStopService)
+        if (!폰.가짜위치) throw new Error("Original error: 'Command … exited with code 255'; Command output: Service not stopped: was not running.");
+        폰.가짜위치 = false;
+        return 'Service stopped';
       case 'mobile: shell': {
         const a = 인자.args as string[];
         if (a[0] === 'put') 폰.글자 = a[3]!;
@@ -88,13 +97,13 @@ describe('폰상태에서', () => {
       return 7;
     });
     expect(값).toBe(7);
-    expect(안).toEqual({ 방향: 'LANDSCAPE', 망: { wifi: false, data: false }, 밤: 'yes', 글자: '1.3' });
-    expect(폰).toEqual({ 방향: 'PORTRAIT', 망: { wifi: true, data: false }, 밤: 'no', 글자: '1.15' });
+    expect(안).toEqual({ 방향: 'LANDSCAPE', 망: { wifi: false, data: false }, 밤: 'yes', 글자: '1.3', 가짜위치: true });
+    expect(폰).toEqual({ 방향: 'PORTRAIT', 망: { wifi: true, data: false }, 밤: 'no', 글자: '1.15', 가짜위치: false });
     expect(phoneStateFile()).toBe(join(폴더, 'runs', '3', '9', 'appium-phone-state'));
     expect(파일).toEqual([
       { 경로: 'execute/sync', 본문: { script: 'mobile: setConnectivity', args: [{ wifi: true }] } },
       { 경로: 'orientation', 본문: { orientation: 'PORTRAIT' } },
-      { 경로: 'execute/sync', 본문: { script: 'mobile: resetGeolocation', args: [{}] } },
+      { 경로: 'execute/sync', 본문: { script: 'mobile: stopService', args: [{ component: 'io.appium.settings/.LocationService' }] } },
       { 경로: 'execute/sync', 본문: { script: 'mobile: setUiMode', args: [{ mode: 'night', value: 'no' }] } },
       { 경로: 'execute/sync', 본문: { script: 'mobile: shell', args: [{ command: 'settings', args: ['put', 'system', 'font_scale', '1.15'] }] } },
     ]);
@@ -131,6 +140,12 @@ describe('폰상태에서', () => {
     await expect(폰상태에서(driver, { 네트워크: '끊김', 어두운화면: true }, 할일)).rejects.toThrow('어두운 화면을 변경하지 못했다 — 팜이 막았다');
     expect(할일).not.toHaveBeenCalled();
     expect(폰.망.wifi).toBe(true);
+  });
+
+  it('위치 서비스가 이미 멈춰 있다는 답은 되돌린 것으로 본다. 가짜 위치를 못 건 구간은 막힌 이유만 던지고, 못 거둔 구간은 던진다', async () => {
+    const 구간 = (막을명령: string) => 폰상태에서(가짜폰({}, (명령) => 명령 === 막을명령).driver, { 위치: { 위도: 37.5665, 경도: 126.978 } }, async () => undefined);
+    await expect(구간('mobile: setGeolocation')).rejects.toThrow(/^위치를 변경하지 못했다 — 팜이 막았다$/);
+    await expect(구간('mobile: stopService')).rejects.toThrow('디바이스 상태를 구간 전으로 복원하지 못했다 — 위치: 팜이 막았다');
   });
 
   it('네트워크 답에 와이파이 · 데이터 켬 여부가 없으면 끊은 척 넘어가지 않고 던진다', async () => {
