@@ -1,8 +1,8 @@
 // 싱크 측정 순수 함수 — 휴리스틱 결과의 맵 작전 고르기 · 기록의 손을 행동 순서대로 뽑기
 import { describe, expect, it } from 'vitest';
-import type { 규칙 } from '@platform/kit/gameplay';
+import type { 규칙, 모델 } from '@platform/kit/gameplay';
 import type { 표본행동 } from './extract-hand.js';
-import { 맵정책 } from './montecarlo.js';
+import { 맵정책, 작전싣기 } from './montecarlo.js';
 import { 차례손 } from './sync.js';
 
 describe('맵정책', () => {
@@ -15,6 +15,18 @@ describe('맵정책', () => {
   });
   it('그 맵 작전이 없으면 있는 맵을 알리며 멈춘다', () => {
     expect(() => 맵정책({ 맵작전: { fall: { 정책: [] } } }, 'data/stages/winter2_lumi.json')).toThrow(/winter2 작전이 없습니다.*fall/);
+  });
+});
+
+describe('작전싣기', () => {
+  const 모델값 = { 담당: [1, 1], 자리후보: [[1, 1], [2, 2]], 자리무게: 1, 곳: '겨울' } as unknown as 모델;
+  const 눈: 규칙[] = [{ 조건: [], 행동: { 무엇: '줍기' } }];
+  it('맵 작전이 심을 자리 · 서는 자리를 정했으면 모델에 덮는다. 실제 플레이와 싱크가 같은 자리에 심는다', () => {
+    const r = 작전싣기(모델값, { 맵작전: { winter2: { 정책: 눈, 모델: { 자리후보: [[5, 5]], 담당: [3, 3] } } } }, 'data/stages/winter2_lumi.json');
+    expect([r.자리후보, r.담당, r.자리무게, r.곳, r.정책들]).toEqual([[[5, 5]], [3, 3], 1, '겨울', [눈]]);
+  });
+  it('정한 자리가 없으면 정책만 싣는다', () => {
+    expect(작전싣기(모델값, { 정책: 눈 }, 'data/rules_code2_lumi.json')).toEqual({ ...모델값, 정책들: [눈] });
   });
 });
 

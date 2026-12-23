@@ -10,7 +10,7 @@ import { 위치 } from '../../tests/cat/helpers/move.helper.js';
 import { 악마주소들 } from '../../tests/cat/helpers/observe.helper.js';
 import { 가까운길, 보스주소 } from './build-stages.js';
 import { 근접기록, 손상태, 심기기록, 이동기록 } from './fast-move.helper.js';
-import { 고양이 as 고양이값, 맵정책, 팀작전 } from './montecarlo.js';
+import { 고양이 as 고양이값, 맵정책, 작전싣기, 팀작전 } from './montecarlo.js';
 import { 패드게임 } from './pad-game.js';
 import { 판손 } from './fast.helper.js';
 import { 격자걷기 } from './walk.js';
@@ -62,7 +62,8 @@ if (typeof 손 === 'string') throw new Error(손);
 const 걸음 = 격자걷기(g0);
 const 갈 = {
   // 4인이면 다시 계산하는 1P 시뮬에 인원(적 체력) · 그 고양이 종류와 값배를 준다
-  모델: { ...f.모델, 손: { 행동초: Number(손초) }, 캐릭터: { ...f.모델.캐릭터, 걷기속도: Number(속도) }, 정책들: [정책], ...(고양이번호 === undefined ? {} : { 인원: b.팀.length, 팀: [{ 종류: b.팀[고양이번호] }], ...(고양이값[b.팀[고양이번호]]?.값배 === undefined ? {} : { 값배: 고양이값[b.팀[고양이번호]]!.값배 }) }) },
+  // 1P 는 작전이 정한 자리(심을 곳 · 설 곳)까지 싣는다
+  모델: { ...(고양이번호 === undefined ? 작전싣기(f.모델, b, 모델파일!) : f.모델), 손: { 행동초: Number(손초) }, 캐릭터: { ...f.모델.캐릭터, 걷기속도: Number(속도) }, 정책들: [정책], ...(고양이번호 === undefined ? {} : { 인원: b.팀.length, 팀: [{ 종류: b.팀[고양이번호] }], ...(고양이값[b.팀[고양이번호]]?.값배 === undefined ? {} : { 값배: 고양이값[b.팀[고양이번호]]!.값배 }) }) },
   정책,
   버금: [],
   길: 걸음.길,
@@ -88,7 +89,7 @@ let 표본중 = false;
 // 보스가 온 길 — 게임이 판마다 무작위로 고른다. 보스가 처음 보인 표본의 자리에서 가장 가까운 길이고, sync.ts 가 재현과 예측에 넣는다. 못 봤으면 기록에 없다(FQS-F4-02)
 let 보스길: string | undefined;
 // 적 몸통 크기 — 종류마다 처음 본 때 한 번 읽은 충돌체 크기 [x, y, z] 다(x 의 절반이 반지름). 화분은 적 몸통이 사거리에 닿기만 해도 쏘는데(PlantAI FindTargetServerRPC OverlapSphere)
-// 엔진은 적 중심까지 거리로 본다. 반지름을 몰라 아직 사거리에 안 넣었다. 못 읽으면 이유를 적고 플레이는 그대로 간다(FQS-F4-02)
+// 엔진은 반지름을 0.5 로 보고 사거리에 더한다(build-stages.ts 몸통반지름). 그 값이 맞는지 보려고 남긴다. 못 읽으면 이유를 적고 플레이는 그대로 간다(FQS-F4-02)
 const 몸통: Record<string, unknown> = {};
 const 표본뜨기 = async (): Promise<void> => {
   if (표본중) return;

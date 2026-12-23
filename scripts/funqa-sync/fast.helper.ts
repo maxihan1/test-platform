@@ -14,7 +14,7 @@ let 미끄럼 = 0;
 export async function 판손(game: GameDriver, 맵: string, 새판 = true, 캐릭터번호 = 0, 식물 = ['아기별꽃', '불 꽃', '눈 버섯']) {
   if (새판 || !(await 판인가(game))) await 판열기(game, 맵, 캐릭터번호, 식물);
   if (!(await 판인가(game))) return { 못들어감: `${맵} 판 장면이 아니다 (장면 ${await 장면이름(game)})` };
-  return {
+  const 손 = {
     상태: async () => {
       const 지킬것 = await 수(game, 세계수, 'Lumikantle.LumikantleHP.Value');
       if (!Number.isFinite(지킬것)) return { 판안: false, 웨이브: 0, 웨이브중: false, 지킬것: 0, 재화: 0, 자리: [0, 0] as 점 };
@@ -83,14 +83,17 @@ export async function 판손(game: GameDriver, 맵: string, 새판 = true, 캐�
       let 미: string | null = 빠른?.미 ?? null;
       let 놓일: 점 = 빠른?.놓일 ?? 자리;
       let 틀린거리 = 빠른?.틀린거리 ?? 0;
+      // 빠른 방법이 시간 상한(5초)을 다 쓰고 실패하면 예전 방법을 한 번도 못 해 봤다. 심기 실패 18번 중 8번이 이것이었고, 안 된 자리는 판 끝까지 빠져 거점 앞이 빈다(12-23 082338 1웨이브 패배).
+      // 예전 방법은 한 번 맞추는 데 3 ~ 4초라 5초를 더 준다
+      const 마감 = 까지 + 5000;
       for (let 번 = 0; 빠른 === null && 번 < 3; 번++) {
-        if (Date.now() > 까지) { await 카드닫기(game); return { 왜: `마감 지남 · 미리보기 맞추기 ${번}번째 · 어긋남 ${틀린거리.toFixed(2)}` }; }
+        if (Date.now() > 마감) { await 카드닫기(game); return { 왜: `마감 지남 · 미리보기 맞추기 ${번}번째 · 어긋남 ${틀린거리.toFixed(2)}` }; }
         const 키 = await 다가가기(game, [자리[0] + 보정[0], 자리[1] + 보정[1]], 떨어짐, 0.4);
         if (키 === null) return { 왜: `다가가기 못 함 · 고양이 ${(await 위치(game)).map((v) => v.toFixed(1)).join(',')}` };
         미 = await 카드열기(game, 종류);
         if (미 === null) return { 왜: `카드 못 엶 · 종류 ${종류}` };
         놓일 = await 위치(game, 미);
-        for (let 톡 = 0; 톡 < 8 && Date.now() < 까지; 톡++) {
+        for (let 톡 = 0; 톡 < 8 && Date.now() < 마감; 톡++) {
           const 앞으로 = (자리[0] - 놓일[0]) * 방향[키][0] + (자리[1] - 놓일[1]) * 방향[키][1];
           if (앞으로 < 0.12) break;
           await game.key(키, { duration: Math.min(0.12, Math.max(0.03, 앞으로 / 5)) });
@@ -282,6 +285,16 @@ export async function 판손(game: GameDriver, 맵: string, 새판 = true, 캐�
       await game.key('Q', { duration: 0.1 });
       // ponytail: 던져졌는지 안 본다(폭탄 쿨 · 던짐을 읽을 게임 값을 아직 모른다) — 쿨 중 Q 는 됨으로 기록된다. 값을 찾으면 앞뒤로 비교한다
       return true;
+    },
+  };
+  return {
+    ...손,
+    // 안 되면 그 자리에서 한 번 더 심는다 — 따라가기는 안 된 자리 둘레를 판 끝까지 뺀다(follow.ts 못놓음). 거점 앞 자리 하나가 빠지면 나머지로는 못 막아, 몇 초 늦더라도 그 자리에 심는 쪽이 낫다.
+    // 다가가지 못했거나 고기가 모자란 것은 다시 해도 같아서 바로 돌려준다. 못 다가간 심기 하나가 17.5초를 쓴 적이 있다(12-14 043601)
+    놓기: async (종류: string, 자리: 점, 까지?: number) => {
+      const 첫 = await 손.놓기(종류, 자리, 까지);
+      const 다시 = typeof 첫 === 'object' && '왜' in 첫 && !/^다가가기 못 함|HasEnoughMeat=false/.test(첫.왜);
+      return 다시 ? 손.놓기(종류, 자리, Date.now() + 5000) : 첫;
     },
   };
 }
