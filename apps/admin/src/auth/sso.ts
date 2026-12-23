@@ -19,7 +19,7 @@ function 그래프자리(next: unknown): string | undefined {
 }
 
 /**
- * 로그인 카드가 실어 보낸 방식 (도메인/인증 §8.6 「로그인 카드」). 이 플랫폼 아이디 모양의 `login_hint` 와 `prompt=login` 만 받는다 —
+ * 로그인 카드가, 7일이 지난 로그인이면 아래 callback 이 실어 보낸 방식 (도메인/인증 §8.6 「로그인 카드」). 이 플랫폼 아이디 모양의 `login_hint` 와 `prompt=login` 만 받는다 —
  * 아무 값이나 받으면 남이 만든 링크가 Auth_platform 에 엉뚱한 요청을 싣는다
  */
 function 종류(query: { login_hint?: unknown; prompt?: unknown }): 시작갈래 {

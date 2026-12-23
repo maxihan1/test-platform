@@ -52,7 +52,7 @@ export interface 왕복값 {
   verifier: string;
 }
 
-/** 로그인 카드가 고른 방식 — 기억한 계정으로(`loginHint`) · 다른 계정으로(`prompt: 'login'` — Auth_platform 이 세션을 끊고 다시 묻는다) */
+/** 로그인 카드가 고른 방식 — 기억한 계정으로(`loginHint`) · 다른 계정으로(`prompt: 'login'` — Auth_platform 이 세션을 끊고 다시 묻는다. 7일이 지난 로그인으로 돌아왔을 때도 sso.ts 가 이걸로 보낸다) */
 export interface 시작갈래 {
   loginHint?: string;
   prompt?: 'login';
