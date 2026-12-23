@@ -266,21 +266,50 @@ describe('웹뷰사진', () => {
     expect(화소(100, 200)).toEqual([255, 255, 255]);
   });
 
-  it('Chrome 은 웹뷰 상자가 없어 화면 틀을 찾고, 틀에 든 주소창 높이만큼 내려 표시한다', async () => {
+  /** Chrome 이 앞에 뜬 폰 — 웹뷰 상자는 없고 화면 틀만 있다. 웹 화면 높이는 CSS 50 이라 폰 150 이다 */
+  function 크롬폰(틀높이: number) {
     const 폰 = 사진폰();
     const d = 폰.driver as unknown as Record<string, unknown>;
     const 찾은: string[] = [];
     d.$ = (선택자: string) => ({ getElement: async () => (찾은.push(선택자), 선택자.includes('compositor_view_holder') ? { elementId: 'holder' } : {}) });
-    // 틀은 (0,20)~(108,200) 이고 웹 화면 높이는 CSS 50 이라 폰 150 이다. 틀의 위 30 은 주소창이다
-    d.execute = vi.fn(async () => [2, 4, 6, 8, 36, 50]);
-    const path = join(dir, '5.png');
-    await 웹뷰에서(폰.driver, () => 웹뷰사진(폰.driver, path, { 웹: WEB, id: 'web-el-1' }));
-    expect(찾은).toEqual(['android=new UiSelector().className("android.webkit.WebView")', 'android=new UiSelector().resourceIdMatches(".*:id/compositor_view_holder")']);
+    d.execute = vi.fn(async (script: string) => [2, 4, 6, 8, 36, ...(script.includes('window.innerHeight') ? [50] : [])]);
+    d.getElementRect = vi.fn(async () => ({ x: 0, y: 20, width: 108, height: 틀높이 }));
+    return { 폰, 찾은 };
+  }
+  const 화소읽기 = async (path: string) => {
     const png = PNG.sync.read(await readFile(path));
-    const 화소 = (x: number, y: number) => [...png.data.slice((y * png.width + x) * 4, (y * png.width + x) * 4 + 3)];
+    return (x: number, y: number) => [...png.data.slice((y * png.width + x) * 4, (y * png.width + x) * 4 + 3)];
+  };
+
+  it('Chrome 은 웹뷰 상자가 없어 화면 틀을 찾고, 틀에 든 주소창 높이만큼 내려 표시한다', async () => {
+    // 틀은 (0,20)~(108,200) 이라 위 30 은 주소창이다
+    const { 폰, 찾은 } = 크롬폰(180);
+    const path = join(dir, '5.png');
+    await 웹뷰사진(폰.driver, path, { 웹: 'WEBVIEW_chrome', id: 'web-el-1' });
+    expect(찾은).toEqual(['android=new UiSelector().className("android.webkit.WebView")', 'android=new UiSelector().resourceIdMatches(".*:id/compositor_view_holder")']);
     // CSS (2,4) 넓이 6 높이 8 → 폰 (6, 20 + 30 + 12 = 62) 넓이 18 높이 24
+    const 화소 = await 화소읽기(path);
     expect(화소(15, 74)[1]).toBeLessThan(255);
     expect(화소(15, 44)).toEqual([255, 255, 255]);
+  });
+
+  it('화면 키보드가 뜨면 틀만 줄어 자리를 못 옮긴다. 엉뚱한 곳을 짚지 않게 표시를 뺀다', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const { 폰 } = 크롬폰(130);
+    const path = join(dir, '7.png');
+    await 웹뷰사진(폰.driver, path, { 웹: 'WEBVIEW_chrome', id: 'web-el-1' });
+    expect(error).toHaveBeenCalledWith('[kit] 웹뷰 상자를 찾지 못했다: 화면 키보드가 떠 있어 웹 요소 자리를 옮기지 못한다');
+    const 화소 = await 화소읽기(path);
+    for (let y = 0; y < 240; y += 4) expect(화소(15, y)).toEqual([255, 255, 255]);
+  });
+
+  it('앱 웹뷰의 요소인데 맞춤 탭이 앞에 떠 웹뷰가 안 보이면 Chrome 틀에 그리지 않는다', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const { 폰, 찾은 } = 크롬폰(180);
+    const path = join(dir, '8.png');
+    await 웹뷰사진(폰.driver, path, { 웹: WEB, id: 'web-el-1' });
+    expect(찾은).toEqual(['android=new UiSelector().className("android.webkit.WebView")']);
+    expect((await 화소읽기(path))(15, 74)).toEqual([255, 255, 255]);
   });
 
   it('웹뷰도 Chrome 화면 틀도 없으면 이유를 남기고 표시 없이 찍는다', async () => {
