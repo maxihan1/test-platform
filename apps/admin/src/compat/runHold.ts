@@ -18,6 +18,8 @@ export interface 상태폰 {
   화면: string | undefined;
   /** 사용 종료 시각(ms) — 예약 디바이스가 예약 시간이 지났는지 본다 */
   끝?: number;
+  /** 사용을 시작할 때 잰 이 서버 시계 − VISION 시계(ms). 점검 결과의 찍은 시각을 이만큼 옮긴다 (runCheck 점검남기기) */
+  시계차?: number;
 }
 
 /** 상태의 번호표 — 정기 실행이 예약한 디바이스면 그 예약의 번호표, 아니면 실행 번호로 만든 호환성 번호표다 (러너 §5.2 "번호표") */
@@ -81,7 +83,7 @@ async function 할당해보기(재: 실행재료, serial: string, model: string,
     try {
       const 잡음 = await 잡는다(재.팜, x, fetch, 잡을분(케이스수), 재.토큰, 번호표, 재.표시);
       거절됨 ||= '거절' in 잡음;
-      if ('화면' in 잡음) return { serial: x, 기기: 목록?.find((d) => d.serial === x), 화면: 잡음.화면, ...(잡음.끝 !== undefined && { 끝: 잡음.끝 }) };
+      if ('화면' in 잡음) return { serial: x, 기기: 목록?.find((d) => d.serial === x), ...잡음 };
     } catch (e) {
       // 답이 늦게 왔을 뿐 팜은 잡았을 수 있다 — 놓고 다음 차례에 다시 본다. 예약 번호표는 놓지 않는다(반납하면 예약이 닫힌다). 다시 요청하면 그 할당을 받는다
       console.error(`[compat] 실행 ${재.runId} 이 ${x} 를 잡다 닿지 못했다: ${글(e)}`);

@@ -32,6 +32,8 @@ describe.skipIf(연결 === undefined)('호환성 실행 — 테스트 프로시�
   let 프로시저됨 = true;
   let 점검못함 = false;
   let 한도걸림 = false;
+  // Device VISION 시계가 이 서버보다 늦은 ms. null 이면 now 를 주지 않는 옛 응답이다
+  let 늦음: number | null = null;
   const 보낸것: Record<string, unknown>[] = [];
   const 옛설정 = { ...설정 };
   const 옛환경 = { DEVICE_FARM_URL: process.env.DEVICE_FARM_URL, RUNNER_URL: process.env.RUNNER_URL, PLATFORM_ARTIFACTS_DIR: process.env.PLATFORM_ARTIFACTS_DIR, PLATFORM_TESTS_DIR: process.env.PLATFORM_TESTS_DIR, DEVICE_FARM_RUN_AS: process.env.DEVICE_FARM_RUN_AS };
@@ -57,7 +59,7 @@ describe.skipIf(연결 === undefined)('호환성 실행 — 테스트 프로시�
       const json = (code: number, v: object) => res.writeHead(code, { 'content-type': 'application/json' }).end(JSON.stringify({ value: v }));
       const m = /^\/api\/devices\/([\w-]+)\/hold/.exec(req.url ?? '');
       if (req.url?.startsWith('/api/devices') && m === null) return json(200, { devices: [{ serial: 'XCVA1', state: 'IDLE', model: 'SM-V', osVersion: '14' }], now: 0 });
-      if (m !== null) return json(200, { held: {} });
+      if (m !== null) return json(200, { held: 늦음 === null ? {} : { now: Date.now() - 늦음, until: Date.now() - 늦음 + 1_800_000 } });
       return res.writeHead(404).end();
     });
     러너 = http.createServer((req, res) => {
@@ -68,14 +70,15 @@ describe.skipIf(연결 === undefined)('호환성 실행 — 테스트 프로시�
         // 101 은 1단계에서 틀리고 102 는 그 실패에 막혀 못 돈다. 103 은 101 에 안 기대 그대로 통과다. 찍힌 화면은 1단계(101) · 3단계(103) 사이
         const t0 = Date.now() - 3_000;
         const 때 = (ms: number) => new Date(t0 + ms).toISOString();
+        const 찍은때 = (ms: number) => 때(ms - (늦음 ?? 0));
         const 곳 = join(폴더, 'runs', String(body.runId), String(body.historyId), 'farm');
         await mkdir(곳, { recursive: true });
         await writeFile(join(곳, 'ui-002.png'), 'png');
         await writeFile(join(곳, 'ui-check.json'), JSON.stringify(점검못함 ? { status: 'none' } : {
-          version: 1, status: 'done', ...(한도걸림 && { capped: { max: 400, at: 때(2_200) } }),
+          version: 1, status: 'done', ...(한도걸림 && { capped: { max: 400, at: 찍은때(2_200) } }),
           screens: [
-            { before: 'element/click', at: 때(100), status: 'done', locator: { using: 'id', value: 'com.x:id/cart_button' }, issues: [] },
-            { before: 'element/click', at: 때(2_100), status: 'done', file: 'ui-002.png', locator: { using: 'id', value: 'com.x:id/post_button' }, issues: [{ kind: 'overlap', box: [0, 0, 1, 1], note: '겹침' }] },
+            { before: 'element/click', at: 찍은때(100), status: 'done', locator: { using: 'id', value: 'com.x:id/cart_button' }, issues: [] },
+            { before: 'element/click', at: 찍은때(2_100), status: 'done', file: 'ui-002.png', locator: { using: 'id', value: 'com.x:id/post_button' }, issues: [{ kind: 'overlap', box: [0, 0, 1, 1], note: '겹침' }] },
           ],
         }));
         const 단계 = (seq: number, tcId: string, status: string, ms: number) => ({ seq, title: `${tcId} 단계`, status, durationMs: 900, startedAt: 때(ms), tcId, assertions: [] });
@@ -210,6 +213,29 @@ describe.skipIf(연결 === undefined)('호환성 실행 — 테스트 프로시�
       한도걸림 = false;
     }
     expect(await 실행()).toEqual({ 줄: [null, null, null], capped: [[]] });
+  });
+
+  it('Device VISION 시계가 늦으면 사용을 시작할 때 잰 차이만큼 옮겨 그 절차의 케이스에 붙이고 상한도 그때 돌던 케이스에 남긴다. 저장하는 시각도 서버 시계다', async () => {
+    늦음 = 4_290;
+    한도걸림 = true;
+    try {
+      const { runId } = (await app.inject({ method: 'POST', url: `/api/compat-sets/${세트}/runs`, payload: { env: 'qa' } })).json<{ runId: number }>();
+      expect(await 끝나길(runId)).toBe('FINISHED');
+      const 줄 = await pool.query<{ tc_id: string; screen_key: string | null; check_cap: number | null; after_ms: string | null }>(
+        `SELECT k.tc_id, s.screen_key, k.check_cap, EXTRACT(EPOCH FROM s.at - (k.steps->0->>'startedAt')::timestamptz) * 1000 AS after_ms
+           FROM compat_run_case k LEFT JOIN compat_screen s ON s.case_run_id = k.id WHERE k.run_id = $1 ORDER BY k.id, s.id`,
+        [runId],
+      );
+      expect(줄.rows.map((x) => [x.tc_id, x.screen_key, x.check_cap])).toEqual([['XCV-FN-101', 'app:.Main/home', null], ['XCV-FN-102', null, null], ['XCV-FN-103', 'app:.Main/write', 400]]);
+      // 두 그림 모두 그 절차가 시작하고 100ms 뒤에 찍혔다. 응답이 오는 데 걸린 시간만큼 더 뒤일 수 있다
+      for (const x of [줄.rows[0]!, 줄.rows[2]!]) {
+        expect(Number(x.after_ms)).toBeGreaterThanOrEqual(100);
+        expect(Number(x.after_ms)).toBeLessThan(4_000);
+      }
+    } finally {
+      늦음 = null;
+      한도걸림 = false;
+    }
   });
 
   it('러너가 점검 없음을 남기면(비전 꺼짐 · 모르는 세션) 오류로 다루지 않고 바로 미점검으로 닫아 실행이 끝난다', async () => {

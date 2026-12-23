@@ -83,6 +83,15 @@ export function 점검읽기(raw: unknown): 점검파일 | null {
   return { status, ...(걸림 && { capped: { max: c.max as number, at: c.at as string } }), screens: (Array.isArray(raw.screens) ? raw.screens : []).flatMap((s) => { const x = 화면하나(s); return x === null ? [] : [x]; }) };
 }
 
+/**
+ * 찍은 시각(at)과 상한에 걸린 시각을 VISION 시계에서 이 서버 시계로 옮긴다. 단계 시작 시각은 서버 시계라 그대로 비교하면 VISION 시계가 늦은 만큼 앞 단계 · 앞 케이스로 밀린다
+ * (실행 21269 는 4.3초 늦어 [게임 가이드] 그림이 앞 케이스의 메뉴 화면으로 저장됐다). second.at 은 at 과의 차이로만 쓰여(runView 두번째읽기) 그대로 둔다
+ */
+export function 시각맞추기(점검: 점검파일, 시계차: number): 점검파일 {
+  const 옮김 = (at: string) => new Date(Date.parse(at) + 시계차).toISOString();
+  return { ...점검, ...(점검.capped !== undefined && { capped: { ...점검.capped, at: 옮김(점검.capped.at) } }), screens: 점검.screens.map((s) => ({ ...s, at: 옮김(s.at) })) };
+}
+
 /** 그 케이스가 쓰는 화면 파일 하나 — key 는 화면 주소를 주소틀로 바꾼 것, 글은 파일 내용 */
 export interface 화면파일 {
   file: string;

@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { type 화면파일, 단계찾기, 한도케이스, 열쇠찾기, 점검읽기, 프로시저화면줄들, 화면줄들 } from './uiCheck.js';
+import { type 화면파일, 단계찾기, 시각맞추기, 한도케이스, 열쇠찾기, 점검읽기, 프로시저화면줄들, 화면줄들 } from './uiCheck.js';
 
 const 앱파일들: 화면파일[] = [
   { file: 'tests/dma/pages/cart.page.ts', key: 'app:.MainActivity/cart_list', 글: "this.driver.$('id=select_all'); this.driver.$('id=title')" },
@@ -142,6 +142,40 @@ describe('단계찾기', () => {
     expect(단계찾기(Date.parse(시각(44.441)), 끝, 단계들.map(({ seq, durationMs }) => ({ seq, durationMs })))).toBe(1);
     // 건너뛴 단계는 시각이 없어도 나머지 시각으로 찾는다
     expect(단계찾기(Date.parse(시각(44.441)), 끝, [단계들[0]!, { seq: 2, durationMs: 0 }, { ...단계들[1]!, seq: 3 }])).toBe(3);
+  });
+});
+
+describe('시각맞추기', () => {
+  // 실행 21269 CAT-TP-001 의 단계 시작 시각이다. [게임 가이드] 그림은 VISION 시계로 16:09:54.381 에 찍혔고 그 시계가 서버보다 4,290ms 늦었다
+  const 단계들 = (
+    [
+      ['CAT-FN-MENU-001', '09:53.830', 0], ['CAT-FN-MENU-001', '09:53.832', 282], ['CAT-FN-MENU-001', '09:54.116', 168], ['CAT-FN-MENU-002', '09:54.287', 147],
+      ['CAT-FN-MENU-003', '09:54.435', 733], ['CAT-FN-MENU-003', '09:55.168', 817], ['CAT-FN-MENU-003', '09:55.986', 1198], ['CAT-FN-MENU-003', '09:57.184', 717],
+      ['CAT-FN-MENU-003', '09:57.901', 766], ['CAT-FN-MENU-003', '09:58.668', 800], ['CAT-FN-MENU-003', '09:59.468', 1729], ['CAT-FN-MENU-003', '10:01.199', 0],
+    ] as const
+  ).map(([tcId, 분초, durationMs], i) => ({ seq: i + 1, tcId, durationMs, startedAt: `2026-12-08T16:${분초}Z` }));
+  const 끝 = Date.parse('2026-12-08T16:10:02.615Z');
+  const at = '2026-12-08T16:09:54.381Z';
+
+  it('VISION 시계가 늦은 만큼 더해야 [게임 가이드] 그림이 그 창이 열려 있던 절차와 케이스로 간다. 차이가 0 이면 앞 케이스의 메뉴 화면으로 밀린다', () => {
+    const 메뉴: 화면파일 = { file: 'main-menu', key: 'game:MainMenu', 글: '' };
+    const 가이드: 화면파일 = { file: 'guide', key: 'game:MainMenu/MainMenu UI Canvas/GuideBook', 글: '' };
+    const 점검 = 점검읽기({
+      status: 'done',
+      screens: [{ before: 'game key', at, status: 'done', issues: [], game: { scene: 'MainMenu', paths: ['/MainMenu UI Canvas', '/MainMenu UI Canvas/GuideBook'], visibleOnly: true } }],
+    })!;
+    const 붙은곳 = (시계차: number) =>
+      [...프로시저화면줄들(시각맞추기(점검, 시계차), [{ tcId: 'CAT-FN-MENU-001', 파일들: [메뉴] }, { tcId: 'CAT-FN-MENU-002', 파일들: [메뉴] }, { tcId: 'CAT-FN-MENU-003', 파일들: [메뉴, 가이드] }], 끝, 단계들)]
+        .flatMap(([tcId, 줄들]) => 줄들.map((x) => ({ tcId, step: x.step, key: x.key, at: x.at })));
+    expect(붙은곳(4_290)).toEqual([{ tcId: 'CAT-FN-MENU-003', step: 10, key: 'game:MainMenu/MainMenu UI Canvas/GuideBook', at: '2026-12-08T16:09:58.671Z' }]);
+    expect(붙은곳(0)).toEqual([{ tcId: 'CAT-FN-MENU-002', step: 4, key: 'game:MainMenu', at }]);
+  });
+
+  it('화면 수 상한에 걸린 시각도 같이 옮긴다', () => {
+    const 걸린케이스 = (시계차: number) =>
+      한도케이스(시각맞추기({ status: 'done', capped: { max: 400, at }, screens: [] }, 시계차), ['CAT-FN-MENU-001', 'CAT-FN-MENU-002', 'CAT-FN-MENU-003'], 끝, 단계들);
+    expect(걸린케이스(4_290)).toEqual({ tcId: 'CAT-FN-MENU-003', max: 400 });
+    expect(걸린케이스(0)).toEqual({ tcId: 'CAT-FN-MENU-002', max: 400 });
   });
 });
 
