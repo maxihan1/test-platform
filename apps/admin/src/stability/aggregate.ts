@@ -98,6 +98,11 @@ export async function 집계한다(runId: number, 상한ms?: number, 간격ms = 
     await trace를기다린다(pool, 번호들, 상한ms ?? 웹기다림상한ms, 간격ms);
     모음 = await 웹수집(pool, Number(머리.service_id), 번호들);
   }
+  // 기록이 있는 케이스가 0건이면 그날 점을 비운다. 케이스 0 · 오류 0 으로 남기면 오류가 없던 날로 보이고 해결 처리한 오류가 해결 확인으로 넘어간다 (§3.15 "집계")
+  if (모음.판정.size === 0) {
+    console.warn(`[stability] 실행 ${번호들.join(' · ')} 은 기록이 있는 케이스가 0건이라 집계하지 않는다`);
+    return '건너뜀';
+  }
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
