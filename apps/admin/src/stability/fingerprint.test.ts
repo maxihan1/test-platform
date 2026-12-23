@@ -145,6 +145,17 @@ describe('앱크래시지문', () => {
     expect(앱크래시지문('org.joinmastodon.android', 'java.lang.NullPointerException', 프레임.map((x) => x.replace('Bar$1', 'Bar$2'))).fingerprint).toBe(a.fingerprint);
   });
 
+  it('R8 이 람다 이름에 붙인 해시가 빌드마다 바뀌어도 같은 지문이고 다른 화면의 람다는 갈린다', () => {
+    const 지문 = (람다: string) =>
+      앱크래시지문('org.joinmastodon.android', 'java.lang.IllegalStateException', [
+        '\tat org.joinmastodon.android.fragments.settings.EditFilterFragment.lambda$updateContextItem$9(EditFilterFragment.java:253)',
+        `\tat org.joinmastodon.android.fragments.settings.${람다}(Unknown Source:0)`,
+      ]).fingerprint;
+    const 처음 = 지문('EditFilterFragment.$r8$lambda$-aVo-aNsQxpTdVILYAS8aWRlZYQ');
+    expect(지문('EditFilterFragment.$r8$lambda$Cq7tZ_3kPfWm2VbXhL0sRyNaUo4')).toBe(처음);
+    expect(지문('FiltersFragment.$r8$lambda$-aVo-aNsQxpTdVILYAS8aWRlZYQ')).not.toBe(처음);
+  });
+
   it('앱 프레임이 없으면 맨 위 셋을 쓴다', () => {
     expect(앱크래시지문('com.other', 'java.lang.IllegalStateException', 프레임).title).toBe('IllegalStateException · Handler.dispatchMessage');
   });

@@ -81,8 +81,8 @@ export function 웹네트워크지문(status: number | null, method: string, url
 // `at com.x.Foo.bar(Foo.kt:42)` · `Unity.BossRoom.ClientCharacter.OnAnimEvent (System.String id) [0x0001] in <…>:0` → 이름만. 줄 번호 · 파일 · 인자를 뺀다
 const 프레임이름 = (줄: string): string => 줄.trim().replace(/^at\s+/, '').split(/\s*[([]/, 1)[0]!.trim();
 const 끝두칸 = (이름: string): string => 이름.split('.').slice(-2).join('.');
-// 컴파일러가 붙이는 번호(익명 클래스 Foo$1 · 람다 $$ExternalSyntheticLambda3 · C# <Run>b__12_0)는 빌드마다 바뀌어 지문 재료에서만 접는다
-const 번호접기 = (이름: string): string => 이름.replace(/\d+/g, '*');
+// 컴파일러가 붙이는 번호(익명 클래스 Foo$1 · 람다 $$ExternalSyntheticLambda3 · C# <Run>b__12_0)와 R8 의 람다 해시($r8$lambda$<해시>)는 빌드마다 바뀌어 지문 재료에서만 접는다
+const 번호접기 = (이름: string): string => 이름.replace(/(?<=\$r8\$lambda\$)[\w-]+/, '*').replace(/\d+/g, '*');
 const 프레임셋 = (줄들: readonly string[], 고르기: (이름: string) => boolean): string[] => {
   const 이름들 = 줄들.map(프레임이름).filter((x) => x !== '');
   const 고른 = 이름들.filter(고르기);
