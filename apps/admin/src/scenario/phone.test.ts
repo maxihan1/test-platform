@@ -106,6 +106,8 @@ describe('팜폰으로돌린다: 도는 사이에 디바이스 할당이 종료�
     const r = await 돌린다(요청([true, true, true]), 보내기(120_000, [부품(1), 부품(2, { status: 'FAIL', error: 끊김 }), 안돎(3)]), 예약);
 
     expect(결과(r)).toEqual(['NA', [['PASS', undefined], ['NA', '예약 시간이 지나 실행하지 못했습니다'], ['NA', 'NOT_RUN']]]);
+    // 시험 실행 화면은 Fail 단계가 없으면 전체 결과의 사유를 보여 준다
+    expect(r.error).toEqual({ message: '예약 시간이 지나 실행하지 못했습니다' });
     expect(r.parts[1]!.error?.stack).toBe(끊김.stack);
   });
 
@@ -139,6 +141,7 @@ describe('팜폰으로돌린다: 도는 사이에 디바이스 할당이 종료�
     const r = await 돌린다(요청([true, true]), 보내기(120_000, [부품(1, { status: 'FAIL', error: 끊김, steps: [절차('DMA-001', 1, 10), 절차('DMA-002', 2, 61)], cases }), 안돎(2)]));
 
     expect(결과(r)).toEqual(['FAIL', [['FAIL', 끊김.message], ['NA', 'NOT_RUN']]]);
+    expect(r.error).toBeUndefined();
     expect(r.parts[0]!.cases).toEqual([cases[0], { tcId: 'DMA-002', status: 'NA', durationMs: 1, error: { message: 'Device VISION 의 디바이스 할당 시간이 종료되어 실행하지 못했습니다', stack: 끊김.stack } }]);
   });
 
