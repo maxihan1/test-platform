@@ -202,6 +202,10 @@ async function 상태돌기(재: 실행재료, s: 도는실행, seq: number, 폰
   // 사용 종료 시각을 들고 다니며 연장할 때마다 바꾼다. 할당이 종료됐으면 남은 케이스를 보내지 않고 닫고, 도는 사이에 종료됐는지는 결과를 적기 전에 다시 본다 (실행 §3.2 "할당이 종료되면")
   const 할당 = { serial: 폰.serial, 번호표, ...(폰.끝 !== undefined && { 끝: 폰.끝 }) };
   const 끝난이유 = () => 할당끝난이유(재.팜, 할당, 재.토큰, fetch, 재.표시);
+  // 번호표는 그 상태를 할당한 번호표다 — 정기 실행이 예약한 디바이스면 예약 번호표라 호환성 번호표로 늘리면 VISION 이 거절한다 (runHold 상태번호표)
+  const 늘리기 = async (): Promise<void> => {
+    할당.끝 = (await 잡기를늘린다(재.팜, 폰.serial, fetch, 재.토큰, 번호표)) ?? 할당.끝;
+  };
   if (폰.화면 !== undefined) 폰화면들.set(화면열쇠, 폰.화면);
   const fold = 폰.기기?.fold === 'folded' ? 'FOLDED' : 폰.기기?.fold === 'unfolded' ? 'OPEN' : null;
   try {
@@ -213,14 +217,14 @@ async function 상태돌기(재: 실행재료, s: 도는실행, seq: number, 폰
     const 단위들 = 단위로(케이스들);
     for (const [i, 단위] of 단위들.entries()) {
       if (s.멈춤) break;
-      할당.끝 = (await 잡기를늘린다(재.팜, 폰.serial, fetch, 재.토큰, 번호표)) ?? 할당.끝;
+      await 늘리기();
       const 끝남 = await 끝난이유();
       if (끝남 !== undefined) {
         for (const c of 단위들.slice(i).flat()) await 케이스끝(c.id, { status: 'NA', failedStep: null, steps: [], error: { message: 끝남.이유 }, checkState: null });
         break;
       }
       if (단위[0]!.execId === null) await 케이스돌기(상태재, s, seq, 폰.serial, 단위[0]!, 끝난이유);
-      else await 프로시저돌기(상태재, s, seq, 폰.serial, 단위, 번호표, 끝난이유);
+      else await 프로시저돌기(상태재, s, seq, 폰.serial, 단위, 늘리기, 끝난이유);
     }
   } finally {
     폰화면들.delete(화면열쇠);
