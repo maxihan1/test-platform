@@ -18,6 +18,11 @@ import { 판화면 } from './pages/stage-hud.page.js';
 
 const 심기자리: [number, number] = [13, 30];
 
+async function 열린멈춤창닫기(game: Parameters<typeof 위치>[0]): Promise<void> {
+  const 창 = 멈춤창.붙기(game);
+  if (await 창.열렸나()) await 창.취소키로닫기();
+}
+
 const 키입력 = defineCase({
   tcId: 'CAT-FN-CHAR-016',
   name: '소심한 눈사람 판 X 키 입력 시 심기 카드 미리보기가 노출된다',
@@ -79,6 +84,7 @@ test(procedure, async ({ game }) => {
       await verify('심기 카드 미리보기가 닫힌다', await 미리보기가닫힐때까지(game), true);
     });
     await test.step('→ 키 입력', async () => {
+      await 열린멈춤창닫기(game);
       const 앞 = await 위치(game);
       await game.key('RightArrow', { duration: 0.5 });
       const 뒤 = await 위치(game);
