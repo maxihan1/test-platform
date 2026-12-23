@@ -82,7 +82,10 @@ const 선분거리 = (p: 점, a: 점, b: 점): number => {
 /** 게임 오브젝트 경로가 보스인가 — 맵마다 프리팹 이름이 …Boss · …_boss 로 끝난다(B3_2_Boss · B1_RabbitBoss · B3_MonsterGhostBig_Wave6_boss). 중간보스(…MiddleBoss…)는 아니다 */
 export const 보스주소 = /(?<!Middle)boss\(Clone\)(\[\d+\])?$/i;
 
-/** 그 자리에서 가장 가까운 길 이름 — 보스가 처음 보인 자리로 보스가 온 길을 가른다(real.ts 보스길). 표본이 늦어 몇 초 걸은 뒤여도 길끼리 10칸 안팎 떨어져 있어 갈린다 */
+/**
+ * 그 자리에서 가장 가까운 길 이름 — 보스가 처음 보인 자리로 보스가 온 길을 가른다(real.ts 보스길). 표본이 늦어 몇 초 걸은 뒤여도 갈린다(두 길이 가장 가까운 곳이 메리 크리스마스 2.7칸 · 1스테이지 7.6칸)
+ * ponytail: 가을 밤의 허수아비 · 고양이 마을 2 는 나온 지 4초쯤 걷는 곳에서 길이 엇갈린다. 거기서 처음 보이면 다른 길로 남을 수 있다. 그 맵을 실제로 플레이하게 되면 표본 둘로 가른다
+ */
 export function 가까운길(길: Readonly<Record<string, readonly (readonly [number, number])[]>>, p: 점): string {
   const 거리 = (점들: readonly (readonly [number, number])[]): number => Math.min(...점들.slice(1).map((b, i) => 선분거리(p, 점들[i] as 점, b as 점)));
   return Object.keys(길).reduce((a, k) => (거리(길[k]!) < 거리(길[a]!) ? k : a));
