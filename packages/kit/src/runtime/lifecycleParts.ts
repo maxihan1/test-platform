@@ -73,7 +73,9 @@ export async function 화면껐다켜기(driver: AppDriver): Promise<void> {
 
 /** `mobile: startActivity` 인자 — 화면 하나를 글 인자와 함께 켠다. kit 앱 켜기(app.ts 실어켠다)도 같이 쓴다 */
 export function 화면켜기인자(꾸러미: string, 화면: string, 인자: 실행인자): Record<string, unknown> {
-  return { component: `${꾸러미}/${화면}`, extras: Object.entries(인자).map(([이름, 값]) => ['s', 이름, 값]) };
+  // 패키지 이름으로 연 연결은 appActivity 가 이미 "패키지/화면" 이다. 또 붙이면 Android 가 없는 화면이라고 답한다 (2026-12-23 S21+)
+  const component = 화면.startsWith(`${꾸러미}/`) ? 화면 : `${꾸러미}/${화면}`;
+  return { component, extras: Object.entries(인자).map(([이름, 값]) => ['s', 이름, 값]) };
 }
 
 async function 인자로띄우기(driver: AppDriver, 꾸러미: string, 인자: 실행인자, 부품: string): Promise<void> {
