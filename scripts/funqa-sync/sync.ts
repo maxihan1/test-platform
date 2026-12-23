@@ -1,6 +1,7 @@
 // fun QA 싱크 — 실제 플레이 기록(real.ts 출력)마다 예측 싱크 · 엔진 싱크를 낸다(절차 2 · 6단계 · FQS-F4-01)
 // 예측: 그 기록에서 잰 도우미 실력(시도 순서별 손 시간 · 됨 · 걷기 속도 · 첫여유초)을 넣고 작전을 시뮬로 한 번 실행한다(몬테카를로 회차모델과 같은 계산)
 // 엔진: 실제 행동을 그대로 재현한다(제품 규칙 확인 측정과 같은 엔진싱크 함수). 둘 다 세계수 HP 를 첫 적부터 실제 끝까지 5초마다 비교해 그 시각 앞뒤 1초 안의 실제 값이 최대 체력 5% 안이면 맞은 점이다(HP싱크)
+// 기록에 보스길이 있으면 예측 · 엔진 모두 보스를 그 길로 내보낸다(게임이 판마다 무작위로 고른다). 없는 옛 기록은 모델의 길 그대로다
 // 실행: npx tsx scripts/funqa-sync/sync.ts <모델 json> <작전 json> <real-out.json>... — 작전이 휴리스틱 결과(montecarlo-1p-heuristic.json)면 모델 맵의 작전을 쓴다
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -9,12 +10,13 @@ import { type 모델, type 시뮬결과, type 행동종류, 돌리기, 첫웨이
 import { 장면격자 } from '../../tests/cat/helpers/grid.helper.js';
 import { HP싱크, 엔진싱크 } from '../authoring-funqa-engine-sync.js';
 import type { 측정기록 } from '../authoring-funqa-learn.js';
+import { 보스길넣기 } from './build-stages.js';
 import { type 표본행동, 기록표본, 서버시계로, 첫여유초 } from './extract-hand.js';
 import { 맵정책, 버린손셈 } from './montecarlo.js';
 import { 격자걷기 } from './walk.js';
 
-/** real.ts 출력 — 엔진싱크가 읽는 측정기록에 맵 장면이 더 있다. 맵이 없는 옛 기록은 1스테이지(real.ts · extract-hand 와 같은 기본) */
-type 실제기록 = 측정기록 & { 맵?: { 이름: string; 장면: string } };
+/** real.ts 출력 — 엔진싱크가 읽는 측정기록에 맵 장면과 보스가 온 길이 더 있다. 맵이 없는 옛 기록은 1스테이지(real.ts · extract-hand 와 같은 기본) */
+type 실제기록 = 측정기록 & { 맵?: { 이름: string; 장면: string }; 보스길?: string };
 
 /** 시뮬 결과의 지킬것 HP 줄 — 지면 그 초에 0 */
 const 시뮬HP = (r: 시뮬결과, 키: string): [number, number][] => [...r.예상.flatMap((x) => (typeof x.값[키] === 'number' ? [[x.초, x.값[키]!] as [number, number]] : [])), ...(r.짐 === undefined ? [] : [[r.짐.초, 0] as [number, number]])];
@@ -70,10 +72,11 @@ function 재기(): void {
   const 초글 = (들: readonly number[]): string => (들.length === 0 ? '' : ` · 어긋난 초 ${들.slice(0, 12).map(Math.round).join(' ')}${들.length > 12 ? ' …' : ''}`);
   for (const 파일 of 기록파일들) {
     const 실 = 서버시계로(JSON.parse(readFileSync(파일, 'utf8')) as 실제기록);
-    const 예 = 예측싱크(m, 실);
-    const 엔 = 엔진싱크(m, 실, { hp: 'Lumikantle', 적: 'MonsterNumber', 재화: 'MeatNum' }, 격자걷기(장면격자[실.맵?.장면 ?? 'BossRoom3']!).걷기);
+    const 그판 = 보스길넣기(m, 실.보스길);
+    const 예 = 예측싱크(그판, 실);
+    const 엔 = 엔진싱크(그판, 실, { hp: 'Lumikantle', 적: 'MonsterNumber', 재화: 'MeatNum' }, 격자걷기(장면격자[실.맵?.장면 ?? 'BossRoom3']!).걷기);
     const 실끝 = `${실.기록.끝 ?? '끝 모름'} ${Math.round(실.기록.걸린초 ?? 0)}초`;
-    console.log(`${파일} · 실제 ${실끝} · 행동 ${실.기록.행동기록.length}`);
+    console.log(`${파일} · 실제 ${실끝} · 행동 ${실.기록.행동기록.length} · 보스 길 ${실.보스길 ?? '모름(모델 그대로)'}`);
     console.log('왜' in 예 ? `  예측 싱크: 못 냄(${예.왜})` : `  예측 싱크 ${퍼(예.싱크)} · 시뮬 ${예.시뮬.이김 ? '이김' : `짐 ${예.시뮬.짐?.웨이브} ${Math.round(예.시뮬.짐?.초 ?? 0)}초`} · 손 ${JSON.stringify(예.손)} · 걷기 ${예.걷기속도.toFixed(2)}${초글(예.틀린초)}`);
     console.log('왜' in 엔 ? `  엔진 싱크: 못 냄(${엔.왜})` : `  엔진 싱크 ${퍼(엔.싱크)}${엔.어긋남 ? ` · 어긋난 구간 ${엔.어긋남}` : ''}`);
   }
