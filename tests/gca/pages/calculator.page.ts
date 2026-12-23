@@ -1,4 +1,4 @@
-import { 글자들, 끌어놓기, 될때까지, 뜰때까지, 보이나, 사라질때까지, 요소안에서밀기, 줄찾기 } from '@platform/kit/parts';
+import { 글자들, 될때까지, 뜰때까지, 보이나, 사라질때까지, 요소안에서밀기, 줄찾기 } from '@platform/kit/parts';
 
 const 꾸러미 = 'com.google.android.calculator';
 const 아이디 = (이름: string): string => `id=${꾸러미}:id/${이름}`;
@@ -244,7 +244,7 @@ export class 계산기화면 {
 
   async 기록손잡이아래로밀기(): Promise<void> {
     if (!(await 뜰때까지(this.driver, this.기록손잡이, 10_000))) throw new Error('[기록 더보기…] 손잡이가 10초 안에 보이지 않았다');
-    await 끌어놓기(this.driver, this.기록손잡이, this.등호키);
+    await 요소안에서밀기(this.driver, this.기록손잡이, '아래');
   }
 
   async 기록결과누르기(값: string): Promise<void> {
