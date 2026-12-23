@@ -19,13 +19,14 @@ export async function 키누르기(driver: AppDriver, 키: 폰키): Promise<void
 
 /**
  * 포커스가 있는 칸에 키를 하나씩 친다 — 인증번호 여섯 칸처럼 칠 때마다 다음 칸으로 넘어가는 화면 · 앱이 그린 키패드.
- * 칸을 먼저 누른다. 한 칸에 통째로 넣는 것은 칸에적기 다
+ * 칸을 먼저 누른다. 한 칸에 통째로 넣는 것은 칸에적기 다.
+ * 한 글자가 요청 하나다. 글을 한 번에 보내면 다음 칸으로 넘어가는 것보다 빨라 여섯 자 가운데 한두 자를 잃었다(S21+ 세 번 모두 · 2026-12-23 APP-F3-12)
  */
 export async function 포커스칸에치기(driver: AppDriver, 글: string): Promise<void> {
   네이티브전용(driver, '포커스칸에치기');
   if (글 === '') throw new Error('포커스칸에치기 — 칠 글이 비었다');
   // UiAutomator2 는 보냈으면 true, 못 보냈으면 false 를 준다 — true 가 아니면 조용히 넘기지 않는다(빈 칸으로 다음 단계가 돈다)
-  if ((await driver.execute('mobile: type', { text: 글 })) !== true) throw new Error('포커스칸에치기 — 디바이스가 글을 받지 않았다. 칸을 먼저 눌러 포커스를 준다');
+  for (const 자 of 글) if ((await driver.execute('mobile: type', { text: 자 })) !== true) throw new Error('포커스칸에치기 — 디바이스가 글을 받지 않았다. 칸을 먼저 눌러 포커스를 준다');
 }
 
 /** 칸의 글을 지운다 — 지운 뒤 빈 칸인지는 케이스가 verify 로 본다 */

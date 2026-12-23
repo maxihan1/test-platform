@@ -47,10 +47,10 @@ describe('키누르기', () => {
 });
 
 describe('포커스칸에치기', () => {
-  it('포커스 칸에 mobile: type 으로 글을 친다', async () => {
+  it('한 글자씩 나눠 친다. 한 번에 보내면 다음 칸으로 넘어가는 것보다 빨라 글자를 잃는다', async () => {
     const 폰 = 가짜폰({ 'mobile: type': true });
-    await 포커스칸에치기(폰.driver, '123456');
-    expect(폰.보낸).toEqual([['mobile: type', { text: '123456' }]]);
+    await 포커스칸에치기(폰.driver, '1가😀');
+    expect(폰.보낸).toEqual([['mobile: type', { text: '1' }], ['mobile: type', { text: '가' }], ['mobile: type', { text: '😀' }]]);
   });
 
   it('폰이 글을 안 받거나 칠 글이 비면 던진다 — 빈 칸으로 다음 단계가 돌지 않게', async () => {
