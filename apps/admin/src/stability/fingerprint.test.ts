@@ -57,7 +57,7 @@ describe('주소틀', () => {
     '/libs/jquery.fileTree.js',
     '/js/HomePage.js',
     '/avatars/original/missing.png',
-    '/feed-facade.xml',
+    '/feedface.xml',
     '/npm/@popperjs/core.js',
   ])('해시가 아닌 평범한 이름은 그대로 둔다: %s', (경로) => {
     expect(주소틀(`https://m.demo.com${경로}`)).toBe(`m.demo.com${경로}`);

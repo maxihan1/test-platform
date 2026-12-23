@@ -40,7 +40,7 @@ describe('웹항목오류', () => {
     expect(r.map((x) => x.source)).toEqual(['WEB_PAGEERROR']);
   });
 
-  it('4xx · 5xx · 응답 없는 끊김은 세고 3xx 이하는 안 센다', () => {
+  it('4xx · 5xx · 이유가 적힌 끊김은 세고 3xx 이하는 안 센다', () => {
     const r = 웹항목오류([], [
       줄({ ord: 1, url: 'https://m.demo.com/a', status: 302 }),
       줄({ ord: 2, url: 'https://m.demo.com/b', status: 404 }),
