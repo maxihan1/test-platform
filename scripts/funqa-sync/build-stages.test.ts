@@ -2,27 +2,49 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { type 모델, 세계만들기 } from '@platform/kit/gameplay';
-import { 능력치짝, 막기거리, 맵들, 보스출현초, 세계글고치기, 소환타입, 자리후보만들기, 출현다시매기기, 출현자리붙이기, 타입이름 } from './build-stages.js';
+import { 가까운길, 능력치짝, 막기거리, 맵들, 보스길넣기, 보스주소, 보스출현초, 세계글고치기, 소환타입, 자리후보만들기, 출현다시매기기, 출현자리붙이기, 타입이름 } from './build-stages.js';
 
 describe('출현다시매기기', () => {
-  it('길마다 출현 목록을 돌아가며 간격(SpawnInverval)만큼씩 내보내고 한 마리마다 처음초(SpawnDelay)를 기다린다 · 보스는 마지막 일반 출현 24초 뒤다', () => {
+  it('길마다 출현 목록을 돌아가며 간격(SpawnInverval)만큼씩 내보내고 한 마리마다 처음초(SpawnDelay)와 한 프레임(1/60초)을 기다린다 · 첫 적은 웨이브가 시작하자마자 · 보스는 마지막 적의 기다림이 끝나자마자다 (FQS-F4-02)', () => {
     const 길1 = [{ 길: '길1', 수: 15, 간격: 2, 종류: '유령', 처음초: 0.4 }, { 길: '길1', 수: 5, 간격: 1, 종류: '원거리', 처음초: 0.4 }, { 길: '길1', 수: 3, 간격: 1, 종류: '빨강', 처음초: 0.3 }];
     const r = 출현다시매기기([...길1, ...길1.map((o) => ({ ...o, 길: '길2' })), { 길: '길1', 수: 1, 간격: 0, 종류: '보스', 처음초: 1.5 }]);
     const 하나 = r.filter((o) => o.길 === '길1' && o.종류 !== '보스');
-    expect(하나.slice(0, 5).map((o) => [o.종류, o.수, o.처음초, o.간격])).toEqual([['유령', 2, 1.5, 0.4], ['원거리', 1, 2.3, 0.4], ['빨강', 1, 2.7, 0.3], ['유령', 2, 3, 0.4], ['원거리', 1, 3.8, 0.4]]);
-    // 지옥 고요한 유적지 4인 실제(2026-12-12): 1웨이브 23번째 출현이 첫 출현 8.75초 뒤 — 같은 규칙으로 8.5초
+    expect(하나.slice(0, 5).map((o) => [o.종류, o.수, o.처음초, o.간격])).toEqual([['유령', 2, 0, 0.417], ['원거리', 1, 0.833, 0.417], ['빨강', 1, 1.25, 0.317], ['유령', 2, 1.567, 0.417], ['원거리', 1, 2.4, 0.417]]);
+    // 지옥 고요한 유적지 4인 실제(2026-12-12): 1웨이브 23번째 출현이 첫 출현 8.75초 뒤 — 같은 규칙으로 8.87초
     const 끝 = Math.max(...하나.map((o) => o.처음초 + (o.수 - 1) * o.간격));
-    expect(Math.round((끝 - 1.5) * 100) / 100).toBe(8.5);
+    expect(Math.round(끝 * 100) / 100).toBe(8.87);
     for (const k of ['유령', '원거리', '빨강']) expect(하나.filter((o) => o.종류 === k).reduce((a, o) => a + o.수, 0)).toBe(길1.find((o) => o.종류 === k)!.수);
     expect(r.filter((o) => o.길 === '길2')).toHaveLength(하나.length);
-    expect(r.find((o) => o.종류 === '보스')).toMatchObject({ 처음초: Math.round((끝 + 24) * 100) / 100, 간격: 0 });
-    expect(출현다시매기기([{ 길: '왼', 수: 1, 간격: 0, 종류: '큰유령', 처음초: 1.5 }])).toEqual([{ 길: '왼', 수: 1, 간격: 1.5, 종류: '큰유령', 처음초: 1.5 }]);
+    expect(r.find((o) => o.종류 === '보스')).toMatchObject({ 처음초: expect.closeTo(끝 + 0.417, 2), 간격: 0 });
+    expect(출현다시매기기([{ 길: '왼', 수: 1, 간격: 0, 종류: '큰유령', 처음초: 1.5 }])).toEqual([{ 길: '왼', 수: 1, 간격: 1.517, 종류: '큰유령', 처음초: 0 }]);
   });
 });
 
 describe('보스출현초', () => {
-  it('1스테이지 6웨이브 목록(유령 40 · 빨간 악마 20 · 1.52초 차례)은 마지막 일반 출현 91.18초에 24초를 더한다', () => {
-    expect(보스출현초([{ 길: '왼', 수: 40, 간격: 1.52, 종류: '유령6', 처음초: 1.5 }, { 길: '왼', 수: 20, 간격: 1.52, 종류: '빨간악마6', 처음초: 62.3 }])).toBe(115.18);
+  it('1스테이지 6웨이브 목록(유령 40 · 빨간 악마 20 · 1.52초 차례)은 마지막 적 1.52초 뒤인 91.2초다. 실제 9회 모두 첫 적 91.0초 뒤에 나왔다', () => {
+    expect(보스출현초([{ 길: '왼', 수: 40, 간격: 1.52, 종류: '유령6', 처음초: 0 }, { 길: '왼', 수: 20, 간격: 1.52, 종류: '빨간악마6', 처음초: 60.8 }])).toBe(91.2);
+  });
+});
+
+describe('보스 길 — 게임이 판마다 무작위로 고른다 (FQS-F4-02)', () => {
+  const 읽 = (곳: string): never => JSON.parse(readFileSync(new URL(곳, import.meta.url), 'utf8')) as never;
+  const m = (읽('./data/stages/winter2_lumi.json') as { 모델: 모델 }).모델;
+  it('보스주소는 맵 10개의 보스 프리팹을 모두 잡고 중간보스 · 일반 적은 안 잡는다', () => {
+    const 주소 = (이름: string): string => `/PooledObjectsRoot/${이름}/${이름}(Clone)`;
+    const 이름들 = 맵들.map(([파일]) => { const 근 = (읽(`./data/stages/calc/${파일}.json`) as { 근거들: Record<string, string> }).근거들; return (근['적종류.보스'] ?? 근['적종류.큰유령보스'])!.split(':')[1]!; });
+    expect(이름들.filter((x) => !보스주소.test(주소(x)))).toEqual([]);
+    expect(보스주소.test(`${주소('B3_2_Boss')}[1]`)).toBe(true);
+    expect(['B3_2_MiddleBoss_Wave4', 'B1_MiddleBoss', 'B4_2_MiddleBoss_6', 'B3_2_MonsterGhost_Wave6'].filter((x) => 보스주소.test(주소(x)))).toEqual([]);
+  });
+  it('가까운길은 보스가 처음 보인 자리에서 가장 가까운 길 이름이다(표본이 늦어 길 위를 6초쯤 걸은 자리라도)', () => {
+    expect([[24, 3.4], [31.9, 19.8]].map((p) => 가까운길(m.길, p as [number, number]))).toEqual(['하나', '하나']);
+    expect([[18, 42.2], [11.4, 23.7]].map((p) => 가까운길(m.길, p as [number, number]))).toEqual(['둘', '둘']);
+  });
+  it('보스길넣기는 보스 출현만 그 길로 바꾸고, 길을 모르는 옛 기록이면 모델 그대로다', () => {
+    const 바뀐 = 보스길넣기(m, '둘');
+    expect(바뀐.웨이브.at(-1)!.출현.filter((o) => o.종류 === '보스').map((o) => o.길)).toEqual(['둘']);
+    expect(바뀐.웨이브.map((w) => w.출현.filter((o) => o.종류 !== '보스'))).toEqual(m.웨이브.map((w) => w.출현.filter((o) => o.종류 !== '보스')));
+    expect(보스길넣기(m, undefined)).toBe(m);
   });
 });
 
@@ -31,6 +53,29 @@ describe('맵 모델', () => {
     for (const [파일] of 맵들) {
       const m = JSON.parse(readFileSync(new URL(`./data/stages/${파일}_lumi.json`, import.meta.url), 'utf8')).모델 as 모델;
       expect([파일, m.담당]).toEqual([파일, m.지킬것.자리]);
+    }
+  });
+  it('모든 맵의 모든 웨이브는 시작하자마자 첫 적이 나오고, 보스는 마지막 일반 적 바로 뒤다(메리 크리스마스 실제 7회 35.2초 · 1스테이지 실제 9회 91.0초)', () => {
+    const 보스초: Record<string, number> = {};
+    for (const [파일] of 맵들) {
+      const m = JSON.parse(readFileSync(new URL(`./data/stages/${파일}_lumi.json`, import.meta.url), 'utf8')).모델 as 모델;
+      expect([파일, m.웨이브.map((w) => Math.min(...w.출현.map((o) => o.처음초)))]).toEqual([파일, m.웨이브.map(() => 0)]);
+      보스초[파일] = m.웨이브.at(-1)!.출현.find((o) => (m.적종류[o.종류] as { 보스?: boolean }).보스)!.처음초;
+    }
+    expect(보스초.winter2).toBeCloseTo(35.2, 1);
+    expect(Math.abs(보스초.winter! - 91)).toBeLessThan(0.3);
+  });
+  it('자리 후보는 모두 막는 물체에서 화분 반지름 1.4 + 도우미 오차 0.45 넘게 떨어져 있다(1스테이지는 손으로 고른 자리라 뺀다)', () => {
+    const 막기표 = JSON.parse(readFileSync(new URL('./data/stages/plant-blocking.json', import.meta.url), 'utf8')).장면 as Record<string, { 모양: Parameters<typeof 막기거리>[0] }[]>;
+    for (const [파일, 장면] of 맵들.filter(([파일]) => 파일 !== 'winter')) {
+      const m = JSON.parse(readFileSync(new URL(`./data/stages/${파일}_lumi.json`, import.meta.url), 'utf8')).모델 as 모델;
+      expect([파일, m.자리후보.filter((p) => 막기표[장면]!.some((x) => 막기거리(x.모양, p as [number, number]) < 1.85 - 1e-9))]).toEqual([파일, []]);
+    }
+  });
+  it('Blaster 발사 간격은 실제로 잰 22번의 평균 0.827초다(동작 0.5초 + 찾기 0.33초로 셈한 0.83 이 아니다)', () => {
+    for (const [파일] of 맵들) {
+      const m = JSON.parse(readFileSync(new URL(`./data/stages/${파일}_lumi.json`, import.meta.url), 'utf8')).모델 as 모델;
+      expect([파일, [...new Set(m.설치물종류.Blaster!.레벨.map((l) => l.간격))]]).toEqual([파일, [0.827]]);
     }
   });
   it('출현 자리를 잰 맵은 길이 출현 자리에서 시작하고 그다음이 계산 파일의 첫 웨이포인트다', () => {
@@ -65,6 +110,25 @@ describe('자리후보만들기', () => {
     expect(r).toContainEqual([4.5, 14.5]);
     expect(r).not.toContainEqual([4.5, 10.5]);
     expect(자리후보만들기(격, { 길: [[0, 10], [19, 10]] }, [18, 18], 2.3, [], 1.4).some(([, y]) => Math.abs(y - 10) < 1.4)).toBe(false);
+  });
+  it('막는 물체까지 여유가 도우미 오차 0.45 보다 좁은 칸은 1칸 안에서 여유가 되는 가장 가까운 지점으로 옮긴다 (FQS-F4-02 "자리 막힘" 9번이 모두 여유 0.23 아래였다)', () => {
+    // 상자 위쪽 가장자리가 z 12.9 라 (4.5,14.5) 는 반지름 1.4 를 빼면 0.2 남는다. 0.45 가 되려면 0.3 물러나야 한다
+    const 상자 = { 중심: [10, 10] as [number, number], 반: [10, 2.9] as [number, number], 각: 0 };
+    const r = 자리후보만들기(격, { 길: [[0, 10], [19, 10]] }, [18, 18], 2.3, [상자], 1.4);
+    expect(r).toContainEqual([4.5, 14.8]);
+    expect(r).not.toContainEqual([4.5, 14.5]);
+    expect(r.every((p) => 막기거리(상자, p) >= 1.4 + 0.45 - 1e-9)).toBe(true);
+  });
+  it('1칸 안에 그런 지점이 없으면 뺀다 · 격자 밖이나 막힌 칸으로는 옮기지 않는다', () => {
+    // 위아래 상자 사이가 좁아 어디로 옮겨도 여유가 0.2 다
+    const 상자들 = [[10, 2.9], [19, 2.9]].map(([z, 반]) => ({ 중심: [10, z] as [number, number], 반: [10, 반] as [number, number], 각: 0 }));
+    expect(자리후보만들기(격, { 길: [[0, 10], [19, 10]] }, [18, 40], 2.3, 상자들, 1.4).filter(([, z]) => z > 12)).toEqual([]);
+    // 오른쪽 위아래의 구 둘을 피하려면 왼쪽으로 0.7 물러나야 한다. (4.5,14.5) 는 옆 칸이 열렸으면 (3.8,14.5) 로 가고 막혔으면 빠진다. (0.5,14.5) 는 왼쪽이 격자 밖이라 빠진다
+    const 구둘 = (x: number) => [17.098, 11.902].map((z) => ({ 중심: [x + 1.5, z] as [number, number], 반지름: 1.55 }));
+    const 옆줄 = (칸들: string, x: number) => 자리후보만들기({ ...격, 칸: 칸들 }, { 길: [[0, 10], [19, 10]] }, [18, 40], 2.3, 구둘(x), 1.4).filter(([a, z]) => Math.abs(a - x) <= 1 && Math.abs(z - 14.5) < 1);
+    expect(옆줄(칸, 4.5)).toEqual([[3.8, 14.5]]);
+    expect(옆줄(Array.from({ length: 400 }, (_, k) => (k % 20 === 3 ? '2' : '1')).join(''), 4.5)).toEqual([]);
+    expect(옆줄(칸, 0.5)).toEqual([]);
   });
   it('막힌 칸은 후보가 아니다', () => {
     expect(자리후보만들기({ ...격, 칸: '2'.repeat(20 * 20) }, { 길: [[0, 10], [19, 10]] }, [18, 18], 2.3, [], 1.4)).toEqual([]);
@@ -154,7 +218,7 @@ describe('세계글고치기', () => {
     const 세 = 세계만들기({ ...본, 세계글: 세계글고치기(룰), 인원: 4, 쉬는초인원별: [40, 30, 20, 20] } as 모델);
     let 첫 = -1;
     for (let n = 0; n <= 600 && 첫 < 0; n += 1) { 세.흘리기(n / 10, 0, 0); if (세.적들().length > 0) 첫 = n / 10; }
-    expect(첫).toBeGreaterThan(본.웨이브[0]!.쉬는초);
+    expect(첫).toBe(본.웨이브[0]!.쉬는초);
   });
   it('한적에 식물(Blaster)은 레벨 타깃수만큼의 탄을 한 적에게 모두 쏜다 · 아니면 서로 다른 적에게 한 발씩', () => {
     const 룰 = JSON.parse(readFileSync(new URL('./data/rules_code2_lumi.json', import.meta.url), 'utf8')).모델.세계글 as string;
@@ -217,6 +281,23 @@ describe('세계글고치기', () => {
   });
   it('고칠 자리가 없으면 던진다', () => {
     expect(() => 세계글고치기('다른 세계 코드')).toThrow('고칠 자리');
+  });
+});
+
+describe('화분 발사 간격', () => {
+  const 읽 = (곳: string): string => readFileSync(new URL(곳, import.meta.url), 'utf8');
+  const 룰 = JSON.parse(읽('./data/rules_code2_lumi.json')).모델.세계글 as string;
+  const 본 = JSON.parse(읽('./data/stages/winter_lumi.json')).모델 as 모델;
+  it.each([['작성 AI 가 복사하는 예시 세계', () => 읽('../../.claude/skills/tpx-author/references/funqa-world-example.js')], ['싱크 맵 모델 세계', () => 세계글고치기(룰)]])('%s 는 이어 쏘는 동안 0.83초 간격을 0.9초로 올리지 않는다', (_이름, 세계글) => {
+    const 처치초 = (발수: number): number => {
+      const 세 = 세계만들기({ ...본, 세계글: 세계글(), 재화: { ...본.재화, 시작: 999 }, 설치물종류: { ...본.설치물종류, Blaster: { ...본.설치물종류.Blaster!, 레벨: 본.설치물종류.Blaster!.레벨.map((l) => ({ ...l, 간격: 0.83 })) } },
+        적종류: { ...본.적종류, 단단: { 이름: '단단', 체력: 10 * 발수, 속도: 0.001, 닿으면피해: 0, 끝초당피해: 0.5, 보상: 1 } }, 웨이브: [{ 보스: false, 이름: '시험', 쉬는초: 1, 출현: [{ 종류: '단단', 수: 1, 간격: 0, 길: '왼', 처음초: 0 }] }] } as 모델);
+      expect(세.놓기('Blaster', 본.길.왼![0]![0], 본.길.왼![0]![1] + 3, true)).toBe(true);
+      for (let n = 0; n < 600; n += 1) { 세.흘리기(n / 10, 0, 0); if (n > 20 && 세.적들().length === 0) return n / 10; }
+      return Infinity;
+    };
+    // 탄이 날아가는 시간은 두 번 다 같아 빼면 없어진다 — 마흔한 발과 두 발의 차이는 간격 서른아홉 번이다
+    expect(Math.abs(처치초(41) - 처치초(2) - 39 * 0.83)).toBeLessThan(0.15);
   });
 });
 

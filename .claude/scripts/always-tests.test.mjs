@@ -36,7 +36,6 @@ const 면제 = new Map([
   ['scripts/authoring-screen-right.test.ts', '테스트가 만든 임시 자료 폴더에 받은 trace.zip 만 읽는다 (2026-10-16 PR #275)'],
   ['apps/runner/src/scenario.test.ts', '테스트가 만든 임시 산출 폴더에 옮긴 trace.zip 만 읽는다 (2026-10-17 PR #296 — PR #300 에서 더함)'],
   ['scripts/authoring-guide.test.ts', '테스트가 만든 임시 자료 폴더에 받은 서비스 가이드만 읽는다 (2026-10-17 PR #300)'],
-  ['scripts/funqa-sync/build-stages.test.ts', '측정 도구 자료(data/rules_code2_lumi.json)만 읽는다 — 그 자료는 build-stages.ts 를 고치는 PR 에서 같이 바뀌어 --changed 가 고른다 (2026-12-11 PR #1398 — PR #1409 에서 더함)'],
   ['scripts/authoring-run3-web-fail.test.ts','테스트가 만든 임시 트리와 가짜 Playwright 가 그 안에 남긴 runs.txt 만 읽는다 (2026-12-11 PR #1408)'],
   ['scripts/authoring-run3-web-once.test.ts', '테스트가 만든 임시 트리와 가짜 Playwright 가 그 안에 남긴 runs.txt 만 읽는다 (2026-12-19 PR #1497)'],
   ['scripts/authoring-fix-snapshot.test.ts', '테스트가 만든 임시 트리 · 기록 폴더(사본 자리)만 읽고 쓴다 (2026-12-18 PR #1473)'],
