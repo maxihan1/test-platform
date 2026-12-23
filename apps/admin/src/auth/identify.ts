@@ -4,7 +4,7 @@
 
 import { 작성계정인가, 토큰주인, 헤더토큰 } from './agentToken.js';
 import { SSO설정읽기 } from './oidc.js';
-import { Auth세션수명, 출입증수명 } from './session.js';
+import { Auth로그인지났나, 출입증수명 } from './session.js';
 import { 비밀번호도장, 사용자와해시, type 사용자 } from './store.js';
 
 // FastifyRequest 를 통째로 받지 않는다. 여기가 요청에서 읽는 것은 세션 칸 몇 개와 헤더 한 칸뿐이고,
@@ -62,8 +62,7 @@ function Auth가끊었나(req: 인증요청, 찾은것: { sessionsValidAfter: Da
   // 구운 시각으로 수명을 다시 재야 지워진 sid 의 출입증이 되살아나지 않는다
   if (loginAt !== undefined && Date.now() - loginAt > 출입증수명 * 1000) return true;
   // 24시간만 보면 Auth 로그인 7일째에 구운 출입증이 Auth 세션보다 하루 가까이 더 산다
-  const authTime = req.session.get('authTime');
-  if (authTime !== undefined && Date.now() > (authTime + Auth세션수명) * 1000) return true;
+  if (Auth로그인지났나(req.session.get('authTime'))) return true;
   if (찾은것.sidRevoked) return true;
   return 찾은것.sessionsValidAfter !== null && (loginAt ?? 0) < 찾은것.sessionsValidAfter.getTime();
 }

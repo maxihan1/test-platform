@@ -37,7 +37,10 @@ export const 열쇠최소길이 = 32;
 export const 출입증수명 = 24 * 60 * 60;
 
 /** Auth_platform 세션이 사는 시간(초). 로그인부터 7일이고 앱의 로그인은 이보다 오래 살지 않는다 (Auth_platform docs/token-policy.md §7) */
-export const Auth세션수명 = 7 * 24 * 60 * 60;
+const Auth세션수명 = 7 * 24 * 60 * 60;
+
+/** Auth 에 로그인한 지 7일이 지났나. 로그인 시각이 없는 출입증(S29 전에 구운 것)은 지나지 않은 것으로 본다 — 24시간은 따로 본다 (identify.ts) */
+export const Auth로그인지났나 = (authTime: number | undefined): boolean => authTime !== undefined && Date.now() > (authTime + Auth세션수명) * 1000;
 
 /** SSO 로그인이 굽는 칸. 비밀번호 로그인 · 새 SSO 로그인이 다 지운다 — 남으면 다른 출입증이 SSO 출입증 행세를 한다 (routes.ts · sso.ts) */
 export const SSO칸들 = ['method', 'idToken', 'authSid', 'authTime', 'loginAt'] as const;

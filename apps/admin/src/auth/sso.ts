@@ -7,7 +7,7 @@ import { 대화키바꾸기, 사람대화지우기, sid대화지우기 } from '.
 import { 작성계정인가 } from './agentToken.js';
 import { 교환, 로그아웃토큰확인, 시작, 열쇠못받음, type SSO설정, type 로그아웃알림, type 받은사람, type 시작갈래 } from './oidc.js';
 import { 아이디모양, 이름최대 } from './rules.js';
-import { SSO칸들 } from './session.js';
+import { Auth로그인지났나, SSO칸들 } from './session.js';
 import { 사용자와해시 } from './store.js';
 
 /** 첫 화면이 읽는 칸. `ok` 는 막 들어왔다는 표시(web/main.tsx), 나머지는 로그인 화면의 문장 하나씩이다 (web/Login.tsx) */
@@ -133,6 +133,11 @@ export default async function ssoRoutes(app: FastifyInstance, opts: { sso: SSO�
       // 사람에게는 「다시 누르기」만 보인다. 원인(state 불일치 · Auth_platform 다운 · 서명 오류 · DB)은 로그에 남긴다
       req.log.warn({ err }, '[SSO] 돌아온 로그인 처리 실패');
       return reply.redirect(첫화면('failed'));
+    }
+    // 두 서버 시계가 어긋나거나 Auth 의 수명만 늘리면 이미 7일을 넘긴 로그인이 온다. 구워도 바로 끊기고, Auth 는 묻지 않고 되돌려 보내
+    // Grafana 문과 로그인 사이를 계속 오간다. 비밀번호부터 다시 묻게 한다
+    if (Auth로그인지났나(사람.authTime)) {
+      return reply.redirect(`/api/auth/sso/start?${new URLSearchParams({ prompt: 'login', ...(왕복.next !== undefined && { next: 왕복.next }) })}`);
     }
     if (계정 === 'username') return reply.redirect(첫화면('username'));
     // 비활성 계정도 승인 대기와 같은 답이다 — 계정 상태를 밖으로 갈라 주지 않는다 (§7 로그인과 같은 규칙)

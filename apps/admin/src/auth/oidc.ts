@@ -82,7 +82,7 @@ export interface 받은사람 {
   idToken: string;
   /** Auth 세션 id 해시. Auth 가 이 세션이 끝났다고 알리면 그 출입증을 끊는다 (sso.ts back-channel). S23 전 Auth 는 안 싣는다 */
   sid?: string;
-  /** Auth 에 로그인한 시각(초). 출입증은 여기서 7일을 넘기지 않는다 (session.ts Auth세션수명). S23 전 Auth 는 안 싣는다 */
+  /** Auth 에 로그인한 시각(초). 출입증은 여기서 7일을 넘기지 않는다 (session.ts Auth로그인지났나). S23 전 Auth 는 안 싣는다 */
   authTime?: number;
 }
 
