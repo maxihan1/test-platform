@@ -252,7 +252,7 @@ describe('앱연결을닫는다 — 폰 상태 되돌리기 둘째 길', () => {
     되돌릴것을_적는다([
       { 경로: 'orientation', 본문: { orientation: 'PORTRAIT' } },
       { 경로: '../../shutdown', 본문: {} },
-      { 경로: 'execute/sync', 본문: { script: 'mobile: resetGeolocation', args: [{}] } },
+      { 경로: 'execute/sync', 본문: { script: 'mobile: stopService', args: [{ component: 'io.appium.settings/.LocationService' }] } },
     ]);
 
     await expect(앱연결을닫는다(3, 9)).resolves.toBeUndefined();
@@ -269,7 +269,7 @@ describe('앱연결을닫는다 — 폰 상태 되돌리기 둘째 길', () => {
   it('모양이 틀린 파일이어도 읽을 수 있는 줄만 보내고 연결은 닫는다 — 요청마다 3초 제한을 따로 건다', async () => {
     const timeout = vi.spyOn(AbortSignal, 'timeout');
     번호를_적는다(3, 9, 'abc-123');
-    되돌릴것을_적는다([null, { 경로: 'orientation', 본문: { orientation: 'PORTRAIT' } }, { 경로: 'execute/sync', 본문: { script: 'mobile: resetGeolocation', args: [{}] } }]);
+    되돌릴것을_적는다([null, { 경로: 'orientation', 본문: { orientation: 'PORTRAIT' } }, { 경로: 'execute/sync', 본문: { script: 'mobile: stopService', args: [{ component: 'io.appium.settings/.LocationService' }] } }]);
 
     await 앱연결을닫는다(3, 9);
 
