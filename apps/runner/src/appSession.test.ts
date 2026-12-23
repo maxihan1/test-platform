@@ -266,6 +266,18 @@ describe('앱연결을닫는다 — 폰 상태 되돌리기 둘째 길', () => {
     expect(console.error).toHaveBeenCalledWith(expect.stringContaining('모르는 줄'));
   });
 
+  it('위치 서비스가 이미 멈춰 있다는 답은 되돌린 것이라 못 했다고 알리지 않는다', async () => {
+    const message = "Error executing adbExec. Original error: 'Command … exited with code 255'; Command output: Service not stopped: was not running.\n";
+    fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ value: { error: 'unknown error', message } }), { status: 500 }));
+    번호를_적는다(3, 9, 'abc-123');
+    되돌릴것을_적는다([{ 경로: 'execute/sync', 본문: { script: 'mobile: stopService', args: [{ component: 'io.appium.settings/.LocationService' }] } }]);
+
+    await 앱연결을닫는다(3, 9);
+
+    expect(console.error).not.toHaveBeenCalled();
+    expect(부른길().at(-1)).toBe('DELETE http://farm:4723/session/abc-123');
+  });
+
   it('모양이 틀린 파일이어도 읽을 수 있는 줄만 보내고 연결은 닫는다 — 요청마다 3초 제한을 따로 건다', async () => {
     const timeout = vi.spyOn(AbortSignal, 'timeout');
     번호를_적는다(3, 9, 'abc-123');
