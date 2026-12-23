@@ -4,7 +4,8 @@ import type { ScenarioExecuteRequest, ScenarioExecuteResponse, ScenarioPart } fr
 
 import { 깔앱파일 } from '../execution/buildFile.js';
 import { 엔진칸 } from '../execution/engineField.js';
-import { type 요청표시, 거를패키지, 팜주소, 팜폰으로, 폰Chrome으로, 할당거절 } from '../execution/farm.js';
+import { type 요청표시, type 쥔할당, 거를패키지, 팜주소, 팜폰으로, 폰Chrome으로, 할당거절 } from '../execution/farm.js';
+import { 끊긴결과를고친다, 할당끝난이유, type 할당끝남 } from '../execution/farmAcquire.js';
 import { callScenarioRunner } from '../execution/runner.js';
 import { type 회차예약, 예약이지났나, 예약지남 } from '../sched/reserveTicket.js';
 
@@ -75,6 +76,23 @@ async function 앱실기(요청: ScenarioExecuteRequest, 폰: 폰앱): Promise<S
 }
 
 /**
+ * 도는 사이에 디바이스 할당이 종료돼 끊긴 단계를 이유를 적은 미실행으로 바꾼다 (실행 §3.2 "할당이 종료되면"). 실패한 단계에서 멈추므로 볼 것은 Fail 하나다.
+ * 앱 시나리오의 웹 단계는 PC 창에서 돌아 디바이스와 상관없으니 Fail 그대로 둔다
+ */
+async function 끊긴단계를고친다(요청: ScenarioExecuteRequest, 응답: ScenarioExecuteResponse, 끝난이유: () => Promise<할당끝남 | undefined>): Promise<ScenarioExecuteResponse> {
+  const 깨진 = 응답.parts.find((p) => p.status === 'FAIL');
+  const 단계 = 깨진 === undefined ? undefined : 요청.parts[깨진.seq - 1];
+  if (깨진 === undefined || 단계?.kind !== 'case' || (단계.appStep !== true && 요청.cdpUrl === undefined)) return 응답;
+  const 끝남 = await 끝난이유();
+  if (끝남 === undefined) return 응답;
+  const [고친] = await 끊긴결과를고친다([깨진], async () => 끝남);
+  // 프로시저 단계는 그 안의 케이스마다도 판정이 있다. 절차는 단계에 모여 있어 케이스 번호로 가른다
+  const 케이스들 = 깨진.cases?.map((c) => ({ ...c, steps: 깨진.steps.filter((s) => s.tcId === c.tcId) })) ?? [];
+  const cases = (await 끊긴결과를고친다(케이스들, async () => 끝남)).map(({ steps: _절차, ...c }) => c);
+  return { ...응답, status: 고친!.status, parts: 응답.parts.map((p) => (p === 깨진 ? { ...고친!, ...(깨진.cases !== undefined && { cases }) } : p)) };
+}
+
+/**
  * 서버 러너 — 팜에서 빈 폰 하나를 시나리오 동안 잡고, 러너가 답하면(통과 · 실패 · 러너 고장 모두) 놓는다. 'chrome' 이면 그 폰 Chrome 을 켜 연결 칸을 싣는다.
  * 토큰찾기는 누른 사람 토큰을 준다(없으면 undefined — 서버 계정). 잡은 토큰을 러너에도 실어야 팜이 연결을 받는다 (러너 §5.2 「팜 토큰은 누른 사람 것이 먼저다」).
  * 폰화면은 시험 실행만 준다 — 잡은 폰의 VISION 화면 링크를 누른 사람에게 건넨다 (도메인/실행 §3.2 「테스트 모드」).
@@ -102,12 +120,13 @@ export async function 팜폰으로돌린다(
   }
   // 예약 구간이 지난 뒤 VISION 이 할당을 거절했으면 다음 예약이 가져간 것이다. 닿지 못함 · 앱 파일 오류는 그 이유 그대로다
   const 못잡음 = (이유: string) => 못돌린응답(요청.parts.length, 이유.startsWith(할당거절) && 예약이지났나(고정?.예약) ? 예약지남 : 이유);
+  const 보내고본다 = async (실은: ScenarioExecuteRequest, 할당: 쥔할당) => 끊긴단계를고친다(실은, await 보내기(실은), () => 할당끝난이유(팜, 할당, 토큰, fetch, 표시));
   if (폰 === 'chrome') {
     return 폰Chrome으로(
       팜,
-      async (칸, 화면, 이름) => {
+      async (칸, 화면, 이름, 할당) => {
         if (화면 !== undefined) 폰화면?.(화면, 이름);
-        return 보내기({ ...요청, ...칸 });
+        return 보내고본다({ ...요청, ...칸 }, 할당);
       },
       못잡음,
       토큰,
@@ -120,9 +139,9 @@ export async function 팜폰으로돌린다(
   if (typeof 실은 === 'string') return 못잡음(실은);
   return 팜폰으로(
     팜,
-    async (udid, 화면, 이름) => {
+    async (udid, 화면, 이름, 할당) => {
       if (화면 !== undefined) 폰화면?.(화면, 이름);
-      return 보내기({ ...실은, udid, ...(토큰 !== undefined && { farmToken: 토큰 }) });
+      return 보내고본다({ ...실은, udid, ...(토큰 !== undefined && { farmToken: 토큰 }) }, 할당);
     },
     못잡음,
     undefined,

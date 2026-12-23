@@ -16,7 +16,7 @@ export interface 상태폰 {
   serial: string;
   기기: 호환성디바이스 | undefined;
   화면: string | undefined;
-  /** 사용 종료 시각(ms) — 예약 디바이스가 예약 시간이 지났는지 본다 */
+  /** 사용 종료 시각(ms). 도는 사이에 할당이 종료됐는지 본다 */
   끝?: number;
   /** 사용을 시작할 때 잰 이 서버 시계 − VISION 시계(ms). 점검 결과의 찍은 시각을 이만큼 옮긴다 (runCheck 점검남기기) */
   시계차?: number;

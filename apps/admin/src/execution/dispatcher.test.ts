@@ -16,6 +16,7 @@ vi.mock('./notify.js', () => ({ notifyRun: vi.fn(async () => undefined) }));
 vi.mock('./traceIngest.js', () => ({ trace적재를맡긴다: vi.fn(async () => undefined) }));
 vi.mock('../apidoc/runCompare.js', () => ({ 실행문서비교: vi.fn(async () => undefined) }));
 vi.mock('./farmToken.js', () => ({ 실행팜토큰: vi.fn(async () => undefined), 실행표시: vi.fn(async () => ({})) }));
+vi.mock('./pcVideo.js', () => ({ PC영상을찍는다: async (_자리: unknown, 일: () => Promise<void>) => 일() }));
 vi.mock('./prep.js', () => ({
   준비를끊는다: vi.fn(),
   준비실패로닫는다: vi.fn(async () => true),
@@ -345,5 +346,42 @@ describe('dispatch 의 게임 항목 (GAME-F1-09)', () => {
     await dispatch(9103, [게임항목(1, 'XDP-G1'), 게임항목(2, 'XDP-G2')]);
 
     expect(폰들).toEqual([undefined, undefined]);
+  });
+});
+
+describe('dispatch 의 PC 게임 항목', () => {
+  beforeEach(() => {
+    vi.mocked(finishItem).mockClear();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.mocked(callRunner).mockReset();
+    vi.doUnmock('../db/index.js');
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  });
+
+  it('도는 사이에 뒤 예약 때문에 PC 할당이 종료되면 끊긴 항목을 미실행으로 저장하고 남은 항목도 보내지 않고 같은 사유로 닫는다', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.stubEnv('DEVICE_FARM_URL', 'http://farm.test');
+    // 설치할 빌드 파일 자리. 내용은 보지 않는다
+    vi.doMock('../db/index.js', () => ({ pool: { query: async () => ({ rows: [{ file_path: import.meta.filename }] }) } }));
+    vi.stubGlobal('fetch', async (주소: string | URL | Request, 설정?: RequestInit) => {
+      const 길 = String(주소).replace('http://farm.test', '');
+      const 답 = (status: number, value: object) => new Response(JSON.stringify({ value }), { status });
+      if (길 === '/api/devices/acquire') return 답(200, { held: { serial: 'pc-pc1', until: 5_060_000, now: 5_000_000 } });
+      if (길.endsWith('/install')) return 답(200, { game: 'CatsGo.exe' });
+      return 길.includes('/hold') && 설정?.method === 'POST' ? 답(409, { refused: 'kim 의 예약 시간입니다 (16:00 까지)' }) : 답(200, {});
+    });
+    vi.mocked(callRunner).mockImplementation(async (_runId, item) => {
+      vi.setSystemTime(Date.now() + 120_000);
+      return { historyId: item.historyId, status: 'FAIL', durationMs: 1, steps: [], error: { message: 'Device VISION 이 게임 명령을 HTTP 409 로 거절했습니다' } };
+    });
+
+    await dispatch(9501, [1, 2].map((n) => ({ ...항목(n, 'windows'), engine: 'GAME' as const, buildId: 3 })));
+
+    expect(callRunner).toHaveBeenCalledTimes(1);
+    const 종료 = 'Device VISION 의 디바이스 할당 시간이 종료되어 실행하지 못했습니다';
+    expect(vi.mocked(finishItem).mock.calls.map(([id, r]) => [id, r.status, r.error?.message])).toEqual([[1, 'NA', 종료], [2, 'NA', 종료]]);
   });
 });

@@ -79,6 +79,12 @@ describe('멈춘까닭', () => {
     expect(멈춘까닭(part)).toEqual({ type: 'mismatch', reason: '로그인한 회원이 없다' });
   });
 
+  it('디바이스 할당이 종료돼 끊긴 단계는 끊긴 뒤 틀린 확인 문장 대신 그 사유다 (DRS-F2-07)', () => {
+    const 사유 = 'Device VISION 의 디바이스 할당 시간이 종료되어 실행하지 못했습니다';
+    const 끊긴 = { seq: 1, title: '알림을 연다', status: 'FAIL' as const, durationMs: 1, assertions: [확인('알림이 보인다', 'FAIL')] };
+    expect(멈춘까닭({ seq: 2, status: 'NA', durationMs: 5, mocks: [], steps: [끊긴], error: { message: 사유 } })).toEqual({ type: 'environment', reason: 사유 });
+  });
+
   it('확인 문장이 없으면 단계 오류의 첫 줄이고, 시간 초과로 NA 가 된 단계는 유형 꼬리표만 선다', () => {
     const 오류 = (status: 'FAIL' | 'NA', message: string): TrialResult['parts'][number] => ({ seq: 2, status, durationMs: 5, steps: [], mocks: [], error: { message } });
     expect(멈춘까닭(오류('FAIL', '\u001b[2m\n버튼이 없다\n적용되지 않은 값 연결 — 요청 차단 DELETE **/api/cart'))?.reason).toBe('버튼이 없다');

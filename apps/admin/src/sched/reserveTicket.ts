@@ -6,7 +6,7 @@ export const 예약번호표 = (id: number): string => `sched-${id}`;
 /** 예약 번호표인가 — 실행은 이 번호표의 할당을 반납하지 않는다. 반납하면 Device VISION 이 예약도 닫아 다음 줄이 디바이스를 다시 받지 못한다 (정기실행 §3.16 "반납은 … 한 번이다") */
 export const 예약번호표인가 = (번호표: string): boolean => 번호표.startsWith('sched-');
 
-/** 예약 구간이 지나 Device VISION 이 다음 예약에 디바이스를 넘겼다. 그 디바이스로 보내지 못한 케이스의 사유다 (정기실행 §3.16 "완료 시각을 넘기면") */
+/** 예약 구간이 지나 Device VISION 이 다음 예약에 디바이스를 넘겼다. 그 디바이스로 보내지 못했거나 도는 사이에 끊긴 케이스의 사유다 (정기실행 §3.16 "완료 시각을 넘기면") */
 export const 예약지남 = '예약 시간이 지나 실행하지 못했습니다';
 
 export interface 회차예약 {

@@ -21,6 +21,13 @@ vi.mock('./notify.js', () => ({ notifyRun: vi.fn(async () => undefined) }));
 vi.mock('./traceIngest.js', () => ({ trace적재를맡긴다: vi.fn(async () => undefined) }));
 vi.mock('../apidoc/runCompare.js', () => ({ 실행문서비교: vi.fn(async () => undefined) }));
 vi.mock('./farmToken.js', () => ({ 실행팜토큰: vi.fn(async () => undefined), 실행표시: vi.fn(async () => ({})) }));
+// 정기 실행 회차의 예약이다. 테스트가 표를 채운다. 예약 번호표의 할당은 회차가 반납한다
+const 예약표 = vi.hoisted(() => new Map<string, { 번호표: string; 끝: number }>());
+vi.mock('../sched/reserveRun.js', async (원본) => {
+  const 진짜 = await 원본<typeof import('../sched/reserveRun.js')>();
+  const 실행이놓는다: typeof 진짜.실행이놓는다 = async (...것) => (것[5].startsWith('sched-') ? undefined : 진짜.실행이놓는다(...것));
+  return { ...진짜, 회차예약들: async () => 예약표, 실행이놓는다 };
+});
 vi.mock('./prep.js', () => ({
   준비를끊는다: vi.fn(),
   준비실패로닫는다: vi.fn(async () => true),
@@ -213,6 +220,117 @@ describe('dispatch 의 프로시저 실행 단위', () => {
 
     expect(vi.mocked(finishItem).mock.calls.map(([번호]) => 번호)).toEqual([9]);
     expect(vi.mocked(finishExec).mock.calls.map(([번호]) => 번호)).toEqual([50]);
+  });
+});
+
+describe('도는 동안 디바이스 할당이 종료됐을 때', () => {
+  const 팜 = 'http://farm.test';
+  const 예약지남 = '예약 시간이 지나 실행하지 못했습니다';
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    process.env.DEVICE_FARM_URL = 팜;
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    delete process.env.DEVICE_FARM_URL;
+    예약표.clear();
+    러너.mockReset();
+    vi.mocked(callRunner).mockReset();
+    vi.mocked(finishExec).mockClear();
+    vi.mocked(finishItem).mockClear();
+  });
+
+  /** 할당을 1분 남기고 준다. 뒤에 다른 예약이 있어 연장도, 같은 번호표로 다시 요청하는 것도 거절한다. 다시 요청한 수를 돌려준다 */
+  function 종료되는팜(): { 다시: () => number } {
+    let 할당 = 0;
+    vi.stubGlobal('fetch', async (주소: string | URL | Request, 설정?: RequestInit) => {
+      const 길 = String(주소).replace(팜, '');
+      const 답 = (status: number, value: object) => new Response(JSON.stringify({ value }), { status });
+      if (설정?.method !== 'POST') return 답(200, {});
+      if (길 !== '/api/devices/acquire' && 길 !== '/api/devices/R1/hold') return 답(409, { refused: '15:30 부터 kim 예약이 있어 그 앞까지만 씁니다' });
+      return (할당 += 1) === 1 ? 답(200, { held: { serial: 'R1', until: 5_060_000, now: 5_000_000 } }) : 답(409, { refused: '번호표가 다른 사용입니다' });
+    });
+    return { 다시: () => 할당 - 1 };
+  }
+  const 끊김 = { message: '비전에 없는 세션: d7c23df1', stack: 'WebDriverError: 비전에 없는 세션: d7c23df1\n    at back' };
+  const 절차 = { seq: 2, title: '뒤로 간다', status: 'FAIL' as const, durationMs: 1, assertions: [], error: 끊김 };
+  /** 첫 케이스는 Pass, 둘째는 세션이 끊겨 Fail, 셋째는 둘째에 막혀 Blocked 로 답한다. 도는 데 흐른ms 가 걸린다 */
+  const 끊기는러너 = (흐른ms: number) => async (요청: ExecuteRequest): Promise<ExecuteResponse> => {
+    vi.setSystemTime(Date.now() + 흐른ms);
+    const 답 = 러너답(요청);
+    답.results[1] = { ...답.results[1]!, status: 'FAIL', steps: [절차], error: 끊김 };
+    답.results[2] = { ...답.results[2]!, status: 'NA', error: { message: 'BLOCKED' }, blockedBy: 답.results[1].tcId };
+    return 답;
+  };
+  const 저장한것 = () => vi.mocked(finishExec).mock.calls.map(([번호, 답]) => [번호, 답.results.map((r) => [r.status, r.error?.message, r.blockedBy])]);
+
+  it('예약 시간에 끊긴 프로시저는 Pass 를 두고 Fail · Blocked 를 예약 시간이 지났다는 미실행으로 저장한다. 남은 프로시저도 같은 사유다 (실행 21467)', async () => {
+    예약표.set('R1', { 번호표: 'sched-7', 끝: Date.now() + 60_000 });
+    종료되는팜();
+    러너.mockImplementation(끊기는러너(120_000));
+
+    await dispatch(9401, [...셋(), 케이스(61, 'XDP-FN-201', { execId: 60, procId: 'XDP-TP-002' })].map((c) => ({ ...c, 고른: ['R1'] })));
+
+    expect(러너).toHaveBeenCalledTimes(1);
+    expect(저장한것()).toEqual([
+      [50, [['PASS', undefined, undefined], ['NA', 예약지남, undefined], ['NA', 예약지남, undefined]]],
+      [60, [['NA', 예약지남, undefined]]],
+    ]);
+    // 어디까지 갔고 무슨 오류로 끊겼는지는 상세에 남는다
+    const 끊긴 = vi.mocked(finishExec).mock.calls[0]![1].results[1]!;
+    expect(끊긴.steps).toEqual([절차]);
+    expect(끊긴.error?.stack).toBe(끊김.stack);
+  });
+
+  it('할당이 종료되기 전에 난 Fail 과 그 Fail 에 막힌 Blocked 는 그대로 저장한다. 종료된 뒤 끊긴 케이스와 가지 못한 케이스만 미실행이다', async () => {
+    종료되는팜();
+    const 시작 = Date.now();
+    const 깨진절차 = (초: number, 더 = {}) => ({ seq: 초, title: '확인한다', status: 'FAIL' as const, startedAt: new Date(시작 + 초 * 1_000).toISOString(), durationMs: 1_000, assertions: [], ...더 });
+    러너.mockImplementation(async (요청) => {
+      vi.setSystemTime(시작 + 120_000);
+      const 결과 = [
+        // 할당은 60초에 종료된다. 10초에 값이 틀렸고, 다음 케이스는 20초에 그 탓으로 준비가 깨졌다
+        { status: 'FAIL' as const, steps: [깨진절차(10)] },
+        { status: 'NA' as const, steps: [깨진절차(20, { error: { message: '단추를 찾지 못했다' } })], error: { message: 'BLOCKED' }, blockedBy: 'XDP-FN-101' },
+        { status: 'FAIL' as const, steps: [깨진절차(61, { error: 끊김 })], error: 끊김 },
+        // kit 은 가까운 앞 케이스의 막은 케이스를 물려준다. 못 간 이유는 할당 종료다
+        { status: 'NA' as const, steps: [], error: { message: 'BLOCKED' }, blockedBy: 'XDP-FN-101' },
+      ];
+      return { historyId: 요청.historyId, durationMs: 1, results: 요청.cases.map(({ tcId }, i) => ({ tcId, durationMs: 1, ...결과[i]! })) };
+    });
+
+    await dispatch(9404, [...셋(), 케이스(54, 'XDP-FN-104')]);
+
+    const 종료 = 'Device VISION 의 디바이스 할당 시간이 종료되어 실행하지 못했습니다';
+    expect(저장한것()).toEqual([[50, [['FAIL', undefined, undefined], ['NA', 'BLOCKED', 'XDP-FN-101'], ['NA', 종료, undefined], ['NA', 종료, undefined]]]]);
+  });
+
+  it('할당이 살아 있을 때 난 "비전에 없는 세션"은 Fail · Blocked 그대로 저장하고 Device VISION 에 묻지 않는다', async () => {
+    const 팜가짜 = 종료되는팜();
+    러너.mockImplementation(끊기는러너(0));
+
+    await dispatch(9402, 셋());
+
+    expect(저장한것()).toEqual([[50, [['PASS', undefined, undefined], ['FAIL', 끊김.message, undefined], ['NA', 'BLOCKED', 'XDP-FN-102']]]]);
+    expect(팜가짜.다시()).toBe(0);
+  });
+
+  it('옛 형태 케이스도 같다. 예약이 아닌 실행이면 할당 시간이 종료됐다는 사유다', async () => {
+    종료되는팜();
+    vi.mocked(callRunner).mockImplementation(async (_runId, item) => {
+      vi.setSystemTime(Date.now() + 120_000);
+      return { historyId: item.historyId, status: 'FAIL', durationMs: 1, steps: [], error: 끊김 };
+    });
+    const 옛 = 케이스(9, 'XDP-FN-301', { execId: 9 });
+    delete 옛.procId;
+
+    await dispatch(9403, [옛]);
+
+    expect(vi.mocked(finishItem).mock.calls.map(([번호, r]) => [번호, r.status, r.error])).toEqual([
+      [9, 'NA', { message: 'Device VISION 의 디바이스 할당 시간이 종료되어 실행하지 못했습니다', stack: 끊김.stack }],
+    ]);
   });
 });
 

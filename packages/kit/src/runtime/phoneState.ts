@@ -1,5 +1,5 @@
 // 폰 상태 구간 — 화면 방향 · 네트워크 · 가짜 위치 · 어두운 화면 · 글자 크기를 구간 안에서만 바꾸고 끝나면(던져도) 앞 값으로 되돌린다 · 폰 시각 읽기 (도메인/러너 §5.2 「범용 앱 부품」 APP-F3-09)
-// 같은 폰을 다음 실행이 쓰는데 팜은 이 상태들을 돌려받을 때 되돌리지 않는다. 그래서 바꾸기 전에 되돌릴 요청을 연결 번호 파일 옆에 적어 두고,
+// 같은 할당의 다음 케이스가 이 폰을 그대로 쓰고, Device VISION 은 폰을 반납받을 때만 기준값으로 맞춘다(2026-12-23 CTL-F9-09). 그래서 바꾸기 전에 되돌릴 요청을 연결 번호 파일 옆에 적어 두고,
 // 케이스 프로세스가 구간 도중에 죽으면 러너가 연결을 닫기 전에 그 파일대로 되돌린다(apps/runner/src/appSession.ts)
 
 import { mkdir, rm, writeFile } from 'node:fs/promises';
@@ -29,7 +29,7 @@ interface 할것 {
 }
 
 const 오류글 = (err: unknown): string => (err instanceof Error ? err.message : String(err));
-const 실행 = (script: string, arg: Record<string, unknown> = {}): 폰요청 => ({ 경로: 'execute/sync', 본문: { script, args: [arg] } });
+const 실행 = (script: string, arg: Record<string, unknown>): 폰요청 => ({ 경로: 'execute/sync', 본문: { script, args: [arg] } });
 const 방향요청 = (orientation: string): 폰요청 => ({ 경로: 'orientation', 본문: { orientation } });
 const 글자크기셸 = (args: string[]): 폰요청 => 실행('mobile: shell', { command: 'settings', args });
 
@@ -70,7 +70,8 @@ async function 짓는다(driver: AppDriver, 바꿀: 폰상태): Promise<할것[]
   if (바꿀.위치 !== undefined) {
     const { 위도, 경도 } = 바꿀.위치;
     // Appium Settings 가 가짜 위치를 내는 동안만 바뀐다 — 거두면 폰의 진짜 위치로 돌아가 앞 값을 읽을 것이 없다
-    목록.push({ 못함: '위치를 변경하지 못했다', 무엇: '위치', 바꾸기: [실행('mobile: setGeolocation', { latitude: 위도, longitude: 경도 })], 되돌리기: [실행('mobile: resetGeolocation')] });
+    // 거두기는 그 위치 서비스를 멈추는 것이다. mobile: resetGeolocation 은 드라이버 결함으로 아무 일도 안 한다 (appium-android-driver 14.2.0)
+    목록.push({ 못함: '위치를 변경하지 못했다', 무엇: '위치', 바꾸기: [실행('mobile: setGeolocation', { latitude: 위도, longitude: 경도 })], 되돌리기: [실행('mobile: stopService', { component: 'io.appium.settings/.LocationService' })] });
   }
   if (바꿀.어두운화면 !== undefined) {
     const 앞 = String(await 읽는다(driver, '어두운 화면 설정을 못 읽었다', 실행('mobile: getUiMode', { mode: 'night' })));
@@ -113,6 +114,8 @@ async function 되돌린다(driver: AppDriver, 목록: 할것[], 못해도지운
       try {
         await 보낸다(driver, r);
       } catch (err) {
+        // 위치 서비스가 이미 멈춰 있으면 드라이버가 이 글로 던진다. 거둘 가짜 위치가 없으니 되돌린 것으로 본다
+        if (오류글(err).includes('Service not stopped: was not running')) continue;
         못한.push(`${x.무엇}: ${오류글(err)}`);
       }
     }
