@@ -17,7 +17,7 @@ import { 스모크뒤 } from './buildRun.js';
 import { 디바이스로돌린다 } from './devicesRun.js';
 import { 단위로묶는다, 단위를닫는다, 단위를돌린다, 도는동안늘린다, type 실행단위 } from './execUnit.js';
 import { 잡기를늘린다, 팜주소 } from './farm.js';
-import { 할당끝난이유 } from './farmAcquire.js';
+import { 할당끝난이유, type 할당끝남 } from './farmAcquire.js';
 import { 실행팜토큰, 실행표시 } from './farmToken.js';
 import { notifyRun } from './notify.js';
 import { PC로, PC기다림_ms } from './pcFarm.js';
@@ -73,7 +73,7 @@ export function markAborted(runId: number): void {
   준비를끊는다(runId);
 }
 
-const runOne = (runId: number, 단위: 실행단위, 잡은폰?: 잡은폰, 끝난이유?: () => Promise<string | undefined>): Promise<void> =>
+const runOne = (runId: number, 단위: 실행단위, 잡은폰?: 잡은폰, 끝난이유?: () => Promise<할당끝남 | undefined>): Promise<void> =>
   단위를돌린다(runId, 단위, () => 멈춘실행.has(runId), 잡은폰, 끝난이유);
 
 async function 빌드파일(buildId: number): Promise<string | null> {
@@ -112,15 +112,15 @@ async function PC실행(runId: number, 단위들: 실행단위[]): Promise<void>
         const 늘리기 = async (): Promise<void> => {
           pc.끝 = (await 잡기를늘린다(팜, pc.serial, fetch, await 다시받기(), pc.번호표)) ?? pc.끝;
         };
-        const 끝난이유 = async (): Promise<string | undefined> => 할당끝난이유(팜, pc, await 다시받기(), fetch, 표시);
+        const 끝난이유 = async (): Promise<할당끝남 | undefined> => 할당끝난이유(팜, pc, await 다시받기(), fetch, 표시);
         for (const 단위 of 단위들) {
           if (멈춘실행.has(runId)) return;
           const 지금 = await 다시받기();
           await 늘리기();
           // 폰과 같다. 이미 종료됐으면 이 단위부터 보내지 않고, 도는 사이에 종료되면 저장하기 전에 다시 본다 (실행 §3.2 "할당이 종료되면")
-          const 이유 = await 끝난이유();
-          if (이유 !== undefined) {
-            await 단위를닫는다(단위, 이유);
+          const 끝남 = await 끝난이유();
+          if (끝남 !== undefined) {
+            await 단위를닫는다(단위, 끝남.이유);
             continue;
           }
           await 도는동안늘린다(

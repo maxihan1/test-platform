@@ -11,7 +11,7 @@ import type { 엔진칸 } from '../execution/engineField.js';
 import { 대상줄읽기 } from '../authoring/reverse.js';
 import { testsRoot } from '../catalog/scanner.js';
 import { type 요청표시, 잡기를늘린다, 팜주소, 폰을돌려준다 } from '../execution/farm.js';
-import { 끊긴결과를고친다, 할당끝난이유 } from '../execution/farmAcquire.js';
+import { 끊긴결과를고친다, 할당끝난이유, type 할당끝남 } from '../execution/farmAcquire.js';
 import { 실행팜토큰, 실행표시 } from '../execution/farmToken.js';
 import { type 빌드행, 최신빌드 } from '../execution/buildFile.js';
 import { 최신PC빌드파일 } from '../execution/pcTrial.js';
@@ -214,9 +214,9 @@ async function 상태돌기(재: 실행재료, s: 도는실행, seq: number, 폰
     for (const [i, 단위] of 단위들.entries()) {
       if (s.멈춤) break;
       할당.끝 = (await 잡기를늘린다(재.팜, 폰.serial, fetch, 재.토큰, 번호표)) ?? 할당.끝;
-      const 이유 = await 끝난이유();
-      if (이유 !== undefined) {
-        for (const c of 단위들.slice(i).flat()) await 케이스끝(c.id, { status: 'NA', failedStep: null, steps: [], error: { message: 이유 }, checkState: null });
+      const 끝남 = await 끝난이유();
+      if (끝남 !== undefined) {
+        for (const c of 단위들.slice(i).flat()) await 케이스끝(c.id, { status: 'NA', failedStep: null, steps: [], error: { message: 끝남.이유 }, checkState: null });
         break;
       }
       if (단위[0]!.execId === null) await 케이스돌기(상태재, s, seq, 폰.serial, 단위[0]!, 끝난이유);
@@ -232,7 +232,7 @@ async function 상태돌기(재: 실행재료, s: 도는실행, seq: number, 폰
   }
 }
 
-async function 케이스돌기(재: 실행재료, s: 도는실행, seq: number, serial: string, c: 실행케이스, 끝난이유: () => Promise<string | undefined>): Promise<void> {
+async function 케이스돌기(재: 실행재료, s: 도는실행, seq: number, serial: string, c: 실행케이스, 끝난이유: () => Promise<할당끝남 | undefined>): Promise<void> {
   const 재료 = 재.케이스.get(c.tcId);
   // 지워졌거나 폰에서 안 도는 케이스 — 세트에는 남고 실행 때 건너뛴다 (§3.13 「호환성 세트」)
   if (재료 === undefined) {

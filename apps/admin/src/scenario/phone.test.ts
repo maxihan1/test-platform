@@ -127,6 +127,21 @@ describe('팜폰으로돌린다: 도는 사이에 디바이스 할당이 종료�
     ]);
   });
 
+  it('할당이 종료되기 전에 Fail 난 케이스가 있으면 그 케이스와 단계 · 시나리오는 Fail 그대로이고, 끊긴 케이스만 미실행이다', async () => {
+    종료되는팜();
+    const 시작 = Date.now();
+    // 할당은 60초에 종료된다. 001 은 10초에 값이 틀렸고 002 는 61초에 끊겼다
+    const 절차 = (tcId: string, seq: number, 초: number) => ({ seq, tcId, title: '확인한다', status: 'FAIL' as const, startedAt: new Date(시작 + 초 * 1_000).toISOString(), durationMs: 1_000, assertions: [] });
+    const cases = [
+      { tcId: 'DMA-001', status: 'FAIL' as const, durationMs: 1 },
+      { tcId: 'DMA-002', status: 'FAIL' as const, durationMs: 1, error: 끊김 },
+    ];
+    const r = await 돌린다(요청([true, true]), 보내기(120_000, [부품(1, { status: 'FAIL', error: 끊김, steps: [절차('DMA-001', 1, 10), 절차('DMA-002', 2, 61)], cases }), 안돎(2)]));
+
+    expect(결과(r)).toEqual(['FAIL', [['FAIL', 끊김.message], ['NA', 'NOT_RUN']]]);
+    expect(r.parts[0]!.cases).toEqual([cases[0], { tcId: 'DMA-002', status: 'NA', durationMs: 1, error: { message: 'Device VISION 의 디바이스 할당 시간이 종료되어 실행하지 못했습니다', stack: 끊김.stack } }]);
+  });
+
   it('할당이 살아 있거나 깨진 것이 PC 창에서 도는 웹 단계면 Fail 그대로다', async () => {
     종료되는팜();
     const 앱깨짐 = [부품(1, { status: 'FAIL', error: 끊김 })];

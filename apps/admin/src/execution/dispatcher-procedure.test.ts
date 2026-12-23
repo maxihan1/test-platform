@@ -284,6 +284,29 @@ describe('도는 동안 디바이스 할당이 종료됐을 때', () => {
     expect(끊긴.error?.stack).toBe(끊김.stack);
   });
 
+  it('할당이 종료되기 전에 난 Fail 과 그 Fail 에 막힌 Blocked 는 그대로 저장한다. 종료된 뒤 끊긴 케이스와 가지 못한 케이스만 미실행이다', async () => {
+    종료되는팜();
+    const 시작 = Date.now();
+    const 깨진절차 = (초: number, 더 = {}) => ({ seq: 초, title: '확인한다', status: 'FAIL' as const, startedAt: new Date(시작 + 초 * 1_000).toISOString(), durationMs: 1_000, assertions: [], ...더 });
+    러너.mockImplementation(async (요청) => {
+      vi.setSystemTime(시작 + 120_000);
+      const 결과 = [
+        // 할당은 60초에 종료된다. 10초에 값이 틀렸고, 다음 케이스는 20초에 그 탓으로 준비가 깨졌다
+        { status: 'FAIL' as const, steps: [깨진절차(10)] },
+        { status: 'NA' as const, steps: [깨진절차(20, { error: { message: '단추를 찾지 못했다' } })], error: { message: 'BLOCKED' }, blockedBy: 'XDP-FN-101' },
+        { status: 'FAIL' as const, steps: [깨진절차(61, { error: 끊김 })], error: 끊김 },
+        // kit 은 가까운 앞 케이스의 막은 케이스를 물려준다. 못 간 이유는 할당 종료다
+        { status: 'NA' as const, steps: [], error: { message: 'BLOCKED' }, blockedBy: 'XDP-FN-101' },
+      ];
+      return { historyId: 요청.historyId, durationMs: 1, results: 요청.cases.map(({ tcId }, i) => ({ tcId, durationMs: 1, ...결과[i]! })) };
+    });
+
+    await dispatch(9404, [...셋(), 케이스(54, 'XDP-FN-104')]);
+
+    const 종료 = 'Device VISION 의 디바이스 할당 시간이 종료되어 실행하지 못했습니다';
+    expect(저장한것()).toEqual([[50, [['FAIL', undefined, undefined], ['NA', 'BLOCKED', 'XDP-FN-101'], ['NA', 종료, undefined], ['NA', 종료, undefined]]]]);
+  });
+
   it('할당이 살아 있을 때 난 "비전에 없는 세션"은 Fail · Blocked 그대로 저장하고 Device VISION 에 묻지 않는다', async () => {
     const 팜가짜 = 종료되는팜();
     러너.mockImplementation(끊기는러너(0));

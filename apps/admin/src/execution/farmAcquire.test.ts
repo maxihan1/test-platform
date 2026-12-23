@@ -91,7 +91,7 @@ describe('번호잡기: 정기 실행 예약 번호표 (정기실행 §3.16 "회
 describe('할당끝난이유', () => {
   const 묻는다 = async (d: { serial: string; 번호표: string; 끝?: number }, 다시답: () => Response | Promise<Response>) => {
     const 부르기 = vi.fn(async () => 다시답());
-    return { 이유: await 할당끝난이유(팜, d, undefined, 부르기 as unknown as typeof fetch), 물은수: 부르기.mock.calls.length };
+    return { 이유: (await 할당끝난이유(팜, d, undefined, 부르기 as unknown as typeof fetch))?.이유, 물은수: 부르기.mock.calls.length };
   };
   const 거절 = () => 답(409, { refused: '번호표가 다른 사용입니다' });
   const 지남 = () => Date.now() - 1;
@@ -99,6 +99,12 @@ describe('할당끝난이유', () => {
   it('사용 종료 시각이 지난 뒤 VISION 이 같은 번호표를 거절하면 종료된 것이다. 예약 번호표면 예약 시간이, 아니면 할당 시간이 지났다는 문장이다', async () => {
     expect(await 묻는다({ serial: 'R1', 번호표: 'sched-7', 끝: 지남() }, 거절)).toEqual({ 이유: '예약 시간이 지나 실행하지 못했습니다', 물은수: 1 });
     expect(await 묻는다({ serial: 'R1', 번호표: 'uuid-1', 끝: 지남() }, 거절)).toEqual({ 이유: 'Device VISION 의 디바이스 할당 시간이 종료되어 실행하지 못했습니다', 물은수: 1 });
+  });
+
+  it('종료된 때는 응답이 오는 동안을 빼려고 받은 종료 시각보다 5초 앞이다', async () => {
+    const 끝 = Date.now() + 3_000;
+    const 끝남 = await 할당끝난이유(팜, { serial: 'R1', 번호표: 'uuid-1', 끝 }, undefined, (async () => 거절()) as unknown as typeof fetch);
+    expect(끝남?.때).toBe(끝 - 5_000);
   });
 
   it('사용 종료 시각이 남았거나 그 시각을 모르면(옛 VISION) 묻지 않고 살아 있다고 본다', async () => {
@@ -128,12 +134,36 @@ describe('끊긴결과를고친다', () => {
     // 확인 문장이 틀린 Fail 은 항목 오류가 없다
     const 고칠 = [결과('FAIL'), 결과('FAIL', { error: { message: '비전에 없는 세션' } }), 결과('NA', { error: { message: 'BLOCKED' }, blockedBy: 'XT-FN-002' })];
 
-    expect(await 끊긴결과를고친다([...그대로, ...고칠], async () => '이유')).toEqual([
+    expect(await 끊긴결과를고친다([...그대로, ...고칠], async () => ({ 이유: '이유', 때: 0 }))).toEqual([
       ...그대로,
       결과('NA', { error: { message: '이유' } }),
       결과('NA', { error: { message: '이유', stack: '비전에 없는 세션' } }),
       결과('NA', { error: { message: '이유' } }),
     ]);
+  });
+
+  it('할당이 종료되기 전에 깨진 결과는 그대로 둔다. 처음 깨진 절차가 끝난 때로 보고, 절차 밖에서 깨졌으면 케이스가 끝난 때로 본다', async () => {
+    const 때 = Date.parse('2026-12-23T06:30:00Z');
+    const 시각 = (초: number) => new Date(때 + 초 * 1_000).toISOString();
+    const 절차 = (초: number, status: 'PASS' | 'FAIL' = 'FAIL') => ({ seq: 1, title: '확인한다', status, startedAt: 시각(초), durationMs: 1_000, assertions: [] });
+    const 막힘 = { error: { message: 'BLOCKED' }, blockedBy: 'XT-FN-002' };
+    const 그대로 = [
+      결과('FAIL', { steps: [절차(-60)], finishedAt: 시각(-50) }),
+      // 확인이 먼저 틀리고 뒤 절차에서 끊겼다. 끊기지 않았어도 Fail 이다
+      결과('FAIL', { steps: [절차(-60), 절차(5)], finishedAt: 시각(6), error: { message: '비전에 없는 세션' } }),
+      결과('FAIL', { finishedAt: 시각(-1) }),
+      결과('NA', { steps: [절차(-60)], finishedAt: 시각(-50), ...막힘 }),
+    ];
+    const 끊긴 = [
+      // 종료 전에 시작한 절차가 도는 사이에 끊겼다
+      결과('FAIL', { steps: [절차(-10, 'PASS'), 절차(-0.5)], finishedAt: 시각(1) }),
+      결과('FAIL', { finishedAt: 시각(1) }),
+      결과('NA', { steps: [절차(1)], finishedAt: 시각(2), ...막힘 }),
+    ];
+
+    const 고친 = await 끊긴결과를고친다([...그대로, ...끊긴], async () => ({ 이유: '이유', 때 }));
+    expect(고친.slice(0, 4)).toEqual(그대로);
+    expect(고친.slice(4).map((r) => [r.status, r.error?.message, r.blockedBy])).toEqual(끊긴.map(() => ['NA', '이유', undefined]));
   });
 
   it('바꿀 결과가 없으면 할당이 종료됐는지 묻지 않고, 종료되지 않았으면 받은 결과 그대로다', async () => {

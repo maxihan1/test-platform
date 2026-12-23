@@ -7,7 +7,7 @@ import { type 회차예약, 예약이지났나, 예약지남 } from '../sched/re
 
 import { 도는동안늘린다, 단위를닫는다, type 실행단위 } from './execUnit.js';
 import { 거를패키지, 이서버가쓰는중, 잡기를늘린다, 팜주소, type 잡은디바이스 } from './farm.js';
-import { 번호잡기, 조건잡기, 할당끝난이유 } from './farmAcquire.js';
+import { 번호잡기, 조건잡기, 할당끝난이유, type 할당끝남 } from './farmAcquire.js';
 import { 실행팜토큰, 실행표시 } from './farmToken.js';
 import { 디바이스를놓는다, 디바이스를바로잡는다, 이서버가쥐었나 } from './phone.js';
 import type { 잡은폰 } from './runner.js';
@@ -27,8 +27,8 @@ export const 두대못받음 = '멀티 디바이스 케이스에 필요한 디�
 export interface 디바이스실행설정 {
   runId: number;
   멈췄나: () => boolean;
-  /** 실행 단위 하나를 그 디바이스로 보낸다 — 던지지 않는다(단위를돌린다). 끝난이유는 그 디바이스의 할당이 종료됐으면 이유를 준다 */
-  돌기: (단위: 실행단위, 폰: 잡은폰 | undefined, 끝난이유?: () => Promise<string | undefined>) => Promise<void>;
+  /** 실행 단위 하나를 그 디바이스로 보낸다 — 던지지 않는다(단위를돌린다). 끝난이유는 그 디바이스의 할당이 종료됐으면 이유와 때를 준다 */
+  돌기: (단위: 실행단위, 폰: 잡은폰 | undefined, 끝난이유?: () => Promise<할당끝남 | undefined>) => Promise<void>;
   부르기?: typeof fetch;
   쉬기?: (ms: number) => Promise<void>;
 }
@@ -152,11 +152,11 @@ export async function 디바이스로돌린다(단위들: readonly 실행단위[
   const 늘리기 = async (목록: readonly 잡은디바이스[]): Promise<void> => {
     for (const d of 목록) d.끝 = (await 잡기를늘린다(팜, d.serial, 부르기, await 다시받기(), d.번호표)) ?? d.끝;
   };
-  // 쓰는 디바이스 가운데 하나라도 할당이 종료됐으면 그 이유 (실행 §3.2 "할당이 종료되면")
-  const 끝난이유 = async (쓰는: readonly 잡은디바이스[]): Promise<string | undefined> => {
+  // 쓰는 디바이스 가운데 하나라도 할당이 종료됐으면 그 이유와 때 (실행 §3.2 "할당이 종료되면")
+  const 끝난이유 = async (쓰는: readonly 잡은디바이스[]): Promise<할당끝남 | undefined> => {
     for (const d of 쓰는) {
-      const 이유 = await 할당끝난이유(팜, d, await 다시받기(), 부르기, 표시);
-      if (이유 !== undefined) return 이유;
+      const 끝남 = await 할당끝난이유(팜, d, await 다시받기(), 부르기, 표시);
+      if (끝남 !== undefined) return 끝남;
     }
     return undefined;
   };
@@ -165,8 +165,8 @@ export async function 디바이스로돌린다(단위들: readonly 실행단위[
     const 지금 = await 다시받기();
     await 늘리기(쓰는);
     // 이미 종료됐으면 이 단위부터 보내지 않고, 도는 사이에 종료되면 저장하기 전에 다시 본다
-    const 이유 = await 끝난이유(쓰는);
-    if (이유 !== undefined) return 단위를닫는다(u, 이유);
+    const 끝남 = await 끝난이유(쓰는);
+    if (끝남 !== undefined) return 단위를닫는다(u, 끝남.이유);
     const 폰: 잡은폰 = { udid: d.serial, 토큰: 지금, 화면: d.화면, 이름: d.이름, ...(둘째 !== undefined && { udid2: 둘째.serial }) };
     await 도는동안늘린다(() => 늘리기(쓰는), () => 돌기(u, 폰, () => 끝난이유(쓰는)));
   };
@@ -255,7 +255,7 @@ async function 자리마다돈다(
   묶음들: readonly 묶음[],
   잡은: readonly 잡은디바이스[],
   멈췄나: () => boolean,
-  끝난이유: (d: 잡은디바이스) => Promise<string | undefined>,
+  끝난이유: (d: 잡은디바이스) => Promise<할당끝남 | undefined>,
   단위돌기: (u: 실행단위, d: 잡은디바이스) => Promise<void>,
   다돈뒤: (d: 잡은디바이스, k: number) => Promise<void>,
 ): Promise<{ 단위들: 실행단위[]; 이유: string }> {
@@ -265,7 +265,7 @@ async function 자리마다돈다(
   const 다음 = async (d: 잡은디바이스, k: number): Promise<묶음 | undefined> => {
     const 끝남 = await 끝난이유(d);
     if (끝남 === undefined) return 자리들[k]!.shift() ?? [...자리들].filter((l) => l.length > 0).sort((a, b) => 남은시간(b) - 남은시간(a))[0]?.pop();
-    이유 = 끝남;
+    이유 = 끝남.이유;
     return undefined;
   };
   await Promise.all(

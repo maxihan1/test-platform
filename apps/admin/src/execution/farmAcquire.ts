@@ -70,16 +70,28 @@ export async function 조건잡기(
 // 예약이 아닌 실행의 사유다. "Device VISION" 으로 시작해야 대시보드가 환경 오류로 집계한다 (reporting/failureType.ts 러너사유)
 const 할당종료 = 'Device VISION 의 디바이스 할당 시간이 종료되어 실행하지 못했습니다';
 
+/** 할당이 종료된 이유와 때(이 서버 시계 ms). 그 때보다 먼저 깨진 케이스는 끊긴 것이 아니다 */
+export interface 할당끝남 {
+  이유: string;
+  때: number;
+}
+
+// 사용 종료 시각은 응답을 받은 때를 기준으로 옮긴 값이라 응답이 오는 동안만큼 실제보다 늦다. 끊기자마자 난 Fail 을 종료 전의 Fail 로 보지 않게 이만큼 앞당겨 본다
+const 종료여유_ms = 5_000;
+
 /**
- * 디바이스 할당이 종료됐으면 그 이유, 아직 쥐고 있으면 undefined 다. 끝은 이 실행이 받은 사용 시작 · 연장 응답의 값이라, 1분 점검(회차예약늘리기)이 먼저 연장했으면 옛 값이다.
+ * 디바이스 할당이 종료됐으면 그 이유와 때, 아직 쥐고 있으면 undefined 다. 끝은 이 실행이 받은 사용 시작 · 연장 응답의 값이라, 1분 점검(회차예약늘리기)이 먼저 연장했으면 옛 값이다.
  * 그래서 끝이 지났으면 같은 번호표로 다시 요청해 지금 할당의 끝을 읽는다(같은 번호표는 지금 할당을 그대로 돌려준다). VISION 이 거절(409)할 때만 종료됐다고 본다.
  * 다른 예약이나 다른 사용자가 디바이스를 가져간 것이다. 닿지 못하면 모르는 것이라 종료됐다고 하지 않는다 (실행 §3.2 "할당이 종료되면" · 정기실행 §3.16 "완료 시각을 넘기면")
  */
-export async function 할당끝난이유(팜: string, d: 쥔할당, 토큰: string | undefined, 부르기: typeof fetch = fetch, 표시?: 요청표시): Promise<string | undefined> {
-  if (d.끝 === undefined || Date.now() < d.끝) return undefined;
+// ponytail: 1분 점검이 연장한 할당에서 실행 단위 하나가 연장 전 끝부터 종료될 때까지(30분 넘게) 이어 돌면 때가 옛 값이다. 그 사이 난 Fail 도 끊긴 것으로 본다. 그런 단위가 생기면 도는 동안에도 끝을 다시 읽는다
+export async function 할당끝난이유(팜: string, d: 쥔할당, 토큰: string | undefined, 부르기: typeof fetch = fetch, 표시?: 요청표시): Promise<할당끝남 | undefined> {
+  if (d.끝 === undefined) return undefined;
+  const 때 = d.끝 - 종료여유_ms;
+  if (Date.now() < 때) return undefined;
   try {
     const 답 = await 잡는다(팜, d.serial, 부르기, 30, 토큰, d.번호표, 표시);
-    if ('거절' in 답) return 답.상태 !== 409 ? undefined : 예약번호표인가(d.번호표) ? 예약지남 : 할당종료;
+    if ('거절' in 답) return 답.상태 !== 409 ? undefined : { 이유: 예약번호표인가(d.번호표) ? 예약지남 : 할당종료, 때 };
     d.끝 = 답.끝;
   } catch (err) {
     console.error(`[farm] 디바이스 ${d.serial} 의 사용 종료 시각을 다시 읽지 못했다: ${err instanceof Error ? err.message : String(err)}`);
@@ -87,18 +99,28 @@ export async function 할당끝난이유(팜: string, d: 쥔할당, 토큰: stri
   return undefined;
 }
 
+type 볼결과 = Pick<CaseResult, 'status' | 'error' | 'blockedBy'> & Partial<Pick<CaseResult, 'steps' | 'finishedAt'>>;
+
+// 깨진 때(ms). 처음 깨진 절차가 끝난 때고, 절차 밖에서 깨졌으면 케이스가 끝난 때다. 가지 못한 케이스처럼 모르면 NaN 이다
+function 깨진때(r: 볼결과): number {
+  const 절차 = r.steps?.find((s) => s.status === 'FAIL');
+  return 절차?.startedAt === undefined ? Date.parse(r.finishedAt ?? '') : Date.parse(절차.startedAt) + 절차.durationMs;
+}
+
 /**
  * 결과를 저장하기 전에 부른다. 그 결과를 낸 디바이스의 할당이 종료됐으면 Fail · Blocked 를 이유를 적은 미실행으로 바꾼다.
- * VISION 이 세션을 닫아 끊긴 것이지 제품 결함이 아니다. Pass 와 그 밖의 미실행은 그대로 둔다.
+ * VISION 이 세션을 닫아 끊긴 것이지 제품 결함이 아니다. Pass 와 그 밖의 미실행은 그대로 둔다. 종료되기 전에 깨진 것도 그대로다. 진짜 Fail 을 가리지 않는다.
  * 절차는 남기고 원래 오류는 stack 으로 옮긴다. 어디까지 갔고 무슨 오류로 끊겼는지 상세에서 본다
  */
-export async function 끊긴결과를고친다<R extends Pick<CaseResult, 'status' | 'error' | 'blockedBy'>>(결과들: R[], 끝난이유: (() => Promise<string | undefined>) | undefined): Promise<R[]> {
+export async function 끊긴결과를고친다<R extends 볼결과>(결과들: R[], 끝난이유: (() => Promise<할당끝남 | undefined>) | undefined): Promise<R[]> {
   const 끊겼을수있나 = (r: R): boolean => r.status === 'FAIL' || 판정아닌이유를가른다(r.status, r.error?.message) === 'BLOCKED';
   if (!결과들.some(끊겼을수있나)) return 결과들;
-  const 이유 = await 끝난이유?.();
-  if (이유 === undefined) return 결과들;
+  const 끝남 = await 끝난이유?.();
+  if (끝남 === undefined) return 결과들;
   return 결과들.map((r) =>
-    끊겼을수있나(r) ? { ...r, status: 'NA' as const, blockedBy: undefined, error: { message: 이유, stack: r.status === 'FAIL' ? (r.error?.stack ?? r.error?.message) : undefined } } : r,
+    !끊겼을수있나(r) || 깨진때(r) < 끝남.때
+      ? r
+      : { ...r, status: 'NA' as const, blockedBy: undefined, error: { message: 끝남.이유, stack: r.status === 'FAIL' ? (r.error?.stack ?? r.error?.message) : undefined } },
   );
 }
 

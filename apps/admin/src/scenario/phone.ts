@@ -5,7 +5,7 @@ import type { ScenarioExecuteRequest, ScenarioExecuteResponse, ScenarioPart } fr
 import { 깔앱파일 } from '../execution/buildFile.js';
 import { 엔진칸 } from '../execution/engineField.js';
 import { type 요청표시, type 쥔할당, 거를패키지, 팜주소, 팜폰으로, 폰Chrome으로, 할당거절 } from '../execution/farm.js';
-import { 끊긴결과를고친다, 할당끝난이유 } from '../execution/farmAcquire.js';
+import { 끊긴결과를고친다, 할당끝난이유, type 할당끝남 } from '../execution/farmAcquire.js';
 import { callScenarioRunner } from '../execution/runner.js';
 import { type 회차예약, 예약이지났나, 예약지남 } from '../sched/reserveTicket.js';
 
@@ -79,16 +79,17 @@ async function 앱실기(요청: ScenarioExecuteRequest, 폰: 폰앱): Promise<S
  * 도는 사이에 디바이스 할당이 종료돼 끊긴 단계를 이유를 적은 미실행으로 바꾼다 (실행 §3.2 "할당이 종료되면"). 실패한 단계에서 멈추므로 볼 것은 Fail 하나다.
  * 앱 시나리오의 웹 단계는 PC 창에서 돌아 디바이스와 상관없으니 Fail 그대로 둔다
  */
-async function 끊긴단계를고친다(요청: ScenarioExecuteRequest, 응답: ScenarioExecuteResponse, 끝난이유: () => Promise<string | undefined>): Promise<ScenarioExecuteResponse> {
+async function 끊긴단계를고친다(요청: ScenarioExecuteRequest, 응답: ScenarioExecuteResponse, 끝난이유: () => Promise<할당끝남 | undefined>): Promise<ScenarioExecuteResponse> {
   const 깨진 = 응답.parts.find((p) => p.status === 'FAIL');
   const 단계 = 깨진 === undefined ? undefined : 요청.parts[깨진.seq - 1];
   if (깨진 === undefined || 단계?.kind !== 'case' || (단계.appStep !== true && 요청.cdpUrl === undefined)) return 응답;
-  const 이유 = await 끝난이유();
-  if (이유 === undefined) return 응답;
-  const [고친] = await 끊긴결과를고친다([깨진], async () => 이유);
-  // 프로시저 단계는 그 안의 케이스마다도 판정이 있다
-  const cases = await 끊긴결과를고친다(깨진.cases ?? [], async () => 이유);
-  return { ...응답, status: 'NA', parts: 응답.parts.map((p) => (p === 깨진 ? { ...고친!, ...(깨진.cases !== undefined && { cases }) } : p)) };
+  const 끝남 = await 끝난이유();
+  if (끝남 === undefined) return 응답;
+  const [고친] = await 끊긴결과를고친다([깨진], async () => 끝남);
+  // 프로시저 단계는 그 안의 케이스마다도 판정이 있다. 절차는 단계에 모여 있어 케이스 번호로 가른다
+  const 케이스들 = 깨진.cases?.map((c) => ({ ...c, steps: 깨진.steps.filter((s) => s.tcId === c.tcId) })) ?? [];
+  const cases = (await 끊긴결과를고친다(케이스들, async () => 끝남)).map(({ steps: _절차, ...c }) => c);
+  return { ...응답, status: 고친!.status, parts: 응답.parts.map((p) => (p === 깨진 ? { ...고친!, ...(깨진.cases !== undefined && { cases }) } : p)) };
 }
 
 /**

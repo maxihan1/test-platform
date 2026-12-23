@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { 두대못받음, 디바이스로돌린다 } from './devicesRun.js';
 import { 단위를닫는다, type 실행단위 } from './execUnit.js';
+import type { 할당끝남 } from './farmAcquire.js';
 import { 실행표시 } from './farmToken.js';
 import { 디바이스를놓는다, 디바이스를바로잡는다 } from './phone.js';
 import type { 나눔표 } from './multiDevice.js';
@@ -295,10 +296,10 @@ describe('디바이스로돌린다', () => {
   it('단위를 보낼 때 그 할당이 종료됐는지 묻는 함수를 같이 넘긴다. 살아 있으면 답이 없고, 종료됐으면 이유다(예약이면 예약 시간이 지났다는 문장)', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     const 물음: (string | undefined)[] = [];
-    const 묻는돌기 = vi.fn(async (_u: 실행단위, _폰: 잡은폰 | undefined, 끝난이유?: () => Promise<string | undefined>) => {
-      물음.push(await 끝난이유?.());
+    const 묻는돌기 = vi.fn(async (_u: 실행단위, _폰: 잡은폰 | undefined, 끝난이유?: () => Promise<할당끝남 | undefined>) => {
+      물음.push((await 끝난이유?.())?.이유);
       vi.setSystemTime(Date.now() + 120_000);
-      물음.push(await 끝난이유?.());
+      물음.push((await 끝난이유?.())?.이유);
     });
     await 디바이스로돌린다([단위(항목(1))], 설정(종료되는팜({ P1: 60_000 }).부르기, { 돌기: 묻는돌기 }));
     예약표.set('R1', { 번호표: 'sched-7', 끝: Date.now() + 60_000 });

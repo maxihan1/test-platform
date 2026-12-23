@@ -4,7 +4,7 @@
 import type { ExecuteRequest, ExecuteResponse } from '@platform/kit';
 
 import { finishExec, 실행단위를시작한다 } from './execFinish.js';
-import { 끊긴결과를고친다 } from './farmAcquire.js';
+import { 끊긴결과를고친다, type 할당끝남 } from './farmAcquire.js';
 import { 항목화면을닫는다, 항목화면을연다 } from './live.js';
 import type { 줄결과 } from './runLifecycle.js';
 import { callRunner, na, 못간답, 실행칸, 폰에보낸다, type 잡은폰 } from './runner.js';
@@ -80,9 +80,9 @@ export async function 단위를닫는다(단위: 실행단위, 이유: string, s
 
 /**
  * 실행 단위 하나를 보내고 답을 저장한다. 옛 형태 케이스는 케이스 1건짜리 목록이고 API 문서 버전을 싣는다(callRunner).
- * 끝난이유는 그 단위가 쓰는 디바이스의 할당이 종료됐으면 이유를 준다. 도는 사이에 끊긴 케이스를 Fail 로 저장하지 않게 저장하기 전에 본다 (실행 §3.2 "할당이 종료되면")
+ * 끝난이유는 그 단위가 쓰는 디바이스의 할당이 종료됐으면 이유와 때를 준다. 도는 사이에 끊긴 케이스를 Fail 로 저장하지 않게 저장하기 전에 본다 (실행 §3.2 "할당이 종료되면")
  */
-export async function 단위를돌린다(runId: number, 단위: 실행단위, 멈췄나: () => boolean, 잡은폰?: 잡은폰, 끝난이유?: () => Promise<string | undefined>): Promise<void> {
+export async function 단위를돌린다(runId: number, 단위: 실행단위, 멈췄나: () => boolean, 잡은폰?: 잡은폰, 끝난이유?: () => Promise<할당끝남 | undefined>): Promise<void> {
   if (멈췄나()) return;
   // 시작 시각을 못 적었다고 실행을 버리지 않는다 — 판정과 끝난 때는 답을 저장할 때 따로 적는다
   await 실행단위를시작한다(단위.execId).catch((err: unknown) => {

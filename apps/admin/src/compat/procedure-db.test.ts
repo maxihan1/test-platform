@@ -78,9 +78,10 @@ describe.skipIf(연결 === undefined)('호환성 실행 — 테스트 프로시�
         if (req.url === '/health') return res.writeHead(200).end(JSON.stringify(프로시저됨 ? { procedure: true } : {}));
         const body = JSON.parse(await 받기(req)) as { runId: number; historyId: number };
         보낸것.push(body);
-        if (연장수 === 종료단위 && 종료단위 > 0) await 쉼(할당끝 - Date.now() + 20);
-        // 101 은 1단계에서 틀리고 102 는 그 실패에 막혀 못 돈다. 103 은 101 에 안 기대 그대로 통과다. 찍힌 화면은 1단계(101) · 3단계(103) 사이
-        const t0 = Date.now() - 3_000;
+        const 종료됨 = 연장수 === 종료단위 && 종료단위 > 0;
+        if (종료됨) await 쉼(할당끝 - Date.now() + 20);
+        // 101 은 1단계에서 틀리고 102 는 그 실패에 막혀 못 돈다. 103 은 101 에 안 기대 그대로 통과다. 찍힌 화면은 1단계(101) · 3단계(103) 사이. 할당이 종료되는 단위면 종료된 뒤에 틀린다
+        const t0 = 종료됨 ? 할당끝 : Date.now() - 3_000;
         const 때 = (ms: number) => new Date(t0 + ms).toISOString();
         const 찍은때 = (ms: number) => 때(ms - (늦음 ?? 0));
         const 곳 = join(폴더, 'runs', String(body.runId), String(body.historyId), 'farm');
