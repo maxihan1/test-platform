@@ -220,6 +220,22 @@ describe('세계글고치기', () => {
   });
 });
 
+describe('화분 발사 간격', () => {
+  const 읽 = (곳: string): string => readFileSync(new URL(곳, import.meta.url), 'utf8');
+  const 본 = JSON.parse(읽('./data/stages/winter_lumi.json')).모델 as 모델;
+  it.each([['작성 AI 가 복사하는 예시 세계', () => 읽('../../.claude/skills/tpx-author/references/funqa-world-example.js')]])('%s 는 이어 쏘는 동안 0.83초 간격을 0.9초로 올리지 않는다', (_이름, 세계글) => {
+    const 처치초 = (발수: number): number => {
+      const 세 = 세계만들기({ ...본, 세계글: 세계글(), 재화: { ...본.재화, 시작: 999 }, 설치물종류: { ...본.설치물종류, Blaster: { ...본.설치물종류.Blaster!, 레벨: 본.설치물종류.Blaster!.레벨.map((l) => ({ ...l, 간격: 0.83 })) } },
+        적종류: { ...본.적종류, 단단: { 이름: '단단', 체력: 10 * 발수, 속도: 0.001, 닿으면피해: 0, 끝초당피해: 0.5, 보상: 1 } }, 웨이브: [{ 보스: false, 이름: '시험', 쉬는초: 1, 출현: [{ 종류: '단단', 수: 1, 간격: 0, 길: '왼', 처음초: 0 }] }] } as 모델);
+      expect(세.놓기('Blaster', 본.길.왼![0]![0], 본.길.왼![0]![1] + 3, true)).toBe(true);
+      for (let n = 0; n < 600; n += 1) { 세.흘리기(n / 10, 0, 0); if (n > 20 && 세.적들().length === 0) return n / 10; }
+      return Infinity;
+    };
+    // 탄이 날아가는 시간은 두 번 다 같아 빼면 없어진다 — 마흔한 발과 두 발의 차이는 간격 서른아홉 번이다
+    expect(Math.abs(처치초(41) - 처치초(2) - 39 * 0.83)).toBeLessThan(0.15);
+  });
+});
+
 describe('능력치짝', () => {
   const 타입들 = { B5_MonsterRedDevilData_Wave4: { MaxHP: 109, MaxSpeed: 7 }, B5_2_MonsterRedDevilData_Wave4: { MaxHP: 109, MaxSpeed: 7 }, B1_MonsterGhostData_Wave4: { MaxHP: 178, MaxSpeed: 6 }, B1_MonsterGhostData_Wave9: { MaxHP: 178, MaxSpeed: 6 } };
   it('같은 접두(두 번째 단계 접두는 빼고)에서 체력 · 속도가 같은 타입이 하나면 그것', () => {
