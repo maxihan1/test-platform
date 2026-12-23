@@ -33,7 +33,9 @@ export function 버린초달기(들: readonly 행동[], 다시계산: readonly {
 
 /**
  * 측정 서버 시계 − 게임 PC 시계(초). 행동 시각은 측정 서버(admin 컨테이너) Date.now() 이고 변화 occurredAt 은 VISION PC 의 게임 시각이다.
- * 놓기 도우미는 고기가 줄어든 것을 보자마자 끝나므로(fast.helper 80ms 간격) 된 놓기마다 끝초 − 그 놓기 동안 고기가 마지막으로 준 시각을 재고 가운데 값을 쓴다. 못 재면 0.
+ * 놓기 도우미는 고기가 줄어든 것을 보자마자 끝나므로(fast.helper 80ms 간격) 된 놓기의 끝초 − 화분 값만큼 고기가 한 번에 준 시각이 그 차이다. 못 재면 0.
+ * 짝은 놓기마다 같은 차이(0.2초 안)가 가장 많이 나오는 것으로 고른다. 그 놓기 동안의 고기만 보면 PC 시계가 놓기 하나보다 더 늦을 때 다른 놓기나 키우기의 고기와 짝지어진다
+ * (12-23 기록 082615 는 6.73초인데 -0.1초로 재서 첫여유초가 7초 짧았고 예측이 어긋났다).
  * F4-02: 12-13 이후 기록이 모두 2.0~2.4초(PC 시계가 늦다). 재현이 행동을 2초씩 늦게 넣어 세계수 옆 적을 치는 공격이 늦었고, 첫여유초가 2초 짧게 잡혔다
  */
 export function 시계차(r: Pick<기록파일, '기록' | '변화'>): number {
@@ -44,17 +46,18 @@ export function 시계차(r: Pick<기록파일, '기록' | '변화'>): number {
   for (const c of r.변화) {
     if (!c.prop.endsWith('MeatNum.Value')) continue;
     const v = Number(c.value);
-    if (c.prop in 앞 && v < 앞[c.prop]!) 내림.push((Date.parse(c.occurredAt) - 시작때) / 1000);
+    // 화분은 5 부터다. 키우기 · 먹이는 1 씩 준다
+    if (c.prop in 앞 && 앞[c.prop]! - v >= 5) 내림.push((Date.parse(c.occurredAt) - 시작때) / 1000);
     앞[c.prop] = v;
   }
-  const 차들 = r.기록.행동기록.flatMap((x) => {
-    if (x.행동 !== '놓기' || x.됨 !== true || x.끝초 === undefined) return [];
-    const 끝 = x.끝초;
-    // PC 시계가 앞서면 고기가 끝보다 늦게 찍힌다 — 끝 뒤 3초까지 보고 끝에 가장 가까운 내림을 쓴다(다음 행동의 고기는 걸어가는 시간만큼 더 멀다)
-    const t = 내림.filter((s) => s >= x.초 && s <= 끝 + 3).sort((a, b) => Math.abs(끝 - a) - Math.abs(끝 - b))[0];
-    return t === undefined ? [] : [끝 - t];
-  }).sort((a, b) => a - b);
-  return 차들.length === 0 ? 0 : 둘째자리(차들[Math.floor(차들.length / 2)]!);
+  const 끝들 = r.기록.행동기록.flatMap((x) => (x.행동 === '놓기' && x.됨 === true && x.끝초 !== undefined ? [x.끝초] : []));
+  // 어떤 차이 c 로 볼 때 놓기마다 c 에 가장 가까운 차이 — 0.2초 안에 드는 것만
+  const 맞은 = (c: number): number[] => 끝들.flatMap((끝) => 내림.map((s) => 끝 - s).filter((d) => Math.abs(d - c) <= 0.2).sort((a, b) => Math.abs(a - c) - Math.abs(b - c)).slice(0, 1));
+  const 후보 = 끝들.flatMap((끝) => 내림.map((s) => 끝 - s));
+  const 고른 = 후보.sort((a, b) => 맞은(b).length - 맞은(a).length || Math.abs(a) - Math.abs(b))[0];
+  if (고른 === undefined) return 0;
+  const 차들 = 맞은(고른).sort((a, b) => a - b);
+  return 둘째자리(차들[Math.floor(차들.length / 2)]!);
 }
 
 /** 변화 occurredAt 을 측정 서버 시계로 옮긴 기록 — 행동 시각과 같은 시계로 비교하게 기록을 읽자마자 한 번 부른다 */

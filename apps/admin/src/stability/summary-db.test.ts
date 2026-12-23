@@ -198,6 +198,23 @@ describe.skipIf(연결 === undefined)('안정화 AI 실행 요약 일', { timeou
     });
   });
 
+  it('해결 처리 시각은 정기 실행 시간대의 날짜와 시각으로 넘긴다. AI 가 글에 그대로 옮겨 적는다', async () => {
+    const 재발 = (state: string, at: string | null) => pool.query('UPDATE stab_run_error SET state = $3, prev_resolved_at = $4 WHERE run_id = $1 AND error_id = $2', [실행.fn, 오류.기존, state, at]);
+    await 재발('REOPENED', '2026-11-10T15:30:00Z');
+    try {
+      await 세우기();
+      const 재료 = (await 집기())!.input as { errors: { errorId: number; resolvedAt: string | null }[] };
+      expect(new Map(재료.errors.map((e) => [e.errorId, e.resolvedAt]))).toEqual(
+        new Map([
+          [오류.신규, null],
+          [오류.기존, '2026-11-11 00:30'],
+        ]),
+      );
+    } finally {
+      await 재발('ONGOING', null);
+    }
+  });
+
   it('모양이 틀리면 일을 실패로 닫는다', async () => {
     const id = await 세우기();
     expect((await 집기())?.id).toBe(id);

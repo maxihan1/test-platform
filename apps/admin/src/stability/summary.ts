@@ -42,11 +42,12 @@ export async function 요약재료(jobId: number, serviceId: number, input: unkn
   const 종류 = 보기.errors.slice(0, 재료종류상한);
   const 번호들 = 종류.map((e) => e.id);
   const [해결시각, 견본, 발생, 확인, 케이스] = await Promise.all([
-    // 재발은 그 실행이 뺀 해결 처리 시각, 나머지는 지금 남은 해결 처리 시각이다
-    pool.query<{ error_id: string; at: Date | null }>(
-      `SELECT x.error_id, COALESCE(x.prev_resolved_at, e.resolved_at) AS at FROM stab_run_error x JOIN stab_error e ON e.id = x.error_id
+    // 재발은 그 실행이 뺀 해결 처리 시각, 나머지는 지금 남은 해결 처리 시각이다. AI 가 글에 그대로 옮겨 적어서 정기 실행 시간대의 날짜와 시각으로 넘긴다
+    pool.query<{ error_id: string; at: string | null }>(
+      `SELECT x.error_id, to_char(COALESCE(x.prev_resolved_at, e.resolved_at) AT TIME ZONE $3, 'YYYY-MM-DD HH24:MI') AS at
+         FROM stab_run_error x JOIN stab_error e ON e.id = x.error_id
         WHERE x.run_id = $1 AND x.error_id = ANY($2)`,
-      [runId, 번호들],
+      [runId, 번호들, 보기.schedule?.tz ?? 'Asia/Seoul'],
     ),
     pool.query<{ error_id: string; text: string }>('SELECT DISTINCT ON (error_id) error_id, text FROM stab_sample WHERE error_id = ANY($1) ORDER BY error_id, ord', [번호들]),
     pool.query<{ error_id: string; tc_id: string; seq: number | null }>(
@@ -61,7 +62,7 @@ export async function 요약재료(jobId: number, serviceId: number, input: unkn
       [run.runIds, runId, 재료케이스상한 + 1],
     ),
   ]);
-  const 시각 = new Map(해결시각.rows.map((r) => [Number(r.error_id), r.at?.toISOString() ?? null]));
+  const 시각 = new Map(해결시각.rows.map((r) => [Number(r.error_id), r.at]));
   // 글자 단위로 자른다 — UTF-16 으로 자르면 이모지 같은 글자가 반쪽으로 남는다
   const 견본글 = new Map(견본.rows.map((r) => [Number(r.error_id), [...r.text].slice(0, 견본앞자).join('')]));
   const 발생들 = new Map<number, { tcId: string; seq: number | null }[]>();

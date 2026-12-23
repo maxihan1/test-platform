@@ -67,9 +67,50 @@ export function 출현다시매기기(출현들: readonly 출현[]): 출현[] {
 /**
  * 길 앞에 출현 자리를 붙인다. 게임은 적을 출현 자리(MonsterSpawner.SpawnPos)에 만들고 첫 웨이포인트까지 걷게 한다(monster-rules.md 12절).
  * 계산 파일의 길은 웨이포인트부터라, 붙이지 않으면 시뮬 적이 6.5~9.4칸 앞에서 출발했다(지옥 고요한 유적지 4인 재현 세계수가 평균 3초 일찍 0 · LEFT-F1-87)
+ * 건너뜀에 든 길은 계산 파일의 첫 지점을 안 거치고 둘째 지점으로 곧장 간다(실제 적 자리로 잰 것 · spawn-points.json)
  */
-export function 출현자리붙이기(길: Record<string, 점[]>, 자리들: Record<string, 점> | undefined): Record<string, 점[]> {
-  return Object.fromEntries(Object.entries(길).map(([이름, 점들]) => [이름, 자리들?.[이름] === undefined ? 점들 : [자리들[이름]!, ...점들]]));
+export function 출현자리붙이기(길: Record<string, 점[]>, 자리들: Record<string, 점> | undefined, 건너뜀: readonly string[] = []): Record<string, 점[]> {
+  return Object.fromEntries(Object.entries(길).map(([이름, 점들]) => [이름, 자리들?.[이름] === undefined ? 점들 : [자리들[이름]!, ...점들.slice(건너뜀.includes(이름) ? 1 : 0)]]));
+}
+
+/** 적과 웨이포인트의 높이 차 — 다음 지점으로 도는 판정은 높이까지 든 거리(Rad + 0.3)라 바닥에서는 그보다 가까이 가야 돈다. 반지름 0.5 적이 바닥 0.5 앞에서 돌 때 표본과 가장 잘 맞았다(√(0.8² − 0.62²) = 0.5) */
+const 높이차 = 0.62;
+/**
+ * 적 걸음표 — 길을 1칸쯤으로 똑같이 나눈 점마다 나온 뒤 몇 초에 닿나. 마지막 값이 길 끝에 도착하는 때다.
+ * 게임 적은 NavMeshAgent 라 가속(AccSpeed)만큼씩만 속도와 방향이 바뀌고, 지점 앞에서 제동하고, 지점에서 전환 거리 안에 들면 다음 지점으로 돈다(MonsterAI.OnNetworkSpawn · OnWayPoint).
+ * 한결같은 속도로 보면 130도로 꺾이는 곳마다 속도 3 은 0.15초, 속도 6 은 0.5초쯤 앞서간다. 길 끝에서는 속도 3 도 1.3초 앞서 새는 적을 잘못 셌다
+ * (메리 크리스마스 12판의 안 맞은 적 표본 2,581건 · 이 계산은 속도 3 · 4 · 6 모두 구간마다 가운데 차이 0.15초 안 · FQS-F4-02)
+ */
+export function 걸음표만들기(길: readonly (readonly [number, number])[], 속도: number, 가속 = 10, 반지름 = 0.5): number[] {
+  const 누적 = [0];
+  for (let i = 1; i < 길.length; i += 1) 누적.push(누적[i - 1]! + Math.hypot(길[i]![0] - 길[i - 1]![0], 길[i]![1] - 길[i - 1]![1]));
+  const 칸수 = Math.max(1, Math.ceil(누적.at(-1)!));
+  // 반지름이 0.32 아래면 0 이 되어 지점을 영영 못 돌고 계산이 안 끝난다. 0.1 앞에서는 돌게 한다
+  const 전환 = Math.sqrt(Math.max(0.01, (반지름 + 0.3) ** 2 - 높이차 ** 2));
+  const 표 = [0];
+  let [x, z] = 길[0]!;
+  let [vx, vz] = [0, 0];
+  let i = 1;
+  let t = 0;
+  while (i < 길.length) {
+    const [gx, gz] = 길[i]!;
+    const d = Math.hypot(gx - x, gz - z);
+    const 원 = d === 0 ? 0 : Math.min(속도, Math.sqrt(2 * 가속 * d)) / d;
+    const [dx, dz] = [(gx - x) * 원 - vx, (gz - z) * 원 - vz];
+    const 바뀜 = Math.min(1, (가속 * 프레임초) / Math.max(1e-9, Math.hypot(dx, dz)));
+    vx += dx * 바뀜;
+    vz += dz * 바뀜;
+    x += vx * 프레임초;
+    z += vz * 프레임초;
+    t += 프레임초;
+    const 온 = Math.hypot(gx - x, gz - z) < 전환;
+    const [ax, az] = 길[i - 1]!;
+    const 선 = 누적[i]! - 누적[i - 1]!;
+    const 진행 = 온 ? 누적[i]! : 누적[i - 1]! + Math.max(0, Math.min(선, ((x - ax) * (gx - ax) + (z - az) * (gz - az)) / Math.max(1e-9, 선)));
+    while (표.length <= 칸수 && (표.length * 누적.at(-1)!) / 칸수 <= 진행 + 1e-9) 표.push(Math.round(t * 1000) / 1000);
+    if (온) i += 1;
+  }
+  return 표;
 }
 
 const 선분거리 = (p: 점, a: 점, b: 점): number => {
@@ -181,7 +222,7 @@ export function 소환타입(타입: string, 종: number, 타입들: Record<stri
 }
 
 /**
- * 세계 코드에 게임 코드 규칙 셋을 더한다(monster-rules.md) — 적종류에 필드가 없으면 예전과 같다
+ * 세계 코드에 게임 코드 규칙을 더한다(monster-rules.md). 1 ~ 3번은 적종류에 필드가 없으면, 6번의 걸음표는 모델에 표가 없으면 예전과 같다. 6번의 나머지는 늘 들어간다
  * 1. 세계수 공격 간격 = AttackTime + 0.3(공격간격) · 피해는 늘 1(끝초당피해 0.5 × 2)
  * 2. 죽으면 그 자리 · 같은 길 진행에서 소환(죽으면소환)
  * 3. 보스 식물 기절 — 나온 뒤 쓰기[i].초가 지나면 1초 서서 식물 수만큼 표식, 표식초 뒤 기절초 동안 식물이 못 쏜다(유지는 계속 준다).
@@ -195,6 +236,9 @@ export function 소환타입(타입: string, 종: number, 타입들: Record<stri
  *    기절이 시작되면 7초 동안 다시 안 걸리며(PlayerStunAction m_ImmuneUntil) 가진 고기 (고기 + 3) / 4 를 그 자리에 떨어뜨린다(DropMeatCount).
  *    재화함께면 게임의 고양이별 고기(MeatNum) 대신 팀 지갑을 인원으로 나눈 몫을 그 고양이 고기로 본다
  *    던진 고양이는 안 걸린다 — 폭탄은 몸 앞 6.6(BombRange 6 × 1.1)에 떨어져 범위 5 밖이다
+ * 6. 시간 — 적은 걸음표대로 걷고(걸음표만들기), 화분은 심거나 키운 뒤 시작 동작(PlantOnspawnAction 0.7초)과 찾기(PlantIdleAction 0.3초)를 거쳐 쏜다. 쌍둥이 꽃 씨앗은 쏘기 시작 뒤에 나와 날아가 맞는다(씨앗).
+ *    예전에는 적이 한결같은 속도로 걷고, 키운 화분이 쉬지 않고 쐈고, 씨앗이 바로 맞았다. 메리 크리스마스 12판의 처치 2,500여 번이 웨이브마다 실제보다 평균 1.8초쯤 어긋났고, 이 규칙들로 1.0초가 됐다(걸음표를 빼면 1.3초 · 튐을 빼면 2.0초).
+ *    그래도 화분이 빠듯하게 막는 판에서는 새는 적이 한두 마리 다를 수 있어 싱크가 크게 갈린다(050717 · 082338). 싱크는 적이 안 새는 작전으로 잰다(tune-plan.ts)
  * 기절 대상은 게임처럼 균등 무작위 — 시뮬이 재현되게 모델 기절씨(없으면 0)와 적 번호로 정한 의사 난수를 쓴다. 씨를 바꿔 여러 번 흘리면 운의 폭이 보인다
  */
 /** 시작 인원수별 적 체력 배율 — 그 밖의 인원은 1배(MonsterNetworkHP.OnNetworkSpawn) */
@@ -205,6 +249,23 @@ const 인원쉬는초 = (웨이브: string): string => `(m.쉬는초인원별 ? 
 
 /** 적이 죽고 사라지기까지 초 — 남은 적 수(MonsterNumber)는 사라질 때(OnNetworkDespawn) 준다. 그 전까지 웨이브가 안 끝나 쉬는 시간도 안 켜지고 식물 체력도 준다(MonsterDeathAction DeathCo WaitForSeconds 3) */
 const 사라짐초 = 3;
+/** 쏠 적이 없을 때 다시 찾는 간격(PlantIdleAction FindRate) */
+const 찾기초 = 0.3;
+/**
+ * 키운 화분이 쉬는 시간 — 키우기는 다음 레벨 화분을 새로 만들어(PlantStatus.Upgrade) 심을 때처럼 시작 동작 0.7초와 찾기 0.3초를 기다린다. 도우미가 키우기를 끝낸 때는 실제로 레벨이 오른 때(마지막 고기)보다 0.3초 늦어(227번 가운데 값) 그만큼 뺀 값이다.
+ * 세계는 이 값을 시뮬 칸 0.1초씩 깎고 다 깎은 다음 칸에 쏴서, 첫 발은 0.7초가 아니라 0.9초 뒤에 나간다. 심기도 같은 셈이라 1초가 1.2초다.
+ * 0.9초를 그대로 둔다. 메리 크리스마스 15판의 처치 3,465번에서 웨이브 안 어긋남이 0.7초일 때 0.91초, 0.9초일 때 0.89초, 1.1초일 때 0.86초로 늦은 쪽이 조금 더 맞는다(2026-12-23).
+ * 이 값에 따라 시뮬에서만 적이 새는 판이 생긴다. 통과한 세 판(12-23 100722 · 101952 · 103140)의 예측 싱크는 첫 발이 0.3 · 0.5 · 0.9 · 1.1초 뒤일 때 모두 100% 이고, 0.7 · 1.3 · 1.5초 뒤면 한 판이 58 ~ 64% 다. 엔진 싱크는 어느 값이든 100% 다
+ */
+const 다시자람초 = 0.7;
+/** 적 몸통 반지름 — 화분은 적 충돌체가 사거리에 닿으면 쏜다(PlantAI.FindTargetServerRPC OverlapSphere). 메리 크리스마스에서 읽은 적 20종이 모두 크기 1 이다(12-23 기록 몸통) */
+const 몸통반지름 = 0.5;
+/**
+ * 쌍둥이 꽃(Blaster) 씨앗 — 쏘기 시작 0.3초 뒤(BlasterAttackAction ExecTime)부터 0.07초 간격(AttackCo)으로 나와, 속도 3 에서 1/50초마다 0.3 씩 빨라지며(PlantProjectile Speed · AccSpeed) 노린 적을 쫓고 0.3 안에 들면 맞는다.
+ * 노린 적이 먼저 죽었으면 마지막 자리에서 5 안의 가장 가까운 산 적으로 옮겨 가고, 없으면 사라진다(BlasterProjectile.TryBounce).
+ * 실제 측정(target-out 033252)의 첫 처치 2.53초와 맞는다. 바로 맞는 것으로 보면 1.8초였다
+ */
+const 씨앗 = { 준비초: 0.3, 발간격: 0.07, 처음속도: 3, 더하기: 0.3, 걸음초: 0.02, 닿음: 0.3, 튐: 5 } as const;
 
 export function 세계글고치기(글: string): string {
   const 바꿀 = [
@@ -222,6 +283,8 @@ export function 세계글고치기(글: string): string {
       if (t.고기 < 낼값) return false;
       t.고기 = 0;
       t.레벨 += 1;
+      t.자람 = ${다시자람초};
+      t.쿨 = 0;
 `],
     ['        셈[e.웨이브].처치 += 1;\n', '        셈[e.웨이브].처치 += 1;\n        셈[e.웨이브].막죽 = 지금;\n'],
     ['셈[j].남은출현 === 0 && !적들.some((e) => e.웨이브 === j); j += 1) {', `셈[j].남은출현 === 0 && !적들.some((e) => e.웨이브 === j) && t >= (셈[j].막죽 ?? -Infinity) + ${사라짐초}; j += 1) {`],
@@ -244,23 +307,60 @@ export function 세계글고치기(글: string): string {
       for (const e of 산적()) {
         if (e.기절 > 0) e.기절 -= 칸초;`],
     ['if (t.자람 > 0) { t.자람 -= 칸초; continue; }', 'if (t.자람 > 0) { t.자람 -= 칸초; continue; }\n        if (t.기절끝 > 지금 && 지금 >= t.기절시작) continue;'],
+    // 쏠 적을 찾는다 — 사거리는 적 몸통까지고, 없으면 찾기초 뒤에 다시 찾는다.
     // Blaster 는 한 번에 쏘는 여러 발(ShotNum)을 모두 지금 노리는 적 하나(CurTarget)에 쏜다(BlasterAttackAction AttackCo · PlantAI SpawnAttackOnServer).
-    // 맞기 전에 그 적이 죽으면 남은 탄은 옆 적으로 튄다(BlasterProjectile TryBounce). 그래서 한 발씩 다음 적에게 넘긴다
-    // ponytail: 튀는 반경 5 는 안 따진다. 사거리 안 다음 적으로 넘긴다. 탄이 멀리 튀어 빗나가는 일이 싱크를 깨면 그때 넣는다
-    // 노리는 적은 화분에서 가장 가까운 적이다(PlantAI.FindTargetServerRPC 가 OverlapSphere 로 모은 적을 Vector3.Distance 로 정렬).
+    // 노리는 적은 화분에서 가장 가까운 산 적이다(PlantAI.FindTargetServerRPC 가 OverlapSphere 로 모은 적을 Vector3.Distance 로 정렬). 이미 날아가는 씨앗은 안 센다.
     // 메리 크리스마스 실제 측정(FQS-F4-02 · CurTarget 88건 중 59건이 가장 가까운 적, 나머지도 1칸 안쪽 차이)과 맞는다. 길 끝에 가까운 적부터 쏘면 6웨이브 실제와 반대로 오른쪽 길 적부터 잡았다
-    ['.sort((a, b) => 먼저얼림(a) - 먼저얼림(b) || 남은(a) - 남은(b)).slice(0, l.타깃수);',
-      `.sort((a, b) => 먼저얼림(a) - 먼저얼림(b) || (m.설치물종류[t.종류].한적에 ? 거리(자리(a), t.자리) - 거리(자리(b), t.자리) : 남은(a) - 남은(b))).slice(0, m.설치물종류[t.종류].한적에 ? undefined : l.타깃수);
-        if (m.설치물종류[t.종류].한적에) {
-          const 후보 = 대상들.splice(0);
-          const 이번 = new Map();
-          for (let n = 0; n < l.타깃수; n += 1) {
-            const e = 후보.find((x) => 날아감(x) + (이번.get(x.번호) ?? 0) < x.체력);
-            if (e === undefined) break;
-            대상들.push(e);
-            이번.set(e.번호, (이번.get(e.번호) ?? 0) + l.공격력);
-          }
-        }`],
+    ['        const 날아감 = (e) =>', `        if (m.설치물종류[t.종류].한적에) {
+          const e = 둘레적(t.자리, l.사거리 + ${몸통반지름}).sort((a, b) => 거리(자리(a), t.자리) - 거리(자리(b), t.자리))[0];
+          const 배 = 팀.some((c, i) => c.종류 === '루미' && 거리(캐자리들[i], t.자리) <= 오라반경) ? 오라배 : 1;
+          const 시작 = t.쿨 > 지금 - 칸초 ? t.쿨 : 지금;
+          if (e !== undefined) for (let n = 0; n < l.타깃수; n += 1) 씨앗들.push({ 번호: e.번호, 자리: t.자리, 끝: 자리(e), 속도: ${씨앗.처음속도}, 때: 시작 + ${씨앗.준비초} + ${씨앗.발간격} * n, 피해: l.공격력 * 배 });
+          t.쿨 = Math.round((시작 + (e === undefined ? ${찾기초} : l.간격)) * 1000) / 1000;
+          continue;
+        }
+        const 날아감 = (e) =>`],
+    ['const 대상들 = 둘레적(t.자리, l.사거리)', `const 대상들 = 둘레적(t.자리, l.사거리 + ${몸통반지름})`],
+    ['        if (대상들.length === 0) continue;\n', `        if (대상들.length === 0) { t.쿨 = Math.round((지금 + ${찾기초}) * 1000) / 1000; continue; }\n`],
+    // 날아가는 씨앗 — 적이 움직인 뒤에 쫓는다
+    ['      for (let i = 탄들.length - 1; i >= 0; i -= 1) {', `      for (let i = 씨앗들.length - 1; i >= 0; i -= 1) {
+        const b = 씨앗들[i];
+        for (; b.때 + ${씨앗.걸음초} <= 지금 + 1e-9; b.때 += ${씨앗.걸음초}) {
+          const e = 적(b.번호);
+          const 산 = e !== undefined && e.체력 > 0;
+          if (산) b.끝 = 자리(e);
+          b.속도 += ${씨앗.더하기};
+          const d = 거리(b.자리, b.끝);
+          const 간 = Math.min(d, b.속도 * ${씨앗.걸음초});
+          if (간 > 0) b.자리 = [b.자리[0] + ((b.끝[0] - b.자리[0]) * 간) / d, b.자리[1] + ((b.끝[1] - b.자리[1]) * 간) / d];
+          if (d - 간 >= ${씨앗.닿음}) continue;
+          const 옆 = 산 ? undefined : 둘레적(b.끝, ${씨앗.튐} + ${몸통반지름}).sort((a, c) => 거리(자리(a), b.끝) - 거리(자리(c), b.끝))[0];
+          if (산) 맞기(e, b.피해);
+          if (옆 === undefined) { 씨앗들.splice(i, 1); break; }
+          b.번호 = 옆.번호;
+          b.끝 = 자리(옆);
+        }
+      }
+      for (let i = 탄들.length - 1; i >= 0; i -= 1) {`],
+    // 적 걸음 — 걸음표(걸음표만들기)는 길 진행마다 나온 뒤 몇 초에 닿나다. 지금 진행의 시각에 걸은 초를 더해 그때의 진행을 찾는다. 표가 없는 적은 한결같은 속도로 걷는다
+    ['  const 적들 = [];\n', '  const 적들 = [];\n  const 씨앗들 = [];\n'],
+    ['  const 남은 = (e) => e.누적[e.누적.length - 1] - e.진행;\n', `  const 남은 = (e) => e.누적[e.누적.length - 1] - e.진행;
+  const 길이름 = new Map(Object.entries(m.길).map(([k, v]) => [v, k]));
+  const 걷기 = (e, 초) => {
+    const 종 = m.적종류[e.종류];
+    const 끝 = e.누적[e.누적.length - 1];
+    const 표 = m.걸음표 === undefined ? undefined : m.걸음표[길이름.get(e.길)][종.걸음];
+    if (표 === undefined) return Math.min(끝, e.진행 + 종.속도 * 초);
+    const 칸 = 끝 / (표.length - 1);
+    let i = Math.min(표.length - 2, Math.floor(e.진행 / 칸));
+    const 때 = 표[i] + (표[i + 1] - 표[i]) * (e.진행 / 칸 - i) + 초;
+    while (i < 표.length - 1 && 표[i + 1] <= 때) i += 1;
+    return i === 표.length - 1 ? 끝 : 칸 * (i + (때 - 표[i]) / (표[i + 1] - 표[i]));
+  };
+`],
+    ['        else e.진행 += m.적종류[e.종류].속도 * (e.둔화 > 0 ? e.배율 : 1) * 칸초;', '        else e.진행 = 걷기(e, (e.둔화 > 0 ? e.배율 : 1) * 칸초);'],
+    [`      const v = e.닿음 || e.기절 > 0 ? 0 : m.적종류[e.종류].속도 * (e.둔화 > 0 ? e.배율 : 1);
+      return 길위자리(e.길, e.누적, Math.min(e.진행 + v * 초, e.누적[e.누적.length - 1]));`, '      return 길위자리(e.길, e.누적, e.닿음 || e.기절 > 0 ? e.진행 : 걷기(e, (e.둔화 > 0 ? e.배율 : 1) * 초));'],
     // 이어 쏘는 동안은 앞 간격이 끝난 때부터 센다(본보기 세계와 같은 줄). 쏜 때부터 세면 시뮬 칸 0.1초로 올림돼 0.83초 간격이 0.9초가 되고 화분이 8% 약했다
     ['        t.쿨 = 지금 + l.간격;\n', '        t.쿨 = Math.round(((t.쿨 > 지금 - 칸초 ? t.쿨 : 지금) + l.간격) * 1000) / 1000;\n'],
     ['        else 지갑[0] += 보상;\n',
@@ -308,6 +408,14 @@ export function 세계글고치기(글: string): string {
   }, 글);
 }
 
+/** 걸음표 열쇠 — 같은 속도 · 가속 · 몸 반지름이면 같은 표다. 빌드 값을 모르는 적(1스테이지 보정 모델)은 일반 적 값(가속 10 · 반지름 0.5)이다 */
+const 걸음값 = (속도: number, 원본?: Record<string, unknown>): [number, number, number] => [속도, Number(원본?.AccSpeed) || 10, 둥(Number(원본?.Rad ?? 0.5))];
+/** 길마다 적 걸음 종류마다 걸음표 — 세계 코드 걷기가 읽는다 */
+const 걸음표들 = (길: Record<string, 점[]>, 적종류: Record<string, unknown>): Record<string, Record<string, number[]>> => {
+  const 열쇠들 = [...new Set((Object.values(적종류) as { 걸음: string }[]).map((e) => e.걸음))];
+  return Object.fromEntries(Object.entries(길).map(([이름, 점들]) => [이름, Object.fromEntries(열쇠들.map((k) => [k, 걸음표만들기(점들, ...(k.split('/').map(Number) as [number, number, number]))]))]));
+};
+
 function 만들기(): void {
   const 기준 = JSON.parse(readFileSync(join(자료, 'rules_code2_lumi.json'), 'utf8'));
   const W = 기준.모델;
@@ -319,7 +427,7 @@ function 만들기(): void {
   // 맵별 BreakTimes(인원수별 쉬는 시간) — 실제 플레이 기록의 쉬는시간을 옮겨 적는다. 없는 맵은 1인 값으로 흘린다
   const 쉬는표 = JSON.parse(readFileSync(join(자료, 'stages/break-times.json'), 'utf8')).장면 as Record<string, number[]>;
   // 맵별 출현 자리 — 실제 플레이 적 표본에서 잰 것. 없는 맵은 계산 파일 길(첫 웨이포인트부터) 그대로다
-  const 출현표 = JSON.parse(readFileSync(join(자료, 'stages/spawn-points.json'), 'utf8')).장면 as Record<string, Record<string, 점>>;
+  const { 장면: 출현표, 건너뜀 } = JSON.parse(readFileSync(join(자료, 'stages/spawn-points.json'), 'utf8')) as { 장면: Record<string, Record<string, 점>>; 건너뜀: Record<string, string[]> };
   // 식물끼리 간격 — 두 미리보기 캡슐(Blaster ColRange 1.4)이 겹치면 못 심는다. 세계 코드 놓을수있나가 이 반경을 쓴다
   // Blaster 의 레벨별 타깃수(1 · 2 · 2 · 3 · 3)는 빌드 ShotNum 이다. 서로 다른 적 수가 아니라 한 적에게 쏘는 발 수다(TargetNum 0 · 세계글고치기 참고)
   // 발사 간격 0.827 은 실제로 이어 쏜 22번을 잰 평균이다(2026-12-11 측정). 보정 모델의 0.83 은 동작 0.5초 + 찾기 0.33초로 셈한 값이다
@@ -334,6 +442,7 @@ function 만들기(): void {
       const 보스원본 = 타입들.B3_MonsterGhostBigData_Wave6!;
       const 술 = 기절표[String(보스원본.PlantStunSkill).split('/')[1]!]!;
       const 큰유령보스 = { ...W.적종류.큰유령보스, 끝초당피해: 0.5, 공격간격: Number(보스원본.AttackTime) + 0.3, 보스: true, 기절스킬: { 표식초: 술.MarkDuration, 쓰기: 술.Uses.map((u) => ({ 초: u.TimeAfterSpawn, 수: u.TargetCount, 기절초: u.StunDuration })) } };
+      const 적종류 = Object.fromEntries(Object.entries({ ...W.적종류, 큰유령보스 } as Record<string, { 속도: number }>).map(([k, e]) => [k, { ...e, 걸음: 걸음값(e.속도, k === '큰유령보스' ? 보스원본 : undefined).join('/') }]));
       // 1스테이지 출현은 실측(차례대로 1.52초 · 프레임이 들어 있다)이 출현기 순서와 같아 간격은 그대로 두고, 첫 적을 웨이브 시작으로 당기고 보스를 목록 끝 뒤로 옮긴다
       // 담당은 다른 맵처럼 세계수 자리다. 보정 모델의 왼쪽 길 끝은 근거가 없고, 놓기가 왼쪽 길에 몰려 오른쪽 첫 식물이 늦어 1웨이브에 졌다(FQS-F4-01 · 휴리스틱 클리어 65.7% → 83.8%)
       const 웨이브 = (W.웨이브 as { 출현: 출현[] }[]).map((w) => {
@@ -341,7 +450,7 @@ function 만들기(): void {
         const 일반 = w.출현.filter((o) => o.종류 !== '큰유령보스').map((o) => ({ ...o, 처음초: 둥(o.처음초 - 첫) }));
         return { ...w, 출현: [...일반, ...w.출현.filter((o) => o.종류 === '큰유령보스').map((o) => ({ ...o, 처음초: 보스출현초(일반) }))] };
       });
-      writeFileSync(join(자료, `stages/${파일}_lumi.json`), JSON.stringify({ ...기준, 모델: { ...W, 세계글, 설치물둘레, 설치물종류, 담당: W.지킬것.자리, 맵: { 파일, 장면, 이름 }, 적종류: { ...W.적종류, 큰유령보스 }, 웨이브, ...(쉬는표[장면] ? { 쉬는초인원별: 쉬는표[장면] } : {}) } }));
+      writeFileSync(join(자료, `stages/${파일}_lumi.json`), JSON.stringify({ ...기준, 모델: { ...W, 세계글, 설치물둘레, 설치물종류, 담당: W.지킬것.자리, 맵: { 파일, 장면, 이름 }, 적종류, 걸음표: 걸음표들(W.길, 적종류), 웨이브, ...(쉬는표[장면] ? { 쉬는초인원별: 쉬는표[장면] } : {}) } }));
       console.log(`${이름}(${장면}) 1스테이지 보정 모델 + 보스 규칙`);
       continue;
     }
@@ -352,7 +461,7 @@ function 만들기(): void {
       if (t === null) 못찾은.push(e.이름);
       const 원본 = t === null ? undefined : 타입들[t]!;
       // 게임 코드 규칙(monster-rules.md): 세계수 피해는 늘 1(끝초당피해 0.5 × 2) · 간격 AttackTime + 0.3 · 보스(IsBoss)만 경직 없음 · 중간보스는 일반과 같다
-      const 종: Record<string, unknown> = { 이름: e.이름, 체력: e.체력, 속도: e.속도, 닿으면피해: 0, 끝초당피해: 0.5, 보상: 1 };
+      const 종: Record<string, unknown> = { 이름: e.이름, 체력: e.체력, 속도: e.속도, 닿으면피해: 0, 끝초당피해: 0.5, 보상: 1, 걸음: 걸음값(e.속도, 원본).join('/') };
       if (원본 !== undefined) {
         Object.assign(종, { 공격간격: Number(원본.AttackTime) + 0.3, 원본: { 타입: t, ...원본 } });
         if (Number(원본.IsBoss) === 1) 종.보스 = true;
@@ -361,7 +470,7 @@ function 만들기(): void {
         const 소 = 소환타입(t!, Number(원본.Species), 타입들);
         if (소 !== null) {
           const 미 = 타입들[소.타입]!;
-          적종류[소.타입] = { 이름: 소.타입, 체력: 미.MaxHP, 속도: 미.MaxSpeed, 닿으면피해: 0, 끝초당피해: 0.5, 보상: 1, 공격간격: Number(미.AttackTime) + 0.3 };
+          적종류[소.타입] = { 이름: 소.타입, 체력: 미.MaxHP, 속도: 미.MaxSpeed, 닿으면피해: 0, 끝초당피해: 0.5, 보상: 1, 공격간격: Number(미.AttackTime) + 0.3, 걸음: 걸음값(Number(미.MaxSpeed), 미).join('/') };
           종.죽으면소환 = { 종류: 소.타입, 수: 소.수 };
         }
       }
@@ -373,9 +482,9 @@ function 만들기(): void {
     });
     const 격 = 장면격자[장면];
     if (격 === undefined) throw new Error(`${장면} 격자가 tests/cat/helpers/grid.helper.ts 에 없다`);
-    const 길 = 출현자리붙이기(A.길, 출현표[장면]);
+    const 길 = 출현자리붙이기(A.길, 출현표[장면], 건너뜀[장면]);
     const 자리후보 = 자리후보만들기(격, 길, A.지킬것.자리, W.설치물둘레.반경, (막기표[장면] ?? []).map((x) => x.모양), 식물반지름);
-    const 모델: Record<string, unknown> = { ...W, 세계글, 설치물둘레, 설치물종류, 맵: { 파일, 장면, 이름 }, 곳: A.곳, 길, 지킬것: { ...W.지킬것, 자리: A.지킬것.자리 }, 담당: A.지킬것.자리, 캐릭터: { ...W.캐릭터, 자리: A.캐릭터.자리 }, 재화: { ...W.재화, 시작: A.재화.시작 }, 적종류, 웨이브, 자리후보, ...(쉬는표[장면] ? { 쉬는초인원별: 쉬는표[장면] } : {}) };
+    const 모델: Record<string, unknown> = { ...W, 세계글, 설치물둘레, 설치물종류, 맵: { 파일, 장면, 이름 }, 곳: A.곳, 길, 지킬것: { ...W.지킬것, 자리: A.지킬것.자리 }, 담당: A.지킬것.자리, 캐릭터: { ...W.캐릭터, 자리: A.캐릭터.자리 }, 재화: { ...W.재화, 시작: A.재화.시작 }, 적종류, 걸음표: 걸음표들(길, 적종류), 웨이브, 자리후보, ...(쉬는표[장면] ? { 쉬는초인원별: 쉬는표[장면] } : {}) };
     for (const k of ['근거_출현', '근거_자리']) delete 모델[k];
     모델.근거_맵 = `계산 파일 calc/${파일}.json(맵 값) + rules_code2_lumi.json(게임 규칙) · 출현은 게임 출현기처럼 목록을 돌며(SpawnInverval · SpawnDelay)${출현표[장면] ? ' · 길은 출현 자리(spawn-points.json)부터' : ''} · 끝 피해 0.5/1 · 처치 고기 1 · 자리후보 격자 짝수 칸 중 심기 금지 충돌체(plant-blocking.json)와 안 겹치는 ${자리후보.length}곳(여유가 ${놓기오차} 보다 좁은 칸은 1칸 안에서 옮기거나 뺌) · 적 규칙(공격 간격 · 죽으면 소환 · 보스 식물 기절)은 monster-rules.md`;
     writeFileSync(join(자료, `stages/${파일}_lumi.json`), JSON.stringify({ ...기준, 모델 }));
