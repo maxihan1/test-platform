@@ -373,11 +373,15 @@ describe('폰실행 — 폰에서 돌릴 수 없으면 Playwright 를 띄우기 
     expect(오류.mock.calls.at(-1)?.[0]).toMatch(/잡은 폰이 없다 — `npx appium-cli hold/);
   });
 
-  it('어드민 키도 계정도 없어 앱 줄을 모르면 주소를 고르게 하지 않고 2', async () => {
+  it('어드민 키도 계정도 없어 앱 줄을 모르면 앱은 주소를 고르게 하지 않고 2. 게임은 서버가 없는 것이라 주소 없이 이어 간다', async () => {
     const { 트리, 결과폴더 } = 트리만들기();
     const 오류 = vi.spyOn(console, 'error').mockImplementation(() => {});
-    expect(await 폰실행('게임', 'g', 트리, { AUTHORING_GATE3_DIR: 결과폴더, AUTHORING_BASE_LIST: 기준목록(트리), AUTHORING_GAME_DIR: 트리, PLATFORM_APPIUM_URL: 'http://farm.test/wd/hub', PLATFORM_APP: '/apk/g.apk' })).toBe(2);
+    const env = { AUTHORING_GATE3_DIR: 결과폴더, AUTHORING_BASE_LIST: 기준목록(트리), PLATFORM_APPIUM_URL: 'http://farm.test/wd/hub', PLATFORM_APP: '/apk/g.apk' };
+    expect(await 폰실행('앱', 'g', 트리, env)).toBe(2);
     expect(오류.mock.calls.at(-1)?.[0]).toMatch(/앱 줄을 모른다/);
+    // 막으면 작성 AI 가 디바이스에서 한 번도 안 돌리고 수정을 낸다(2026-12-23 CGQ-5 · Cats Go!)
+    expect(await 폰실행('게임', 'g', 트리, { ...env, AUTHORING_GAME_DIR: 트리 })).toBe(2);
+    expect(오류.mock.calls.at(-1)?.[0]).toMatch(/잡은 폰이 없다/);
   });
 
   it('에이전트가 갈아 끼운 링크 파일이 있으면 시작 때 받은 옛 링크 대신 그 링크로 깐다', async () => {

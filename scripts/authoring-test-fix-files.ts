@@ -81,7 +81,7 @@ export function 파일판정하기(o: {
   /** 기준과 비교해 변경된 tests 아래 파일 — 못 읽었으면 null */
   바뀐: readonly string[] | null;
   기획서변경: readonly string[];
-  /** 마지막으로 변경된 뒤 실행한 기록이 없는 파일 — 일부러 낸 고장이 남았을 수 있어 "시간 안에 수정하지 못했어요"로 뺀다 */
+  /** 마지막으로 변경된 뒤 실행한 기록이 없는 파일 — 일부러 낸 고장이 남았거나 한 번도 안 돌린 수정이라 뺀다. 이유는 시간을 넘겨 끊겼으면 시간 부족, 아니면 재지 못함이다 */
   실행안됨?: (경로: string) => boolean;
 }): 묶음판정 {
   const tcIds = [...new Set(o.고침.cases.map((x) => x.tcId))];
@@ -109,7 +109,7 @@ export function 파일판정하기(o: {
       return 줄 === undefined ? (o.예산넘음 ? 0 : 1) : '생략' in 줄 ? 1 : 줄.고장;
     };
     if (cs.some((t) => 고장수(t) < 1)) return 뺌('BUDGET');
-    if (o.실행안됨?.(path) === true) return 뺌('BUDGET');
+    if (o.실행안됨?.(path) === true) return 뺌(o.예산넘음 ? 'BUDGET' : 'NOT_MEASURED');
     if (cs.some((t) => 화면이맞음(t) && 요구없음(t))) return 뺌('NO_REQ');
     const 걸림 = 자동병합재기(
       cs.map((t) => ({ tcId: t, ...잼.get(t)! })),
