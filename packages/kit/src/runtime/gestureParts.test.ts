@@ -53,11 +53,11 @@ describe('요소안에서밀기', () => {
 });
 
 describe('끌어놓기', () => {
-  it('집을 요소를 놓을 요소의 가운데로 끈다 — 끝점은 놓을 요소의 지금 자리에서 구한다', async () => {
+  it('집을 요소를 놓을 요소의 가운데로 천천히 끈다 — 끝점은 놓을 요소의 지금 자리에서 구한다', async () => {
     const 폰 = 가짜폰({ '~사진 1': { id: 'el-1' }, '~앨범': { id: 'el-2', 자리: { x: 100, y: 200, width: 50, height: 61 } } });
     await 끌어놓기(폰.driver, '~사진 1', '~앨범');
     expect(폰.기다린.sort()).toEqual(['~사진 1', '~앨범'].sort());
-    expect(폰.보낸).toEqual([['mobile: dragGesture', { elementId: 'el-1', endX: 125, endY: 231 }]]);
+    expect(폰.보낸).toEqual([['mobile: dragGesture', { elementId: 'el-1', endX: 125, endY: 231, speed: 500 }]]);
   });
 
   it('놓을 요소의 크기가 없으면 끌지 않고 던진다 — 왼쪽 위 모서리에 놓지 않게', async () => {
