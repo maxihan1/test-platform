@@ -203,11 +203,11 @@ RangeAttackTime 8 · AttackRange 8 인 타입(56종, 모두 `*_MonsterRangeDevil
 
 ## 12. 출현 자리와 세계수 앞 몰림 (12-14 · LEFT-F1-87)
 
-- 출현 자리: `MonsterSpawner.SpawnMonsterServerRPC @175~370` 은 적을 `SpawnPos[spanwposIdx]` 자리(2 안의 NavMesh 점으로 맞춤)에 만들고, 그다음 `MonsterAI.Init(WaypointList[spanwposIdx])` 로 첫 웨이포인트를 목적지로 잡아요. 그래서 적은 출현 자리에서 첫 웨이포인트까지 먼저 걸어요. 길마다 NavMesh agent 종류도 따로예요(`NavMesh.GetSettingsByIndex(spanwposIdx + 2)`)
+- 출현 자리: `MonsterSpawner.SpawnMonsterServerRPC @175~370` 은 적을 `SpawnPos[spanwposIdx]` 자리(2 안의 NavMesh 점으로 맞춤)에 만들고, 그다음 `MonsterAI.Init(WaypointList[spanwposIdx])` 로 첫 웨이포인트를 목적지로 잡아요. 그래서 적은 출현 자리에서 첫 웨이포인트까지 먼저 걸어요. 메리 크리스마스 왼쪽 길(BossRoom3_2 의 둘)만 첫 지점을 안 거치고 둘째 지점으로 곧장 가요(적 정밀 좌표 다섯으로 확인 · 12-23 · `spawn-points.json` 의 건너뜀). 길마다 NavMesh agent 종류도 따로예요(`NavMesh.GetSettingsByIndex(spanwposIdx + 2)`)
 - `SpawnPos` 좌표는 장면 값이라 빌드 데이터에 없어요. 실제 플레이 적 표본에서 잰 값을 `spawn-points.json` 에 적었어요. 고요한 유적지(BossRoom4)는 첫 웨이포인트에서 6.5~9.4, 메리 크리스마스(BossRoom3_2)는 1.9 · 9.5 떨어져 있어요. 1스테이지 소심한 눈사람은 실제 플레이로 맞춘 보정 길이라 따로 붙이지 않아요
 - 몰림: 세계수 공격은 마지막 웨이포인트에서 `Rad + 0.3` 안이면 도착(`MonsterAI.OnWayPoint`)이고, 공격(`MonsterAttackAction`)은 다른 적을 보지 않고 `DamageLumikantle(1)` 을 불러요. 몰려서 피해가 늦게 들어가는 규칙은 코드에 없어요. 지옥 4인 실제 표본에서도 세계수 앞 끝점 네 곳에 적이 같은 좌표로 수십 마리씩 겹쳐 서 있었어요
 - 실측: 지옥 고요한 유적지 4인 실제 행동 재현 6회에서 시뮬 세계수가 0 이 되는 시각은 실제보다 평균 2.85초 일렀어요. 출현 자리를 붙인 뒤 평균 +0.17초(절댓값 평균 0.4초)예요. 첫 피해도 3초 이르던 것이 1초 안으로 맞아요
-- 모델: `build-stages.ts` `출현자리붙이기` 가 계산 파일 길 앞에 출현 자리를 붙여요. 자리 후보도 그 길로 다시 만들어 출현 구간 옆 칸이 더해져요
+- 모델: `build-stages.ts` `출현자리붙이기` 가 계산 파일 길 앞에 출현 자리를 붙이고, 건너뜀에 든 길은 첫 지점을 빼요. 자리 후보도 그 길로 다시 만들어 출현 구간 옆 칸이 더해져요
 
 ## 확인 못 한 것
 

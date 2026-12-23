@@ -89,7 +89,7 @@ let 표본중 = false;
 // 보스가 온 길 — 게임이 판마다 무작위로 고른다. 보스가 처음 보인 표본의 자리에서 가장 가까운 길이고, sync.ts 가 재현과 예측에 넣는다. 못 봤으면 기록에 없다(FQS-F4-02)
 let 보스길: string | undefined;
 // 적 몸통 크기 — 종류마다 처음 본 때 한 번 읽은 충돌체 크기 [x, y, z] 다(x 의 절반이 반지름). 화분은 적 몸통이 사거리에 닿기만 해도 쏘는데(PlantAI FindTargetServerRPC OverlapSphere)
-// 엔진은 적 중심까지 거리로 본다. 반지름을 몰라 아직 사거리에 안 넣었다. 못 읽으면 이유를 적고 플레이는 그대로 간다(FQS-F4-02)
+// 엔진은 반지름을 0.5 로 보고 사거리에 더한다(build-stages.ts 몸통반지름). 그 값이 맞는지 보려고 남긴다. 못 읽으면 이유를 적고 플레이는 그대로 간다(FQS-F4-02)
 const 몸통: Record<string, unknown> = {};
 const 표본뜨기 = async (): Promise<void> => {
   if (표본중) return;
