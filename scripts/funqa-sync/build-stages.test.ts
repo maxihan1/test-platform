@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { type 모델, 세계만들기 } from '@platform/kit/gameplay';
-import { 가까운길, 능력치짝, 막기거리, 맵들, 보스길넣기, 보스주소, 보스출현초, 세계글고치기, 소환타입, 자리후보만들기, 출현다시매기기, 출현자리붙이기, 타입이름 } from './build-stages.js';
+import { 가까운길, 걸음표만들기, 능력치짝, 막기거리, 맵들, 보스길넣기, 보스주소, 보스출현초, 세계글고치기, 소환타입, 자리후보만들기, 출현다시매기기, 출현자리붙이기, 타입이름 } from './build-stages.js';
 
 describe('출현다시매기기', () => {
   it('길마다 출현 목록을 돌아가며 간격(SpawnInverval)만큼씩 내보내고 한 마리마다 처음초(SpawnDelay)와 한 프레임(1/60초)을 기다린다 · 첫 적은 웨이브가 시작하자마자 · 보스는 마지막 적의 기다림이 끝나자마자다 (FQS-F4-02)', () => {
@@ -78,14 +78,14 @@ describe('맵 모델', () => {
       expect([파일, [...new Set(m.설치물종류.Blaster!.레벨.map((l) => l.간격))]]).toEqual([파일, [0.827]]);
     }
   });
-  it('출현 자리를 잰 맵은 길이 출현 자리에서 시작하고 그다음이 계산 파일의 첫 웨이포인트다', () => {
-    const 표 = JSON.parse(readFileSync(new URL('./data/stages/spawn-points.json', import.meta.url), 'utf8')).장면 as Record<string, Record<string, [number, number]>>;
+  it('출현 자리를 잰 맵은 길이 출현 자리에서 시작하고 그다음이 계산 파일의 첫 웨이포인트다. 첫 지점을 안 거치는 길(건너뜀)은 둘째 웨이포인트다', () => {
+    const { 장면: 표, 건너뜀 } = JSON.parse(readFileSync(new URL('./data/stages/spawn-points.json', import.meta.url), 'utf8')) as { 장면: Record<string, Record<string, [number, number]>>; 건너뜀: Record<string, string[]> };
     for (const [파일, 장면] of 맵들) {
       const 자리들 = 표[장면];
       if (자리들 === undefined) continue;
       const m = JSON.parse(readFileSync(new URL(`./data/stages/${파일}_lumi.json`, import.meta.url), 'utf8')).모델 as 모델;
       const 계 = JSON.parse(readFileSync(new URL(`./data/stages/calc/${파일}.json`, import.meta.url), 'utf8')).길 as Record<string, [number, number][]>;
-      for (const [길, 자리] of Object.entries(자리들)) expect([파일, 길, m.길[길]!.slice(0, 2)]).toEqual([파일, 길, [자리, 계[길]![0]]]);
+      for (const [길, 자리] of Object.entries(자리들)) expect([파일, 길, m.길[길]!.slice(0, 2)]).toEqual([파일, 길, [자리, 계[길]![건너뜀[장면]?.includes(길) === true ? 1 : 0]]]);
     }
   });
 });
@@ -95,6 +95,45 @@ describe('출현자리붙이기', () => {
     const 길 = { 길1: [[15.99, 36.82], [37.63, 33.95]] as [number, number][], 길2: [[37.87, 59.04], [34.73, 36.92]] as [number, number][] };
     expect(출현자리붙이기(길, { 길1: [6.6, 36.8] })).toEqual({ 길1: [[6.6, 36.8], [15.99, 36.82], [37.63, 33.95]], 길2: 길.길2 });
     expect(출현자리붙이기(길, undefined)).toEqual(길);
+  });
+  it('첫 지점을 안 거치는 길은 출현 자리에서 둘째 지점으로 곧장 간다. 메리 크리스마스 왼쪽 길 적의 정밀 좌표 다섯(12-14)이 그 선에서 0.05 안이다', () => {
+    const 둘 = [[17.93, 40.33], [12.23, 34.09], [15.36, 33.96]] as [number, number][];
+    const 길 = 출현자리붙이기({ 둘 }, { 둘: [18, 42.2] }, ['둘']).둘!;
+    expect(길).toEqual([[18, 42.2], [12.23, 34.09], [15.36, 33.96]]);
+    const [[ax, az], [bx, bz]] = 길 as [[number, number], [number, number]];
+    for (const [x, z] of [[17.7806, 41.8724], [15.7208, 38.9848], [14.5884, 37.3973], [13.8481, 36.3595], [13.8239, 36.3255]] as const) expect(Math.abs((x - ax) * (bz - az) - (z - az) * (bx - ax)) / Math.hypot(bx - ax, bz - az)).toBeLessThan(0.05);
+  });
+});
+
+describe('걸음표만들기 — 적은 NavMeshAgent 로 가속 · 제동하며 지점마다 방향을 돌린다 (FQS-F4-02)', () => {
+  it('곧은 길은 처음 빨라지는 시간만 더 걸리고, 마지막 지점 전환 거리 앞에서 도착한다', () => {
+    // 속도 3 · 가속 10: 9.5칸을 걷고(전환 0.5 앞) 처음 가속에 0.15초를 더 쓴다
+    const 표 = 걸음표만들기([[0, 0], [10, 0]], 3);
+    expect(표).toHaveLength(11);
+    expect(표[0]).toBe(0);
+    expect(표.at(-1)!).toBeCloseTo(9.5 / 3 + 0.15, 1);
+  });
+  it('130도로 꺾이면 속도 3 은 0.1 ~ 0.25초, 속도 6 은 그 두 배 넘게 늦어진다(표본 2,581건에서 구간마다 가운데 차이 0.15초 안)', () => {
+    const 꺾임 = (속도: number) => {
+      const 각 = (130 * Math.PI) / 180;
+      const 길 = [[0, 0], [15, 0], [15 + 15 * Math.cos(각), 15 * Math.sin(각)]] as [number, number][];
+      return 걸음표만들기(길, 속도).at(-1)! - 걸음표만들기([[0, 0], [30, 0]], 속도).at(-1)!;
+    };
+    expect(꺾임(3)).toBeGreaterThan(0.1);
+    expect(꺾임(3)).toBeLessThan(0.25);
+    expect(꺾임(6)).toBeGreaterThan(꺾임(3) * 2);
+  });
+  it('시각은 줄지 않는다. 모든 맵의 모든 적에게 표가 있고, 보통 몸집(반지름 0.5) 적은 길 길이 / 속도보다 늦게 닿는다(큰 유령은 1.4 앞에서 돌아 모퉁이를 잘라 간다)', () => {
+    for (const [파일] of 맵들) {
+      const m = JSON.parse(readFileSync(new URL(`./data/stages/${파일}_lumi.json`, import.meta.url), 'utf8')).모델 as 모델 & { 걸음표: Record<string, Record<string, number[]>> };
+      for (const [이름, 점들] of Object.entries(m.길)) for (const 종 of Object.values(m.적종류) as unknown as { 이름: string; 속도: number; 걸음: string }[]) {
+        const 표 = m.걸음표[이름]?.[종.걸음];
+        expect([파일, 이름, 종.이름, 표 === undefined]).toEqual([파일, 이름, 종.이름, false]);
+        expect(표!.every((t, i) => i === 0 || t >= 표![i - 1]!)).toBe(true);
+        const 길이 = 점들.slice(1).reduce((a, p, i) => a + Math.hypot(p[0] - 점들[i]![0], p[1] - 점들[i]![1]), 0);
+        if (종.걸음.endsWith('/0.5')) expect([파일, 이름, 종.이름, 표!.at(-1)! > (길이 - 0.5) / 종.속도]).toEqual([파일, 이름, 종.이름, true]);
+      }
+    }
   });
 });
 
@@ -278,6 +317,68 @@ describe('세계글고치기', () => {
     세.재현줍기(0, 0);
     세.재현줍기(0, 0);
     expect(키움(세)).toEqual([true, 1, 5]);
+  });
+  // 화분과 적의 시간 — 곧은 길 하나에 적을 세우고 화분을 옆에 둔다. 값은 게임 코드(PlantOnspawnAction 0.7초 · PlantIdleAction 0.3초 · BlasterAttackAction 0.3초 · 발 사이 0.07초 · PlantProjectile 3 + 0.3/50분의 1초)와 실제 측정이다
+  const 시험판 = (적: Record<string, unknown>, 출현들: { 종류: string; 처음초: number; 길?: string }[], 길: 모델['길'] = { 왼: [[0, 0], [60, 0]] }) => {
+    const 룰 = JSON.parse(readFileSync(new URL('./data/rules_code2_lumi.json', import.meta.url), 'utf8')).모델.세계글 as string;
+    const 본 = JSON.parse(readFileSync(new URL('./data/stages/winter_lumi.json', import.meta.url), 'utf8')).모델 as 모델;
+    const 종 = Object.fromEntries(Object.entries(적).map(([이름, x]) => [이름, { 이름, 닿으면피해: 0, 끝초당피해: 0.5, 보상: 1, ...(x as object) }]));
+    const { 걸음표: _, ...본모델 } = 본 as 모델 & { 걸음표?: unknown };
+    return 세계만들기({ ...본모델, 세계글: 세계글고치기(룰), 길, 팀: [{ 종류: '보보' }], 재화: { ...본.재화, 시작: 999 }, 적종류: 종, 웨이브: [{ 보스: false, 이름: '시험', 쉬는초: 3, 출현: 출현들.map((o) => ({ 수: 1, 간격: 0, 길: '왼', ...o })) }] } as unknown as 모델);
+  };
+  /** 그 적이 처음 사라진 때 — 끝까지 살아 있으면 Infinity */
+  const 처치때 = (세: ReturnType<typeof 시험판>, 몇: number, 까지 = 30, 할일?: (t: number) => void): number => {
+    for (let n = 0; n <= 까지 * 10; n += 1) { const t = n / 10; 할일?.(t); 세.흘리기(t, 100, 100); if (t > 3.05 && 세.적들().length <= 몇) return t; }
+    return Infinity;
+  };
+  it('Blaster 씨앗은 쏘기 시작 0.3초 뒤에 나와 날아가 맞는다. 메리 크리스마스 (18.2, 36.8) 화분의 첫 처치가 실제 측정(target-out 033252)처럼 첫 적이 나온 뒤 2.5초쯤이다(고치기 전 1.8초)', () => {
+    const m = JSON.parse(readFileSync(new URL('./data/stages/winter2_lumi.json', import.meta.url), 'utf8')).모델 as 모델;
+    const 세 = 세계만들기(m);
+    expect(세.놓기('Blaster', 18.23, 36.84, true)).toBe(true);
+    let 처치 = 0;
+    for (let n = 0; n < 600 && 처치 === 0; n += 1) { 세.흘리기(n / 10, 100, 100); if (세.읽기().처치 > 0) 처치 = n / 10; }
+    // 화분이 0.3초마다 찾는 때와 적이 나온 때의 어긋남이 판마다 달라 앞뒤 0.3초를 준다
+    expect(Math.abs(처치 - m.웨이브[0]!.쉬는초 - 2.53)).toBeLessThan(0.3);
+  });
+  it('키운 화분은 새로 생긴 화분이라 다시 자라는 동안 못 쏜다(PlantStatus.Upgrade 가 다음 레벨을 새로 만들고 앞 것을 없앤다)', () => {
+    const 처치 = (키울때: number) => {
+      const 세 = 시험판({ 단단: { 체력: 200, 속도: 0.001 } }, [{ 종류: '단단', 처음초: 0 }]);
+      세.놓기('Blaster', 0, 4, true);
+      세.키우기(세.설치물들()[0]!.번호);
+      return 처치때(세, 0, 30, (t) => { if (t === 키울때) 세.키우기(세.설치물들()[0]!.번호); });
+    };
+    // 2레벨 20 × 2발 = 한 번 40, 3레벨 30 × 2발 = 60. 5초에 키우면 앞 것(4번 160)을 못 채우고 다시 자란다
+    const 안키움 = 처치(99);
+    const 키움 = 처치(6);
+    expect(안키움).toBeLessThan(8);
+    expect(키움 - 6).toBeGreaterThan(1.2);
+  });
+  it('쏠 적이 없으면 0.3초마다 다시 찾고, 적 몸통(반지름 0.5)이 사거리에 닿으면 쏜다', () => {
+    const 맞나 = (거리: number) => { const 세 = 시험판({ 약한: { 체력: 10, 속도: 0.001 } }, [{ 종류: '약한', 처음초: 0 }]); 세.놓기('Blaster', 0, 거리, true); return 처치때(세, 0, 10) < Infinity; };
+    expect([맞나(7.4), 맞나(7.6)]).toEqual([true, false]);
+  });
+  it('노리던 적이 먼저 죽으면 씨앗은 그 자리에서 5 안의 가장 가까운 적으로 튀고, 없으면 사라진다(BlasterProjectile.TryBounce)', () => {
+    const 둘다처치 = (옆: number) => {
+      const 세 = 시험판({ 약한: { 체력: 10, 속도: 0.001 }, 옆적: { 체력: 20, 속도: 0.001 } }, [{ 종류: '약한', 처음초: 0 }, { 종류: '옆적', 처음초: 0, 길: '옆' }], { 왼: [[0, 0], [60, 0]], 옆: [[옆, 0], [옆 + 60, 0]] });
+      세.놓기('Blaster', 0, 4, true);
+      세.키우기(세.설치물들()[0]!.번호);
+      return 처치때(세, 0);
+    };
+    // 2레벨은 20 두 발이다. 첫 발에 약한 적이 죽고, 둘째 발은 3 옆의 적으로 튀어 한 번에 끝난다. 6 옆이면 못 튀어 한 번(0.83초) 더 쏜다
+    expect(둘다처치(6) - 둘다처치(3)).toBeGreaterThan(0.5);
+  });
+  it('적 걸음은 걸음표를 따른다. 꺾이는 길에서는 한결같은 속도보다 늦게 닿는다', () => {
+    const 길 = { 왼: [[0, 0], [12, 0], [3, 8], [15, 8]] } as unknown as 모델['길'];
+    const 닿는때 = (표: boolean) => {
+      const 세 = 시험판({ 빠른: { 체력: 1e6, 속도: 6, 걸음: 'x' } }, [{ 종류: '빠른', 처음초: 0 }], 길);
+      const 룰 = JSON.parse(readFileSync(new URL('./data/rules_code2_lumi.json', import.meta.url), 'utf8')).모델.세계글 as string;
+      const 본 = JSON.parse(readFileSync(new URL('./data/stages/winter_lumi.json', import.meta.url), 'utf8')).모델 as 모델;
+      const 세2 = !표 ? 세 : 세계만들기({ ...본, 세계글: 세계글고치기(룰), 길, 걸음표: { 왼: { x: 걸음표만들기(길.왼 as [number, number][], 6) } }, 적종류: { 빠른: { 이름: '빠른', 체력: 1e6, 속도: 6, 걸음: 'x', 닿으면피해: 0, 끝초당피해: 0.5, 보상: 1 } }, 웨이브: [{ 보스: false, 이름: '시험', 쉬는초: 3, 출현: [{ 종류: '빠른', 수: 1, 간격: 0, 길: '왼', 처음초: 0 }] }] } as unknown as 모델);
+      for (let n = 0; n < 300; n += 1) { 세2.흘리기(n / 10, 100, 100); const e = 세2.적들()[0]; if (e !== undefined && e.남은 <= 0) return n / 10 - 3; }
+      return Infinity;
+    };
+    expect(닿는때(false)).toBeCloseTo((12 + Math.hypot(9, 8) + 12) / 6, 0);
+    expect(닿는때(true) - 닿는때(false)).toBeGreaterThan(0.6);
   });
   it('고칠 자리가 없으면 던진다', () => {
     expect(() => 세계글고치기('다른 세계 코드')).toThrow('고칠 자리');
