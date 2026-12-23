@@ -50,6 +50,27 @@ describe('웹항목오류', () => {
     expect(r.map((x) => x.title)).toEqual(['HTTP 404 · GET /b', '요청 끊김 · GET /c']);
   });
 
+  it('이유 없이 답을 못 받고 끝난 요청과 csp 로 막힌 요청은 안 세고 이유가 적힌 끊김은 센다', () => {
+    const r = 웹항목오류([], [
+      줄({ ord: 1, url: 'https://m.demo.com/api/v1/timelines/home', status: null, failure: '응답 없음' }),
+      줄({ ord: 2, url: 'https://m.demo.com/packs/emoji-C5pkf6Bo.js', status: null, failure: 'csp', resourceType: 'script' }),
+      줄({ ord: 3, url: 'https://m.demo.com/api/v1/reports', method: 'POST', status: null, failure: 'net::ERR_FAILED' }),
+    ], false, 대상);
+    expect(r.map((x) => x.title)).toEqual(['요청 끊김 · POST /api/v1/reports']);
+  });
+
+  it('안 세는 요청과 주소가 같은 콘솔 오류는 메아리가 아니라 센다', () => {
+    // 화면을 옮기며 한 번 버려진 스크립트가 다음 화면에서 낸 오류
+    const 스크립트 = 'https://m.demo.com/packs/api-CGawW2vu.js';
+    const r = 웹항목오류(
+      [콘솔({ ord: 1, level: 'error', text: 'AxiosError: Network Error', url: 스크립트 }), 콘솔({ ord: 2, level: 'error', text: 'Failed to load resource', url: 스크립트 })],
+      [줄({ ord: 1, url: 스크립트, status: null, failure: '응답 없음', resourceType: 'script' })],
+      false,
+      대상,
+    );
+    expect(r.map((x) => x.title)).toEqual(['AxiosError · Network Error']);
+  });
+
   it('같은 지문은 횟수만 더하고 첫 단계 · 화면을 남긴다', () => {
     const r = 웹항목오류([], [
       줄({ ord: 1, url: 'https://m.demo.com/home', resourceType: 'document' }),
