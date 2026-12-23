@@ -2,7 +2,7 @@
 
 import type { ScenarioLink, ScenarioPart } from '@platform/kit';
 
-import { 원인을가른다, 이유한줄 } from '../reporting/failureType.js';
+import { 서버사유인가, 원인을가른다, 이유한줄 } from '../reporting/failureType.js';
 import type { 항목실패 } from '../reporting/itemFailure.js';
 import { t, type 언어 } from './i18n.js';
 import type { LinkSuggestion, TrialResult } from './scenarioApi.js';
@@ -107,7 +107,7 @@ const 러너글자 = /^[A-Z][A-Z_]*$/;
  */
 export function 멈춘까닭(part: TrialResult['parts'][number]): 항목실패 | null {
   if (part.status === 'PASS' || part.error?.message === 'NOT_RUN') return null;
-  const 확인 = part.steps.flatMap((s) => s.assertions).find((a) => a.status === 'FAIL');
+  const 확인 = 서버사유인가(part.status, part.error?.message) ? undefined : part.steps.flatMap((s) => s.assertions).find((a) => a.status === 'FAIL');
   // 정리 절차(NA)의 오류는 판정 밖이다 (reporting/itemFailure.ts 와 같다)
   const 절차오류 = part.steps.find((s) => s.status !== 'NA' && s.error !== undefined)?.error?.message ?? '';
   // 모양만 틀려 깨진 실패는 옛 기록에만 있다 — 다른 이유가 없을 때만 「기대와 다름」 (reporting/itemFailure.ts 와 같다)

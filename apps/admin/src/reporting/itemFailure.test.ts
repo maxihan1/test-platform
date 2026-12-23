@@ -21,6 +21,12 @@ describe('항목실패를가른다', () => {
     expect(항목실패를가른다(재료({ status: 'NA', error: { message: 'BLOCKED' }, steps: [깨진절차] }), 그대로)).toBeNull();
   });
 
+  it('도는 사이에 디바이스 할당이 종료돼 끊긴 항목은 끊긴 뒤 틀린 확인 문장 대신 그 사유를 적는다 (DRS-F2-07)', () => {
+    const 사유 = '예약 시간이 지나 실행하지 못했습니다';
+    const 끊긴절차 = { status: 'FAIL' as const, assertions: [확인('알림이 보인다', 'FAIL')] };
+    expect(항목실패를가른다(재료({ status: 'NA', error: { message: 사유 }, steps: [끊긴절차] }), 그대로)).toEqual({ type: 'environment', reason: 사유 });
+  });
+
   it('E2E 단계가 제한 시간에 끊긴 글은 밀리초 원문 대신 유형 문장이다', () => {
     expect(항목실패를가른다(재료({ error: { message: '단계 제한 시간 120000ms 를 넘었다' } }), 그대로)).toEqual({ type: 'timeout', reason: 유형문장.timeout });
   });
