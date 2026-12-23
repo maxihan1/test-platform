@@ -85,7 +85,8 @@ export function 걸음표만들기(길: readonly (readonly [number, number])[], 
   const 누적 = [0];
   for (let i = 1; i < 길.length; i += 1) 누적.push(누적[i - 1]! + Math.hypot(길[i]![0] - 길[i - 1]![0], 길[i]![1] - 길[i - 1]![1]));
   const 칸수 = Math.max(1, Math.ceil(누적.at(-1)!));
-  const 전환 = Math.sqrt(Math.max(0, (반지름 + 0.3) ** 2 - 높이차 ** 2));
+  // 반지름이 0.32 아래면 0 이 되어 지점을 영영 못 돌고 계산이 안 끝난다. 0.1 앞에서는 돌게 한다
+  const 전환 = Math.sqrt(Math.max(0.01, (반지름 + 0.3) ** 2 - 높이차 ** 2));
   const 표 = [0];
   let [x, z] = 길[0]!;
   let [vx, vz] = [0, 0];

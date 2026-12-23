@@ -123,6 +123,11 @@ describe('걸음표만들기 — 적은 NavMeshAgent 로 가속 · 제동하며 
     expect(꺾임(3)).toBeLessThan(0.25);
     expect(꺾임(6)).toBeGreaterThan(꺾임(3) * 2);
   });
+  it('몸이 작은 적(반지름 0.3)도 지점을 돌아 길 끝에 닿는다 — 전환 거리가 0 이면 계산이 안 끝난다', () => {
+    const 끝 = 걸음표만들기([[0, 0], [5, 0], [5, 5]], 3, 10, 0.3).at(-1)!;
+    expect(끝).toBeGreaterThan(10 / 3);
+    expect(끝).toBeLessThan(4);
+  });
   it('시각은 줄지 않는다. 모든 맵의 모든 적에게 표가 있고, 보통 몸집(반지름 0.5) 적은 길 길이 / 속도보다 늦게 닿는다(큰 유령은 1.4 앞에서 돌아 모퉁이를 잘라 간다)', () => {
     for (const [파일] of 맵들) {
       const m = JSON.parse(readFileSync(new URL(`./data/stages/${파일}_lumi.json`, import.meta.url), 'utf8')).모델 as 모델 & { 걸음표: Record<string, Record<string, number[]>> };
