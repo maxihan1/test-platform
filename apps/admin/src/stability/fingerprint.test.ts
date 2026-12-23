@@ -45,7 +45,7 @@ describe('주소틀', () => {
     ['/files/3f2504e0-4f89-11d3-9a0c-0305e82c3301.png', '/files/:id.png'],
     ['/@tc_signup_mxfmzbecim/117754462500582624', '/@:id/:n'],
     ['/@qa_user1@remote.example/followers', '/@:id/followers'],
-  ])('빌드 · 실행마다 바뀌는 이름을 :id 로 접는다 — %s', (경로, 틀) => {
+  ])('빌드 · 실행마다 바뀌는 이름을 :id 로 접는다: %s', (경로, 틀) => {
     expect(주소틀(`https://m.demo.com${경로}`)).toBe(`m.demo.com${틀}`);
   });
 
@@ -59,7 +59,7 @@ describe('주소틀', () => {
     '/avatars/original/missing.png',
     '/feed-facade.xml',
     '/npm/@popperjs/core.js',
-  ])('해시가 아닌 평범한 이름은 그대로 둔다 — %s', (경로) => {
+  ])('해시가 아닌 평범한 이름은 그대로 둔다: %s', (경로) => {
     expect(주소틀(`https://m.demo.com${경로}`)).toBe(`m.demo.com${경로}`);
   });
 
