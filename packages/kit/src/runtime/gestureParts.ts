@@ -9,6 +9,8 @@ export type 미는방향 = '위' | '아래' | '왼쪽' | '오른쪽';
 const 방향: Record<미는방향, string> = { 위: 'up', 아래: 'down', 왼쪽: 'left', 오른쪽: 'right' };
 /** appium-cli 손동작 명령과 같은 정도 — CLI 로 미리 본 움직임을 케이스가 그대로 되풀이한다 */
 const 정도 = 0.75;
+/** 끌어 놓는 속도(초당 화소). 안 주면 드라이버가 초당 7,500 쯤으로 끌어 목록 순서 바꾸기가 끈 것을 못 알아챘다(S21+ 2026-12-23 APP-F3-12). appium-cli drag 와 같은 값 */
+const 끄는속도 = 500;
 
 async function 보이는요소(driver: AppDriver, 선택자: string): Promise<앱요소> {
   const 요소 = await driver.$(선택자).getElement();
@@ -35,7 +37,7 @@ export async function 끌어놓기(driver: AppDriver, 어디서: string, 어디�
   const 놓을 = await driver.getElementRect(놓을요소.elementId);
   // 크기가 0 이면 가운데가 왼쪽 위 모서리가 된다 — 엉뚱한 자리에 놓고 제품 실패로 보이지 않게 막는다
   if (!(놓을?.width > 0 && 놓을.height > 0)) throw new Error(`끌어놓기 — 놓을 요소(${어디로})의 크기가 없다`);
-  await driver.execute('mobile: dragGesture', { elementId: 집을.elementId, endX: Math.round(놓을.x + 놓을.width / 2), endY: Math.round(놓을.y + 놓을.height / 2) });
+  await driver.execute('mobile: dragGesture', { elementId: 집을.elementId, endX: Math.round(놓을.x + 놓을.width / 2), endY: Math.round(놓을.y + 놓을.height / 2), speed: 끄는속도 });
 }
 
 /** 그 요소에서 두 손가락을 벌린다 — 지도 · 사진 확대 */

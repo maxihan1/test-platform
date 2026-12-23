@@ -128,8 +128,8 @@ export async function 웹뷰에서<값>(driver: AppDriver, 할일: () => Promise
   }
 }
 
-// 웹뷰 안 자리 — CSS 화소 · 보이는 창 기준. 넓이로 웹뷰 상자에 맞춘다
-const 자리읽기 = 'const r = arguments[0].getBoundingClientRect(); return [r.x, r.y, r.width, r.height, window.innerWidth];';
+// 웹뷰 안 자리 — CSS 화소 · 보이는 창 기준. 넓이로 웹뷰 상자에 맞추고, 높이는 Chrome 주소창을 뺄 때 쓴다
+const 자리읽기 = 'const r = arguments[0].getBoundingClientRect(); return [r.x, r.y, r.width, r.height, window.innerWidth, window.innerHeight];';
 
 async function 웹자리(driver: AppDriver, 요소: 웹요소): Promise<number[]> {
   const 읽기 = async (): Promise<number[]> => (await driver.execute(자리읽기, { [W3C요소]: 요소.id })) as number[];
@@ -141,6 +141,19 @@ async function 웹자리(driver: AppDriver, 요소: 웹요소): Promise<number[]
   } finally {
     await driver.switchContext(네이티브);
   }
+}
+
+/**
+ * 웹 화면이 든 네이티브 상자. Chrome 은 웹 화면을 WebView 로 내보내지 않아(S21+ Chrome 159 · 2026-12-23) 화면 틀을 찾는다.
+ * 앱 웹뷰의 요소는 Chrome 틀로 옮기지 않는다. 웹뷰가 안 보이면 맞춤 탭이 앞에 떠 가린 것이라 엉뚱한 곳을 짚는다. 못 찾은 요소는 번호가 비어 온다
+ */
+async function 웹상자(driver: AppDriver, 웹: string): Promise<{ 번호: string; 크롬: boolean }> {
+  const 찾기 = async (주소: string): Promise<string | undefined> => (await driver.$(`android=new UiSelector().${주소}`).getElement()).elementId;
+  const 웹뷰 = await 찾기('className("android.webkit.WebView")');
+  if (웹뷰 !== undefined) return { 번호: 웹뷰, 크롬: false };
+  const 틀 = 웹 === 'WEBVIEW_chrome' ? await 찾기('resourceIdMatches(".*:id/compositor_view_holder")') : undefined;
+  if (틀 === undefined) throw new Error('웹뷰도 Chrome 화면 틀도 화면에 없다');
+  return { 번호: 틀, 크롬: true };
 }
 
 /**
@@ -164,10 +177,14 @@ export async function 웹뷰사진(driver: AppDriver, path: string, 요소: 웹�
       let 자리: 상자 | undefined;
       if (안 !== undefined && 안[4]! > 0) {
         try {
-          const 틀 = await driver.$('android=new UiSelector().className("android.webkit.WebView")').getElement();
-          const r = await driver.getElementRect(틀.elementId);
+          const 틀 = await 웹상자(driver, 요소!.웹);
+          const r = await driver.getElementRect(틀.번호);
           const 배 = r.width / 안[4]!;
-          자리 = { x: r.x + 안[0]! * 배, y: r.y + 안[1]! * 배, width: 안[2]! * 배, height: 안[3]! * 배 };
+          // Chrome 화면 틀에는 주소창이 들어 있다. 웹 화면은 틀의 아래쪽 끝에 붙어, 아래에서 웹 화면 높이를 뺀 곳이 맨 위다(주소창이 접혀도 맞다)
+          const 위 = 틀.크롬 ? r.y + r.height - 안[5]! * 배 : r.y;
+          // 화면 키보드가 뜨면 틀만 줄고 웹 화면 높이는 그대로라 맨 위가 틀 밖으로 나간다
+          if (위 < r.y - 2 * 배) throw new Error('화면 키보드가 떠 있어 웹 요소 자리를 옮기지 못한다');
+          자리 = { x: r.x + 안[0]! * 배, y: 위 + 안[1]! * 배, width: 안[2]! * 배, height: 안[3]! * 배 };
         } catch (err) {
           console.error(`[kit] 웹뷰 상자를 찾지 못했다: ${글(err)}`);
         }
