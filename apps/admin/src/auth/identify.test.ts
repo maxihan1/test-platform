@@ -365,6 +365,15 @@ describe.skipIf(연결 === undefined)('확인 함수', () => {
       expect(await 확인(SSO출입증)).toBeNull();
     });
 
+    it('Auth 에 로그인한 지 7일이 지난 출입증은 방금 구웠어도 아무도 아니다', async () => {
+      켜기();
+      const 로그인한지 = (초: number) =>
+        출입증({ username: 'xfu1-live', method: 'sso', loginAt: Date.now(), authTime: Math.floor(Date.now() / 1000) - 초 });
+      const 일주일 = 7 * 24 * 60 * 60;
+      expect(await 확인(로그인한지(일주일 + 1))).toBeNull();
+      expect((await 확인(로그인한지(일주일 - 60)))?.username).toBe('xfu1-live');
+    });
+
     describe('Auth_platform 이 back-channel 로 알린 로그아웃', () => {
       const SSO = (authSid: string, loginAt?: number) =>
         출입증({ username: 'xfu1-live', method: 'sso', authSid, ...(loginAt === undefined ? {} : { loginAt }) });
