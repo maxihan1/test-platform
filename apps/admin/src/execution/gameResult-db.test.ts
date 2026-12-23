@@ -234,6 +234,13 @@ describe.skipIf(연결 === undefined)('게임 항목 결과 저장', () => {
       await finishItem(막힘, { historyId: 막힘, status: 'NA', durationMs: 1, error: { message: 'BLOCKED' }, steps: [실패절차('켜진 오브젝트 중에 /Hud/Attack 이 없습니다')] });
       expect(await 행들()).toEqual(그대로);
     });
+
+    it('디바이스 할당이 종료돼 끊긴 항목의 깨진 절차도 행을 건드리지 않는다. 디바이스가 없어 못 찾은 것이다 (DRS-F2-07)', async () => {
+      await 맵을차린다();
+      const 끊김 = await 빌드로시작('16');
+      await finishItem(끊김, { historyId: 끊김, status: 'NA', durationMs: 1, error: { message: '예약 시간이 지나 실행하지 못했습니다' }, steps: [실패절차('/Hud/Attack 이 20초 안에 뜨지 않았습니다')] });
+      expect(await 행들()).toEqual(그대로);
+    });
   });
 
   it('지도를 못 채워도 판정과 절차는 남기고 알린다', async () => {

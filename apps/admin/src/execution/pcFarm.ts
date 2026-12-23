@@ -4,7 +4,7 @@ import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { Readable } from 'node:stream';
 
-import { type 요청표시, 새번호표, 팜머리, 폰을돌려준다 } from './farm.js';
+import { type 요청표시, 사용끝, 새번호표, 팜머리, 폰을돌려준다 } from './farm.js';
 
 // 회귀 실행이 몇 시간이어도 끊기지 않게 팜이 받는 가장 긴 잡기로 잡고 항목마다 늘린다 — 폰 게임 실행과 같다
 const 잡는_분 = 120;
@@ -21,9 +21,12 @@ export interface 잡은PC {
   번호표: string;
   게임: string;
   화면: string | undefined;
+  /** 사용 종료 시각(ms). 연장하면 바뀐다. 도는 사이에 할당이 종료됐는지 본다 */
+  끝?: number;
 }
 
-type 잡기답 = { 잡음: { serial: string; 화면: string | undefined } } | { 거절: string; 다시: boolean };
+type 잡은자리 = Pick<잡은PC, 'serial' | '화면' | '끝'>;
+type 잡기답 = { 잡음: 잡은자리 } | { 거절: string; 다시: boolean };
 
 const 웹주소 = (값: unknown): string | undefined => (typeof 값 === 'string' && /^https?:\/\//.test(값) ? 값 : undefined);
 
@@ -39,8 +42,8 @@ async function 잡는다(팜: string, 토큰: string | undefined, 부르기: typ
     body: JSON.stringify({ minutes: 잡는_분, filter: 'platform=windows', ticket: 번호표, ...표시 }),
     signal: AbortSignal.timeout(팜_제한_ms),
   });
-  const 몸 = ((await res.json().catch(() => null)) as { value?: { refused?: unknown; held?: { serial?: unknown; screen?: unknown } } } | null)?.value;
-  if (res.ok && typeof 몸?.held?.serial === 'string' && 몸.held.serial !== '') return { 잡음: { serial: 몸.held.serial, 화면: 웹주소(몸.held.screen) } };
+  const 몸 = ((await res.json().catch(() => null)) as { value?: { refused?: unknown; held?: { serial?: unknown; screen?: unknown; until?: unknown; now?: unknown } } } | null)?.value;
+  if (res.ok && typeof 몸?.held?.serial === 'string' && 몸.held.serial !== '') return { 잡음: { serial: 몸.held.serial, 화면: 웹주소(몸.held.screen), 끝: 사용끝(몸.held).끝 } };
   // 200 인데 번호가 없으면(본문을 읽다 끊김) · 중간 서버의 5xx 면 답을 못 받은 것과 같아 PC로 가 같은 번호표로 반납한다
   if (res.ok || res.status >= 500) throw new Error(`HTTP ${String(res.status)}`);
   const 이유 = typeof 몸?.refused === 'string' ? 몸.refused : `HTTP ${String(res.status)}`;
@@ -112,7 +115,7 @@ export async function PC로<T>(팜: string, zip: string, 설정: PC잡기설정,
   const 끝 = Date.now() + 설정.기다림ms;
   // 거절된 요청은 아무것도 할당하지 않아 다시 잡아 볼 때도 같은 번호표를 쓴다
   const 번호표 = 새번호표();
-  let 잡음: { serial: string; 화면: string | undefined };
+  let 잡음: 잡은자리;
   for (;;) {
     if (설정.멈췄나()) return 못잡음('중단된 실행이라 Windows PC 를 할당하지 않았습니다');
     let 답: 잡기답;
@@ -143,7 +146,7 @@ export async function PC로<T>(팜: string, zip: string, 설정: PC잡기설정,
   try {
     const 깔음 = await 깐다(팜, 잡음.serial, zip, await 설정.토큰().catch(() => 처음), 부르기);
     if ('이유' in 깔음) return 못잡음(깔음.이유);
-    return await 일({ serial: 잡음.serial, 번호표, 게임: 깔음.게임, 화면: 잡음.화면 });
+    return await 일({ ...잡음, 번호표, 게임: 깔음.게임 });
   } finally {
     await 폰을돌려준다(팜, 잡음.serial, 부르기, await 설정.토큰().catch(() => 처음), 번호표);
   }

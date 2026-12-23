@@ -7,7 +7,7 @@ import { type 회차예약, 예약이지났나, 예약지남 } from '../sched/re
 
 import { 도는동안늘린다, 단위를닫는다, type 실행단위 } from './execUnit.js';
 import { 거를패키지, 이서버가쓰는중, 잡기를늘린다, 팜주소, type 잡은디바이스 } from './farm.js';
-import { 번호잡기, 예약끝났나, 조건잡기 } from './farmAcquire.js';
+import { 번호잡기, 조건잡기, 할당끝난이유, type 할당끝남 } from './farmAcquire.js';
 import { 실행팜토큰, 실행표시 } from './farmToken.js';
 import { 디바이스를놓는다, 디바이스를바로잡는다, 이서버가쥐었나 } from './phone.js';
 import type { 잡은폰 } from './runner.js';
@@ -27,8 +27,8 @@ export const 두대못받음 = '멀티 디바이스 케이스에 필요한 디�
 export interface 디바이스실행설정 {
   runId: number;
   멈췄나: () => boolean;
-  /** 실행 단위 하나를 그 디바이스로 보낸다 — 던지지 않는다(단위를돌린다) */
-  돌기: (단위: 실행단위, 폰: 잡은폰 | undefined) => Promise<void>;
+  /** 실행 단위 하나를 그 디바이스로 보낸다 — 던지지 않는다(단위를돌린다). 끝난이유는 그 디바이스의 할당이 종료됐으면 이유와 때를 준다 */
+  돌기: (단위: 실행단위, 폰: 잡은폰 | undefined, 끝난이유?: () => Promise<할당끝남 | undefined>) => Promise<void>;
   부르기?: typeof fetch;
   쉬기?: (ms: number) => Promise<void>;
 }
@@ -152,14 +152,23 @@ export async function 디바이스로돌린다(단위들: readonly 실행단위[
   const 늘리기 = async (목록: readonly 잡은디바이스[]): Promise<void> => {
     for (const d of 목록) d.끝 = (await 잡기를늘린다(팜, d.serial, 부르기, await 다시받기(), d.번호표)) ?? d.끝;
   };
+  // 쓰는 디바이스 가운데 하나라도 할당이 종료됐으면 그 이유와 때 (실행 §3.2 "할당이 종료되면")
+  const 끝난이유 = async (쓰는: readonly 잡은디바이스[]): Promise<할당끝남 | undefined> => {
+    for (const d of 쓰는) {
+      const 끝남 = await 할당끝난이유(팜, d, await 다시받기(), 부르기, 표시);
+      if (끝남 !== undefined) return 끝남;
+    }
+    return undefined;
+  };
   const 단위돌기 = async (u: 실행단위, d: 잡은디바이스, 둘째?: 잡은디바이스): Promise<void> => {
     const 쓰는 = 둘째 === undefined ? [d] : [d, 둘째];
     const 지금 = await 다시받기();
     await 늘리기(쓰는);
-    // 예약 디바이스의 사용 종료 시각이 지났고 VISION 이 다음 예약에 넘겼으면 이 단위부터 보내지 않는다 (§3.16 "완료 시각을 넘기면")
-    for (const x of 쓰는) if (await 예약끝났나(팜, x, 지금, 부르기, 표시)) return 단위를닫는다(u, 예약지남);
+    // 이미 종료됐으면 이 단위부터 보내지 않고, 도는 사이에 종료되면 저장하기 전에 다시 본다
+    const 끝남 = await 끝난이유(쓰는);
+    if (끝남 !== undefined) return 단위를닫는다(u, 끝남.이유);
     const 폰: 잡은폰 = { udid: d.serial, 토큰: 지금, 화면: d.화면, 이름: d.이름, ...(둘째 !== undefined && { udid2: 둘째.serial }) };
-    await 도는동안늘린다(() => 늘리기(쓰는), () => 돌기(u, 폰));
+    await 도는동안늘린다(() => 늘리기(쓰는), () => 돌기(u, 폰, () => 끝난이유(쓰는)));
   };
 
   const 멀티 = 남은.filter((u) => 표(u)?.멀티 === true);
@@ -190,7 +199,8 @@ export async function 디바이스로돌린다(단위들: readonly 실행단위[
       const 쉬는동안 = setInterval(() => void 늘리기([...잡은]), 쉬는동안_늘리는_ms);
       try {
         // 묶음을 다 돈 디바이스는 뒤에 안 쓰면 바로 놓는다 — 기다리는 다른 실행이 쓴다
-        await 자리마다돈다(묶음들, [...잡은], 멈췄나, 단위돌기, (d, k) => (k >= 남길수 ? 놓기(d) : Promise.resolve()));
+        const 못돈 = await 자리마다돈다(묶음들, [...잡은], 멈췄나, (d) => 끝난이유([d]), 단위돌기, (d, k) => (k >= 남길수 ? 놓기(d) : Promise.resolve()));
+        await 닫는다(못돈.단위들, 못돈.이유);
         // 2. 혼자 도는 줄 — 다른 묶음이 다 끝난 뒤 한 대 · 원래 계정으로 (작성 §3.6 "묶기 · 배정 규칙" 3)
         for (const u of 혼자) {
           if (멈췄나()) return;
@@ -238,29 +248,37 @@ export async function 디바이스로돌린다(단위들: readonly 실행단위[
 
 /**
  * 묶음을 지난 시간으로 디바이스 자리에 담고(담기) 자리마다 차례로 돌린다. 제 할당분을 다 돈 자리는 남은 시간이 가장 긴 자리의 맨 뒤 묶음을 가져간다 —
- * 어림이 틀리거나 한 자리가 늦어도 남은 자리가 남은 묶음을 받는다 (실행 §3.2 "배정")
+ * 어림이 틀리거나 한 자리가 늦어도 남은 자리가 남은 묶음을 받는다 (실행 §3.2 "배정").
+ * 할당이 종료된 디바이스는 묶음을 더 가져가지 않아 살아 있는 디바이스가 남은 묶음을 받는다. 모두 종료돼 아무도 못 받은 단위는 그 이유와 함께 돌려준다
  */
 async function 자리마다돈다(
   묶음들: readonly 묶음[],
   잡은: readonly 잡은디바이스[],
   멈췄나: () => boolean,
+  끝난이유: (d: 잡은디바이스) => Promise<할당끝남 | undefined>,
   단위돌기: (u: 실행단위, d: 잡은디바이스) => Promise<void>,
   다돈뒤: (d: 잡은디바이스, k: number) => Promise<void>,
-): Promise<void> {
+): Promise<{ 단위들: 실행단위[]; 이유: string }> {
   const 자리들 = 담기(묶음들, 잡은.length, (m) => m.시간);
   const 남은시간 = (목록: readonly 묶음[]): number => 목록.reduce((합, m) => 합 + m.시간, 0);
-  const 다음 = (k: number): 묶음 | undefined =>
-    자리들[k]!.shift() ?? [...자리들].filter((l) => l.length > 0).sort((a, b) => 남은시간(b) - 남은시간(a))[0]?.pop();
+  let 이유 = '';
+  const 다음 = async (d: 잡은디바이스, k: number): Promise<묶음 | undefined> => {
+    const 끝남 = await 끝난이유(d);
+    if (끝남 === undefined) return 자리들[k]!.shift() ?? [...자리들].filter((l) => l.length > 0).sort((a, b) => 남은시간(b) - 남은시간(a))[0]?.pop();
+    이유 = 끝남.이유;
+    return undefined;
+  };
   await Promise.all(
     잡은.map(async (d, k) => {
-      for (let m = 다음(k); m !== undefined; m = 다음(k)) {
+      for (let m = await 다음(d, k); m !== undefined; m = await 다음(d, k)) {
         for (const u of m.단위들) {
           if (멈췄나()) return;
           await 단위돌기(u, d);
         }
       }
-      // 남은 묶음이 어디에도 없을 때만 여기 온다 — 다른 자리가 가져갈 것도 없다
+      // 남은 묶음이 어디에도 없거나 이 디바이스의 할당이 종료됐다
       await 다돈뒤(d, k);
     }),
   );
+  return { 단위들: 자리들.flat().flatMap((m) => m.단위들), 이유 };
 }

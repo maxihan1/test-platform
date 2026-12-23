@@ -6,6 +6,7 @@ import type { ExecuteRequest, ExecuteResponse, StepResult } from '@platform/kit'
 import { 빌드링크 } from '../execution/buildFile.js';
 import { 엔진칸 } from '../execution/engineField.js';
 import { 잡기를늘린다 } from '../execution/farm.js';
+import { 끊긴결과를고친다, type 할당끝남 } from '../execution/farmAcquire.js';
 import { 보낸다 } from '../execution/runner.js';
 import { Chrome켜기, 프로시저점검기다리기 } from './runCheck.js';
 import type { 도는실행, 실행재료, 케이스재료 } from './runEngine.js';
@@ -75,7 +76,7 @@ export const 단계형태 = (steps: readonly StepResult[]) => steps.map((x) => (
  * 점검은 그 프로시저에 하나라 케이스 줄이 같은 점검 상태를 든다. 지워진 케이스는 빼고 보낸다
  */
 // 번호표는 그 상태를 할당한 번호표다 — 정기 실행이 예약한 디바이스면 예약 번호표라 호환성 번호표로 늘리면 VISION 이 거절한다 (runHold 상태번호표)
-export async function 프로시저돌기(재: 실행재료, s: 도는실행, seq: number, serial: string, 줄들: 실행케이스[], 번호표: string = 호환성번호표(재.runId, 재.시작, seq)): Promise<void> {
+export async function 프로시저돌기(재: 실행재료, s: 도는실행, seq: number, serial: string, 줄들: 실행케이스[], 번호표: string, 끝난이유: () => Promise<할당끝남 | undefined>): Promise<void> {
   const execId = 줄들[0]!.execId!;
   const 있는 = 줄들.filter((c) => 재.케이스.has(c.tcId));
   for (const c of 줄들) if (!재.케이스.has(c.tcId)) await 케이스끝(c.id, { status: 'NA', failedStep: null, steps: [], error: { message: 없어짐 }, checkState: null });
@@ -114,8 +115,9 @@ export async function 프로시저돌기(재: 실행재료, s: 도는실행, seq
   const 끝 = Date.now();
   const 점검받나 = 첫.platform !== 'mobile' || 연결.Chrome세션 !== undefined;
   if (답.device != null) await 기기채우기(재.runId, seq, 답.device);
+  const 결과들 = await 끊긴결과를고친다(답.results, 끝난이유);
   for (const c of 있는) {
-    const r = 답.results.find((x) => x.tcId === c.tcId);
+    const r = 결과들.find((x) => x.tcId === c.tcId);
     await 케이스끝(c.id, {
       status: r?.status ?? 'NA',
       failedStep: r?.steps.find((x) => x.status === 'FAIL')?.seq ?? null,

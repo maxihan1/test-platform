@@ -17,6 +17,7 @@ import { 스모크뒤 } from './buildRun.js';
 import { 디바이스로돌린다 } from './devicesRun.js';
 import { 단위로묶는다, 단위를닫는다, 단위를돌린다, 도는동안늘린다, type 실행단위 } from './execUnit.js';
 import { 잡기를늘린다, 팜주소 } from './farm.js';
+import { 할당끝난이유, type 할당끝남 } from './farmAcquire.js';
 import { 실행팜토큰, 실행표시 } from './farmToken.js';
 import { notifyRun } from './notify.js';
 import { PC로, PC기다림_ms } from './pcFarm.js';
@@ -72,7 +73,8 @@ export function markAborted(runId: number): void {
   준비를끊는다(runId);
 }
 
-const runOne = (runId: number, 단위: 실행단위, 잡은폰?: 잡은폰): Promise<void> => 단위를돌린다(runId, 단위, () => 멈춘실행.has(runId), 잡은폰);
+const runOne = (runId: number, 단위: 실행단위, 잡은폰?: 잡은폰, 끝난이유?: () => Promise<할당끝남 | undefined>): Promise<void> =>
+  단위를돌린다(runId, 단위, () => 멈춘실행.has(runId), 잡은폰, 끝난이유);
 
 async function 빌드파일(buildId: number): Promise<string | null> {
   const { pool } = await import('../db/index.js');
@@ -101,21 +103,32 @@ async function PC실행(runId: number, 단위들: 실행단위[]): Promise<void>
       return 닫는다(`누른 사람의 Device VISION 토큰을 받지 못했습니다: ${err instanceof Error ? err.message : String(err)}`);
     }
     const 다시받기 = (): Promise<string | undefined> => 실행팜토큰(runId).catch(() => 처음토큰);
+    const 표시 = await 실행표시(runId);
     await PC로(
       팜,
       zip,
-      { 기다림ms: PC기다림_ms, 멈췄나: () => 멈춘실행.has(runId), 토큰: 다시받기, 표시: await 실행표시(runId) },
+      { 기다림ms: PC기다림_ms, 멈췄나: () => 멈춘실행.has(runId), 토큰: 다시받기, 표시 },
       async (pc) => {
+        const 늘리기 = async (): Promise<void> => {
+          pc.끝 = (await 잡기를늘린다(팜, pc.serial, fetch, await 다시받기(), pc.번호표)) ?? pc.끝;
+        };
+        const 끝난이유 = async (): Promise<할당끝남 | undefined> => 할당끝난이유(팜, pc, await 다시받기(), fetch, 표시);
         for (const 단위 of 단위들) {
           if (멈춘실행.has(runId)) return;
           const 지금 = await 다시받기();
-          await 잡기를늘린다(팜, pc.serial, fetch, 지금, pc.번호표);
+          await 늘리기();
+          // 폰과 같다. 이미 종료됐으면 이 단위부터 보내지 않고, 도는 사이에 종료되면 저장하기 전에 다시 본다 (실행 §3.2 "할당이 종료되면")
+          const 끝남 = await 끝난이유();
+          if (끝남 !== undefined) {
+            await 단위를닫는다(단위, 끝남.이유);
+            continue;
+          }
           await 도는동안늘린다(
-            async () => void (await 잡기를늘린다(팜, pc.serial, fetch, await 다시받기(), pc.번호표)),
+            늘리기,
             // 실패 영상은 실행 단위 구간만 화면 통로에서 녹화한다. 시험 · 호환성 실행은 남기지 않는다 (도메인/게임-연결 §3.10 "증적 · 결과")
             () =>
               PC영상을찍는다({ 팜, serial: pc.serial, 토큰: 다시받기, runId, execId: 단위.execId }, () =>
-                runOne(runId, 단위, { udid: pc.serial, 토큰: 지금, 화면: pc.화면, 이름: pc.serial, 게임: pc.게임 }),
+                runOne(runId, 단위, { udid: pc.serial, 토큰: 지금, 화면: pc.화면, 이름: pc.serial, 게임: pc.게임 }, 끝난이유),
               ),
           );
         }
@@ -159,7 +172,7 @@ export async function dispatch(runId: number, items: PendingItem[]): Promise<voi
           await (첫(단위).실제폰 === true ? Chrome차례(돌기) : 돌기());
         }
       }),
-      ...(폰들.length > 0 ? [디바이스로돌린다(폰들, { runId, 멈췄나: () => 멈춘실행.has(runId), 돌기: (단위, 폰) => runOne(runId, 단위, 폰) })] : []),
+      ...(폰들.length > 0 ? [디바이스로돌린다(폰들, { runId, 멈췄나: () => 멈춘실행.has(runId), 돌기: (단위, 폰, 끝난이유) => runOne(runId, 단위, 폰, 끝난이유) })] : []),
       ...(PC들.length > 0 ? [PC실행(runId, PC들)] : []),
     ]);
   };
