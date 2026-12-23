@@ -4,6 +4,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import type { 모델 } from '@platform/kit/gameplay';
 import { 장면격자 } from '../../tests/cat/helpers/grid.helper.js';
 
 type 점 = [number, number];
@@ -77,6 +78,26 @@ const 선분거리 = (p: 점, a: 점, b: 점): number => {
   const t = L === 0 ? 0 : Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L));
   return Math.hypot(p[0] - (a[0] + t * dx), p[1] - (a[1] + t * dy));
 };
+
+/** 게임 오브젝트 경로가 보스인가 — 맵마다 프리팹 이름이 …Boss · …_boss 로 끝난다(B3_2_Boss · B1_RabbitBoss · B3_MonsterGhostBig_Wave6_boss). 중간보스(…MiddleBoss…)는 아니다 */
+export const 보스주소 = /(?<!Middle)boss\(Clone\)(\[\d+\])?$/i;
+
+/** 그 자리에서 가장 가까운 길 이름 — 보스가 처음 보인 자리로 보스가 온 길을 가른다(real.ts 보스길). 표본이 늦어 몇 초 걸은 뒤여도 길끼리 10칸 안팎 떨어져 있어 갈린다 */
+export function 가까운길(길: Readonly<Record<string, readonly (readonly [number, number])[]>>, p: 점): string {
+  const 거리 = (점들: readonly (readonly [number, number])[]): number => Math.min(...점들.slice(1).map((b, i) => 선분거리(p, 점들[i] as 점, b as 점)));
+  return Object.keys(길).reduce((a, k) => (거리(길[k]!) < 거리(길[a]!) ? k : a));
+}
+
+/**
+ * 보스가 나오는 길을 바꾼 모델 — 게임은 보스 길을 판마다 무작위로 고른다(MonsterSpawner SpawnBossServerRPC @184~193 Random.Range).
+ * 모델의 보스 길은 하나뿐이라, 재현 · 예측은 실제 기록의 길을 넣고 작전 고르기는 회차마다 뽑은 길을 넣는다. 길을 모르면(옛 기록) 모델 그대로다.
+ * 메리 크리스마스 기록 051956 · 053237 은 어느 길을 넣느냐에 따라 엔진 싱크가 100% 와 52% 로 갈렸다(FQS-F4-02)
+ */
+export function 보스길넣기<T extends 모델>(m: T, 길: string | undefined): T {
+  if (길 === undefined) return m;
+  const 보스인가 = (종류: string): boolean => (m.적종류[종류] as { 보스?: boolean }).보스 === true;
+  return { ...m, 웨이브: m.웨이브.map((w) => ({ ...w, 출현: w.출현.map((o) => (보스인가(o.종류) ? { ...o, 길 } : o)) })) };
+}
 
 /** 심기 금지 충돌체(빌드 레이어 18) — 상자는 중심 · 반 크기 · y축 각도(도), 구는 중심 · 반지름. x · z 평면으로 본다 */
 export type 막기모양 = { 중심: 점; 반: 점; 각?: number } | { 중심: 점; 반지름: number };

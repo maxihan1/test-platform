@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { type 모델, 세계만들기 } from '@platform/kit/gameplay';
-import { 능력치짝, 막기거리, 맵들, 보스출현초, 세계글고치기, 소환타입, 자리후보만들기, 출현다시매기기, 출현자리붙이기, 타입이름 } from './build-stages.js';
+import { 가까운길, 능력치짝, 막기거리, 맵들, 보스길넣기, 보스주소, 보스출현초, 세계글고치기, 소환타입, 자리후보만들기, 출현다시매기기, 출현자리붙이기, 타입이름 } from './build-stages.js';
 
 describe('출현다시매기기', () => {
   it('길마다 출현 목록을 돌아가며 간격(SpawnInverval)만큼씩 내보내고 한 마리마다 처음초(SpawnDelay)와 한 프레임(1/60초)을 기다린다 · 첫 적은 웨이브가 시작하자마자 · 보스는 마지막 적의 기다림이 끝나자마자다 (FQS-F4-02)', () => {
@@ -23,6 +23,28 @@ describe('출현다시매기기', () => {
 describe('보스출현초', () => {
   it('1스테이지 6웨이브 목록(유령 40 · 빨간 악마 20 · 1.52초 차례)은 마지막 적 1.52초 뒤인 91.2초다. 실제 9회 모두 첫 적 91.0초 뒤에 나왔다', () => {
     expect(보스출현초([{ 길: '왼', 수: 40, 간격: 1.52, 종류: '유령6', 처음초: 0 }, { 길: '왼', 수: 20, 간격: 1.52, 종류: '빨간악마6', 처음초: 60.8 }])).toBe(91.2);
+  });
+});
+
+describe('보스 길 — 게임이 판마다 무작위로 고른다 (FQS-F4-02)', () => {
+  const 읽 = (곳: string): never => JSON.parse(readFileSync(new URL(곳, import.meta.url), 'utf8')) as never;
+  const m = (읽('./data/stages/winter2_lumi.json') as { 모델: 모델 }).모델;
+  it('보스주소는 맵 10개의 보스 프리팹을 모두 잡고 중간보스 · 일반 적은 안 잡는다', () => {
+    const 주소 = (이름: string): string => `/PooledObjectsRoot/${이름}/${이름}(Clone)`;
+    const 이름들 = 맵들.map(([파일]) => { const 근 = (읽(`./data/stages/calc/${파일}.json`) as { 근거들: Record<string, string> }).근거들; return (근['적종류.보스'] ?? 근['적종류.큰유령보스'])!.split(':')[1]!; });
+    expect(이름들.filter((x) => !보스주소.test(주소(x)))).toEqual([]);
+    expect(보스주소.test(`${주소('B3_2_Boss')}[1]`)).toBe(true);
+    expect(['B3_2_MiddleBoss_Wave4', 'B1_MiddleBoss', 'B4_2_MiddleBoss_6', 'B3_2_MonsterGhost_Wave6'].filter((x) => 보스주소.test(주소(x)))).toEqual([]);
+  });
+  it('가까운길은 보스가 처음 보인 자리에서 가장 가까운 길 이름이다(표본이 늦어 길 위를 6초쯤 걸은 자리라도)', () => {
+    expect([[24, 3.4], [31.9, 19.8]].map((p) => 가까운길(m.길, p as [number, number]))).toEqual(['하나', '하나']);
+    expect([[18, 42.2], [11.4, 23.7]].map((p) => 가까운길(m.길, p as [number, number]))).toEqual(['둘', '둘']);
+  });
+  it('보스길넣기는 보스 출현만 그 길로 바꾸고, 길을 모르는 옛 기록이면 모델 그대로다', () => {
+    const 바뀐 = 보스길넣기(m, '둘');
+    expect(바뀐.웨이브.at(-1)!.출현.filter((o) => o.종류 === '보스').map((o) => o.길)).toEqual(['둘']);
+    expect(바뀐.웨이브.map((w) => w.출현.filter((o) => o.종류 !== '보스'))).toEqual(m.웨이브.map((w) => w.출현.filter((o) => o.종류 !== '보스')));
+    expect(보스길넣기(m, undefined)).toBe(m);
   });
 });
 

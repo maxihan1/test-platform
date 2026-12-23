@@ -16,7 +16,7 @@ import { type 모델, type 규칙, type 시뮬결과, type 캐릭터작전, 돌�
 // 회차 뽑기는 fun QA 시뮬레이션과 같은 kit 함수다(FQS-F5-04) — 이 파일 테스트가 그대로 가져가게 다시 낸다
 export { 난수만들기, 복원추출, 첫웨이브당기기 };
 import { 장면격자 } from '../../tests/cat/helpers/grid.helper.js';
-import { 맵들 } from './build-stages.js';
+import { 맵들, 보스길넣기 } from './build-stages.js';
 import { 격자걷기 } from './walk.js';
 import type { 표본행동 } from './extract-hand.js';
 import { type 회차줄, 맵모델넣기, 묶음넣기, 빌드데이터번호, 실제기록번호들, 작전넣기, 회차넣기 } from './db.js';
@@ -97,7 +97,7 @@ interface 표본파일 { 고양이?: string; 판들: 표본판[] }
 interface 작전파일 { 정책: 규칙[]; 팀?: string[]; 정책들?: 규칙[][] }
 
 /**
- * 회차 하나의 모델 — 표본 판 하나를 뽑아 그 행동을 복원 추출해 손 시간 · 걷기 속도를 다시 내고, 같은 맵 판이면 첫 웨이브를 당기고, 보스 식물 기절 씨앗을 뽑는다.
+ * 회차 하나의 모델 — 표본 판 하나를 뽑아 그 행동을 복원 추출해 손 시간 · 걷기 속도를 다시 내고, 같은 맵 판이면 첫 웨이브를 당기고, 보스 식물 기절 씨앗과 보스가 오는 길을 뽑는다.
  * 걷기 속도가 안 나온 회차(걸은 시간 3초 미만)는 판별 측정 걷기 속도의 중앙값(판속도) — 빌드 값은 실제보다 빠르다
  */
 export function 회차모델(기본: 모델, 장면: string, 판들: readonly 표본판[], 판속도: readonly number[], 난수: () => number, 인원: number, 정책들: 규칙[][]): { m: 모델 & { 기절씨: number; 인원: number }; 걸음: number; 손: 모델['손'] } {
@@ -107,7 +107,8 @@ export function 회차모델(기본: 모델, 장면: string, 판들: readonly �
   const 걸음 = 잰?.걷기속도 ?? (판속도.length > 0 ? 분위(판속도, 0.5) : 기본.캐릭터.걷기속도);
   // 기절씨 · 인원은 build-stages 가 고친 세계 코드만 읽는 값이라 kit 모델 타입에 없다
   const m = { ...기본, 웨이브: 첫웨이브당기기(기본.웨이브, 판.장면 === 장면 ? 판.첫여유초 : undefined), 기절씨: Math.floor(난수() * 1e6), 인원, 손, 캐릭터: { ...기본.캐릭터, 걷기속도: 걸음 }, 정책들 };
-  return { m, 걸음, 손 };
+  const 길들 = Object.keys(기본.길);
+  return { m: 보스길넣기(m, 길들[Math.floor(난수() * 길들.length)]), 걸음, 손 };
 }
 
 /** 1P 정책 하나의 몬테카를로 클리어율 — 씨앗이 같으면 같은 회차들이라 후보끼리 운이 아니라 작전 차이로 갈린다 */

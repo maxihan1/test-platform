@@ -8,6 +8,7 @@ import { 따라가기, 새기록, 손읽기 } from '@platform/kit/gameplay';
 import { 장면격자 } from '../../tests/cat/helpers/grid.helper.js';
 import { 위치 } from '../../tests/cat/helpers/move.helper.js';
 import { 악마주소들 } from '../../tests/cat/helpers/observe.helper.js';
+import { 가까운길, 보스주소 } from './build-stages.js';
 import { 근접기록, 손상태, 심기기록, 이동기록 } from './fast-move.helper.js';
 import { 고양이 as 고양이값, 맵정책, 팀작전 } from './montecarlo.js';
 import { 패드게임 } from './pad-game.js';
@@ -79,21 +80,26 @@ const 남기기 = async () => {
   const 새 = ((await game.changes(변화.at(-1)?.seq ?? 0).catch(() => ({ changes: [] }))) as { changes: { seq: number }[] }).changes;
   변화.push(...새);
   // 걸음재기 — 행동기록 걸음이 walk.ts 격자 길 길이라는 표시. extract-hand 가 이 표시 없는 옛 기록만 다시 잰다
-  writeFileSync(결과파일, JSON.stringify({ 시작: t0, 맵, 쉬는시간, 걸음재기: '격자', 기록, 알림들, 이동기록, 근접기록, 심기기록, 표본, 변화, 나자리 }));
+  writeFileSync(결과파일, JSON.stringify({ 시작: t0, 맵, 쉬는시간, 걸음재기: '격자', 보스길, 기록, 알림들, 이동기록, 근접기록, 심기기록, 표본, 변화, 나자리 }));
 };
 // 적 · 식물 자리 표본(4초마다) — 시뮬과 적이 어디서 막히고 죽는지 비교한다(12-11 실제 2웨이브 적 27마리가 살아 있어도 세계수가 안 깎임)
 const 표본: { 초: number; 적: [number, number, number][]; 식물: [string, number, number, number, number?][] }[] = [];
 let 표본중 = false;
+// 보스가 온 길 — 게임이 판마다 무작위로 고른다. 보스가 처음 보인 표본의 자리에서 가장 가까운 길이고, sync.ts 가 재현과 예측에 넣는다. 못 봤으면 기록에 없다(FQS-F4-02)
+let 보스길: string | undefined;
 const 표본뜨기 = async (): Promise<void> => {
   if (표본중) return;
   표본중 = true;
   try {
     const 적: [number, number, number][] = [];
-    for (const a of await 악마주소들(game as never)) {
+    // 보스를 먼저 읽는다. 악마주소들은 이름에 Monster 가 든 것만 찾아 B3_2_Boss 같은 보스를 못 보고, 적을 다 읽은 뒤면 보스가 그만큼 멀리 간다
+    const 보스들 = (await game.findAll("/PooledObjectsRoot/*/*[contains(@name,'oss')]").catch(() => [])).map((x) => x.path).filter((a) => 보스주소.test(a));
+    for (const a of new Set([...보스들, ...(await 악마주소들(game as never))])) {
       const hp = Number(await game.get(a, 'MonsterNetworkHP.HP.Value').catch(() => NaN));
       if (!(hp > 0)) continue;
       const p = await 위치(game as never, a).catch(() => null);
       if (p) 적.push([Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10, hp]);
+      if (p && 보스주소.test(a)) 보스길 ??= 가까운길(f.모델.길, p);
     }
     const 식물 = ((await 준.설치물()) as { 종류: string; 레벨: number; 자리: 점; 유지?: number }[]).map((t) => [t.종류, t.레벨, Math.round(t.자리[0] * 10) / 10, Math.round(t.자리[1] * 10) / 10, ...(t.유지 === undefined ? [] : [Math.round(t.유지 * 100) / 100])] as [string, number, number, number, number?]);
     표본.push({ 초: Math.round((Date.now() - t0) / 100) / 10, 적, 식물 });
@@ -109,5 +115,5 @@ clearInterval(타이머);
 clearInterval(표본타이머);
 clearInterval(나타이머);
 await 남기기();
-console.log(`플레이 완료 · ${JSON.stringify(r)} · 행동 ${기록.행동기록.length} · 다시 계산 ${기록.다시계산.length} · ${Math.round((Date.now() - t0) / 1000)}초 · 기록 ${결과파일}`);
+console.log(`플레이 완료 · ${JSON.stringify(r)} · 행동 ${기록.행동기록.length} · 다시 계산 ${기록.다시계산.length} · ${Math.round((Date.now() - t0) / 1000)}초 · 보스 길 ${보스길 ?? '못 봄'} · 기록 ${결과파일}`);
 process.exit(0);
