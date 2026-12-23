@@ -38,6 +38,10 @@ describe.skipIf(연결 === undefined)('호환성 실행 — 테스트 프로시�
   let 종료단위 = 0;
   let 연장수 = 0;
   let 할당끝 = Infinity;
+  // 단위가 도는 사이의 연장도 받아들여 끝을 이만큼 늘린다. 0 이면 거절한다
+  let 도는중연장ms = 0;
+  // 종료되는 단위의 101 이 깨진 때. 비어 있으면 할당이 종료된 뒤다
+  let 깨진때 = 0;
   const 보낸것: Record<string, unknown>[] = [];
   const 옛설정 = { ...설정 };
   const 옛환경 = { DEVICE_FARM_URL: process.env.DEVICE_FARM_URL, RUNNER_URL: process.env.RUNNER_URL, PLATFORM_ARTIFACTS_DIR: process.env.PLATFORM_ARTIFACTS_DIR, PLATFORM_TESTS_DIR: process.env.PLATFORM_TESTS_DIR, DEVICE_FARM_RUN_AS: process.env.DEVICE_FARM_RUN_AS };
@@ -67,6 +71,7 @@ describe.skipIf(연결 === undefined)('호환성 실행 — 테스트 프로시�
         const now = Date.now();
         // 단위를 보내기 전마다 연장을 한 번 부른다. 종료될 단위 앞에서는 1초 남았다고 답한다
         if (req.url?.endsWith('/extend') === true && (연장수 += 1) === 종료단위) 할당끝 = now + 1_000;
+        else if (req.url?.endsWith('/extend') === true && 도는중연장ms > 0 && now < 할당끝) 할당끝 += 도는중연장ms;
         else if (req.url?.endsWith('/extend') === true || now >= 할당끝) return json(409, { refused: 'kim 의 예약 시간입니다 (16:00 까지)' });
         return json(200, { held: { now, until: Math.min(할당끝, now + 3_600_000) } });
       }
@@ -79,9 +84,15 @@ describe.skipIf(연결 === undefined)('호환성 실행 — 테스트 프로시�
         const body = JSON.parse(await 받기(req)) as { runId: number; historyId: number };
         보낸것.push(body);
         const 종료됨 = 연장수 === 종료단위 && 종료단위 > 0;
+        if (종료됨 && 도는중연장ms > 0) {
+          // 101 은 처음 받은 끝보다 뒤, 연장된 끝보다 앞에서 깨진다(둘 다 5초 앞당겨 본다). 5분이 지난 것처럼 해 도는 동안의 연장을 부른다
+          깨진때 = 할당끝 - 5_000 + 도는중연장ms / 2 - 900;
+          vi.advanceTimersByTime(5 * 60_000);
+          await 쉼(100);
+        }
         if (종료됨) await 쉼(할당끝 - Date.now() + 20);
         // 101 은 1단계에서 틀리고 102 는 그 실패에 막혀 못 돈다. 103 은 101 에 안 기대 그대로 통과다. 찍힌 화면은 1단계(101) · 3단계(103) 사이. 할당이 종료되는 단위면 종료된 뒤에 틀린다
-        const t0 = 종료됨 ? 할당끝 : Date.now() - 3_000;
+        const t0 = 깨진때 > 0 ? 깨진때 : 종료됨 ? 할당끝 : Date.now() - 3_000;
         const 때 = (ms: number) => new Date(t0 + ms).toISOString();
         const 찍은때 = (ms: number) => 때(ms - (늦음 ?? 0));
         const 곳 = join(폴더, 'runs', String(body.runId), String(body.historyId), 'farm');
@@ -286,6 +297,25 @@ describe.skipIf(연결 === undefined)('호환성 실행 — 테스트 프로시�
       보낸수: 2,
       줄: [['XCV-FN-101', 'FAIL', '값이 다르다', null], ['XCV-FN-102', 'NA', 'BLOCKED', 'XCV-FN-101'], ['XCV-FN-103', 'PASS', null, null], ['XCV-FN-201', 'NA', 종료, null]],
     });
+  });
+
+  it('프로시저가 도는 사이에 할당이 연장된 뒤 종료되면 연장된 끝으로 본다. 처음 받은 끝 뒤에 난 진짜 Fail 도 그대로다', async () => {
+    [종료단위, 연장수, 할당끝, 도는중연장ms, 깨진때] = [1, 0, Infinity, 1_000, 0];
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    try {
+      const { runId } = (await app.inject({ method: 'POST', url: `/api/compat-sets/${세트}/runs`, payload: { env: 'qa' } })).json<{ runId: number }>();
+      expect(await 끝나길(runId)).toBe('FINISHED');
+      const 줄 = await pool.query<{ tc_id: string; status: string; 사유: string | null }>(`SELECT tc_id, status, error->>'message' AS 사유 FROM compat_run_case WHERE run_id = $1 ORDER BY id`, [runId]);
+      expect(연장수).toBe(2);
+      expect(줄.rows.map((x) => [x.tc_id, x.status, x.사유])).toEqual([
+        ['XCV-FN-101', 'FAIL', '값이 다르다'],
+        ['XCV-FN-102', 'NA', 'Device VISION 의 디바이스 할당 시간이 종료되어 실행하지 못했습니다'],
+        ['XCV-FN-103', 'PASS', null],
+      ]);
+    } finally {
+      vi.useRealTimers();
+      [종료단위, 도는중연장ms, 깨진때] = [0, 0, 0];
+    }
   });
 
   it('러너가 점검 없음을 남기면(비전 꺼짐 · 모르는 세션) 오류로 다루지 않고 바로 미점검으로 닫아 실행이 끝난다', async () => {

@@ -5,7 +5,6 @@ import type { ExecuteRequest, ExecuteResponse, StepResult } from '@platform/kit'
 
 import { 빌드링크 } from '../execution/buildFile.js';
 import { 엔진칸 } from '../execution/engineField.js';
-import { 잡기를늘린다 } from '../execution/farm.js';
 import { 끊긴결과를고친다, type 할당끝남 } from '../execution/farmAcquire.js';
 import { 보낸다 } from '../execution/runner.js';
 import { Chrome켜기, 프로시저점검기다리기 } from './runCheck.js';
@@ -75,8 +74,8 @@ export const 단계형태 = (steps: readonly StepResult[]) => steps.map((x) => (
  * 프로시저 하나 — 요청의 historyId 는 exec_id, 한도는 케이스 줄 한도의 합이다. 답의 케이스 결과를 줄마다 적고(판정 · 사유 · 막은 케이스)
  * 점검은 그 프로시저에 하나라 케이스 줄이 같은 점검 상태를 든다. 지워진 케이스는 빼고 보낸다
  */
-// 번호표는 그 상태를 할당한 번호표다 — 정기 실행이 예약한 디바이스면 예약 번호표라 호환성 번호표로 늘리면 VISION 이 거절한다 (runHold 상태번호표)
-export async function 프로시저돌기(재: 실행재료, s: 도는실행, seq: number, serial: string, 줄들: 실행케이스[], 번호표: string, 끝난이유: () => Promise<할당끝남 | undefined>): Promise<void> {
+// 늘리기는 그 상태의 할당을 연장하고 새 종료 시각을 적는다. 도는 동안 연장한 것도 적어야 연장 전의 끝 뒤에 난 진짜 Fail 을 끊긴 것으로 보지 않는다
+export async function 프로시저돌기(재: 실행재료, s: 도는실행, seq: number, serial: string, 줄들: 실행케이스[], 늘리기: () => Promise<void>, 끝난이유: () => Promise<할당끝남 | undefined>): Promise<void> {
   const execId = 줄들[0]!.execId!;
   const 있는 = 줄들.filter((c) => 재.케이스.has(c.tcId));
   for (const c of 줄들) if (!재.케이스.has(c.tcId)) await 케이스끝(c.id, { status: 'NA', failedStep: null, steps: [], error: { message: 없어짐 }, checkState: null });
@@ -104,12 +103,12 @@ export async function 프로시저돌기(재: 실행재료, s: 도는실행, seq
   for (const c of 있는) await 케이스시작(c.id);
   s.도는케이스 = execId;
   // 프로시저 하나가 케이스 수 × 5분까지 돈다 — 보내기 전 한 번으로는 모자라 도는 동안에도 늘린다. 팜은 끝나기 10분 전부터만 받는다 (실행 execUnit.ts 도는동안늘린다와 같다)
-  const 늘리기 = setInterval(() => void 잡기를늘린다(재.팜, serial, fetch, 재.토큰, 번호표).catch(() => undefined), 늘리는ms);
+  const 도는동안 = setInterval(() => void 늘리기().catch(() => undefined), 늘리는ms);
   let 답: ExecuteResponse;
   try {
     답 = await 보낸다(요청);
   } finally {
-    clearInterval(늘리기);
+    clearInterval(도는동안);
   }
   s.도는케이스 = null;
   const 끝 = Date.now();

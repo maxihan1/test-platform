@@ -89,7 +89,9 @@ async function 끊긴단계를고친다(요청: ScenarioExecuteRequest, 응답: 
   // 프로시저 단계는 그 안의 케이스마다도 판정이 있다. 절차는 단계에 모여 있어 케이스 번호로 가른다
   const 케이스들 = 깨진.cases?.map((c) => ({ ...c, steps: 깨진.steps.filter((s) => s.tcId === c.tcId) })) ?? [];
   const cases = (await 끊긴결과를고친다(케이스들, async () => 끝남)).map(({ steps: _절차, ...c }) => c);
-  return { ...응답, status: 고친!.status, parts: 응답.parts.map((p) => (p === 깨진 ? { ...고친!, ...(깨진.cases !== undefined && { cases }) } : p)) };
+  // 시험 실행 화면은 Fail 단계가 없으면 전체 결과의 사유를 보여 준다 (못돌린응답과 같다)
+  const 사유 = 고친!.status === 'FAIL' ? {} : { error: { message: 끝남.이유 } };
+  return { ...응답, status: 고친!.status, ...사유, parts: 응답.parts.map((p) => (p === 깨진 ? { ...고친!, ...(깨진.cases !== undefined && { cases }) } : p)) };
 }
 
 /**
