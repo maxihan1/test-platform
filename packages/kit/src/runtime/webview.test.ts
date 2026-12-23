@@ -266,6 +266,31 @@ describe('웹뷰사진', () => {
     expect(화소(100, 200)).toEqual([255, 255, 255]);
   });
 
+  it('Chrome 은 웹뷰 상자가 없어 화면 틀을 찾고, 틀에 든 주소창 높이만큼 내려 표시한다', async () => {
+    const 폰 = 사진폰();
+    const d = 폰.driver as unknown as Record<string, unknown>;
+    const 찾은: string[] = [];
+    d.$ = (선택자: string) => ({ getElement: async () => (찾은.push(선택자), 선택자.includes('compositor_view_holder') ? { elementId: 'holder' } : {}) });
+    // 틀은 (0,20)~(108,200) 이고 웹 화면 높이는 CSS 50 이라 폰 150 이다. 틀의 위 30 은 주소창이다
+    d.execute = vi.fn(async () => [2, 4, 6, 8, 36, 50]);
+    const path = join(dir, '5.png');
+    await 웹뷰에서(폰.driver, () => 웹뷰사진(폰.driver, path, { 웹: WEB, id: 'web-el-1' }));
+    expect(찾은).toEqual(['android=new UiSelector().className("android.webkit.WebView")', 'android=new UiSelector().resourceIdMatches(".*:id/compositor_view_holder")']);
+    const png = PNG.sync.read(await readFile(path));
+    const 화소 = (x: number, y: number) => [...png.data.slice((y * png.width + x) * 4, (y * png.width + x) * 4 + 3)];
+    // CSS (2,4) 넓이 6 높이 8 → 폰 (6, 20 + 30 + 12 = 62) 넓이 18 높이 24
+    expect(화소(15, 74)[1]).toBeLessThan(255);
+    expect(화소(15, 44)).toEqual([255, 255, 255]);
+  });
+
+  it('웹뷰도 Chrome 화면 틀도 없으면 이유를 남기고 표시 없이 찍는다', async () => {
+    const 폰 = 사진폰();
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    (폰.driver as unknown as Record<string, unknown>).$ = () => ({ getElement: async () => ({}) });
+    await 웹뷰에서(폰.driver, () => 웹뷰사진(폰.driver, join(dir, '6.png'), { 웹: WEB, id: 'web-el-1' }));
+    expect(error).toHaveBeenCalledWith('[kit] 웹뷰 상자를 찾지 못했다: 웹뷰도 Chrome 화면 틀도 화면에 없다');
+  });
+
   it('웹 요소 자리를 못 읽으면 표시 없이 사진만 남긴다', async () => {
     const 폰 = 사진폰();
     const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
