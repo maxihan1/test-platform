@@ -1,5 +1,6 @@
 // 웹 항목 하나의 콘솔 · 네트워크 줄에서 안정화 지표가 세는 오류를 골라 지문마다 묶는다 (도메인/안정화 §3.15 「무엇을 세나」 · 결정 4)
 
+import { 응답없음 } from '../execution/traceParse.js';
 import { 웹네트워크지문, 웹콘솔지문, type 지문 } from './fingerprint.js';
 
 export interface 콘솔줄 {
@@ -32,7 +33,10 @@ export interface 센오류 extends 지문 {
 
 export const 견본상한 = 8_000;
 
-const 실패인가 = (n: 네트워크줄): boolean => (n.status !== null && n.status >= 400) || (n.status === null && n.failure !== null);
+// 이유 없이 끝난 요청은 화면을 옮기거나 케이스가 끝날 때 브라우저가 버린 것이고, csp 는 브라우저가 보내기 전에 막은 것이다. 이유가 적힌 끊김(net::ERR_…)은 그대로 센다 (§3.15 결정 16)
+const 안세는끊김: ReadonlySet<string> = new Set([응답없음, 'csp']);
+const 실패인가 = (n: 네트워크줄): boolean =>
+  (n.status !== null && n.status >= 400) || (n.status === null && n.failure !== null && !안세는끊김.has(n.failure));
 
 function 첫화면(대상주소: string): string {
   try {

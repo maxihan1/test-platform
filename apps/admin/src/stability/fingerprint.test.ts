@@ -16,6 +16,14 @@ describe('메시지틀', () => {
     expect(메시지틀('a?.b is undefined')).toBe('a?.b is undefined');
   });
 
+  it('주소에 든 번들 해시 · 16진 파일 이름 · 계정 이름도 * 로 바꾸고 평범한 파일 이름은 그대로 둔다', () => {
+    expect(메시지틀('실패 https://a.com/packs/lists-C-Kh1mgx.js')).toBe('실패 https://a.com/packs/lists-*.js');
+    expect(메시지틀('실패 https://a.com/original/90db5b0b0bd23348.png')).toBe('실패 https://a.com/original/*.png');
+    expect(메시지틀('실패 https://a.com/files/3f2504e0-4f89-11d3-9a0c-0305e82c3301.png')).toBe('실패 https://a.com/files/*.png');
+    expect(메시지틀('실패 https://a.com/@tc_signup_mxfmzbecim/media')).toBe('실패 https://a.com/@*/media');
+    expect(메시지틀('실패 https://a.com/packs/user-settings.js')).toBe('실패 https://a.com/packs/user-settings.js');
+  });
+
   it('200자에서 자른다', () => {
     expect(메시지틀('가'.repeat(300))).toHaveLength(200);
   });
@@ -24,6 +32,35 @@ describe('메시지틀', () => {
 describe('주소틀', () => {
   it('호스트까지 넣고 숫자 칸은 :n 으로 접는다', () => {
     expect(주소틀('https://API.demo.com/api/v1/statuses/42?x=1')).toBe('api.demo.com/api/v1/statuses/:n');
+  });
+
+  it.each([
+    ['/packs/emoji-C5pkf6Bo.js', '/packs/emoji-:id.js'],
+    ['/packs/emoji-DPwoyEd2.js', '/packs/emoji-:id.js'],
+    ['/packs/lists-C-Kh1mgx.js', '/packs/lists-:id.js'],
+    ['/packs/redux-toolkit.modern-DNDb-du5.js.map', '/packs/redux-toolkit.modern-:id.js.map'],
+    ['/packs/assets/elephant_ui_plane-Cfmrathl.svg', '/packs/assets/elephant_ui_plane-:id.svg'],
+    ['/static/js/main.3f2a1b9c.chunk.js', '/static/js/main.:id.chunk.js'],
+    ['/system/media/117/original/90db5b0b0bd23348.png', '/system/media/:n/original/:id.png'],
+    ['/files/3f2504e0-4f89-11d3-9a0c-0305e82c3301.png', '/files/:id.png'],
+    ['/@tc_signup_mxfmzbecim/117754462500582624', '/@:id/:n'],
+    ['/@qa_user1@remote.example/followers', '/@:id/followers'],
+  ])('빌드 · 실행마다 바뀌는 이름을 :id 로 접는다: %s', (경로, 틀) => {
+    expect(주소틀(`https://m.demo.com${경로}`)).toBe(`m.demo.com${틀}`);
+  });
+
+  it.each([
+    '/packs/application.js',
+    '/api/v1/accounts/lookup',
+    '/packs/user-settings.js',
+    '/libs/jquery-3.7.1.min.js',
+    '/libs/jquery.fileTree.js',
+    '/js/HomePage.js',
+    '/avatars/original/missing.png',
+    '/feedface.xml',
+    '/npm/@popperjs/core.js',
+  ])('해시가 아닌 평범한 이름은 그대로 둔다: %s', (경로) => {
+    expect(주소틀(`https://m.demo.com${경로}`)).toBe(`m.demo.com${경로}`);
   });
 
   it('http 가 아니면 프로토콜 한 단어다', () => {
@@ -47,6 +84,13 @@ describe('웹콘솔지문', () => {
     expect(웹콘솔지문('pageerror', '저장 실패', 'https://m.demo.com/home').fingerprint).not.toBe(a.fingerprint);
   });
 
+  it('메시지에 든 번들 주소의 해시가 빌드마다 바뀌어도 같은 지문이고 다른 파일은 갈린다', () => {
+    const 지문 = (파일: string) =>
+      웹콘솔지문('error', `Bundle fetching error: TypeError: Failed to fetch dynamically imported module: https://m.demo.com/packs/${파일}`, 'https://m.demo.com/home').fingerprint;
+    expect(지문('lists-D8_a2Gb0.js')).toBe(지문('lists-C-Kh1mgx.js'));
+    expect(지문('poll-DVpd4t8I.js')).not.toBe(지문('lists-C-Kh1mgx.js'));
+  });
+
   it('오류 이름이 없으면 「콘솔 오류」 이름이다', () => {
     expect(웹콘솔지문('error', '저장 실패', '').title).toBe('콘솔 오류 · 저장 실패');
   });
@@ -64,6 +108,15 @@ describe('웹네트워크지문', () => {
     expect(웹네트워크지문(500, 'GET', 'https://cdn.demo.com/api/x', '').fingerprint).not.toBe(a.fingerprint);
     expect(웹네트워크지문(502, 'GET', 'https://m.demo.com/api/x', '').fingerprint).not.toBe(a.fingerprint);
     expect(웹네트워크지문(null, 'GET', 'https://m.demo.com/api/x', '').title).toBe('요청 끊김 · GET /api/x');
+  });
+
+  it('번들 해시나 화면 주소의 계정이 바뀌어도 같은 지문이고 제목도 접은 주소다', () => {
+    const 파일 = (이름: string) => 웹네트워크지문(404, 'GET', `https://m.demo.com/packs/${이름}`, 'https://m.demo.com/home');
+    expect(파일('emoji-DPwoyEd2.js').fingerprint).toBe(파일('emoji-C5pkf6Bo.js').fingerprint);
+    expect(파일('emojis-BYdy4VJS.js').fingerprint).not.toBe(파일('emoji-C5pkf6Bo.js').fingerprint);
+    expect(파일('emoji-C5pkf6Bo.js').title).toBe('HTTP 404 · GET /packs/emoji-:id.js');
+    const 고정 = (계정: string) => 웹네트워크지문(422, 'POST', 'https://m.demo.com/api/v1/statuses/7/pin', `https://m.demo.com/@${계정}`);
+    expect(고정('tc_signup_mxpvkfx61v').fingerprint).toBe(고정('tc_signup_mxfmzbecim').fingerprint);
   });
 });
 
@@ -90,6 +143,17 @@ describe('앱크래시지문', () => {
   it('익명 클래스 · 람다 번호가 빌드마다 바뀌어도 같은 지문이다', () => {
     const a = 앱크래시지문('org.joinmastodon.android', 'java.lang.NullPointerException', 프레임);
     expect(앱크래시지문('org.joinmastodon.android', 'java.lang.NullPointerException', 프레임.map((x) => x.replace('Bar$1', 'Bar$2'))).fingerprint).toBe(a.fingerprint);
+  });
+
+  it('R8 이 람다 이름에 붙인 해시가 빌드마다 바뀌어도 같은 지문이고 다른 화면의 람다는 갈린다', () => {
+    const 지문 = (람다: string) =>
+      앱크래시지문('org.joinmastodon.android', 'java.lang.IllegalStateException', [
+        '\tat org.joinmastodon.android.fragments.settings.EditFilterFragment.lambda$updateContextItem$9(EditFilterFragment.java:253)',
+        `\tat org.joinmastodon.android.fragments.settings.${람다}(Unknown Source:0)`,
+      ]).fingerprint;
+    const 처음 = 지문('EditFilterFragment.$r8$lambda$-aVo-aNsQxpTdVILYAS8aWRlZYQ');
+    expect(지문('EditFilterFragment.$r8$lambda$Cq7tZ_3kPfWm2VbXhL0sRyNaUo4')).toBe(처음);
+    expect(지문('FiltersFragment.$r8$lambda$-aVo-aNsQxpTdVILYAS8aWRlZYQ')).not.toBe(처음);
   });
 
   it('앱 프레임이 없으면 맨 위 셋을 쓴다', () => {

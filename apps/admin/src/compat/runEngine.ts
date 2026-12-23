@@ -206,7 +206,7 @@ async function 상태돌기(재: 실행재료, s: 도는실행, seq: number, 폰
   try {
     // 중단이 먼저 STOPPED 로 닫았으면 돌지 않는다
     if (!(await 상태잡음(재.runId, seq, 폰.serial, fold))) return;
-    const 상태재 = await 상태재료(재, 폰.serial, 케이스들);
+    const 상태재 = await 상태재료({ ...재, 시계차: 폰.시계차 }, 폰.serial, 케이스들);
     if (상태재 === null) return;
     // 프로시저는 그 케이스 줄 전부가 요청 하나다 — 늘리기는 보낼 때마다 부른다 (§3.13 「테스트 프로시저」)
     const 단위들 = 단위로(케이스들);

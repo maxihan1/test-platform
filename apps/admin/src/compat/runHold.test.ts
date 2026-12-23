@@ -68,6 +68,19 @@ describe('잡아보기', () => {
     expect(await 잡아보기(재료(예약), 'A1', 'SM-A', 1, 'sched-9')).toBeNull();
     expect(불림.some((x) => x.startsWith('DELETE'))).toBe(false);
   });
+
+  it('할당 응답의 now 로 이 서버 시계가 VISION 시계보다 얼마나 앞서는지 기억한다. now 가 없는 옛 응답이면 없다', async () => {
+    const 할당 = async (held: () => object) => {
+      가짜팜(() => 답(200, { held: held() }));
+      return (await 잡아보기(재료(), 'A1', 'SM-A', 1, 'compat-3-x-1')) as { serial: string; 시계차?: number };
+    };
+    // 윈도우 PC 시계가 서버보다 6.06초 늦었던 날이다(2026-12-23)
+    const 늦은 = await 할당(() => ({ now: Date.now() - 6_060, until: Date.now() - 6_060 + 1_800_000 }));
+    expect(늦은.serial).toBe('A1');
+    expect(늦은.시계차).toBeGreaterThanOrEqual(6_060);
+    expect(늦은.시계차).toBeLessThan(6_060 + 5_000);
+    expect((await 할당(() => ({}))).시계차).toBeUndefined();
+  });
 });
 
 describe('잡아보기 — 예약 디바이스가 VISION 에서 빠졌을 때', () => {

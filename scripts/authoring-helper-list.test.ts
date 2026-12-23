@@ -111,7 +111,9 @@ describe('목록', () => {
     writeFileSync(join(뿌리, 'tests', 'mtw', 'home.spec.ts'), "import { 글만들기 } from './helpers/data.helper.js';\nawait 글만들기(page);");
     const 자료 = 임시();
     const 기록 = 임시();
-    const 몸 = { stats: { startTime: new Date().toISOString() }, suites: [{ file: 'mtw/home.spec.ts', specs: [{ tests: [{ projectName: 'desktop', status: 'expected', results: [{ duration: 10, startTime: new Date().toISOString() }] }] }] }] };
+    // 파일 수정 시각은 1ms 보다 잘고 이 시각은 ms 로 잘린다. 1ms 를 더하지 않으면 같은 ms 안에 쓴 기록이 파일보다 옛것으로 보인다
+    const 시작 = new Date(Date.now() + 1).toISOString();
+    const 몸 = { stats: { startTime: 시작 }, suites: [{ file: 'mtw/home.spec.ts', specs: [{ tests: [{ projectName: 'desktop', status: 'expected', results: [{ duration: 10, startTime: 시작 }] }] }] }] };
     writeFileSync(join(기록, 'once-a-1.json'), JSON.stringify(몸));
     const 글 = 목록(뿌리, 'mtw', 자료, 기록);
     expect(글).toMatch(/:1 글만들기 .* · 실행 1번 · 표본 실행 마지막 Pass · 오류 0 · 케이스 1 \(home\)/);
