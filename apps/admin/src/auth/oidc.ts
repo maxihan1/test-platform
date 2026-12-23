@@ -151,7 +151,7 @@ export async function 로그아웃토큰확인(s: SSO설정, token: string): Pro
     // 두 서버 시계가 조금 어긋나도 iat 가 「앞날」로 보여 버리지 않게 봐준다
     clockTolerance: 30,
   }).catch((err: unknown) => {
-    throw 열쇠를못받았나(err) ? new 열쇠못받음(`Auth 열쇠 묶음(${s.issuer}/oauth2/jwks)을 받지 못했다`, { cause: err }) : err;
+    throw 열쇠를못받았나(err) ? new 열쇠못받음(`Auth 서명 키 묶음(${s.issuer}/oauth2/jwks)을 받지 못했다`, { cause: err }) : err;
   });
   const 사건 = payload.events;
   if (typeof 사건 !== 'object' || 사건 === null || !Object.hasOwn(사건, 로그아웃사건)) throw new Error('logout_token 의 events 에 back-channel 로그아웃이 없다');
