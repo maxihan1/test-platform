@@ -97,7 +97,7 @@ export const 선택씨차 = 1_000_003;
 
 interface 표본판 { 파일: string; 장면: string; 행동들: 표본행동[]; 첫여유초?: number }
 interface 표본파일 { 고양이?: string; 판들: 표본판[] }
-interface 작전파일 { 정책: 규칙[]; 팀?: string[]; 정책들?: 규칙[][] }
+interface 작전파일 { 정책: 규칙[]; 팀?: string[]; 정책들?: 규칙[][]; 맵작전?: 맵작전파일['맵작전'] }
 
 /**
  * 그 맵에 쓸 표본 판들과 판별 걷기 속도(느린 순) — 그 맵에서 플레이한 판이 있으면 그것만, 없으면 모든 판이다. 놓기 성공률이 맵마다 달라 섞으면 안 된다.
@@ -148,13 +148,23 @@ export function 팀클리어율(기본: 모델, 장면: string, 판들: readonly
   return 이김 / 회수;
 }
 
+/** 작전이 정한 자리 — 심을 자리(자리후보) · 고양이가 서는 자리(담당) · 거점에서 먼 자리를 깎는 정도(자리무게). 정책은 "심는다" 까지만 정하고 자리는 모델 값으로 고른다 */
+export type 작전자리 = Partial<Pick<모델, '자리후보' | '담당' | '자리무게'>>;
+interface 맵작전파일 { 정책?: 규칙[]; 맵작전?: Record<string, { 정책: 규칙[]; 모델?: 작전자리 }> }
+const 맵이름 = (모델파일: string): string => basename(모델파일).replace(/_lumi\.json$/, '');
+
+/** 작전을 실은 모델 — 그 맵 작전이 자리를 정했으면(tune-plan.ts) 모델에 덮고 정책을 싣는다. 실제 플레이(real.ts) · 싱크(sync.ts) · 몬테카를로가 같은 자리에 심고 선다 */
+export function 작전싣기<M extends 모델>(m: M, 작전: 맵작전파일, 모델파일: string): M {
+  return { ...m, ...작전.맵작전?.[맵이름(모델파일)]?.모델, 정책들: [맵정책(작전, 모델파일)] };
+}
+
 /**
  * 1P 작전 파일의 정책 — 휴리스틱 결과(--heuristic --out 의 맵작전)면 모델 파일 이름(stages/<맵>_lumi.json)의 맵 작전을, 아니면 정책을 쓴다.
  * 실제 플레이(real.ts) · 싱크(sync.ts)가 휴리스틱이 선택한 작전을 옮겨 적지 않고 그대로 쓴다(FQS-F4-01). 그 맵 작전이 없으면 오류로 멈춘다
  */
-export function 맵정책(작전: { 정책?: 규칙[]; 맵작전?: Record<string, { 정책: 규칙[] }> }, 모델파일: string): 규칙[] {
+export function 맵정책(작전: 맵작전파일, 모델파일: string): 규칙[] {
   if (작전.맵작전 === undefined) return 작전.정책 ?? [];
-  const 맵 = basename(모델파일).replace(/_lumi\.json$/, '');
+  const 맵 = 맵이름(모델파일);
   const 정책 = 작전.맵작전[맵]?.정책;
   if (정책 === undefined) throw new Error(`휴리스틱 결과에 ${맵} 작전이 없습니다(있는 맵: ${Object.keys(작전.맵작전).join(' · ')})`);
   return 정책;
@@ -213,7 +223,9 @@ async function 실행(): Promise<void> {
   const 결과: Record<string, Record<string, 집계>> = {};
   for (const 팀 of 팀들) for (const [파일, 장면, 이름] of 맵들) {
     if (고른 !== undefined && !고른.includes(파일)) continue;
-    const f = JSON.parse(readFileSync(join(자료, `stages/${파일}_lumi.json`), 'utf8')) as { 모델: 모델 };
+    const 맵모델 = (JSON.parse(readFileSync(join(자료, `stages/${파일}_lumi.json`), 'utf8')) as { 모델: 모델 }).모델;
+    // 휴리스틱 결과 파일을 --plan 으로 주면 그 맵 작전(정한 자리까지)을 잰다
+    const f = { 모델: 휴리 || 작전.맵작전 === undefined ? 맵모델 : 작전싣기(맵모델, 작전, 파일) };
     const { 걷기 } = 격자걷기(장면격자[장면]!);
     const { 판들, 판속도 } = 맵표본(손파일.판들, 장면);
     const 난수 = 난수만들기(씨);
@@ -237,7 +249,7 @@ async function 실행(): Promise<void> {
       (팀휴리작전[팀!.join('+')] ??= {})[파일] = { 이름: 팀안.안.이름, 틀: 팀안.안.틀, 배치: 팀안.안.배치, 몫들: 팀안.안.몫들, 후보: 팀안.후보, 기준 };
       console.log(`[${팀!.join('+')}] ${이름}(${파일}) 후보 ${팀안.후보.map((x) => `${x.이름} ${(x.클리어율 * 100).toFixed(1)}%/${x.회수}`).join(' | ')} · 기준 ${(기준.클리어율 * 100).toFixed(1)}%`);
     }
-    const 맵정책 = 휴리안?.안.정책 ?? 작전.정책;
+    const 맵정책 = 휴리안?.안.정책 ?? (작전.맵작전 === undefined ? 작전.정책 : f.모델.정책들[0]!);
     for (let i = 0; i < 회수; i += 1) {
       const { m, 걸음, 손 } = 회차모델(f.모델, 장면, 판들, 판속도, 난수, 팀?.length ?? 1, 팀안?.안.몫들.map((x) => x.정책) ?? 작전.정책들 ?? [맵정책]);
       const r = 팀 === null ? 돌리기(m, 맵정책, 걷기)

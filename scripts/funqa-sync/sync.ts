@@ -12,7 +12,7 @@ import { HP싱크, 엔진싱크 } from '../authoring-funqa-engine-sync.js';
 import type { 측정기록 } from '../authoring-funqa-learn.js';
 import { 보스길넣기 } from './build-stages.js';
 import { type 표본행동, 기록표본, 서버시계로, 첫여유초 } from './extract-hand.js';
-import { 맵정책, 버린손셈 } from './montecarlo.js';
+import { 버린손셈, 작전싣기 } from './montecarlo.js';
 import { 격자걷기 } from './walk.js';
 
 /** real.ts 출력 — 엔진싱크가 읽는 측정기록에 맵 장면과 보스가 온 길이 더 있다. 맵이 없는 옛 기록은 1스테이지(real.ts · extract-hand 와 같은 기본) */
@@ -67,7 +67,7 @@ function 재기(): void {
   const [모델파일, 작전파일, ...기록파일들] = process.argv.slice(2);
   if (모델파일 === undefined || 작전파일 === undefined || 기록파일들.length === 0) throw new Error('npx tsx scripts/funqa-sync/sync.ts <모델 json> <작전 json> <real-out.json>...');
   const f = JSON.parse(readFileSync(모델파일, 'utf8')) as { 모델: 모델 };
-  const m: 모델 = { ...f.모델, 정책들: [맵정책(JSON.parse(readFileSync(작전파일, 'utf8')), 모델파일)] };
+  const m: 모델 = 작전싣기(f.모델, JSON.parse(readFileSync(작전파일, 'utf8')), 모델파일);
   const 퍼 = (v: number): string => `${Math.round(v * 100)}%`;
   const 초글 = (들: readonly number[]): string => (들.length === 0 ? '' : ` · 어긋난 초 ${들.slice(0, 12).map(Math.round).join(' ')}${들.length > 12 ? ' …' : ''}`);
   for (const 파일 of 기록파일들) {

@@ -10,7 +10,7 @@ import { 위치 } from '../../tests/cat/helpers/move.helper.js';
 import { 악마주소들 } from '../../tests/cat/helpers/observe.helper.js';
 import { 가까운길, 보스주소 } from './build-stages.js';
 import { 근접기록, 손상태, 심기기록, 이동기록 } from './fast-move.helper.js';
-import { 고양이 as 고양이값, 맵정책, 팀작전 } from './montecarlo.js';
+import { 고양이 as 고양이값, 맵정책, 작전싣기, 팀작전 } from './montecarlo.js';
 import { 패드게임 } from './pad-game.js';
 import { 판손 } from './fast.helper.js';
 import { 격자걷기 } from './walk.js';
@@ -62,7 +62,8 @@ if (typeof 손 === 'string') throw new Error(손);
 const 걸음 = 격자걷기(g0);
 const 갈 = {
   // 4인이면 다시 계산하는 1P 시뮬에 인원(적 체력) · 그 고양이 종류와 값배를 준다
-  모델: { ...f.모델, 손: { 행동초: Number(손초) }, 캐릭터: { ...f.모델.캐릭터, 걷기속도: Number(속도) }, 정책들: [정책], ...(고양이번호 === undefined ? {} : { 인원: b.팀.length, 팀: [{ 종류: b.팀[고양이번호] }], ...(고양이값[b.팀[고양이번호]]?.값배 === undefined ? {} : { 값배: 고양이값[b.팀[고양이번호]]!.값배 }) }) },
+  // 1P 는 작전이 정한 자리(심을 곳 · 설 곳)까지 싣는다
+  모델: { ...(고양이번호 === undefined ? 작전싣기(f.모델, b, 모델파일!) : f.모델), 손: { 행동초: Number(손초) }, 캐릭터: { ...f.모델.캐릭터, 걷기속도: Number(속도) }, 정책들: [정책], ...(고양이번호 === undefined ? {} : { 인원: b.팀.length, 팀: [{ 종류: b.팀[고양이번호] }], ...(고양이값[b.팀[고양이번호]]?.값배 === undefined ? {} : { 값배: 고양이값[b.팀[고양이번호]]!.값배 }) }) },
   정책,
   버금: [],
   길: 걸음.길,
