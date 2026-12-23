@@ -21,7 +21,7 @@ RUN apt-get update \
  && /opt/unitypy/bin/pip install --no-cache-dir UnityPy==1.25.4 TypeTreeGeneratorAPI==0.0.10
 
 # 이미지의 바탕 판 — `-p`·`--disallowedTools` 인자 동작을 실측한 판이다(2026-12-23 에 2.1.354 로 다시 확인).
-# 메인 기본값 Opus 5.6 이 2.1.354 이상을 요구해 그 아래로 내리지 않는다. 켜면 에이전트가 stable 로 올리고
+# 메인 기본값 Opus 5.6 은 2.1.354 이상이 필요하니 이 값을 그 아래로 적지 않는다. 켜면 에이전트가 stable 로 올리고
 # 점검(깃발)을 못 넘으면 이 판으로 되돌린다 (2026-09-24 게이트 1). claude 의 자체 업데이터는 compose 가 끈다
 RUN npm install -g @anthropic-ai/claude-code@2.1.354
 
