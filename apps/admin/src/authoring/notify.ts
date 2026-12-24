@@ -140,7 +140,80 @@ export async function 작성끝알림(id: number, 뿌리번호: number): Promise
   return 슬랙으로(행.slack_webhook, 글);
 }
 
+export const 탐색제목 = '탐색적 테스트';
+
+/** 재현된 결함 의심 수와, 재현 안 됨 · 확인하지 못함을 합친 수 */
+export interface 탐색집계 {
+  reproduced: number;
+  notReproduced: number;
+}
+
+/** 탐색 하나의 집계 두 열. Slack 과 알림 통로(notifications/explore.ts)가 같은 식을 쓴다 */
+export const 탐색집계열 = (번호열: string): string => {
+  const 수 = (조건: string) => `(SELECT count(*)::int FROM explore_finding f JOIN explore_run_goal g ON g.id = f.run_goal_id WHERE g.request_id = ${번호열} AND f.repro ${조건})`;
+  return `${수("= 'REPRODUCED'")} AS reproduced, ${수("IN ('NOT_REPRODUCED', 'NOT_CHECKED')")} AS "notReproduced"`;
+};
+
+export interface 알릴탐색 extends 탐색집계 {
+  id: number;
+  status: 알릴것['status'];
+  서비스이름: string;
+  접두사: string;
+  ms: number | null;
+  error: string | null;
+}
+
+/** 탐색은 몇 시간씩 걸려 시간으로 적는다. 한 시간이 안 되면 다른 알림과 같은 형태다 */
+const 긴시간 = (ms: number): string => {
+  const 분 = Math.floor(ms / 60_000);
+  return 분 < 60 ? 걸린시간(ms) : `${String(Math.floor(분 / 60))}시간 ${String(분 % 60)}분`;
+};
+
+export function 탐색본문(a: 알릴탐색, publicUrl: string): string {
+  const 줄 = [`${머리[a.status]} ${a.서비스이름} · ${탐색제목} #${String(a.id)}`];
+  if (a.status === 'DONE') {
+    줄.push([`재현된 결함 의심 ${String(a.reproduced)}건`, `재현 안 됨 ${String(a.notReproduced)}건`, ...(a.ms === null ? [] : [`소요 시간 ${긴시간(a.ms)}`])].join(' · '));
+  }
+  if (a.status === 'FAILED' && a.error !== null && a.error !== '') 줄.push(a.error);
+  if (publicUrl !== '') 줄.push('', `결과 보기 ${publicUrl.replace(/\/$/, '')}/#/explore/runs/${String(a.id)}?service=${encodeURIComponent(a.접두사)}`);
+  return 줄.join('\n');
+}
+
+/** 닫힌 탐색 하나를 알린다. 사람이 중단한 것(USER)과 신호가 끊긴 탐색을 사람이 중단해 닫은 것(AGENT_LOST)은 화면에서 이미 알고 있어 보내지 않는다 */
+async function 탐색끝알림(id: number): Promise<boolean> {
+  const r = await (await db()).query<{ name: string; prefix: string; slack_webhook: string | null; status: 알릴것['status']; error: string | null; ms: string | null } & 탐색집계>(
+    `SELECT s.name, s.prefix, s.slack_webhook, a.status, a.error, EXTRACT(EPOCH FROM (a.finished_at - a.started_at)) * 1000 AS ms, ${탐색집계열('a.id')}
+       FROM authoring_request a JOIN service s ON s.id = a.service_id
+      WHERE a.id = $1 AND a.kind = 'EXPLORE' AND COALESCE(a.stop_reason, '') NOT IN ('USER', 'AGENT_LOST')`,
+    [id],
+  );
+  const 행 = r.rows[0];
+  if (행 === undefined || 행.slack_webhook === null || 행.slack_webhook === '') return false;
+  const { name, prefix, slack_webhook, status, reproduced, notReproduced } = 행;
+  const 글 = 탐색본문(
+    { id, status, 서비스이름: name, 접두사: prefix, reproduced, notReproduced, ms: 행.ms === null ? null : Number(행.ms), error: 행.error === null ? null : 오류첫줄(행.error) },
+    process.env.PLATFORM_PUBLIC_URL ?? '',
+  );
+  return 슬랙으로(slack_webhook, 글);
+}
+
 const 보내는중 = new Set<Promise<void>>();
+
+/** 기다리지 않고 보낸다. 실패는 로그만 남긴다 */
+function 뒤에서보낸다(보내기: Promise<boolean>, 이름: string, 남기기: (글: string) => void): void {
+  const 일 = 보내기
+    .then(() => undefined)
+    .catch((err: unknown) => {
+      남기기(`[authoring] ${이름}의 Slack 알림을 보내지 못했다: ${err instanceof Error ? err.message : String(err)}`);
+    });
+  보내는중.add(일);
+  void 일.finally(() => 보내는중.delete(일));
+}
+
+/** 탐색이 닫힌 것이 저장된 뒤에 부른다(explore/close.ts `탐색닫힌뒤`) */
+export function 탐색끝났다고알림(id: number): void {
+  뒤에서보낸다(탐색끝알림(id), `탐색 ${String(id)}`, (글) => console.error(글));
+}
 
 /** 뒤에서 나가는 알림이 다 끝나길 기다린다 — 테스트가 보낸 결과를 보기 전에 쓴다 */
 export const 알림이끝나길기다린다 = async (): Promise<void> => {
@@ -159,11 +232,5 @@ export function 끝냈다고알림(
   log: { error: (글: string) => void },
 ): void {
   if (행.kind === 'MERGE' || stopReason === 'USER') return;
-  const 일 = 작성끝알림(행.id, 뿌리번호)
-    .then(() => undefined)
-    .catch((err: unknown) => {
-      log.error(`[authoring] 작성 요청 ${행.id}의 Slack 알림을 보내지 못했다: ${err instanceof Error ? err.message : String(err)}`);
-    });
-  보내는중.add(일);
-  void 일.finally(() => 보내는중.delete(일));
+  뒤에서보낸다(작성끝알림(행.id, 뿌리번호), `작성 요청 ${행.id}`, (글) => log.error(글));
 }
