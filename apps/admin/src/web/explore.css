@@ -1,4 +1,4 @@
-/* [탐색적 테스트] › [탐색] 화면. 목표 목록 · 검토 결과 · 진행 화면 · 탐색 기록 (도메인/탐색적테스트 §8.22 · 3차 시안). 색은 토큰만 쓴다 */
+/* [탐색적 테스트] › [탐색] 화면. 목표 목록 · 검토 결과 · 진행 화면 · 탐색 기록 (도메인/탐색적테스트 §8.22 · 3차 시안). 색은 토큰만 쓴다. 게임 화면 위의 [실시간] 표시만 예외다 */
 
 /* 안의 판들이 각자 테두리를 가진다. 작성 상세(.authoring-page)처럼 바깥 판을 뺀다 */
 .screen.xt { background: none; border: 0; box-shadow: none; overflow: visible; margin-bottom: 20px; }
@@ -88,6 +88,9 @@ label.xt-goal:hover { background: var(--well); }
 /* 휴대폰. 목표 목록과 기록 표는 카드 줄이고 진행 화면은 목표 · 실시간 화면 · 기록 순서로 쌓인다 (§8.22 "휴대폰") */
 @media (max-width: 620px) {
   .xt .wiz-fq-sec { padding: 12px 10px; }
+  /* 이름과 수가 한 줄, 버튼이 다음 한 줄 */
+  .xt .wiz-fq-count { flex: 1 0 60%; }
+  .xt .wiz-fq-head .btn { flex: 1 1 auto; min-height: 44px; white-space: nowrap; }
   .xt-goal { grid-template-columns: 22px minmax(0, 1fr) auto; align-items: start; }
   .xt-goals.ro .xt-goal { grid-template-columns: minmax(0, 1fr) auto; }
   .xt-goal input { width: 20px; height: 20px; }

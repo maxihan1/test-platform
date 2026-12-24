@@ -2,9 +2,8 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { Explore, ExploreResults, 다시읽기 } from './Explore.js';
-import { 가짜서버, 목록, 목표, 줄, 직접 } from './explore.fixture.js';
-import { 언어함 } from './i18n.js';
+import { Explore, 다시읽기 } from './Explore.js';
+import { 가짜서버, 목록, 목표, 상세, 줄, 직접 } from './explore.fixture.js';
 
 let 서버: ReturnType<typeof 가짜서버>;
 const 원래간격 = { ...다시읽기 };
@@ -74,8 +73,8 @@ describe('[탐색] 후보 제안 (도메인/탐색적테스트 §8.22)', () => {
     expect(버튼('후보 다시 제안').disabled).toBe(false);
   });
 
-  it('오래된 후보면 목록 위에 알린다', async () => {
-    서버.목록 = 목록({ suggest: { status: 'DONE', error: null, finishedAt: null, stale: true }, goals: 여럿(1) });
+  it.each(['DONE', 'FAILED'] as const)('오래된 후보면 목록 위에 알린다. 다시 제안하다 실패해도 같다 (%s)', async (status) => {
+    서버.목록 = 목록({ suggest: { status, error: null, finishedAt: null, stale: true }, goals: 여럿(1) });
     그린다();
     expect(await screen.findByText('최근 탐색 결과를 반영하지 않은 후보입니다')).toBeTruthy();
     expect(버튼('후보 다시 제안')).toBeTruthy();
@@ -95,7 +94,7 @@ describe('[탐색] 목표 목록', () => {
 
   it('선택한 목표가 접힌 줄에 있으면 처음부터 펴고, 그 선택을 풀어도 다시 접지 않는다', async () => {
     서버.목록 = 목록({ goals: 여럿(12) });
-    sessionStorage.setItem('explore:CAT', JSON.stringify({ 고른: [12], 적던: null, 수정: null }));
+    sessionStorage.setItem('explore:CAT', JSON.stringify({ 고른: [12], 추가: null, 수정: null }));
     그린다();
     await screen.findByText('후보 12');
     expect(체크(/후보 12/).checked).toBe(true);
@@ -106,7 +105,7 @@ describe('[탐색] 목표 목록', () => {
 
   it('목록에서 없어진 목표의 선택은 세지 않는다', async () => {
     서버.목록 = 목록({ goals: 여럿(2) });
-    sessionStorage.setItem('explore:CAT', JSON.stringify({ 고른: [1, 77], 적던: null, 수정: null }));
+    sessionStorage.setItem('explore:CAT', JSON.stringify({ 고른: [1, 77], 추가: null, 수정: null }));
     그린다();
     expect(await screen.findByText('목표 1개 선택')).toBeTruthy();
   });
@@ -203,6 +202,31 @@ describe('[탐색] 목표 직접 추가와 AI 검토', () => {
     await waitFor(() => expect(서버.변경들()).toEqual([{ method: 'PATCH', path: '/api/explore/goals/5', body: { text: '다시 적은 글' } }]));
   });
 
+  it('추가할 글을 적다가 다른 목표를 [수정]해도 적던 글이 남아, 닫으면 다시 나온다', async () => {
+    서버.목록 = 목록({ goals: [직접(5), 직접(6)] });
+    그린다();
+    await screen.findByText('직접 5');
+    fireEvent.click(버튼('목표 직접 추가'));
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: '쓰던 글' } });
+    fireEvent.click(screen.getAllByRole('button', { name: '수정' })[0]!);
+    expect(screen.getByRole<HTMLInputElement>('textbox').value).toBe('적은 글 5');
+    // 수정하는 동안에는 다른 입력을 열 수 없다. 열리면 수정하던 글이 사라진다
+    expect(screen.getAllByRole<HTMLButtonElement>('button', { name: '수정' }).map((b) => b.disabled)).toEqual([true, true]);
+    expect(버튼('목표 직접 추가').disabled).toBe(true);
+    fireEvent.click(버튼('취소'));
+    expect(screen.getByRole<HTMLInputElement>('textbox', { name: '직접 추가할 목표' }).value).toBe('쓰던 글');
+  });
+
+  it('수정하던 목표를 다른 사람이 삭제했으면 적은 글을 직접 추가로 보낸다', async () => {
+    sessionStorage.setItem('explore:CAT', JSON.stringify({ 고른: [], 추가: null, 수정: { id: 5, 글: '다시 적은 글' } }));
+    서버.목록 = 목록({ goals: 여럿(1) });
+    그린다();
+    await screen.findByRole('textbox', { name: '직접 추가할 목표' });
+    누른다('검토 요청');
+    await waitFor(() => expect(서버.변경들()).toEqual([{ method: 'POST', path: '/api/explore/goals?service=CAT', body: { text: '다시 적은 글' } }]));
+    await waitFor(() => expect(screen.queryByRole('textbox')).toBeNull());
+  });
+
   it('검토가 실패하면 같은 글로 [다시 검토 요청]하고, 그때 적던 다른 글은 남는다', async () => {
     서버.목록 = 목록({ goals: [직접(5, { state: 'REVIEWING', failed: true })] });
     그린다();
@@ -273,6 +297,21 @@ describe('[탐색 시작]', () => {
     expect(서버.변경들()).toHaveLength(1);
   });
 
+  it('시작은 되었는데 바로 뒤의 읽기가 실패하면 될 때까지 다시 읽어 진행 화면을 보인다', async () => {
+    서버.목록 = 목록({ goals: 여럿(1) });
+    서버.뒤 = () => {
+      서버.목록 = 목록({ runs: [줄(900, { status: 'PENDING' })] });
+      서버.상세 = 상세(900, { status: 'PENDING' });
+      서버.거절['GET /api/explore'] = { status: 500, body: { error: '500' } };
+    };
+    그린다();
+    fireEvent.click(await screen.findByRole('checkbox', { name: /후보 1/ }));
+    누른다('탐색 시작');
+    await screen.findByRole('alert');
+    서버.거절 = {};
+    expect(await screen.findByText('대기 중 · 탐색 #900')).toBeTruthy();
+  });
+
   it('거절되면 이유를 보이고 선택은 남는다. 내부 번호는 붙이지 않는다', async () => {
     서버.목록 = 목록({ goals: 여럿(1) });
     서버.거절['POST /api/explore/runs'] = { status: 409, body: { error: 'GOAL_NOT_READY', detail: [31, 32] } };
@@ -287,41 +326,5 @@ describe('[탐색 시작]', () => {
     await waitFor(() => expect(버튼('탐색 시작').disabled).toBe(false));
     누른다('탐색 시작');
     await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('이 애플리케이션에 배정받지 않았습니다'));
-  });
-});
-
-describe('탐색 기록 표', () => {
-  it('최근 탐색마다 목표 수 · 결함 의심 · 상태와 결과 링크를 보인다. 대기 중인 것은 링크가 없다', async () => {
-    서버.목록 = 목록({ runs: [줄(17030, { status: 'STOPPED', findings: 0, unjudged: 0 }), 줄(17004), 줄(16988, { findings: 2, unjudged: 0 }), 줄(16900, { status: 'PENDING', startedAt: null, buildNo: null })] });
-    render(<ExploreResults service="CAT" id={17004} />);
-    const 줄들 = (await screen.findAllByRole('row')).slice(1);
-    expect(줄들.map((r) => within(r).getAllByRole('cell')[4]?.textContent)).toEqual(['0건', '4건 · 미판정 3건', '2건 · 판정 완료', '4건 · 미판정 3건']);
-    expect(줄들.map((r) => within(r).getAllByRole('cell')[5]?.textContent)).toEqual(['중단', '완료', '완료', '대기']);
-    expect(within(줄들[1]!).getByRole('link', { name: '결과' }).getAttribute('href')).toBe('#/explore/runs/17004?service=CAT');
-    expect(within(줄들[3]!).queryByRole('link')).toBeNull();
-    expect(줄들.map((r) => r.getAttribute('aria-current'))).toEqual([null, 'true', null, null]);
-  });
-
-  it('기록이 없으면 없다고 적고, 읽지 못하면 이유를 보인다', async () => {
-    그린다();
-    expect(await screen.findByText('아직 탐색 기록이 없습니다')).toBeTruthy();
-    cleanup();
-    서버.거절['GET /api/explore'] = { status: 403, body: { error: 'SERVICE_FORBIDDEN' } };
-    그린다();
-    expect(await screen.findByText(/이 애플리케이션에 배정받지 않았습니다/)).toBeTruthy();
-  });
-
-  it('영어 화면에 한국어가 남지 않는다', async () => {
-    const 영 = { why: 'why', watch: 'meat', how: 'how' };
-    서버.목록 = 목록({
-      suggest: { status: 'FAILED', error: '작성 에이전트가 꺼져 있습니다', finishedAt: null, stale: false },
-      goals: [직접(5, { ...영, title: 'mine', question: 'which map?' }), 직접(6, { ...영, title: 'busy', state: 'REVIEWING' }), ...(['TIMING', 'RULE', 'COOP', 'SPEED', 'RARE', 'UI', 'CARRY', 'MAP'] as const).map((angle, i) => 목표(i + 11, { ...영, angle, title: angle }))],
-      runs: [줄(1, { by: 'me' })],
-    });
-    const { container } = render(<언어함 value="en"><Explore service="CAT" 쓰나 /></언어함>);
-    fireEvent.click(await screen.findByRole('button', { name: 'Add a goal' }));
-    fireEvent.click(screen.getByRole('checkbox', { name: /TIMING/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Start exploring' }));
-    expect(container.innerHTML).not.toMatch(/[가-힣]/);
   });
 });

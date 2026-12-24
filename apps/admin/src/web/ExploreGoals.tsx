@@ -27,7 +27,7 @@ function 목표글({ g, 작은글 }: { g: 탐색목표; 작은글: string }) {
 }
 
 /** 확정하기 전의 직접 추가한 목표. 검토 중 · 검토 실패 · 사람이 확인할 차례 */
-function 확인줄({ g, 쓰나, 잠금, on일, on수정 }: { g: 탐색목표; 쓰나: boolean; 잠금: boolean; on일: (일: 목표일) => void; on수정: () => void }) {
+function 확인줄({ g, 쓰나, 잠금, 수정중, on일, on수정 }: { g: 탐색목표; 쓰나: boolean; 잠금: boolean; 수정중: boolean; on일: (일: 목표일) => void; on수정: () => void }) {
   const t = use말();
   const 검토중 = 검토중인가(g);
   const 되나 = 확정되나(g);
@@ -70,7 +70,7 @@ function 확인줄({ g, 쓰나, 잠금, on일, on수정 }: { g: 탐색목표; �
                   {t('확정')}
                 </button>
               )}
-              <button type="button" className="btn ghost small" disabled={잠금} onClick={on수정}>
+              <button type="button" className="btn ghost small" disabled={잠금 || 수정중} onClick={on수정}>
                 {t('수정')}
               </button>
               <button type="button" className="btn ghost small" disabled={잠금} onClick={() => on일({ kind: 'DELETE', 목표: g })}>
@@ -105,8 +105,11 @@ export function 신규탐색({ 목록, 쓰나, 잠금, 자리, set자리, on일 
   if (!폄 && 접힌것.some((g) => 자리.고른.includes(g.id))) set폄(true);
   const 보일것 = 폄 ? goals : goals.slice(0, 접은수);
   const 고른수 = goals.filter((g) => g.state === 'READY' && 자리.고른.includes(g.id)).length;
-  const 적던 = 자리.적던?.trim() ?? '';
-  const 닫기 = () => set자리((앞) => ({ ...앞, 적던: null, 수정: null }));
+  const { 수정 } = 자리;
+  const 입력글 = 수정?.글 ?? 자리.추가;
+  const 적던 = 입력글?.trim() ?? '';
+  // 수정하던 목표를 다른 사람이 삭제했으면 적은 글을 직접 추가로 보낸다
+  const 수정할것 = 수정 !== null && goals.some((g) => g.id === 수정.id) ? 수정.id : null;
 
   if (!목록.learned) {
     return (
@@ -132,7 +135,7 @@ export function 신규탐색({ 목록, 쓰나, 잠금, 자리, set자리, on일 
           {쓰나 ? (
             <>
               {후보있나 ? 제안버튼(t('후보 다시 제안')) : null}
-              <button type="button" className="btn ghost small" disabled={자리.적던 !== null && 자리.수정 === null} onClick={() => set자리((앞) => ({ ...앞, 적던: '', 수정: null }))}>
+              <button type="button" className="btn ghost small" disabled={입력글 !== null} onClick={() => set자리((앞) => ({ ...앞, 추가: '' }))}>
                 {t('목표 직접 추가')}
               </button>
             </>
@@ -148,31 +151,31 @@ export function 신규탐색({ 목록, 쓰나, 잠금, 자리, set자리, on일 
             {t('후보를 만들지 못했습니다')}
             {suggest.error === null ? null : ` · ${제안실패글(suggest.error, 언어)}`}
           </p>
-        ) : suggest.stale && 후보있나 ? (
-          <p className="fq-caveat">{t('최근 탐색 결과를 반영하지 않은 후보입니다')}</p>
         ) : null}
-        {쓰나 && 자리.적던 !== null ? (
+        {/* 다시 제안하다 실패하면 이전 후보가 남는다. 그 후보가 오래된 것도 같이 알린다 */}
+        {!제안중 && suggest.stale && 후보있나 ? <p className="fq-caveat">{t('최근 탐색 결과를 반영하지 않은 후보입니다')}</p> : null}
+        {쓰나 && 입력글 !== null ? (
           <form
             className="xt-add"
             onSubmit={(e) => {
               e.preventDefault();
-              if (적던 !== '' && !잠금) on일({ kind: 'REVIEW', text: 적던, id: 자리.수정 });
+              if (적던 !== '' && !잠금) on일({ kind: 'REVIEW', text: 적던, id: 수정할것 });
             }}
           >
             <input
               // 추가와 수정을 오가면 신규 입력으로 보고 다시 포커스한다
-              key={자리.수정 ?? 'new'}
+              key={수정?.id ?? 'new'}
               autoFocus
-              value={자리.적던}
+              value={입력글}
               maxLength={목표글최대}
               placeholder={t('예: 웨이브 중에 창 크기를 변경하며 식물 심기')}
-              aria-label={자리.수정 === null ? t('직접 추가할 목표') : t('수정할 목표')}
+              aria-label={수정할것 === null ? t('직접 추가할 목표') : t('수정할 목표')}
               onChange={(e) => {
                 const 글 = e.target.value;
-                set자리((앞) => ({ ...앞, 적던: 글 }));
+                set자리((앞) => (앞.수정 === null ? { ...앞, 추가: 글 } : { ...앞, 수정: { ...앞.수정, 글 } }));
               }}
             />
-            <button type="button" className="btn ghost" onClick={닫기}>
+            <button type="button" className="btn ghost" onClick={() => set자리((앞) => (앞.수정 === null ? { ...앞, 추가: null } : { ...앞, 수정: null }))}>
               {t('취소')}
             </button>
             <button type="submit" className="btn ghost" disabled={적던 === '' || 잠금}>
@@ -185,7 +188,7 @@ export function 신규탐색({ 목록, 쓰나, 잠금, 자리, set자리, on일 
           <ul className={쓰나 ? 'xt-goals' : 'xt-goals ro'} aria-label={t('탐색 목표')}>
             {보일것.map((g) =>
               g.state !== 'READY' ? (
-                <확인줄 key={g.id} g={g} 쓰나={쓰나} 잠금={잠금} on일={on일} on수정={() => set자리((앞) => ({ ...앞, 적던: g.text ?? g.title, 수정: g.id }))} />
+                <확인줄 key={g.id} g={g} 쓰나={쓰나} 잠금={잠금} 수정중={수정 !== null} on일={on일} on수정={() => set자리((앞) => ({ ...앞, 수정: { id: g.id, 글: g.text ?? g.title } }))} />
               ) : (
                 <li key={g.id}>
                   {쓰나 ? (

@@ -50,12 +50,13 @@ export function Explore({ service, 쓰나 }: { service: string; 쓰나: boolean 
     if (오류 !== null) 오류줄.current?.scrollIntoView?.({ block: 'nearest' });
   }, [오류]);
 
+  // 읽지 못했으면 될 때까지 다시 읽는다. 시작은 되었는데 바로 뒤의 읽기가 실패하면 진행 화면과 [탐색 중단]이 나오지 않는다
   const 간격 =
     data === null
-      ? null
+      ? error === null ? null : 다시읽기.탐색ms
       : data.목록.suggest.status === 'QUEUED' || data.목록.suggest.status === 'RUNNING' || data.목록.goals.some(검토중인가)
         ? 다시읽기.AI일ms
-        : data.run !== null
+        : data.run !== null || error !== null
           ? 다시읽기.탐색ms
           : null;
   // 앞 응답이 온 뒤에 다음을 부른다. 간격마다 부르면 응답이 간격보다 늦을 때 앞 응답이 계속 버려진다
@@ -123,8 +124,8 @@ export function Explore({ service, 쓰나 }: { service: string; 쓰나: boolean 
         할일: async () => {
           if (id === null) await exploreApi.addGoal(service, text);
           else await exploreApi.reviewGoal(id, text);
-          // 실패한 검토를 같은 글로 다시 부를 때는 따로 적던 글이 있을 수 있다. 보낸 글일 때만 닫는다
-          자리로((앞) => (앞.수정 === id && 앞.적던?.trim() === text ? { ...앞, 적던: null, 수정: null } : 앞));
+          // 실패한 검토를 같은 글로 다시 부를 때는 따로 적던 글이 있을 수 있다. 보낸 글만 닫는다
+          자리로((앞) => (앞.수정?.글.trim() === text ? { ...앞, 수정: null } : 앞.수정 === null && 앞.추가?.trim() === text ? { ...앞, 추가: null } : 앞));
         },
       });
       return;
@@ -145,7 +146,8 @@ export function Explore({ service, 쓰나 }: { service: string; 쓰나: boolean 
         else await exploreApi.removeGoal(목표.id);
         자리로((앞) => ({
           고른: 확정 ? [...앞.고른.filter((x) => x !== 목표.id), 목표.id] : 앞.고른.filter((x) => x !== 목표.id),
-          ...(앞.수정 === 목표.id ? { 적던: null, 수정: null } : { 적던: 앞.적던, 수정: 앞.수정 }),
+          추가: 앞.추가,
+          수정: 앞.수정?.id === 목표.id ? null : 앞.수정,
         }));
       },
     });

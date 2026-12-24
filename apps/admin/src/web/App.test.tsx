@@ -179,6 +179,13 @@ describe('링크에 애플리케이션이 담긴다 (WEB-F8-02)', () => {
     expect(screen.queryByText(안내)).toBeNull();
   });
 
+  it('Windows PC 게임이 아닌 애플리케이션에서 탐색적 테스트 주소를 열면 안내만 보인다 (도메인/탐색적테스트 §8.22 "메뉴")', async () => {
+    window.history.replaceState(null, '', '#/explore');
+    render(<앱뿌리 />);
+    expect(await screen.findByText('탐색적 테스트는 Windows PC 게임에만 있습니다')).toBeTruthy();
+    expect(부름.some((b) => b.url.startsWith('/api/explore'))).toBe(false);
+  });
+
   it('대시보드가 써 온 번호 형태도 받는다', async () => {
     await 간다('#/runs/e2e?service=8');
     render(<앱뿌리 />);

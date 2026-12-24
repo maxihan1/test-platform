@@ -119,8 +119,7 @@ export const 탐색말: Record<string, string> = {
   'AI가 후보를 만드는 중이라 탐색을 시작할 수 없습니다': 'AI is preparing suggestions, so the exploration cannot start',
   '이미 AI가 후보를 만드는 중입니다': 'AI is already preparing suggestions',
   '확정하지 않은 목표가 있어 탐색을 시작할 수 없습니다': 'Some goals are not confirmed, so the exploration cannot start',
-  '탐색 방법이나 볼 것이 비어 있어 확정할 수 없습니다. [수정]으로 목표를 다시 적어 주세요':
-    'How to explore or what to watch is empty, so it cannot be confirmed. Rewrite the goal with [Edit]',
+  '그 사이 목표가 변경되어 확정할 수 없습니다. 목록을 다시 확인해 주세요': 'The goal changed in the meantime, so it cannot be confirmed. Check the list again',
   'AI 후보는 확정하거나 수정할 수 없습니다': 'AI suggestions cannot be confirmed or edited',
   '이미 종료된 탐색입니다': 'This exploration has already ended',
 };

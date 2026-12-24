@@ -60,7 +60,8 @@ const 오류글: Record<string, string> = {
   ALREADY_SUGGESTING: '이미 AI가 후보를 만드는 중입니다',
   NOT_LEARNED: '배운 데이터가 없습니다. 테스트 작성을 먼저 진행하세요',
   GOAL_NOT_READY: '확정하지 않은 목표가 있어 탐색을 시작할 수 없습니다',
-  NOT_REVIEWED: '탐색 방법이나 볼 것이 비어 있어 확정할 수 없습니다. [수정]으로 목표를 다시 적어 주세요',
+  // 할 일이 빈 목표는 버튼이 이미 잠겨 있다. 이 거절은 다른 사람이 먼저 확정했거나 다시 검토를 요청했을 때 온다
+  NOT_REVIEWED: '그 사이 목표가 변경되어 확정할 수 없습니다. 목록을 다시 확인해 주세요',
   NOT_PERSON_GOAL: 'AI 후보는 확정하거나 수정할 수 없습니다',
   NOT_RUNNING: '이미 종료된 탐색입니다',
 };
@@ -73,11 +74,12 @@ export function 탐색오류글(err: unknown, 언어: 언어): string {
 /** 다른 화면에 갔다 와도 남는 것. 선택한 목표 · 직접 추가에 적던 글 · 수정하던 목표 (공통/5-화면공통 §8 "화면을 오가도 하던 일이 풀리지 않는다") */
 export interface 탐색자리 {
   고른: number[];
-  /** null 이면 직접 추가 입력을 닫아 둔 것이다 */
-  적던: string | null;
-  수정: number | null;
+  /** 직접 추가에 적던 글. null 이면 닫아 둔 것이다 */
+  추가: string | null;
+  /** 수정하던 목표와 그 글. 열려 있으면 추가 입력을 가리고, 닫으면 적던 추가 글이 다시 나온다 */
+  수정: { id: number; 글: string } | null;
 }
-const 빈자리: 탐색자리 = { 고른: [], 적던: null, 수정: null };
+const 빈자리: 탐색자리 = { 고른: [], 추가: null, 수정: null };
 const 자리키 = (service: string): string => `explore:${service}`;
 
 export function 자리읽기(service: string): 탐색자리 {
@@ -85,8 +87,8 @@ export function 자리읽기(service: string): 탐색자리 {
     const v = JSON.parse(sessionStorage.getItem(자리키(service)) ?? 'null') as Partial<탐색자리> | null;
     return {
       고른: Array.isArray(v?.고른) ? v.고른.filter((n) => typeof n === 'number') : [],
-      적던: typeof v?.적던 === 'string' ? v.적던 : null,
-      수정: typeof v?.수정 === 'number' ? v.수정 : null,
+      추가: typeof v?.추가 === 'string' ? v.추가 : null,
+      수정: typeof v?.수정?.id === 'number' && typeof v.수정.글 === 'string' ? v.수정 : null,
     };
   } catch {
     // 저장소를 막아 둔 브라우저이거나 저장한 글이 깨졌다. 선택이 비어 있을 뿐 화면은 쓸 수 있다
