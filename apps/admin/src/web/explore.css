@@ -1,0 +1,114 @@
+/* [탐색적 테스트] › [탐색] 화면. 목표 목록 · 검토 결과 · 진행 화면 · 탐색 기록 (도메인/탐색적테스트 §8.22 · 3차 시안). 색은 토큰만 쓴다 */
+
+/* 안의 판들이 각자 테두리를 가진다. 작성 상세(.authoring-page)처럼 바깥 판을 뺀다 */
+.screen.xt { background: none; border: 0; box-shadow: none; overflow: visible; margin-bottom: 20px; }
+.xt-err { background: var(--panel); border: 1px solid var(--line-2); color: var(--fail-text); }
+.xt .list-end { padding: 12px 0 2px; }
+.xt .empty-state { padding: 20px 6px; }
+.xt-quote { overflow-wrap: anywhere; font-weight: 600; }
+
+/* 목표 목록. 줄은 괘선으로 나눈다 */
+.xt-goals { margin: 0; padding: 0; list-style: none; }
+.xt-goals li { border-top: 1px solid var(--line); }
+.xt-goals li:first-child { border-top: 0; }
+.xt-goal { display: grid; grid-template-columns: 18px minmax(0, 1.5fr) minmax(0, 1fr) minmax(92px, auto); gap: 4px 14px; align-items: center; padding: 10px 6px; border-radius: 6px; overflow-wrap: anywhere; }
+.xt-goals.ro .xt-goal { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(92px, auto); }
+label.xt-goal { cursor: pointer; }
+label.xt-goal:hover { background: var(--well); }
+.xt-goal:has(input:checked) { background: var(--accent-soft); }
+.xt-goal:has(input:focus-visible) { outline: 2px solid var(--ink); outline-offset: -2px; }
+.xt-goal input { margin: 0; width: 15px; height: 15px; }
+.xt-goal strong { display: block; font-size: 14px; font-weight: 600; }
+.xt-goal small { display: block; margin-top: 2px; color: var(--ink-muted); font-size: 12.5px; }
+.xt-goal .why { color: var(--ink-muted); font-size: 12.5px; line-height: 1.5; }
+.xt-goal .tag { justify-self: end; }
+.xt-tag { display: inline-block; padding: 1px 8px; border: 1px solid var(--line-2); border-radius: 999px; color: var(--ink-muted); font-size: 12px; white-space: nowrap; }
+
+/* 직접 추가한 목표. AI 검토 결과를 확인하고 확정해야 선택할 수 있다 */
+.xt-check { margin: 0 6px 14px 38px; padding: 12px 14px; border-radius: 8px; background: var(--well); display: grid; gap: 10px; overflow-wrap: anywhere; }
+.xt-goals.ro .xt-check { margin-left: 6px; }
+.xt-check h4 { margin: 0; font-size: 12px; font-weight: 600; color: var(--ink-muted); }
+.xt-check dl { margin: 0; display: grid; gap: 6px; font-size: 13.5px; line-height: 1.5; }
+.xt-check dl:empty { display: none; }
+.xt-check dl div { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 12px; }
+.xt-check dt { color: var(--ink-muted); }
+.xt-check dd { margin: 0; }
+.xt-ask { margin: 0; font-size: 13.5px; font-weight: 600; line-height: 1.5; }
+.xt-check-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.xt-check-acts .btn { background: var(--panel); }
+.xt-add { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; padding: 4px 6px 12px; border-bottom: 1px solid var(--line); }
+.xt-add input { min-width: 0; padding: 8px 10px; border: 1px solid var(--line-2); border-radius: 6px; background: var(--panel); color: var(--ink); font: inherit; font-size: 14px; }
+.xt-add small { grid-column: 1 / -1; color: var(--ink-muted); font-size: 12.5px; }
+.pick-bar.xt-foot { margin: 0 auto; padding: 9px 10px 9px 18px; font-size: 14px; }
+.xt-foot .btn { padding: 7px 16px; font-size: 13.5px; }
+.xt-ol { margin: 0; padding-left: 24px; max-height: 220px; overflow: auto; display: grid; gap: 6px; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+
+/* 진행 화면 */
+.xt-live { display: grid; grid-template-columns: minmax(300px, 5fr) minmax(0, 7fr); gap: 20px; align-items: start; }
+.xt-live > div { min-width: 0; }
+.xt-steps { margin: 0; padding: 0; list-style: none; }
+.xt-steps li { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 10px; padding: 12px 8px; border-top: 1px solid var(--line); border-radius: 6px; overflow-wrap: anywhere; }
+.xt-steps li:first-child { border-top: 0; }
+.xt-steps li.now { background: var(--accent-soft); }
+.xt-steps .no { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 600; border: 1.5px solid var(--line-2); color: var(--ink-faint); }
+.xt-steps .done .no { background: var(--well); border-color: transparent; color: var(--ink-muted); }
+.xt-steps .now .no { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.xt-steps strong { display: block; font-size: 14px; font-weight: 600; }
+.xt-steps li:not(.now):not(.done) strong { font-weight: 400; color: var(--ink-muted); }
+.xt-steps small { display: block; margin-top: 3px; color: var(--ink-muted); font-size: 12.5px; }
+.xt-now { margin: 14px 0 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; display: grid; gap: 4px; font-size: 14px; overflow-wrap: anywhere; }
+.xt-now h4 { margin: 0; font-size: 12px; font-weight: 600; color: var(--ink-muted); }
+.xt-now p { margin: 0; line-height: 1.5; }
+.xt-now small { color: var(--ink-muted); font-size: 12.5px; line-height: 1.5; }
+.xt-view { display: grid; gap: 10px; }
+.xt-shot { position: relative; margin: 0; min-width: 0; }
+.xt-shot .live-wait { aspect-ratio: 16 / 9; }
+/* 게임 화면 위에 얹는 글이라 밝게 · 어둡게와 상관없이 검은 바탕에 흰 글이다 */
+.xt-badge { position: absolute; top: 10px; left: 10px; display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; background: rgba(8, 14, 24, .78); color: #fff; font-size: 12px; }
+.xt-badge i { width: 7px; height: 7px; border-radius: 50%; background: var(--accent-mark); }
+/* 아직 받은 장면이 없으면 실시간이라고 적지 않는다 */
+.xt-shot:has(.live-wait) .xt-badge { display: none; }
+/* 최신 줄이 맨 아래에 보이고 처음부터 그 자리에서 열린다. 받은 순서(최신 먼저)는 그대로 둔다 */
+.xt-log { max-height: 260px; overflow: auto; display: flex; flex-direction: column-reverse; padding: 6px 12px; border-radius: 6px; background: var(--well); }
+.xt-log .mon-log { display: flex; flex-direction: column-reverse; border-top: 0; }
+.xt-log .mon-log li { padding: 3px 0; border-bottom: 0; font-size: 12.5px; overflow-wrap: anywhere; }
+.xt-log .mon-log li:first-child { font-weight: 600; }
+.xt-log .fq-summary { font-size: 12.5px; color: var(--ink-muted); }
+.xt-between { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 13px; color: var(--ink-muted); }
+.xt-between .btn { flex: none; }
+
+/* 탐색 기록. 결과 주소로 연 탐색의 줄에만 바탕을 깐다 */
+.xt-runs tr[aria-current] td { background: var(--accent-soft); }
+.xt-runs td { overflow-wrap: anywhere; }
+
+@media (max-width: 900px) {
+  .xt-live { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* 휴대폰. 목표 목록과 기록 표는 카드 줄이고 진행 화면은 목표 · 실시간 화면 · 기록 순서로 쌓인다 (§8.22 "휴대폰") */
+@media (max-width: 620px) {
+  .xt .wiz-fq-sec { padding: 12px 10px; }
+  .xt-goal { grid-template-columns: 22px minmax(0, 1fr) auto; align-items: start; }
+  .xt-goals.ro .xt-goal { grid-template-columns: minmax(0, 1fr) auto; }
+  .xt-goal input { width: 20px; height: 20px; }
+  .xt-goal .why { grid-column: 2 / -1; grid-row: 2; }
+  .xt-goals.ro .xt-goal .why { grid-column: 1 / -1; }
+  .xt-goal .why:empty { display: none; }
+  .xt-check { margin: 0 0 12px; }
+  .xt-check dl div { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .xt-check-acts .btn, .xt-add .btn { min-height: 44px; }
+  .xt-add { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); padding-inline: 0; }
+  .xt-add input { grid-column: 1 / -1; font-size: 16px; }
+  .xt-between { flex-direction: column; align-items: stretch; }
+
+  /* 선택 막대가 아래 탭 자리를 덮는다. 선택한 것이 없으면 탭을 쓸 수 있게 숨긴다 */
+  .ph .xt-foot[data-empty] { display: none; }
+  .ph .xt:has(> .xt-foot:not([data-empty])) { padding-bottom: 72px; }
+
+  .xt-runs thead { display: none; }
+  .xt-runs, .xt-runs tbody, .xt-runs tr { display: block; }
+  .xt-runs tr { padding: 12px 2px; border-bottom: 1px solid var(--line); }
+  .xt-runs td { display: flex; gap: 10px; padding: 3px 0; border: 0; }
+  .xt-runs td:empty { display: none; }
+  .xt-runs td[data-label]::before { content: attr(data-label); flex: 0 0 72px; color: var(--ink-faint); font-size: 12px; }
+}

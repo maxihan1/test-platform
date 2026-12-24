@@ -72,6 +72,10 @@ export type Route =
   | { name: 'funQaRun' }
   /** [Fun QA] › [리포트] 상세 — id 는 원래 측정 번호 */
   | { name: 'funQaReport'; id: number }
+  /** [탐색적 테스트] › [탐색] · [결과] 와 결과 하나. 번호는 작성 요청 번호다 (도메인/탐색적테스트 §8.22) */
+  | { name: 'explore' }
+  | { name: 'exploreRuns' }
+  | { name: 'exploreRun'; id: number }
   /** version — 작성 상세의 「API 문서 버전 N」 자료에서 왔다. 그 버전 원문을 펴서 보인다 (도메인/API §8.13) */
   | { name: 'apiDocs'; version?: number }
   | { name: 'authoring' }
@@ -187,6 +191,11 @@ export function route(hash: string): Route {
   if (parts.length === 1 && parts[0] === 'funqa') return { name: 'funQa' };
   if (parts.length === 2 && parts[0] === 'funqa' && parts[1] === 'run') return { name: 'funQaRun' };
   if (parts.length === 2 && parts[0] === 'funqa' && /^\d+$/.test(parts[1]!)) return { name: 'funQaReport', id: Number(parts[1]) };
+  if (parts[0] === 'explore') {
+    if (parts.length === 1) return { name: 'explore' };
+    if (parts.length === 2 && parts[1] === 'runs') return { name: 'exploreRuns' };
+    if (parts.length === 3 && parts[1] === 'runs' && /^\d{1,10}$/.test(parts[2]!)) return { name: 'exploreRun', id: Number(parts[2]) };
+  }
   if (parts[0] === 'api' && parts[1] === 'docs') {
     if (parts.length === 2) return { name: 'apiDocs' };
     // 번호는 숫자 글자만 받는다 — 작성 상세와 같은 규칙
@@ -340,6 +349,9 @@ export const 기능자리: Partial<Record<Route['name'], 기능>> = {
   compatSet: 'runs',
   // 결과 한 건(compatRun)은 그 실행의 애플리케이션이 따로 있어 띠로 가르지 않는다 — 알림에서 다른 애플리케이션 실행을 열 수 있다. 서버가 다시 막는다
   compatRuns: 'runs',
+  // 탐색적 테스트도 실행 칸을 쓴다. 결과 하나(exploreRun)는 compatRun 과 같은 이유로 띠로 가르지 않는다 (도메인/탐색적테스트 §8.22)
+  explore: 'runs',
+  exploreRuns: 'runs',
 };
 
 /**

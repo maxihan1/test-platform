@@ -1,6 +1,6 @@
 // 메뉴 아이콘 — 패키지 없이 SVG 를 직접 둔다 (DESIGN.md 원칙 5). 글자를 대신하지 않고 곁에 선다
 
-export type 아이콘이름 = 'dashboard' | 'cases' | 'prd' | 'api' | 'authoring' | 'scenarios' | 'runs' | 'perf' | 'stability' | 'report' | 'sched' | 'compat' | 'defect' | 'graph' | 'settings' | 'run' | 'bell' | 'person' | 'desktop' | 'web' | 'phone' | 'game' | 'sun' | 'moon' | 'search' | 'chev' | 'project' | 'menu' | 'link' | 'up' | 'down' | 'close';
+export type 아이콘이름 = 'dashboard' | 'cases' | 'explore' | 'prd' | 'api' | 'authoring' | 'scenarios' | 'runs' | 'perf' | 'stability' | 'report' | 'sched' | 'compat' | 'defect' | 'graph' | 'settings' | 'run' | 'bell' | 'person' | 'desktop' | 'web' | 'phone' | 'game' | 'sun' | 'moon' | 'search' | 'chev' | 'project' | 'menu' | 'link' | 'up' | 'down' | 'close';
 
 // 24 격자 · 선 1.8 · 둥근 끝. 색은 글자를 따른다(currentColor) — 지금 자리면 글자와 같이 밝아진다
 const 그림: Record<아이콘이름, React.ReactNode> = {
@@ -19,6 +19,13 @@ const 그림: Record<아이콘이름, React.ReactNode> = {
       <path d="M14 3H6v18h12V7z" />
       <path d="M14 3v4h4" />
       <path d="m9 14 2 2 4-4" />
+    </>
+  ),
+  // 나침반. 케이스 없이 AI 가 찾아다닌다 (도메인/탐색적테스트 §8.22)
+  explore: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M15.5 8.5l-2 5-5 2 2-5z" />
     </>
   ),
   // 줄 앞에 번호 점이 찍힌 문서 — 요구를 규칙 하나씩 적은 기획서

@@ -85,6 +85,11 @@ describe('애플리케이션을 바꿀 때 주소', () => {
     expect(서비스바꾼주소('#/stability/errors/5?run=3044', 'MEM', 'PAY')).toBe('#/stability');
   });
 
+  it('탐색 결과는 앞 애플리케이션의 번호를 떼고 [결과]로 간다. [탐색]은 service= 만 변경한다', () => {
+    expect(서비스바꾼주소('#/explore/runs/17021?service=MEM&finding=3', 'MEM', 'PAY')).toBe('#/explore/runs');
+    expect(서비스바꾼주소('#/explore?service=MEM', 'MEM', 'PAY')).toBe('#/explore?service=PAY');
+  });
+
   it('설정은 보던 애플리케이션의 자리면 따라가고, 설정 메뉴로 다른 것을 골라 둔 자리는 그대로 둔다', () => {
     expect(서비스바꾼주소('#/settings/MEM', 'MEM', 'PAY')).toBe('#/settings/PAY');
     expect(서비스바꾼주소('#/settings/mem', 'MEM', 'PAY')).toBe('#/settings/PAY');

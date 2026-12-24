@@ -21,6 +21,9 @@ export const 끝난소식유효 = 2 * 60 * 60 * 1000;
 
 type 알림재료 = NoticeRunning | NoticeRecent;
 
+/** 탐색 줄은 작성 줄과 같은 형태이고 서버가 이 제목으로 구분해 준다 (공통/3-공유계약 §7.1) */
+const 탐색제목 = '탐색적 테스트';
+
 /** 읽음 목록의 열쇠이자 줄의 key. `noticeRead.ts` 가 이 형태를 그대로 저장한다 */
 export function 읽음열쇠(n: 알림재료): string {
   return n.kind === 'authoring' ? `authoring:${String(n.requestId)}` : `run:${String(n.runId)}`;
@@ -36,6 +39,11 @@ function 열기주소(n: 알림재료): string {
   // 끝난 fun QA 는 리포트를 보러 간다. 도는 · 실패 · 중단은 [측정]이 단계 · 이유를 보인다 — [테스트 작성] 상세로 보내지 않는다 (공통/5-화면공통 §8 「알림」 · 2026-12-09 사용자)
   if (n.kind === 'authoring' && n.title === 'fun QA') {
     return n.status === 'DONE' ? `#/funqa${'funQa' in n && n.funQa !== null ? `/${String(n.funQa.reportId)}` : ''}?service=${encodeURIComponent(n.prefix)}` : `#/funqa/run?service=${encodeURIComponent(n.prefix)}`;
+  }
+  // 탐색도 작성 상세로 보내지 않는다. 진행 중이면 진행 화면, 종료되었으면 셋(완료 · 실패 · 중단) 다 그 탐색의 결과다 (공통/5-화면공통 §8 "알림")
+  if (n.kind === 'authoring' && n.title === 탐색제목) {
+    const 앱 = `?service=${encodeURIComponent(n.prefix)}`;
+    return 'finishedAt' in n ? `#/explore/runs/${String(n.requestId)}${앱}` : `#/explore${앱}`;
   }
   if (n.kind === 'authoring') return `#/authoring/${String(n.requestId)}`;
   if (n.kind === 'compat' || (n.kind === 'run' && n.testKind === 'COMPAT')) return `#/compat/runs/${String(n.runId)}?service=${encodeURIComponent(n.prefix)}`;
@@ -152,6 +160,25 @@ export function 끝난줄만들기(n: NoticeRecent, 언어: 언어): 끝난줄 {
 
   const 값 = { 번호: n.requestId };
   const 작성 = { ...바탕, 종류: 'authoring' as const, 열기라벨: t('작성 결과', 언어) };
+  if (n.title === 탐색제목) {
+    const 탐색 = { ...작성, 확인필요: 0, 열기라벨: t('결과 보기', 언어) };
+    if (n.status === 'DONE') {
+      const 셈 = n.explore ?? null;
+      return {
+        ...탐색,
+        모양: 'pass',
+        머리: t('#{번호} 탐색적 테스트 완료', 언어, 값),
+        집계: 셈 === null ? [] : [t('재현된 결함 의심 {수}건', 언어, { 수: 셈.reproduced }), t('재현 안 됨 {수}건', 언어, { 수: 셈.notReproduced })],
+      };
+    }
+    const 오류 = n.status === 'FAILED' ? 오류첫줄(n.error) : null;
+    return {
+      ...탐색,
+      모양: n.status === 'FAILED' ? 'fail' : 'halt',
+      머리: t(n.status === 'FAILED' ? '#{번호} 탐색적 테스트가 실패했습니다' : '#{번호} 탐색적 테스트가 중단되었습니다', 언어, 값),
+      집계: 오류 === null ? [] : [오류],
+    };
+  }
   if (n.status === 'DONE' && n.title === 'fun QA') {
     // fun QA 는 케이스 · PRD 를 안 만든다 — 클리어 · 플레이만 싣고 결정 필요 고리는 달지 않는다
     const 셈 = n.funQa;
@@ -228,10 +255,12 @@ export function 도는줄만들기(n: NoticeRunning, 지금: number, 언어: 언
   const 값 = { 번호: n.requestId };
   // 줄에 서기 전이라 단계도 시간도 아직 없다
   if (n.status === 'PENDING' || n.startedAt === null) {
-    return { ...바탕, 앞글: t('#{번호} 작성 요청이 순서를 기다리고 있습니다', 언어, 값), 막대: null, 뒷글: null };
+    return { ...바탕, 앞글: t(n.title === 탐색제목 ? '#{번호} 탐색적 테스트가 순서를 기다리고 있습니다' : '#{번호} 작성 요청이 순서를 기다리고 있습니다', 언어, 값), 막대: null, 뒷글: null };
   }
   // 알림 통로는 진척을 안 싣는다 — 단계 칸은 에이전트가 올린 글로만 센다
   const 지난ms = 지난(n.startedAt, 지금);
+  // 탐색은 작성 단계도 남은 시간도 없다
+  if (n.title === 탐색제목) return { ...바탕, 앞글: [t('#{번호} 탐색적 테스트 실행 중', 언어, 값), 지난글(지난ms, 언어)].join(' · '), 막대: null, 뒷글: null };
   // 반영 · 고치기는 작성 단계를 안 밟는다 — 단계 글이 있으면 그 글만, 없으면 아무것도 안 붙인다
   let 단계: string | null = null;
   if (n.stage !== null && (!n.fiveSteps || !아는단계글(n.stage))) {

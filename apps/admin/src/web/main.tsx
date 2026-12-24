@@ -37,6 +37,7 @@ import './apidoc.css';
 import './guide.css';
 import './authoringNew.css';
 import './funQa.css';
+import './explore.css';
 import './bts.css';
 import './itemTrace.css';
 import './runEvidence.css';
