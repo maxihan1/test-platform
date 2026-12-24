@@ -443,7 +443,7 @@ BTS-F6-01 반영 2026-10-31 — 서버 `apps/admin/src/bts/bugfix.ts` · `bugfix
   - **말투는 사람 말로** — 기능 이름을 먼저 쓰고 코드 경로는 그 뒤에 · 줄임말 없이 · 번역 말투 없이(`.claude/skills/tpx-cases/references/korean-ai-tells.md`). 노트 고치는 자식 지시문이 정본이다(`scripts/authoring-note-prompt.ts` `노트지시문`)
 - 코드 자리는 수정 AI 용이다. 노트 고치는 AI 도 코드를 읽지 않고 **PR 병합 사건의 바뀐 파일 경로 · PR 제목**만 적는다. 바뀐 파일 경로는 에이전트 스크립트가 PR 번호로 GitHub 에서 읽어 자료로 넘긴다(자식은 GitHub 열쇠가 없다 — 결정 10). 못 읽으면(권한 · 저장소 밖 주소) 제목만 넘긴다
 - **고치는 때** — 배포 · task 끝 · 이슈 열림/닫힘 · PR 병합 · PRD 새 버전 · 작성 끝이 `project_note_event` 에 쌓이고, 열린 노트 고치기가 없으면 대기열에 `NOTE` 하나를 세운다(쌓인 사건을 한 번에). 처음 만들기도 같은 일 하나. 배포 사건은 배포 신호(BTS-F5-01)가 쌓는다
-  - 사건을 쌓는 곳 — BTS 알림 `issue.created`(ISSUE_OPEN) · 「닫힘」 상태로 옮겨진 `issue.transitioned`(버그면 ISSUE_CLOSE, 그 밖은 TASK_DONE) · 규칙 웹훅 `PR_MERGED` · 표준 기획서 새 버전(PRD_VERSION) · NOTE · PRD_DRAFT 밖 작성 요청이 DONE 으로 끝남(AUTHORING_DONE — 초안은 고른 뒤의 PRD 새 버전이 PRD_VERSION 으로 쌓인다)
+  - 사건을 쌓는 곳 — BTS 알림 `issue.created`(ISSUE_OPEN) · 「닫힘」 상태로 옮겨진 `issue.transitioned`(버그면 ISSUE_CLOSE, 그 밖은 TASK_DONE) · 규칙 웹훅 `PR_MERGED` · 표준 기획서 새 버전(PRD_VERSION) · NOTE · PRD_DRAFT · EXPLORE 밖 작성 요청이 DONE 으로 끝남(AUTHORING_DONE — 초안은 고른 뒤의 PRD 새 버전이 PRD_VERSION 으로 쌓인다)
   - 같은 사건이 두 번 오면 한 번만 쌓는다 — PR_MERGED 는 같은 prUrl, ISSUE_OPEN 은 같은 이슈 키. 비교하는 것은 남아 있는 사건뿐이다 — 아래 「보관」이 90일 뒤 지운 사건과는 비교하지 않는다. 닫힘(ISSUE_CLOSE · TASK_DONE)은 다시 열고 닫을 수 있어 또 쌓는다. 사건 쓰기가 깨져도 BTS 알림 처리(닫기 사유)는 되돌리지 않고 서버 기록만 남긴다 — 사건 하나를 잃는 쪽이 닫기를 다시 도는 쪽보다 낫다
   - 노트 고치기는 **반영 안 된 사건**을 집을 때 한 번에 받는다 — 아직 아무 일도 안 받은 사건과, 받은 일이 실패 · 중단으로 끝난 사건이다. 한 번에 200건까지
   - NOTE 의 RERUN 을 세우는 길은 지금 없다 — 사람 다시 실행은 BAD_KIND, 에이전트 토큰은 새 요청을 못 만든다. 실패하면 다음 사건이 새 NOTE 를 세운다. 집기 · 열쇠의 「그 RERUN」 분기는 이어하기 길이 생길 때를 위한 자리다
@@ -627,7 +627,7 @@ POST /api/runs/:runId/bts/resend   { tcId, env }
 # BTS 연결 프로젝트의 옛 판정 통로 — 「판정은 BTS 에서만」을 비켜 가지 못하게 (BTS-F3-04 반영 2026-10-31 · authoring/decisionRun.ts · routes.ts)
 #   결정 진행 picks 에 실패(fail:…)가 있으면 400 BAD_DECISION — 버그 · 화면이 맞음 둘 다. 옛 POST /api/runs/:runId/bugs 는 2026-10-26 WEB-F6-05 에 지웠고 화면이 맞음 요청도 결정 진행 하나라 409 BTS_LINKED 를 낼 통로가 남지 않았다
 #   사람 작성 요청 통로(AUTHOR · RERUN)가 params 에 testFix · issueKey · repo · draft 칸을 실으면 400 BAD_EDIT { detail: 'params.<칸>' }
-#   사람의 다시 실행 통로는 PRD_DRAFT · NOTE · BUGFIX 줄을 400 BAD_KIND 로 막는다(에이전트 이어하기만) — 그 종류를 더하는 줄(F4-03 · F5-03 · F6-01)이 같이 한다. BUGFIX 는 BTS-F6-01 반영 2026-10-31(같은 자리). NOTE 는 BTS-F4-03 반영 2026-10-31(authoring/routes.ts — 이어서 작성 · 이어 작성 · 머지의 원본으로 줘도 같다. 남의 프로젝트 줄은 지금처럼 403) · PRD_DRAFT 는 BTS-F5-03 반영 2026-10-31(같은 자리 — 남의 애플리케이션 줄은 지금처럼 403 SERVICE_FORBIDDEN)
+#   사람의 다시 실행 통로는 PRD_DRAFT · NOTE · BUGFIX 줄을 400 BAD_KIND 로 막는다(에이전트 이어하기만) — 그 종류를 더하는 줄(F4-03 · F5-03 · F6-01)이 같이 한다. BUGFIX 는 BTS-F6-01 반영 2026-10-31(같은 자리). NOTE 는 BTS-F4-03 반영 2026-10-31(authoring/routes.ts — 이어서 작성 · 이어 작성 · 머지의 원본으로 줘도 같다. 남의 프로젝트 줄은 지금처럼 403) · PRD_DRAFT 는 BTS-F5-03 반영 2026-10-31(같은 자리 — 남의 애플리케이션 줄은 지금처럼 403 SERVICE_FORBIDDEN) · EXPLORE 는 EXP-F2-02 반영 2026-12-24(같은 자리 · 에이전트 이어하기도 없다)
 
 # 결정 목록(작성-통로-결정.md §7 「결정 목록 통로」) — BTS 연결 프로젝트만 갈라진다 (BTS-F3-04 · F5-04)
 #   items 에 FAIL 이 안 실리고 failMore 는 0 이다(BTS-F3-04 반영 2026-10-31 · authoring/decisions.ts)
