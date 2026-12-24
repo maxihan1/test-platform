@@ -131,22 +131,22 @@ describe.skipIf(연결 === undefined)('탐색과 작성의 순서', { timeout: 6
     expect((await 것.집기('only'))?.mcpKey).toMatch(/^mcj_/);
   });
 
-  it('작성 목록 · 결정 목록 · 알림의 작성 줄에 나오지 않고 노트 사건도 만들지 않는다', async () => {
+  it('작성 목록 · 결정 목록에 나오지 않고, 알림에는 탐색 줄 하나로만 나오고, 노트 사건도 만들지 않는다', async () => {
     const 사건수 = async () => Number((await 것.pool.query<{ n: string }>('SELECT count(*) AS n FROM project_note_event WHERE project_id = $1', [것.프로젝트])).rows[0]!.n);
     const 전 = await 사건수();
     const 섞였나 = async (id: number) => {
       const 목록 = (await 것.부르기('writer', 'GET', '/authoring/requests?service=XVS')).json<{ total: number }>().total;
       const 결정 = (await 것.부르기('writer', 'GET', '/authoring/decisions?service=XVS')).body;
-      const 알림 = (await 것.부르기('writer', 'GET', '/notifications')).json<{ running: { requestId?: number }[]; recent: { requestId?: number }[] }>();
-      return [목록, 결정.includes(String(id)), [...알림.running, ...알림.recent].some((x) => x.requestId === id)];
+      const 알림 = (await 것.부르기('writer', 'GET', '/notifications')).json<{ running: { requestId?: number; title: string }[]; recent: { requestId?: number; title: string }[] }>();
+      return [목록, 결정.includes(String(id)), [...알림.running, ...알림.recent].filter((x) => x.requestId === id).map((x) => x.title)];
     };
     for (const 닫기 of [{ status: 'DONE' }, { status: 'FAILED', error: '검사' }, { status: 'STOPPED', stopReason: 'LIMIT' }]) {
       const id = await 탐색();
-      expect(await 섞였나(id)).toEqual([0, false, false]);
+      expect(await 섞였나(id)).toEqual([0, false, ['탐색적 테스트']]);
       await 것.집기('only');
-      expect(await 섞였나(id)).toEqual([0, false, false]);
+      expect(await 섞였나(id)).toEqual([0, false, ['탐색적 테스트']]);
       expect((await 끝(id, 닫기))[0]).toBe(200);
-      expect(await 섞였나(id)).toEqual([0, false, false]);
+      expect(await 섞였나(id)).toEqual([0, false, ['탐색적 테스트']]);
     }
     expect(await 사건수()).toBe(전);
   });
