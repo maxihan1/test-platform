@@ -26,7 +26,7 @@ export function 맵걷기준비(자료: string, 곳: string, 한도_ms: number):
       const 마감 = Date.now() + 한도_ms - Math.min(여유_ms, 한도_ms / 3);
       const 손 = (await 도우미(game)) as Partial<맵걷기손> | null | undefined;
       const 없는 = (['자리', '장면', '걷기', '밀기'] as const).filter((k) => typeof 손?.[k] !== 'function');
-      if (없는.length > 0) throw new Error(`--map 으로 부르는 함수는 맵 걷기 손을 돌려줘야 한다. 없는 것: ${없는.join(' · ')} (지침 explore-test.md 8절)`);
+      if (없는.length > 0) throw new Error(`--map 으로 부르는 함수는 맵걷기손 을 반환해야 한다. 없는 것: ${없는.join(' · ')} (지침 explore-test.md 8절)`);
       남기기();
       const 시계 = setInterval(남기기, 남기는간격_ms);
       try {
