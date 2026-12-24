@@ -1,10 +1,10 @@
 // 맵 걷기. 갈 수 있는 칸을 모두 걷고 가장자리를 밀어 보며 이상한 자리(끼임 · 떨어짐 · 맵 밖 · 닿지 못하는 칸과 물건)를 찾는다 (도메인/탐색적테스트 §3.18 "맵 점검")
 // 한 걸음은 게임마다의 조작 도우미가 손으로 넘긴다(followWalk 와 같은 방식). 칸 상태는 부르는 쪽이 들고 있어, 도중에 끊겨도 걸은 칸이 남고 다시 부르면 이어 걷는다
-import { type 걸음, type 맵상태, type 방향, type 이상종류, 가까운칸, 가운데, 갈수있나, 네방향, 다음걸음, 맵칸, 밀곳들, 밀러가기, 실패한도, 칸찾기 } from './mapWalkGrid.js';
+import { type 걸음, type 맵상태, type 방향, 가까운칸, 가운데, 네방향, 다음걸음, 맵칸, 밀곳들, 밀러가기, 실패한도 } from './mapWalkGrid.js';
+import { type 선자리, 글자, 땅, 멀기, 밖거리, 지켜보기 } from './mapWalkWatch.js';
 import type { 점 } from './simInput.js';
 
-/** 자리 하나. [가로, 높이, 세로] */
-export type 선자리 = readonly [number, number, number];
+export type { 선자리 };
 
 /** 게임마다의 손. 조작 도우미가 만들어 돌려준다 */
 export interface 맵걷기손 {
@@ -20,85 +20,39 @@ export interface 맵걷기손 {
   물건들?(): Promise<{ 이름: string; 자리: 점; 거리: number }[]>;
 }
 
-/** 완료. 다 걸었다 · 이어서. 시간이 되어 멈췄다 · 다시 입장. 맵에 다시 들어가 불러야 한다 */
-export interface 맵걷기끝 { 끝: '완료' | '이어서' | '다시 입장'; 왜: string; 알림: string[] }
+/** 완료. 다 걸었다 · 이어서. 시간이 되어 멈췄다 · 다시 입장. 맵에 다시 들어가 불러야 한다 · 게임 멈춤. 열린 창을 닫고 불러야 한다 */
+export interface 맵걷기끝 { 끝: '완료' | '이어서' | '다시 입장' | '게임 멈춤'; 왜: string; 알림: string[] }
 
 const 끼임누름_ms = 1_500;
 const 끼임거리 = 0.05;
-const 떨어짐높이 = 2;
-const 밖거리 = 1;
 const 가장자리누름_ms = 500;
 const 보는간격_ms = 100;
-/** 두 번 읽은 자리가 이보다 멀면 걸은 것이 아니라 옮겨진 것이다. 사이를 걸은 칸으로 채우지 않는다 */
-const 이음한도 = 5;
 /** 맵 밖에서 이 안에 갈 수 있는 칸이 있으면 한 번 돌아가 본다 */
 const 돌아갈거리 = 20;
 const 빗나감한도 = 5;
+/** 같은 칸에 다시 가기 전에 이만큼 지나야 한다. 갈 곳이 거기뿐이면 기다린다. 몬스터가 잠깐 막은 길 너머를 모두 닿지 못한 칸으로 적지 않게 한다 */
+const 다시가기_ms = 15_000;
+/** 가다가 막힌 가장자리는 이만큼까지 다시 간다 */
+const 가장자리시도 = 3;
 
-class 다시입장 extends Error {}
-const 쉬기 = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
-const 땅 = (p: 선자리): 점 => [p[0], p[2]];
-const 멀기 = (a: 점, b: 점): number => Math.hypot(a[0] - b[0], a[1] - b[1]);
-const 글자 = (n: number): string => String(Math.round(n * 100) / 100);
-
-/** 읽은 자리마다 걸은 칸을 적고, 떨어졌거나 맵 밖으로 나갔는지 본다 */
-function 지켜보기(s: 맵상태) {
-  let 지나온: 선자리[] = [];
-  let 안쪽: 점 | null = null;
-  let 밖 = false;
-  let 떨어짐 = false;
-
-  const 피하기 = (칸: number): void => void (칸 >= 0 && !s.위험.includes(칸) && s.위험.push(칸));
-  const 적기 = (종류: 이상종류, 자리: 점, 글: string, 칸 = 칸찾기(s, 자리)): void => {
-    if (종류 !== '닿지 못하는 물건' && 종류 !== '닿지 못하는 칸') 피하기(칸);
-    if (s.이상들.some((x) => x.종류 === 종류 && x.칸 === 칸 && (칸 >= 0 || 멀기(x.자리, 자리) < 1))) return;
-    s.이상들.push({ 종류, 자리: [Number(글자(자리[0])), Number(글자(자리[1]))], 칸, 글 });
-  };
-  const 표시 = (p: 점): void => {
-    const k = 칸찾기(s, p);
-    if (k < 0 || (s.칸[k] !== 맵칸.남음 && s.칸[k] !== 맵칸.못닿음)) return;
-    s.칸[k] = 맵칸.걸음;
-    delete s.실패[k];
-    s.이상들 = s.이상들.filter((x) => x.종류 !== '닿지 못하는 칸' || x.칸 !== k);
-  };
-  return {
-    적기, 피하기,
-    떨어졌나: () => 떨어짐,
-    보기: (p: 선자리): void => {
-      const 앞 = 지나온.at(-1);
-      const 지금 = 땅(p);
-      if (앞 !== undefined && 멀기(땅(앞), 지금) > 이음한도) 지나온 = [];
-      else if (앞 !== undefined) {
-        // 읽는 사이에 지나간 칸을 두 자리를 이은 선으로 채운다
-        const n = Math.ceil(멀기(땅(앞), 지금) * 4);
-        for (let i = 1; i < n; i += 1) 표시([앞[0] + ((p[0] - 앞[0]) * i) / n, 앞[2] + ((p[2] - 앞[2]) * i) / n]);
-      }
-      표시(지금);
-      지나온 = [...지나온.filter((x) => 멀기(땅(x), 지금) <= 1).slice(-50), p];
-      // 높이가 같으면 나중 것이다. 떨어지기 직전의 자리를 적는다
-      const 높은 = 지나온.reduce((a, b) => (b[1] >= a[1] ? b : a));
-      if (!떨어짐 && 높은[1] - p[1] > 떨어짐높이) {
-        적기('떨어짐', 땅(높은), `높이가 ${글자(높은[1])} 에서 ${글자(p[1])} 로 내려갔다`);
-        피하기(칸찾기(s, 지금));
-        떨어짐 = true;
-      }
-      if (갈수있나(s.칸[칸찾기(s, 지금)])) [안쪽, 밖] = [지금, false];
-      else if (!밖 && 안쪽 !== null && 가까운칸(s, 지금, 밖거리) === null) {
-        밖 = true;
-        적기('맵 밖 이동', 안쪽, `여기서 나가 (${글자(지금[0])}, ${글자(지금[1])}) 까지 갔다`);
-      }
-    },
-  };
+class 그만둠 extends Error {
+  constructor(readonly 끝: '다시 입장' | '게임 멈춤', 왜: string) {
+    super(왜);
+  }
 }
+const 다시입장 = (왜: string): 그만둠 => new 그만둠('다시 입장', 왜);
+const 쉬기 = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
 /**
- * 갈 수 있는 칸을 모두 걷고 가장자리를 밀어 본다. 상태를 그 자리에서 바꾼다. `그만` 이 참이면 다음 구간 앞에서 멈춘다.
+ * 갈 수 있는 칸을 모두 걷고 가장자리를 밀어 본다. 상태를 그 자리에서 바꾼다. `그만` 이 참이면 다음 구간 앞에서 멈춘다. `멈췄나` 는 게임 시간이 멈춰 있나다(일시정지 창).
  * 떨어지거나 끼이거나 플레이가 종료되면 그 자리를 적고 돌려준다. 맵에 다시 들어가 같은 상태로 부르면 이어 걷는다. 손이 던진 것은 캐릭터가 그대로 있으면 도우미의 잘못이라 그대로 던진다
  */
-export async function 맵걷기(손: 맵걷기손, s: 맵상태, 그만: () => boolean): Promise<맵걷기끝> {
+export async function 맵걷기(손: 맵걷기손, s: 맵상태, 그만: () => boolean, 멈췄나: () => Promise<boolean> = async () => false): Promise<맵걷기끝> {
   const 본 = 지켜보기(s);
   const 알림: string[] = [];
   let 빗나감 = 0;
+  let 첫장면 = '';
+  const 실패때 = new Map<number, number>();
 
   const 읽기 = async (): Promise<선자리> => {
     for (let n = 0; n < 3; n += 1) {
@@ -106,7 +60,7 @@ export async function 맵걷기(손: 맵걷기손, s: 맵상태, 그만: () => b
       if (p !== null && p.length === 3 && p.every(Number.isFinite)) return p;
       await 쉬기(300);
     }
-    throw new 다시입장('캐릭터의 자리를 읽지 못했다. 플레이가 종료되었거나 게임이 꺼졌다');
+    throw 다시입장('캐릭터의 자리를 읽지 못했다. 플레이가 종료되었거나 게임이 꺼졌다');
   };
   /** 손이 일하는 동안 자리를 계속 읽는다 */
   const 하며보기 = async <T>(일: Promise<T>, 볼때: (p: 선자리) => void = () => undefined): Promise<T> => {
@@ -126,12 +80,16 @@ export async function 맵걷기(손: 맵걷기손, s: 맵상태, 그만: () => b
   };
   const 장면보기 = async (): Promise<void> => {
     let 지금 = '';
+    // 도우미가 읽지 못한 것을 다른 글자로 줄 수 있다. 한 번 다르다고 믿지 않는다
     for (let n = 0; n < 3; n += 1) {
       if (n > 0) await 쉬기(300);
       지금 = await 손.장면();
-      if (s.장면 === undefined || 지금 === s.장면) return;
+      if (지금 === 첫장면) return;
     }
-    throw new 다시입장(`장면이 ${s.장면!} 에서 ${지금} 로 변경되었다. 플레이가 종료되었다`);
+    throw 다시입장(`장면이 ${첫장면} 에서 ${지금} 로 변경되었다. 플레이가 종료되었다`);
+  };
+  const 멈춤보기 = async (): Promise<void> => {
+    if (await 멈췄나()) throw new 그만둠('게임 멈춤', '게임 시간이 멈춰 있다');
   };
   /** 지금 서 있는 칸. 벽에 붙어 옆 칸으로 조금 넘어가 있으면 가까운 칸이다 */
   const 지금칸 = async (): Promise<number> => {
@@ -141,7 +99,7 @@ export async function 맵걷기(손: 맵걷기손, s: 맵상태, 그만: () => b
       const 가까운 = 가까운칸(s, 땅(p), 밖거리);
       if (가까운 !== null) return 가까운.칸;
       const 먼 = 다시 ? null : 가까운칸(s, 땅(p), 돌아갈거리);
-      if (먼 === null) throw new 다시입장(`캐릭터가 (${글자(p[0])}, ${글자(p[2])}) 에 있다. 이 맵의 갈 수 있는 칸이 아니다. 다른 맵에 들어갔으면 맵 키를 확인한다`);
+      if (먼 === null) throw 다시입장(`캐릭터가 (${글자(p[0])}, ${글자(p[2])}) 에 있다. 이 맵의 갈 수 있는 칸이 아니다. 다른 맵에 들어갔으면 맵 키를 확인한다`);
       await 하며보기(손.걷기(가운데(s, 먼.칸)));
     }
   };
@@ -154,7 +112,7 @@ export async function 맵걷기(손: 맵걷기손, s: 맵상태, 그만: () => b
       if (움직임 > 끼임거리) return;
     }
     본.적기('끼임', 땅(처음), '네 방향 키를 1.5초씩 눌러도 움직이지 않는다');
-    throw new 다시입장(`(${글자(처음[0])}, ${글자(처음[2])}) 에 끼어서 움직이지 못한다`);
+    throw 다시입장(`(${글자(처음[0])}, ${글자(처음[2])}) 에 끼어서 움직이지 못한다`);
   };
   /** 구간 하나. 끝 칸에 닿았으면 참이다 */
   const 가기 = async (w: 걸음): Promise<boolean> => {
@@ -177,12 +135,18 @@ export async function 맵걷기(손: 맵걷기손, s: 맵상태, 그만: () => b
     const 앞칸 = w.칸들[거리들.indexOf(Math.min(...거리들)) + 1];
     if (앞칸 !== undefined && !남은(앞칸)) 본.피하기(앞칸);
     for (const k of 막힌.filter(남은)) {
+      실패때.set(k, Date.now());
       s.실패[k] = (s.실패[k] ?? 0) + 1;
       if (s.실패[k] >= 실패한도) 못닿음적기(k, `${String(실패한도)}번 걸어도 닿지 못했다`);
     }
   };
+  /** 방금 실패한 칸이면 시간이 지나기를 기다린다. 다른 갈 곳이 있으면 `다음걸음` 이 거기부터 준다 */
+  const 다시갈때까지 = async (w: 걸음): Promise<void> => {
+    const 때 = Math.max(0, ...(w.묶음 ?? w.칸들).map((k) => 실패때.get(k) ?? 0)) + 다시가기_ms;
+    while (Date.now() < 때 && !그만()) await 쉬기(Math.min(1_000, 때 - Date.now()));
+  };
   const 떨어졌으면 = (): void => {
-    if (본.떨어졌나()) throw new 다시입장('떨어졌다. 떨어진 자리를 적었다');
+    if (본.떨어졌나()) throw 다시입장('떨어졌다. 떨어진 자리를 적었다');
   };
   const 물건보기 = async (): Promise<void> => {
     try {
@@ -200,6 +164,8 @@ export async function 맵걷기(손: 맵걷기손, s: 맵상태, 그만: () => b
         s.칸.forEach((v, k) => v === 맵칸.남음 && 못닿음적기(k, '걸어온 칸에서 이어진 길이 없다'));
         break;
       }
+      await 다시갈때까지(w);
+      if (그만()) return false;
       const 닿음 = await 가기(w);
       const 끝칸 = w.칸들.at(-1)!;
       // 손이 못 닿았다고 해도 끝 칸을 밟았으면 됐다
@@ -209,6 +175,8 @@ export async function 맵걷기(손: 맵걷기손, s: 맵상태, 그만: () => b
       }
       if (닿음 && !본.떨어졌나() && (빗나감 += 1) >= 빗나감한도) throw new Error(`걷기가 닿았다고 했는데 캐릭터가 그 칸에 없는 일이 ${String(빗나감한도)}번 이어졌다. 걷기는 0.3 안에 들어야 참을 돌려준다`);
       if (!닿음) 빗나감 = 0;
+      // 플레이가 종료되었거나 창이 열려 못 간 것을 그 칸의 잘못으로 적지 않는다
+      if (!닿음 && !본.떨어졌나()) await 장면보기(), await 멈춤보기();
       실패적기(w, 땅(await 읽기()));
       떨어졌으면();
       if (!닿음) await 끼임보기();
@@ -217,36 +185,55 @@ export async function 맵걷기(손: 맵걷기손, s: 맵상태, 그만: () => b
     return true;
   };
   const 가장자리밀기 = async (): Promise<boolean> => {
-    const 남은 = new Set(밀곳들(s).filter((x) => !s.민곳.includes(x)));
-    while (남은.size > 0) {
-      if (그만()) return false;
-      await 장면보기();
-      const w = 밀러가기(s, await 지금칸(), 남은);
-      if (w === null) break;
-      const 닿음 = await 가기(w);
-      떨어졌으면();
-      if (닿음 && 그만()) return false;
-      for (const [d, [방향]] of 네방향.entries()) {
-        const x = w.칸들.at(-1)! * 4 + d;
-        if (!남은.delete(x)) continue;
-        // 가다가 막힌 곳은 넘어간다. 걸은 칸이라 이상한 자리로 적지 않는다
-        if (닿음) await 하며보기(손.밀기(방향, 가장자리누름_ms));
-        s.민곳.push(x);
+    let 나중 = 밀곳들(s).filter((x) => !s.민곳.includes(x));
+    // 가다가 막힌 곳은 나머지를 다 밀어 본 뒤에 다시 간다
+    for (let 번 = 0; 번 < 가장자리시도 && 나중.length > 0; 번 += 1) {
+      const 남은 = new Set(나중);
+      나중 = [];
+      while (남은.size > 0) {
+        if (그만()) return false;
+        await 장면보기();
+        const w = 밀러가기(s, await 지금칸(), 남은);
+        if (w === null) {
+          나중.push(...남은);
+          break;
+        }
+        const 닿음 = await 가기(w);
         떨어졌으면();
+        if (닿음 && 그만()) return false;
+        await 장면보기();
+        await 멈춤보기();
+        for (const [d, [방향]] of 네방향.entries()) {
+          const x = w.칸들.at(-1)! * 4 + d;
+          if (!남은.delete(x)) continue;
+          if (!닿음) {
+            나중.push(x);
+            continue;
+          }
+          await 하며보기(손.밀기(방향, 가장자리누름_ms));
+          s.민곳.push(x);
+          떨어졌으면();
+        }
       }
     }
+    if (나중.length > 0) 알림.push(`가장자리 ${String(나중.length)}곳은 가는 길이 막혀 바깥으로 눌러 보지 못했다`);
     return true;
   };
 
   try {
     await 지금칸();
-    s.장면 ??= await 손.장면();
+    // 두 번 이어 같게 읽힌 것을 이 맵의 장면으로 본다
+    for (let 앞 = await 손.장면(); 첫장면 === ''; ) {
+      const 지금 = await 손.장면();
+      if (지금 === 앞) 첫장면 = 지금;
+      else [앞] = [지금, await 쉬기(300)];
+    }
     await 물건보기();
     const 다했나 = (await 걷기모두()) && (await 가장자리밀기());
     await 물건보기();
     return 다했나 ? { 끝: '완료', 왜: '갈 수 있는 칸을 모두 걷고 가장자리를 밀어 봤다', 알림 } : { 끝: '이어서', 왜: '한 번에 부르는 시간이 다 되었다', 알림 };
   } catch (e) {
-    if (e instanceof 다시입장) return { 끝: '다시 입장', 왜: e.message, 알림 };
+    if (e instanceof 그만둠) return { 끝: e.끝, 왜: e.message, 알림 };
     throw e;
   }
 }

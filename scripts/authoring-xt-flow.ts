@@ -1,7 +1,7 @@
 // 탐색 한 번의 순서. 목표마다 PC 기다리기 → 탐색 → 마무리 → 재현 확인 → 비교를 하고, 무엇 때문에 종료했는지 정한다 (도메인/탐색적테스트 §3.18 "한 번의 흐름" · "종료하는 때")
 // 판단만 한다. 작업 폴더 · claude · PC · 서버는 authoring-xt-run 이 손으로 넘긴다
 import { type 목표, type 알려진것, type 자리, 마무리글, 비교글, 탐색글, 확인글 } from './authoring-xt-prompt.js';
-import { type 맵, 맵기록글 } from './authoring-xt-map.js';
+import { type 맵, type 맵점검, 맵기록글 } from './authoring-xt-map.js';
 import { type 의심, type 재현, type 줄, type 탐색기록, 모으기, 상한, 자르기, 재현판정, 확인모으기 } from './authoring-xt-record.js';
 
 export type 끝이유 = 'AI' | 'NO_PROGRESS' | 'TIME' | 'STOPPED' | 'LIMIT' | 'NO_PC' | 'ERROR';
@@ -20,7 +20,7 @@ export interface 세션 {
   잇기(글: string, 단계: '마무리' | '비교', 번호들: readonly number[]): Promise<세션결과>;
   줄들(): 줄[];
   /** 맵 점검에서 지금까지 걸은 칸과, 이어 걸은 것이면 이전 점검의 칸. 걷지 않았거나 상태 파일이 망가졌으면 null */
-  맵?(): { 지금: { map: 맵; 민곳: number }; 이전: 맵 | null } | null;
+  맵?(): { 지금: 맵점검; 이전: 맵 | null } | null;
   /** 더 쓰지 않는다. 다음 세션이 이 폴더와 대화를 열 수 없게 잠근다 */
   잠그기(): Promise<void>;
 }
@@ -116,11 +116,11 @@ async function 목표하나(손: 흐름손, g: 목표, 표지: (글: string) => 
     });
     const 걸은 = 탐색.맵?.() ?? null;
     // 걷지 못한 칸은 세션이 종료된 뒤에 적는다. 걷는 도중에는 곧 걸을 칸이다
-    const 글 = 걸은 === null ? null : 맵기록글(걸은.지금, 걸은.이전, endReason === undefined ? null : endReason === 'TIME' ? '60분 안에 다 걷지 못했습니다' : '탐색이 종료될 때까지 걷지 못했습니다');
+    const 글 = 걸은 === null ? null : 맵기록글(걸은.지금, 걸은.이전, endReason === undefined ? null : endReason === 'TIME' ? '60분 안에 다 걷지 못했습니다' : '탐색이 종료될 때까지 걷지 못했습니다', endReason !== 'AI', findings.flatMap((f) => (f.pos === null ? [] : [f.pos])));
     return {
       기록: {
         status, ...(endReason === undefined ? {} : { endReason }),
-        tried: [...(글 === null ? [] : [글.시도]), ...모은.tried].slice(0, 상한.시도), notTried: [...(글?.못해본것 == null ? [] : [글.못해본것]), ...모은.notTried].slice(0, 상한.못해본것),
+        tried: [...(글 === null ? [] : [글.시도]), ...모은.tried].slice(0, 상한.시도), notTried: [...(글?.못해본것 ?? []), ...모은.notTried].slice(0, 상한.못해본것),
         questions: 모은.questions, ...(걸은 === null ? {} : { map: 걸은.지금.map }), findings,
       },
       그림들,

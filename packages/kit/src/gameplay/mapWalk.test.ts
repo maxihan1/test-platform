@@ -15,7 +15,7 @@ async function 기다리기<T>(일: Promise<T>): Promise<T> {
   while (!끝) await vi.advanceTimersByTimeAsync(50);
   return 답;
 }
-const 걷기 = (g: ReturnType<typeof 가짜맵>, s: 맵상태, 그만 = () => false) => 기다리기(맵걷기(g.손, s, 그만));
+const 걷기 = (g: ReturnType<typeof 가짜맵>, s: 맵상태, 그만 = () => false) => 기다리기(맵걷기(g.손, s, 그만, async () => g.것.멈춤));
 /** 맵에 다시 들어가며 완료될 때까지 부른다 */
 async function 끝까지(g: ReturnType<typeof 가짜맵>, s: 맵상태): Promise<맵걷기끝[]> {
   const 답: 맵걷기끝[] = [];
@@ -84,6 +84,25 @@ describe('맵걷기', () => {
     expect(Math.hypot(s.이상들[0]!.자리[0] - 4.5, s.이상들[0]!.자리[1] - 2.5)).toBeLessThan(1);
   });
 
+  it.each([[3, '얕은 턱'], [20, '깊은 구멍']])('높이 %d 를 옆으로 걸으며 떨어져도(%s) 떨어지기 시작한 곳을 적는다', async (바닥깊이) => {
+    const g = 가짜맵(['###############', '#....ooooooooo#', '###############'], { 시작: [1.5, 1.5], 바닥깊이 });
+    const s = g.상태();
+    expect(await 걷기(g, s)).toMatchObject({ 끝: '다시 입장', 왜: expect.stringContaining('떨어졌다') });
+    expect(종류들(s)).toEqual(['떨어짐']);
+    expect(Math.abs(s.이상들[0]!.자리[0] - 5)).toBeLessThan(1.2);
+    // 다음에는 구멍을 피해 간다
+    expect(s.위험.some((k) => k % 15 === 5 || k % 15 === 6)).toBe(true);
+  });
+
+  it('걸어 내려가는 비탈은 떨어짐이 아니다', async () => {
+    const g = 가짜맵([`#${'.'.repeat(30)}#`]);
+    const 원래 = g.손.자리;
+    g.손.자리 = async () => ((p) => p && [p[0], -0.9 * p[0], p[2]] as const)(await 원래());
+    const s = g.상태();
+    expect(await 걷기(g, s)).toMatchObject({ 끝: '완료' });
+    expect(s.이상들).toEqual([]);
+  });
+
   it('닿지 못하는 물건. 줍는 거리 안에 갈 수 있는 칸이 없는 것만 적는다', async () => {
     const g = 가짜맵(['#######', '#.....#', '#######', '#######', '#######']);
     g.것.물건들 = [{ 이름: '고기', 자리: [3.5, 1.3], 거리: 1.6 }, { 이름: '고기', 자리: [3.5, 2.5], 거리: 1.6 }, { 이름: '고기', 자리: [3.5, 4.5], 거리: 1.6 }, { 이름: '문', 자리: [30, 30], 거리: 1 }];
@@ -138,6 +157,57 @@ describe('맵걷기', () => {
     g.손.걷기 = async (p) => ((번 += 1) <= 2 ? false : 원래(p));
     expect(await 걷기(g, s)).toMatchObject({ 끝: '완료' });
     expect([맵칸셈(s.칸).걸음, s.이상들]).toEqual([36, []]);
+  });
+
+  it('좁은 길을 몬스터가 잠깐 막아도 그 너머를 닿지 못한 칸으로 적지 않는다', async () => {
+    const g = 가짜맵(['#################', '#...#############', '#...............#', '#...#############', '#################'], { 시작: [1.5, 1.5] });
+    const s = g.상태();
+    g.것.막은칸 = '5,2';
+    setTimeout(() => (g.것.막은칸 = null), 25_000);
+    expect(await 걷기(g, s)).toMatchObject({ 끝: '완료' });
+    expect([맵칸셈(s.칸).못닿음, s.이상들]).toEqual([0, []]);
+  });
+
+  it('게임 시간이 멈춰 있으면 끼임으로 적지 않고 알린다. 풀면 이어 걷는다', async () => {
+    const g = 가짜맵(빈방);
+    const s = g.상태();
+    setTimeout(() => (g.것.멈춤 = true), 2_000);
+    expect(await 걷기(g, s)).toMatchObject({ 끝: '게임 멈춤' });
+    expect([s.이상들, s.실패, s.위험]).toEqual([[], {}, []]);
+    g.것.멈춤 = false;
+    expect(await 걷기(g, s)).toMatchObject({ 끝: '완료' });
+    expect(s.이상들).toEqual([]);
+  });
+
+  it('로비로 옮겨진 것을 맵 밖 이동으로 적지 않는다', async () => {
+    const g = 가짜맵(빈방);
+    const s = g.상태();
+    setTimeout(() => ((g.것.자리 = [200, 0, 200]), (g.것.장면 = '로비')), 3_000);
+    expect(await 걷기(g, s)).toMatchObject({ 끝: '다시 입장' });
+    expect([s.이상들, s.위험]).toEqual([[], []]);
+  });
+
+  it('장면 이름을 한 번 잘못 읽어도 걷는다', async () => {
+    const g = 가짜맵(빈방);
+    const 원래 = g.손.장면;
+    let 번 = 0;
+    g.손.장면 = async () => ((번 += 1) === 1 || 번 === 5 ? '?' : 원래());
+    expect(await 걷기(g, g.상태())).toMatchObject({ 끝: '완료' });
+  });
+
+  it('가는 길이 막혀 밀지 못한 가장자리는 밀어 본 것으로 세지 않고 알린다', async () => {
+    const g = 가짜맵(['##########', '#...#....#', '#........#', '#...#....#', '##########'], { 시작: [1.5, 1.5] });
+    const s = g.상태();
+    // 다 걸은 뒤에 가운데 길이 막힌다
+    s.칸.forEach((v, k) => v === 3 && (s.칸[k] = 1));
+    g.것.막은칸 = '4,2';
+    const r = await 걷기(g, s);
+    expect(r).toMatchObject({ 끝: '완료', 알림: [expect.stringMatching(/^가장자리 \d+곳은 가는 길이 막혀/)] });
+    expect(s.민곳.every((x) => Math.floor(x / 4) % 10 < 5)).toBe(true);
+    // 길이 열리면 다시 부를 때 나머지를 민다
+    g.것.막은칸 = null;
+    expect(await 걷기(g, s)).toMatchObject({ 끝: '완료', 알림: [] });
+    expect(s.민곳.some((x) => Math.floor(x / 4) % 10 > 5)).toBe(true);
   });
 
   it('다른 맵에 들어가 있으면 걷지 않고 알린다. 이상한 자리로 적지 않는다', async () => {

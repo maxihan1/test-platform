@@ -14,8 +14,6 @@ export interface 이상한자리 { 종류: 이상종류; 자리: 점; 칸: numbe
 export interface 맵상태 {
   최소i: number; 최소j: number; 너비: number; 높이: number;
   칸: Uint8Array;
-  /** 걷기 시작한 장면. 다른 장면에서 이어 걷지 않게 한다 */
-  장면?: string;
   /** 칸 번호 → 닿지 못한 횟수 */
   실패: Record<number, number>;
   /** 끼이거나 떨어지거나 맵 밖으로 나간 칸. 다른 길이 있으면 다시 지나지 않는다 */
@@ -197,11 +195,11 @@ export function 밀곳들(s: 맵상태): number[] {
   return 답;
 }
 
-/** 남은 밀 곳 가운데 가장 가까운 것까지의 길. 갈 길이 없으면 null */
+/** 남은 밀 곳 가운데 가장 가까운 것까지의 길. 위험한 칸은 피하고, 피해서는 갈 수 없으면 지나간다. 그래도 갈 길이 없으면 null */
 export function 밀러가기(s: 맵상태, 지금: number, 남은: ReadonlySet<number>): 걸음 | null {
   const 위험 = new Set(s.위험);
-  const 지날까 = (k: number): boolean => k === 지금 || (s.칸[k] === 맵칸.걸음 && !위험.has(k));
-  const 길 = 번지기(s, 지금, 지날까, (k) => [0, 1, 2, 3].some((d) => 남은.has(k * 4 + d)), () => 0);
+  const 가까운 = (지날까: (k: number) => boolean): number[] | null => 번지기(s, 지금, (k) => k === 지금 || (s.칸[k] === 맵칸.걸음 && 지날까(k)), (k) => [0, 1, 2, 3].some((d) => 남은.has(k * 4 + d)), () => 0);
+  const 길 = 가까운((k) => !위험.has(k)) ?? 가까운(() => true);
   return 길 === null ? null : { 점들: 자리들(s, 길), 칸들: 길, 묶음: null };
 }
 

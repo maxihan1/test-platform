@@ -30,7 +30,7 @@ export function 맵걷기준비(자료: string, 곳: string, 한도_ms: number):
       남기기();
       const 시계 = setInterval(남기기, 남기는간격_ms);
       try {
-        결과 = await 맵걷기(손 as 맵걷기손, 상태, () => Date.now() >= 마감);
+        결과 = await 맵걷기(손 as 맵걷기손, 상태, () => Date.now() >= 마감, async () => (await (game as { timeScale?: () => Promise<number> }).timeScale?.().catch(() => 1)) === 0);
       } finally {
         clearInterval(시계);
       }
@@ -44,6 +44,7 @@ export function 맵걷기준비(자료: string, 곳: string, 한도_ms: number):
         ? '도중에 끊겼다. 여기까지 걸은 칸은 남았다. 캐릭터가 맵에 있는지 보고(없으면 다시 들어가) 같은 명령을 다시 부른다'
         : 결과.끝 === '이어서' ? '아직 완료되지 않았다. 같은 명령을 바로 다시 부른다'
         : 결과.끝 === '다시 입장' ? `${결과.왜}. 맵에 다시 들어가 같은 명령을 다시 부른다. 걸은 칸은 건너뛴다`
+        : 결과.끝 === '게임 멈춤' ? `${결과.왜}. 열린 창을 닫거나 시간 배율을 1 로 두고 같은 명령을 다시 부른다`
         : `맵을 다 걸었다. ${들.length === 0 ? '이상한 자리가 없다' : '이제 이상한 자리마다 직접 다시 가 본다(지침 8절)'}`;
       return [
         `맵 걷기 ${곳}. 갈 수 있는 칸 ${String(셈.갈수있는)} · 걸은 칸 ${String(셈.걸음)}(이번에 ${String(셈.걸음 - 앞걸음)}) · 남은 칸 ${String(셈.남음)} · 닿지 못한 칸 ${String(셈.못닿음)}`,

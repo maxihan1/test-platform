@@ -7,27 +7,32 @@ import type { 점 } from './simInput.js';
  * 맵 글자. 위 줄이 세로가 큰 쪽이다.
  * `.` 바닥 · `#` 벽 · `o` 훑기는 갈 수 있다고 한 구멍 · `x` 훑기는 갈 수 있다고 한 벽 · `s` 들어가면 움직이지 못하는 곳 · `~` 훑기는 벽이라고 했는데 지나가지는 곳
  */
-export function 가짜맵(줄들: readonly string[], o: { 시작?: 점; 속도?: number; 왕복_ms?: number; 원점?: readonly [number, number] } = {}) {
-  const { 속도 = 6, 왕복_ms = 36, 원점 = [0, 0] } = o;
+export function 가짜맵(줄들: readonly string[], o: { 시작?: 점; 속도?: number; 왕복_ms?: number; 원점?: readonly [number, number]; 바닥깊이?: number } = {}) {
+  const { 속도 = 6, 왕복_ms = 36, 원점 = [0, 0], 바닥깊이 = 20 } = o;
   const 뒤집은 = [...줄들].reverse();
   const 칸들 = 뒤집은.flatMap((줄, j) => [...줄].map((글자, i) => ({ 글자, 칸: [i + 원점[0], j + 원점[1]] as [number, number] })));
   const 글자 = (x: number, z: number): string => 뒤집은[Math.floor(z) - 원점[1]]?.[Math.floor(x) - 원점[0]] ?? '#';
   const 첫 = 칸들.find((c) => c.글자 === '.')!.칸;
   const 시작 = o.시작 ?? [첫[0] + 0.5, 첫[1] + 0.5];
-  const 것 = { 자리: [시작[0], 0, 시작[1]] as [number, number, number], 장면: '맵', 있다: true, 걸은거리: 0, 밟은: new Map<string, number>(), 걷기수: 0, 물건들: [] as { 이름: string; 자리: 점; 거리: number }[] };
+  const 것 = { 자리: [시작[0], 0, 시작[1]] as [number, number, number], 장면: '맵', 있다: true, 멈춤: false, 막은칸: null as string | null, 걸은거리: 0, 밟은: new Map<string, number>(), 걷기수: 0, 물건들: [] as { 이름: string; 자리: 점; 거리: number }[] };
   const 눌린 = new Set<방향>();
   let 앞때 = Date.now();
   let 앞칸 = '';
+  let 낙하 = 0;
   const 흐르기 = (): void => {
     for (; 앞때 + 10 <= Date.now(); 앞때 += 10) {
       const [x, y, z] = 것.자리;
       const 여기 = 글자(x, z);
-      if (여기 === 'o') 것.자리[1] = Math.max(-20, y - 0.1);
-      if (여기 === 's' || y < 0) continue;
+      // 떨어지는 동안에도 누른 키대로 옆으로 간다. 바닥 아래로 내려가면 벽에 걸리지 않는다
+      if (여기 === 'o' || y < 0) {
+        낙하 += 9.8 * 0.01;
+        것.자리[1] = Math.max(-바닥깊이, y - 낙하 * 0.01);
+      }
+      if (여기 === 's' || 것.멈춤) continue;
       const [dx, dz] = 네방향.reduce(([a, b], [이름, i, j]) => (눌린.has(이름) ? [a + i, b + j] : [a, b]), [0, 0]);
       const 길이 = Math.hypot(dx, dz);
       if (길이 === 0) continue;
-      const 갈까 = (a: number, b: number): boolean => !'#x'.includes(글자(a, b));
+      const 갈까 = (a: number, b: number): boolean => 것.자리[1] < -0.5 || (!'#x'.includes(글자(a, b)) && 것.막은칸 !== `${String(Math.floor(a))},${String(Math.floor(b))}`);
       const [nx, nz] = [x + (dx / 길이) * 속도 * 0.01, z + (dz / 길이) * 속도 * 0.01];
       if (갈까(nx, z)) 것.자리[0] = nx;
       if (갈까(것.자리[0], nz)) 것.자리[2] = nz;
@@ -86,6 +91,7 @@ export function 가짜맵(줄들: readonly string[], o: { 시작?: 점; 속도?:
     다시입장: (): void => {
       흐르기();
       눌린.clear();
+      낙하 = 0;
       것.자리 = [시작[0], 0, 시작[1]];
       [것.있다, 것.장면] = [true, '맵'];
     },

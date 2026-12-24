@@ -3,7 +3,7 @@
 import { chownSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { type 맵상태, 맵상태만들기, 맵칸, 맵칸셈, 칸크기 } from '@platform/kit/gameplay';
+import { type 맵상태, type 이상종류, 가운데, 맵상태만들기, 맵칸, 맵칸셈, 칸크기 } from '@platform/kit/gameplay';
 
 import { 훑기읽기 } from './authoring-game-nav-file.js';
 import { 안전히읽기 } from './authoring-screens-keep-io.js';
@@ -50,24 +50,38 @@ export function 맵목표쓰기(자료: string, 곳: string, 이전: 맵 | null,
   if (자식 !== null) chownSync(파일, 자식.uid, 자식.gid);
 }
 
+/** 맵 한 번의 점검에서 읽은 것. 이상은 칸 숫자에 남지 않는 이상한 자리다. 닿지 못한 칸은 칸 숫자 4 로 남아서 뺀다 */
+export interface 맵점검 { map: 맵; 민곳: number; 이상: { 종류: string; 자리: [number, number] }[] }
+const 남길종류: readonly 이상종류[] = ['끼임', '떨어짐', '맵 밖 이동', '닿지 못하는 물건'];
+
 /** 지금까지의 칸 상태. 걷기를 한 번도 부르지 않았거나 파일이 망가졌으면 null 이다 */
-export function 맵읽기(자료: string): { map: 맵; 민곳: number } | null {
+export function 맵읽기(자료: string): 맵점검 | null {
   const v = 읽기(자료, 상태파일);
   const map = 맵검사(v?.map);
-  return map === null ? null : { map, 민곳: Array.isArray(v?.민곳) ? v.민곳.length : 0 };
+  if (map === null) return null;
+  // 자식이 쓴 글은 서버로 보내지 않는다. 정해 둔 종류와 좌표만 꺼낸다
+  const 이상 = (Array.isArray(v?.이상들) ? v.이상들 : []).flatMap((x: { 종류?: unknown; 자리?: unknown } | null) => {
+    const 종류 = 남길종류.find((k) => k === x?.종류);
+    const p = x?.자리;
+    return 종류 !== undefined && Array.isArray(p) && p.length === 2 && p.every(Number.isFinite) ? [{ 종류, 자리: [p[0], p[1]] as [number, number] }] : [];
+  });
+  return { map, 민곳: Array.isArray(v?.민곳) ? v.민곳.length : 0, 이상 };
 }
 
-/** 걸을 칸이 남은 맵 목표인가. 이때는 더 알게 된 것이 없는 시도를 세지 않는다. 아직 걷지 않았으면 이어 걸을 칸을 본다 */
+/** 걸을 칸이 남은 맵 목표인가. 이때는 더 알게 된 것이 없는 시도를 세지 않는다. 걷기를 아직 부르지 않았으면 모든 칸이 남은 것이다 */
 export function 걸을칸남음(자료: string): boolean {
-  const 목표 = 읽기(자료, 받은파일);
-  return 목표 !== null && (맵읽기(자료)?.map ?? 맵검사(목표.이전))?.cells.includes(String(맵칸.남음)) === true;
+  return 읽기(자료, 받은파일) !== null && 맵읽기(자료)?.map.cells.includes(String(맵칸.남음)) !== false;
 }
 
-/** 해 본 것과 못 해 본 것에 적을 글. 칸 수는 AI 가 적지 않고 상태에서 계산한다 */
-export function 맵기록글(지금: { map: 맵; 민곳: number }, 이전: 맵 | null, 왜못: string | null): { 시도: { text: string; count: number }; 못해본것: { text: string; why: string } | null } {
+/**
+ * 해 본 것과 못 해 본 것에 적을 글. 칸 수는 AI 가 적지 않고 상태에서 계산한다. `왜못` 은 종료한 이유이고, 아직 걷는 중이면 null 이다.
+ * 명령이 찾은 이상한 자리 가운데 결함 의심(`의심자리`)으로 적히지 않은 것도 다 확인하지 못하고 종료했으면(`덜봄`) 적는다. 적지 않으면 다음 점검이 걸은 칸으로 보고 다시 가지 않는다
+ */
+export function 맵기록글(지금: 맵점검, 이전: 맵 | null, 왜못: string | null, 덜봄 = false, 의심자리: readonly (readonly [number, number])[] = []): { 시도: { text: string; count: number }; 못해본것: { text: string; why: string }[] } {
   const 셈 = 맵칸셈([...지금.map.cells].map(Number));
   const 앞 = 이전 === null ? 0 : 맵칸셈([...이전.cells].map(Number)).걸음;
   const 수 = (n: number): string => n.toLocaleString('en-US');
+  const 안본 = 셈.남음 > 0 || 덜봄 ? 지금.이상.filter((x) => !의심자리.some((p) => Math.hypot(p[0] - x.자리[0], p[1] - x.자리[1]) < 1.5)) : [];
   return {
     시도: {
       text: [
@@ -78,7 +92,10 @@ export function 맵기록글(지금: { map: 맵; 민곳: number }, 이전: 맵 |
       ].join('. '),
       count: 1,
     },
-    못해본것: 셈.남음 === 0 || 왜못 === null ? null : { text: `걷지 못한 칸 ${수(셈.남음)}칸`, why: 왜못 },
+    못해본것: 왜못 === null ? [] : [
+      ...(셈.남음 === 0 ? [] : [{ text: `걷지 못한 칸 ${수(셈.남음)}칸`, why: 왜못 }]),
+      ...(안본.length === 0 ? [] : [{ text: `맵을 걷다 찾은 이상한 자리 ${수(안본.length)}곳: ${안본.slice(0, 10).map((x) => `${x.종류} [${x.자리.map((n) => String(Math.round(n * 10) / 10)).join(', ')}]`).join(' · ')}`, why: '다시 가 보고 확인하기 전에 탐색이 종료되었을 수 있습니다' }]),
+    ],
   };
 }
 
@@ -109,22 +126,27 @@ function 남긴상태(v: Record<string, unknown> | null): 맵상태 | null {
   const s = v as unknown as Partial<맵상태>;
   return {
     최소i: map.origin[0] / 칸크기, 최소j: map.origin[1] / 칸크기, 너비: map.size[0], 높이: map.size[1], 칸: Uint8Array.from(map.cells, Number),
-    ...(s.장면 === undefined ? {} : { 장면: s.장면 }), 실패: s.실패 ?? {}, 위험: s.위험 ?? [], 민곳: s.민곳 ?? [], 이상들: s.이상들 ?? [],
+    실패: s.실패 ?? {}, 위험: s.위험 ?? [], 민곳: s.민곳 ?? [], 이상들: s.이상들 ?? [],
   };
 }
 
 function 처음상태(자료: string, 곳: string, 이전: 맵 | null): 맵상태 | string {
   const 훑음 = 훑기읽기(자료, 곳);
   const 이전칸들 = new Map(이전 === null ? [] : [...이전.cells].map((c, k) => [`${String(이전.origin[0] / 칸크기 + (k % 이전.size[0]))},${String(이전.origin[1] / 칸크기 + Math.floor(k / 이전.size[0]))}`, Number(c)]));
+  // 이전 점검은 다 걷기 전에 종료되어, 닿지 못한 칸을 AI 가 다시 가 보지 못했다. 이번에 이상한 자리로 다시 알린다
+  const 이어받기 = (s: 맵상태): 맵상태 => {
+    s.칸.forEach((v, k) => v === 맵칸.못닿음 && s.이상들.push({ 종류: '닿지 못하는 칸', 자리: 가운데(s, k), 칸: k, 글: '이전 점검에서 세 번 걸어도 닿지 못했다' }));
+    return s;
+  };
   const 이전값 = (i: number, j: number): number => 이전칸들.get(`${String(i)},${String(j)}`) ?? 맵칸.훑지않음;
   const 훑기명령 = `npx tsx scripts/authoring-game-nav.ts ${자료} "${곳}" "<캐릭터 주소>"`;
   if (훑음 !== null) {
     if (훑음.끊김) return `맵 훑기가 끊겼다. \`${훑기명령}\` 를 다시 불러 끝까지 훑는다`;
     if (훑음.칸크기 !== 칸크기) return `맵 훑기의 칸 크기가 ${String(훑음.칸크기)} 다. 훑기 파일을 삭제하고 \`${훑기명령}\` 로 다시 훑는다`;
-    return 맵상태만들기(훑음.열림, 훑음.막힘, 이전값);
+    return 이어받기(맵상태만들기(훑음.열림, 훑음.막힘, 이전값));
   }
   if (이전 === null) return `맵 훑기 파일이 없다. 맵에 들어가 \`${훑기명령}\` 로 훑는다. "다 못 물었다" 고 하면 다시 부른다`;
   // 이전 점검의 칸에 훑은 결과가 그대로 들어 있다. 같은 빌드라 다시 훑지 않는다
   const 칸들 = [...이전칸들].map(([k, v]) => ({ 칸: k.split(',').map(Number) as [number, number], v }));
-  return 맵상태만들기(칸들.filter((x) => x.v !== 맵칸.훑지않음 && x.v !== 맵칸.못감).map((x) => x.칸), 칸들.filter((x) => x.v === 맵칸.못감).map((x) => x.칸), 이전값);
+  return 이어받기(맵상태만들기(칸들.filter((x) => x.v !== 맵칸.훑지않음 && x.v !== 맵칸.못감).map((x) => x.칸), 칸들.filter((x) => x.v === 맵칸.못감).map((x) => x.칸), 이전값));
 }
