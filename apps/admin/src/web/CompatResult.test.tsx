@@ -105,6 +105,26 @@ describe('호환성 결과', () => {
     await waitFor(() => expect(차례()).toBe('2 / 3'));
   });
 
+  it.each([
+    ['영어 c', { key: 'c', code: 'KeyC' }, '결함 확정'],
+    ['영어 N', { key: 'N', code: 'KeyN' }, '결함 아님'],
+    ['한글 ㅊ', { key: 'ㅊ', code: 'KeyC' }, '결함 확정'],
+    ['한글 ㅜ', { key: 'ㅜ', code: 'KeyN' }, '결함 아님'],
+    ['Windows 한글 입력기', { key: 'Process', code: 'KeyC' }, '결함 확정'],
+  ])('단축키는 한글 입력 상태에서도 받는다: %s', async (_, 키, 이름) => {
+    await 그리기();
+    fireEvent.keyDown(window, 키);
+    expect(screen.getByRole('dialog', { name: `장바구니 화면을 ${이름}으로 판정할까요?` })).toBeTruthy();
+  });
+
+  it('입력 필드에 글을 적는 중에는 한글이든 영어든 단축키로 받지 않는다', async () => {
+    await 그리기();
+    const 필드 = document.body.appendChild(document.createElement('input'));
+    for (const 키 of [{ key: 'c', code: 'KeyC' }, { key: 'ㅊ', code: 'KeyC' }, { key: 'Process', code: 'KeyN' }]) fireEvent.keyDown(필드, 키);
+    필드.remove();
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
   it('결함 확정 필터는 확정 카드만 남긴다 · 실행 write 가 아니면 판정 단추가 없다', async () => {
     await 그리기(false);
     expect(screen.queryByRole('button', { name: '결함 아님' })).toBeNull();

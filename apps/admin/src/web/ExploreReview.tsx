@@ -7,14 +7,13 @@ import type { 탐색상세 } from './exploreApi.js';
 import { 근거이름, 등록됐나, 맞나, 판정들, 판정이름, 판정키, type 결함의심, type 판정, type 필터 } from './exploreResultView.js';
 import { 장면 } from './ExploreScene.js';
 import { use말, use언어 } from './i18n.js';
+import { 글쇠 } from './shortcutKey.js';
 import { when } from './ui.js';
 
 const 필터글: [필터, string][] = [['all', '전체'], ['open', '미판정'], ['confirmed', '결함 확정']];
 
 /** 글을 적는 중이면 어떤 단축키도 받지 않는다. 영상에 초점이 있으면 ← → 는 영상의 것이다 */
 const 글쓰는중 = (e: KeyboardEvent): boolean => e.target instanceof HTMLElement && (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable);
-/** 한글 입력 상태에서는 e.key 가 자음으로 온다. 그때는 자판 자리로 읽는다 */
-const 글쇠 = (e: KeyboardEvent): string => (/^[a-z]$/i.test(e.key) ? e.key.toUpperCase() : /^Key[A-Z]$/.test(e.code) ? e.code.slice(3) : e.key);
 
 /** 판정 버튼 옆의 글. 판정한 사람과 시각, 이슈가 어디까지 갔나 */
 function 판정결과({ f, btsLinked, 쓰나, 잠금, on등록 }: { f: 결함의심; btsLinked: boolean; 쓰나: boolean; 잠금: boolean; on등록: () => void }) {
