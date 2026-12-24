@@ -1,7 +1,7 @@
 // 탐색 한 번의 순서. 목표마다 PC 기다리기 → 탐색 → 마무리 → 재현 확인 → 비교를 하고, 무엇 때문에 종료했는지 정한다 (도메인/탐색적테스트 §3.18 "한 번의 흐름" · "종료하는 때")
 // 판단만 한다. 작업 폴더 · claude · PC · 서버는 authoring-xt-run 이 손으로 넘긴다
 import { type 목표, type 알려진것, type 자리, 마무리글, 비교글, 탐색글, 확인글 } from './authoring-xt-prompt.js';
-import { type 의심, type 재현, type 줄, type 탐색기록, 모으기, 재현판정, 확인모으기 } from './authoring-xt-record.js';
+import { type 의심, type 재현, type 줄, type 탐색기록, 모으기, 상한, 자르기, 재현판정, 확인모으기 } from './authoring-xt-record.js';
 
 export type 끝이유 = 'AI' | 'NO_PROGRESS' | 'TIME' | 'STOPPED' | 'LIMIT' | 'NO_PC' | 'ERROR';
 /** 탐색 전체를 종료하는 이유. 탐색 세션과 재현 확인 어느 쪽에서 생겨도 같다 */
@@ -79,7 +79,8 @@ async function 플레이하기(손: 흐름손, 세션: 세션, 글: string, 종�
     시작할때();
     await 손.단계(표지(종류 === '탐색' ? '탐색 중' : '재현 확인 중'));
     const r = await 세션.플레이(글, 종류, 번호들);
-    if (r.끝 !== 'AI' || r.PC잡음 || 세션.줄들().length > 0) return { ...r, 시작함: true };
+    // "PC 가 없다"고만 적고 끝낸 세션도 플레이한 것이 아니다
+    if (r.끝 !== 'AI' || r.PC잡음 || 세션.줄들().some((x) => x.t !== '못해본것' && x.t !== '질문')) return { ...r, 시작함: true };
     if (못잡음 >= 못잡은한도) return { 끝: 'ERROR', 시작함: true, 왜: `PC 를 할당하지 못한 세션이 ${String(못잡은한도)}번 이어졌습니다` };
   }
 }
@@ -181,7 +182,7 @@ async function 목표하나(손: 흐름손, g: 목표, 표지: (글: string) => 
     }
   }
   await 확인?.잠그기();
-  못함 = 못한이유[c.끝];
+  못함 = c.끝 === 'ERROR' && c.왜 !== '' ? 자르기(`재현 확인을 하지 못했습니다: ${c.왜}`, 상한.글) : 못한이유[c.끝];
   status = 'DONE';
   return 마치기(r.끝, r.왜, 전체);
 }

@@ -151,6 +151,12 @@ describe('종료 이유', () => {
     expect(남은).toEqual([빈PC한도_ms, 빈PC한도_ms - 100 * 60_000]);
   });
 
+  it('PC 를 빼앗긴 세션이 못 해 본 것에 적고 끝나도 플레이한 것으로 세지 않는다', async () => {
+    const r = 차리기([{ 탐색: [{ PC: false, 줄: [줄로('못해본것', { text: '전부', why: 'PC 가 없다' })] }, { 줄: [시도] }] }]);
+    await r.실행();
+    expect(r.순서.filter((x) => x === '플레이 탐색')).toHaveLength(2);
+  });
+
   it('PC 를 할당하지 못한 세션이 세 번 이어지면 ERROR 다. 끝없이 다시 시작하지 않는다', async () => {
     const r = 차리기([{ 탐색: [{ PC: false }] }, {}]);
     expect(await r.실행()).toEqual({ status: 'DONE' });
@@ -207,7 +213,7 @@ describe('재현 확인에서 생긴 일', () => {
   it('재현 확인 폴더를 만들지 못하면 확인하지 못함으로 적고 다음 목표로 간다', async () => {
     const r = 차리기([{ ...의심만({}), 못열기: '확인' }, {}]);
     expect(await r.실행()).toEqual({ status: 'DONE' });
-    expect(재현(r)[0]![0]).toBe('NOT_CHECKED');
+    expect(재현(r)[0]).toEqual(['NOT_CHECKED', '재현 확인을 하지 못했습니다: 빌드 파일이 없다']);
   });
 });
 

@@ -13,7 +13,7 @@ import { 도는번호 } from './authoring-keeping.js';
 import { 모니터 } from './authoring-monitor.js';
 import { 폰목록 } from './authoring-phone-farm.js';
 import { 가리기, 진척누적기 } from './authoring-progress.js';
-import { 사유거르기 } from './authoring-reverse.js';
+import { 비밀가리기, 사유거르기 } from './authoring-reverse.js';
 import { type 집은것, 거절인가, 보고간격 } from './authoring-rules.js';
 import type { 판 } from './authoring-run.js';
 import { 안전히읽기바이트 } from './authoring-screens-keep-io.js';
@@ -126,6 +126,9 @@ async function 한건(주소기지: string, 토큰: string, 서비스: string, �
         const s = await 세션만들기({
           주소기지, 토큰, 서비스, 것, 판, 자식, 설정, 폴더: (설정.폴더 as { 폴더: string }).폴더, 바탕: 뿌리, 순번, 기준: 메인.sha, 종류, 비밀, 누적, 모니터손, 박동, 반납,
           알려진: { known: [...앞의심들, ...할.known], notTried: 할.notTried }, 멈췄나, 낸것: (글) => void 낸것들.push(글), 곁: { 띄우기: 곁.띄우기, 한도: 곁.한도 },
+        }).catch((e: unknown) => {
+          // 이 글이 확인하지 못한 결함 의심의 이유로 화면에 보인다
+          throw new Error(비밀가리기(e instanceof Error ? e.message : String(e), 비밀));
         });
         지금.세션 = s;
         보냄.PC(s.할당);

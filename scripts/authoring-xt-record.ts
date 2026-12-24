@@ -8,7 +8,7 @@ import { 비밀가리기 } from './authoring-reverse.js';
 import { 안전히읽기 } from './authoring-screens-keep-io.js';
 
 /** §7 의 상한 그대로다. 하나만 넘어도 서버가 그 목표의 기록 전체를 거절한다 */
-export const 상한 = { 시도: 200, 못해본것: 30, 질문: 20, 의심: 10, 절차: 30, 값: 20, 확인: 2, 제목: 120, 글: 500, 오류: 4_000, 횟수: 100_000, 영상초: 1_000_000 } as const;
+export const 상한 = { 시도: 200, 못해본것: 30, 질문: 20, 의심: 10, 절차: 30, 값: 20, 확인: 2, 제목: 120, 글: 500, 알게된것: 240, 오류: 4_000, 횟수: 100_000, 영상초: 1_000_000 } as const;
 /** 더 알게 된 것이 없는 시도가 이만큼 이어지면 목표를 종료한다 (§3.18 결정 5) */
 export const 없음한도 = 5;
 
@@ -50,11 +50,12 @@ export interface 탐색기록 {
 }
 
 export const 없음인가 = (글: string): boolean => /^없(?:음|다|습니다|어요)?[.\s]*$/.test(글);
+const 알게된글 = (learned: string): string => ` (알게 된 것: ${learned})`;
 const 근거들 = ['PRD', 'ERROR', 'INCONSISTENT'] as const;
 const 그림이름 = /^[a-z0-9-]{1,40}\.png$/;
 
 /** 글자 단위(이모지도 하나)로 자른다. 서버가 같은 단위로 센다 */
-const 자르기 = (글: string, n: number): string => {
+export const 자르기 = (글: string, n: number): string => {
   const 자들 = [...글];
   return 자들.length <= n ? 글 : `${자들.slice(0, n - 1).join('')}…`;
 };
@@ -91,7 +92,10 @@ export function 줄만들기(t: 종류, 입력: unknown, 비밀들: readonly str
   };
 
   if (t === '시도') {
-    const [text, learned, count] = [글(v.text, 'text', 상한.글), 글(v.learned, 'learned', 상한.글), 횟수(v.count)];
+    // 둘을 한 글로 보낸다. 합친 뒤에 자르면 알게 된 것이 알림 없이 사라져서, 여기서 나눠 자른다
+    const learned = 글(v.learned, 'learned', 상한.알게된것);
+    const text = 글(v.text, 'text', 없음인가(learned) ? 상한.글 : 상한.글 - [...알게된글(learned)].length);
+    const count = 횟수(v.count);
     if (count === null) return { 이유: 'count 는 해 본 횟수다(1 이상의 정수)' };
     return 빈것({ text, 'learned(알게 된 것이 없으면 "없음")': learned }) ?? 됐다({ t, text, count, learned, err });
   }
@@ -115,11 +119,11 @@ export function 줄만들기(t: 종류, 입력: unknown, 비밀들: readonly str
   }
 
   const title = 글(v.title, 'title', 상한.제목);
-  // 넘친 줄을 버리면 결함이 나오는 마지막 동작이 빠져 재현되지 않는다. 마지막 줄에 이어 붙인다
+  // 넘친 줄을 버리면 결함이 나오는 마지막 동작이 빠져 재현되지 않는다. 앞에서부터 몇 줄씩 이어 붙여 30줄 안으로 맞춘다
   const 받은줄 = (Array.isArray(v.steps) ? v.steps : []).filter((x): x is string => typeof x === 'string' && x.trim() !== '');
-  if (받은줄.length > 상한.절차) 잘린.push(`steps ${String(상한.절차)}줄(넘친 줄은 마지막 줄에 이어 붙였다)`);
-  const 줄들 = 받은줄.length > 상한.절차 ? [...받은줄.slice(0, 상한.절차 - 1), 받은줄.slice(상한.절차 - 1).join(' → ')] : 받은줄;
-  const steps = 줄들.map((x) => 글(x, 'steps 한 줄', 상한.글)).filter((x) => x !== '');
+  if (받은줄.length > 상한.절차) 잘린.push(`steps ${String(상한.절차)}줄(버리지 않고 몇 줄씩 이어 붙였다)`);
+  const 묶음 = Math.ceil(받은줄.length / 상한.절차);
+  const steps = Array.from({ length: Math.ceil(받은줄.length / Math.max(1, 묶음)) }, (_, i) => 받은줄.slice(i * 묶음, (i + 1) * 묶음).join(' → ')).map((x) => 글(x, 'steps 한 줄', 상한.글)).filter((x) => x !== '');
   const [look, expected, actual, basisText] = [글(v.look, 'look', 상한.글), 글(v.expected, 'expected', 상한.글), 글(v.actual, 'actual', 상한.글), 글(v.basisText, 'basisText', 상한.글)];
   const basis = 근거들.find((x) => x === v.basis);
   const 빔 = 빈것({ title, steps: steps.join(''), look, expected, actual, basisText, 'basis(PRD · ERROR · INCONSISTENT 가운데 하나. 없으면 결함 의심이 아니라 질문으로 적는다)': basis ?? '' });
@@ -171,7 +175,7 @@ export function 모으기(줄들: readonly 줄[]): 탐색기록 {
     if (x.t === '시도') {
       이어진없음 = 없음인가(x.learned) ? 이어진없음 + 1 : 0;
       if (이어진없음 >= 없음한도) r.그만 = true;
-      if (r.tried.length < 상한.시도) r.tried.push({ text: 자르기(없음인가(x.learned) ? x.text : `${x.text} (알게 된 것: ${x.learned})`, 상한.글), count: x.count });
+      if (r.tried.length < 상한.시도) r.tried.push({ text: 없음인가(x.learned) ? x.text : `${x.text}${알게된글(x.learned)}`, count: x.count });
     } else if (x.t === '의심') {
       이어진없음 = 0;
       const { t: _t, err: _err, ...남은 } = x;

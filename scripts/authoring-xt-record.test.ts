@@ -47,12 +47,22 @@ describe('줄만들기', () => {
     expect(이유('의심', 의심입력({ steps: ['물약을 산다', '골드가 줄지 않는다'] }))).toContain('결과가 적혀 있다');
   });
 
-  it('절차가 30줄을 넘으면 넘친 동작을 마지막 줄에 이어 붙인다. 결함이 나오는 마지막 동작이 빠지지 않는다', () => {
-    const r = 줄만들기('의심', 의심입력({ steps: Array.from({ length: 34 }, (_, i) => `동작 ${String(i + 1)}`) }), []);
+  it('절차가 30줄을 넘으면 몇 줄씩 이어 붙인다. 결함이 나오는 마지막 동작이 빠지지 않는다', () => {
+    const 동작들 = Array.from({ length: 45 }, (_, i) => `${'가'.repeat(40)} 동작 ${String(i + 1)}.`);
+    const r = 줄만들기('의심', 의심입력({ steps: 동작들 }), []);
     if ('이유' in r || r.줄.t !== '의심') throw new Error('저장하지 않았다');
-    expect(r.줄.steps).toHaveLength(30);
-    expect(r.줄.steps.at(-1)).toBe('동작 30 → 동작 31 → 동작 32 → 동작 33 → 동작 34');
+    expect(r.줄.steps.length).toBeLessThanOrEqual(30);
+    expect(r.줄.steps.join(' → ')).toBe(동작들.join(' → '));
     expect(r.잘린.join()).toContain('steps 30줄');
+  });
+
+  it('시도의 두 글을 합쳐도 500자 안이고, 알게 된 것이 알림 없이 사라지지 않는다', () => {
+    const r = 줄만들기('시도', { text: '가'.repeat(500), count: 1, learned: '나'.repeat(300) }, []);
+    if ('이유' in r) throw new Error(r.이유);
+    const 글 = 모으기([r.줄]).tried[0]!.text;
+    expect([...글]).toHaveLength(500);
+    expect(글).toContain('나'.repeat(200));
+    expect(r.잘린).toHaveLength(2);
   });
 
   it('시도는 알게 된 것을 꼭 적는다', () => {
@@ -88,7 +98,7 @@ describe('모으기', () => {
       ...Array.from({ length: 상한.못해본것 + 5 }, () => 줄로('못해본것', { text: 긴, why: 긴 })),
       ...Array.from({ length: 상한.질문 + 5 }, () => 줄로('질문', { text: `\u0000\ud800${긴}` })),
       ...Array.from({ length: 상한.의심 + 5 }, () => 줄로('의심', 의심입력({
-        title: `제목 ${긴}`, steps: Array.from({ length: 40 }, () => `단계 ${긴}`), look: `볼 것 ${긴}`, expected: `기대 ${긴}`, actual: `실제 ${긴}`, basisText: 긴, tries: 1e9, hits: 1e9,
+        title: `제목 ${긴}`, steps: Array.from({ length: 60 }, () => `단계 ${긴}`), look: `볼 것 ${긴}`, expected: `기대 ${긴}`, actual: `실제 ${긴}`, basisText: 긴, tries: 1e9, hits: 1e9,
         values: Array.from({ length: 30 }, () => ({ at: 긴, text: 긴 })), errors: 긴, pos: [1.5, -2], video: { session: 'a'.repeat(80), at: 1e9 },
       }))),
     ];
