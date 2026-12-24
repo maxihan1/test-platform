@@ -63,6 +63,12 @@ describe('성능프롬프트', () => {
     expect(성능프롬프트('REPORT_RISK', { reportId: 3, summary: {} })).toContain('빌드 하나의 QA 리포트 첫 장 재료');
   });
 
+  it.each(['EXPLORE_GOALS', 'EXPLORE_REVIEW'])('%s 는 재료의 말을 따라 쓰지 말고 문장 사이를 마침표로 끊으라고 한다', (kind) => {
+    const 글 = 성능프롬프트(kind, 재료)!;
+    expect(글).toContain('재료의 "판"은 "맵"이나 "스테이지"로 적는다');
+    expect(글).toContain('문장 사이는 반드시 마침표로 끊는다');
+  });
+
   it('초안 종류만 트랜잭션 모양을 적는다', () => {
     expect(성능프롬프트('DRAFT_RECORD', 재료)).toContain('Transaction = {');
     expect(성능프롬프트('SUGGEST_LOAD', 재료)).not.toContain('Transaction = {');
