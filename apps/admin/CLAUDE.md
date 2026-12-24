@@ -273,6 +273,7 @@
   - `XVR` · `XVRW` · `XVRX` (`explore/runs-db.test.ts` · `explore/dbFixture.ts` · `xvr-agent` · `-writer` · `-reader` · `-outsider` · 프로젝트 이름 `XVR 프로젝트` · `XVR 다른 프로젝트`)
   - `XVS` · `XVSW` · `XVSX` (`explore/claim-db.test.ts` · `explore/dbFixture.ts` · `xvs-agent` · `-writer` · `-reader` · `-outsider` · 프로젝트 이름 `XVS 프로젝트` · `XVS 다른 프로젝트`)
   - `XVT` · `XVTW` · `XVTX` (`explore/agentFlow-db.test.ts` · `explore/dbFixture.ts` · `xvt-agent` · `-writer` · `-reader` · `-outsider` · 프로젝트 이름 `XVT 프로젝트` · `XVT 다른 프로젝트`)
+  - `XVE` · `XVEW` · `XVEX` (`scripts/authoring-xt-db.test.ts` · `explore/dbFixture.ts` · `xve-agent` · `-writer` · `-reader` · `-outsider` · 프로젝트 이름 `XVE 프로젝트` · `XVE 다른 프로젝트`)
   - `XVU` · `XVUW` · `XVUX` (`explore/verdict-db.test.ts` · `explore/dbFixture.ts` · `xvu-agent` · `-writer` · `-reader` · `-outsider` · 프로젝트 이름 `XVU 프로젝트` · `XVU 다른 프로젝트`)
   - `XVV` · `XVVW` · `XVVX` (`explore/notice-db.test.ts` · `explore/dbFixture.ts` · `xvv-agent` · `-writer` · `-reader` · `-outsider` · 프로젝트 이름 `XVV 프로젝트` · `XVV 다른 프로젝트`)
   - `XVW` · `XVWW` · `XVWX` (`explore/deployBug-db.test.ts` · `explore/dbFixture.ts` · `xvw-agent` · `-writer` · `-reader` · `-outsider` · 프로젝트 이름 `XVW 프로젝트` · `XVW 다른 프로젝트`)

@@ -343,11 +343,13 @@ describe('켤 때 닫을 RUNNING', () => {
       { id: 1, status: 'RUNNING', claimedBy: 'mac', kind: 'AUTHOR', params: { funQa: true } },
       { id: 2, status: 'RUNNING', claimedBy: 'mac', kind: 'AUTHOR', params: {} },
       { id: 3, status: 'RUNNING', claimedBy: 'mac', kind: 'MERGE', params: null },
+      // 탐색은 params 가 비어 있어도 전용 에이전트가 맡는다. 작성 에이전트를 다시 켤 때 닫으면 실행 중인 탐색이 끊긴다
+      { id: 4, status: 'RUNNING', claimedBy: 'mac', kind: 'EXPLORE', params: {} },
     ];
-    expect(닫을RUNNING(목록, 'mac', 'only').map((c) => c.id)).toEqual([1]);
+    expect(닫을RUNNING(목록, 'mac', 'only')).toMatchObject([{ id: 1 }, { id: 4, 몸: { status: 'STOPPED', stopReason: 'AGENT_RESTART' } }]);
     expect(닫을RUNNING(목록, 'mac', 'none').map((c) => c.id)).toEqual([2, 3]);
     // 따로 띄우지 않은 서버와 맥은 지금처럼 전부 닫는다
-    expect(닫을RUNNING(목록, 'mac').map((c) => c.id)).toEqual([1, 2, 3]);
+    expect(닫을RUNNING(목록, 'mac').map((c) => c.id)).toEqual([1, 2, 3, 4]);
   });
 });
 

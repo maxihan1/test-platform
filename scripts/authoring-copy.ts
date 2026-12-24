@@ -122,7 +122,7 @@ export function 챗봇상한(env: Record<string, string | undefined>): number | 
   return 수 >= 1 && 수 <= 8 ? 수 : { 이유: `CHAT_MAX_PARALLEL(${값}) 은 1~8 이다` };
 }
 
-/** 이 에이전트가 맡는 요청 — `only` 는 fun QA 측정만, `none` 은 그 밖 전부, 비면 전부(맥 · 에이전트가 하나인 서버) */
+/** 이 에이전트가 맡는 요청 — `only` 는 PC 에서 플레이하는 fun QA 측정과 탐색만, `none` 은 그 밖 전부, 비면 전부(맥 · 에이전트가 하나인 서버) */
 export type 펀QA담당 = '' | 'only' | 'none';
 
 /**
