@@ -34,8 +34,8 @@ import type { 끝이유, 세션, 세션결과 } from './authoring-xt-flow.js';
 import { type 알려진것, 알려진글, 알려진파일 } from './authoring-xt-prompt.js';
 import { type 단계, 기록폴더, 모으기, 줄들읽기 } from './authoring-xt-record.js';
 
-export interface 한도들 { 세션_ms: number; 잇기_ms: number; 신호_ms: number; /** 종료하라는 답을 받고도 AI 가 계속하면 이만큼 뒤에 끊는다 */ 그만유예_ms: number }
-export const 기본한도: 한도들 = { 세션_ms: 60 * 60_000, 잇기_ms: 5 * 60_000, 신호_ms: 30_000, 그만유예_ms: 3 * 60_000 };
+export interface 한도들 { 세션_ms: number; 잇기_ms: number; 신호_ms: number; /** 종료하라는 답을 받고도 AI 가 계속하면 이만큼 뒤에 끊는다 */ 그만유예_ms: number; /** 반납하기 전에 서버에 알리기를 기다리는 시간. 서버가 답하지 않아도 PC 는 반납한다 */ 알림_ms: number }
+export const 기본한도: 한도들 = { 세션_ms: 60 * 60_000, 잇기_ms: 5 * 60_000, 신호_ms: 30_000, 그만유예_ms: 3 * 60_000, 알림_ms: 15_000 };
 
 /** claude 한 번 띄우기에 넘기는 것 */
 export interface 띄울것 {

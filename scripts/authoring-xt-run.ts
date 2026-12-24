@@ -38,8 +38,6 @@ export interface 곁 {
 }
 const 기본곁: 곁 = { 띄우기: 진짜띄우기, 한도: 기본한도, 쉬기, 나가기: (코드) => process.exit(코드) };
 
-/** 반납하기 전에 서버에 알리기를 기다리는 시간. 서버가 답하지 않아도 PC 는 반납한다 */
-const 알림기다림_ms = 15_000;
 /** 신호를 받고 꺼질 때. 컨테이너는 10초 뒤 강제로 꺼진다 */
 const 꺼질때기다림_ms = 4_000;
 
@@ -90,7 +88,7 @@ async function 한건(주소기지: string, 토큰: string, 서비스: string, �
       const s = 지금.세션;
       if (s === null) return;
       s.반납시작();
-      await Promise.race([보냄.보내기().catch(() => undefined), 쉬기(꺼짐 ? 꺼질때기다림_ms : 알림기다림_ms)]);
+      await Promise.race([보냄.보내기().catch(() => undefined), 쉬기(꺼짐 ? Math.min(꺼질때기다림_ms, 곁.한도.알림_ms) : 곁.한도.알림_ms)]);
       await s.놓기();
     })().finally(() => (반납중 = null)));
   const 꺼지기 = (): void => {
