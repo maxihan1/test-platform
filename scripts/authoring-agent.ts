@@ -34,6 +34,7 @@ import { 노트한건처리 } from './authoring-note.js';
 import { 닫을PR처리, 수정PR상태처리 } from './authoring-pr-close.js';
 import { 노트일인가 } from './authoring-note-prompt.js';
 import { type 판, 한건처리 } from './authoring-run.js';
+import { 탐색일인가, 탐색한건처리 } from './authoring-xt-run.js';
 import { 도는일들, 반영줄들, 자리놓을까 } from './authoring-lanes.js';
 import { type 서비스설정, 건설정, 나풀기, 새줄보기, 토큰고르기, 토큰모양인가, 토큰묻기, 토큰읽기, 토큰자리, 토큰저장 } from './authoring-token.js';
 
@@ -267,6 +268,12 @@ async function 돈다(): Promise<number> {
               console.log(`[작성] ${것.id}번을 끝냈다.`);
               return;
             }
+            // 탐색은 케이스도 PR 도 없다. 목표마다 PC 에서 플레이하고 기록만 보낸다 (도메인/탐색적테스트 §3.18)
+            if (탐색일인가(것)) {
+              await 탐색한건처리(주소, 토큰, 서비스, 것, 판, 쓸자리, 설정표[서비스]);
+              console.log(`[작성] ${것.id}번을 끝냈다.`);
+              return;
+            }
             // 훑지 않을 경로는 건마다 me 를 다시 읽는다 — 설정을 바꾸면 다음 건부터 먹는다. 못 읽으면 켤 때 것 (도메인/인증 §7 · #153)
             await 한건처리(주소, 토큰, 서비스, 것, 판, 쓸자리, 건설정(await 부른다(주소, 토큰, '/auth/me').then((답) => 답.몸, () => null), 서비스, 설정표[서비스]));
             console.log(`[작성] ${것.id}번을 끝냈다.`);
@@ -331,7 +338,7 @@ async function 돈다(): Promise<number> {
     }
   };
 
-  console.log(`[작성] 줄을 본다: ${서비스들.join(' · ')} · 동시에 ${켜기.상한}건 · Scout 자리 ${켜기.챗봇}${{ '': '', only: ' · fun QA 측정만', none: ' · fun QA 측정 빼고' }[켜기.몫]} — 멈추려면 Ctrl+C.`);
+  console.log(`[작성] 줄을 본다: ${서비스들.join(' · ')} · 동시에 ${켜기.상한}건 · Scout 자리 ${켜기.챗봇}${{ '': '', only: ' · fun QA 측정과 탐색만', none: ' · fun QA 측정과 탐색 빼고' }[켜기.몫]} — 멈추려면 Ctrl+C.`);
   새줄보기(
     () => 부른다(주소, 토큰, '/auth/me').then((답) => 답.몸),
     도는줄,
