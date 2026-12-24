@@ -20,6 +20,8 @@ export interface 맵상태 {
   위험: number[];
   /** 바깥으로 밀어 본 가장자리(칸 번호 × 4 + 방향 순번) */
   민곳: number[];
+  /** 가장자리(민곳과 같은 번호) → 가다가 막힌 횟수. 부르기를 넘어 이어 센다. 부를 때마다 다시 세면 같은 곳에서 시간을 다 쓴다 */
+  막힌가장자리: Record<number, number>;
   이상들: 이상한자리[];
 }
 
@@ -51,7 +53,7 @@ export function 맵상태만들기(열림: readonly (readonly [number, number])[
       칸[(j - 최소j) * 너비 + i - 최소i] = 앞 === 맵칸.걸음 || 앞 === 맵칸.못닿음 ? 앞 : 맵칸.남음;
     }
   }
-  return { 최소i, 최소j, 너비, 높이, 칸, 실패: {}, 위험: [], 민곳: [], 이상들: [] };
+  return { 최소i, 최소j, 너비, 높이, 칸, 실패: {}, 위험: [], 민곳: [], 막힌가장자리: {}, 이상들: [] };
 }
 
 export const 갈수있나 = (v: number | undefined): boolean => v === 맵칸.걸음 || v === 맵칸.남음 || v === 맵칸.못닿음;
@@ -180,8 +182,10 @@ export function 밀곳들(s: 맵상태): number[] {
   }
   for (const k of 바깥) for (const [, a, b] of 네방향) { const n = 옆칸(s, k, a, b); if (n >= 0 && !갈수있나(s.칸[n])) 바깥.add(n); }
   const 답: number[] = [];
+  const 위험 = new Set(s.위험);
   s.칸.forEach((v, k) => {
-    if (v !== 맵칸.걸음) return;
+    // 끼이거나 떨어진 칸으로는 밀러 가지 않는다. 가면 또 끼인다
+    if (v !== 맵칸.걸음 || 위험.has(k)) return;
     네방향.forEach(([, a, b], d) => {
       const n = 옆칸(s, k, a, b);
       // 가장자리를 따라 몇 칸마다 한 번이다. 모서리와 짧은 턱은 이어진 가장자리의 첫 칸이라 늘 든다

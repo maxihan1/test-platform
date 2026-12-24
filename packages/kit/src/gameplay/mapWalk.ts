@@ -32,7 +32,7 @@ const 돌아갈거리 = 20;
 const 빗나감한도 = 5;
 /** 같은 칸에 다시 가기 전에 이만큼 지나야 한다. 갈 곳이 거기뿐이면 기다린다. 몬스터가 잠깐 막은 길 너머를 모두 닿지 못한 칸으로 적지 않게 한다 */
 const 다시가기_ms = 15_000;
-/** 가다가 막힌 가장자리는 이만큼까지 다시 간다 */
+/** 가장자리 한 곳에 이만큼까지 가 본다 */
 const 가장자리시도 = 3;
 
 class 그만둠 extends Error {
@@ -185,38 +185,37 @@ export async function 맵걷기(손: 맵걷기손, s: 맵상태, 그만: () => b
     return true;
   };
   const 가장자리밀기 = async (): Promise<boolean> => {
-    let 나중 = 밀곳들(s).filter((x) => !s.민곳.includes(x));
+    const 막힌수 = (x: number): number => s.막힌가장자리[x] ?? 0;
+    const 안민곳 = (): number[] => 밀곳들(s).filter((x) => !s.민곳.includes(x));
     // 가다가 막힌 곳은 나머지를 다 밀어 본 뒤에 다시 간다
-    for (let 번 = 0; 번 < 가장자리시도 && 나중.length > 0; 번 += 1) {
-      const 남은 = new Set(나중);
-      나중 = [];
+    for (let 번 = 0; 번 < 가장자리시도; 번 += 1) {
+      const 남은 = new Set(안민곳().filter((x) => 막힌수(x) <= 번));
       while (남은.size > 0) {
         if (그만()) return false;
         await 장면보기();
         const w = 밀러가기(s, await 지금칸(), 남은);
-        if (w === null) {
-          나중.push(...남은);
-          break;
-        }
+        if (w === null) break;
         const 닿음 = await 가기(w);
         떨어졌으면();
         if (닿음 && 그만()) return false;
         await 장면보기();
         await 멈춤보기();
-        for (const [d, [방향]] of 네방향.entries()) {
-          const x = w.칸들.at(-1)! * 4 + d;
-          if (!남은.delete(x)) continue;
-          if (!닿음) {
-            나중.push(x);
-            continue;
-          }
+        const 여기 = 네방향.map(([방향], d) => ({ 방향, x: w.칸들.at(-1)! * 4 + d })).filter(({ x }) => 남은.delete(x));
+        if (!닿음) {
+          for (const { x } of 여기) s.막힌가장자리[x] = 막힌수(x) + 1;
+          await 끼임보기();
+          떨어졌으면();
+          continue;
+        }
+        for (const { 방향, x } of 여기) {
           await 하며보기(손.밀기(방향, 가장자리누름_ms));
           s.민곳.push(x);
           떨어졌으면();
         }
       }
     }
-    if (나중.length > 0) 알림.push(`가장자리 ${String(나중.length)}곳은 가는 길이 막혀 바깥으로 눌러 보지 못했다`);
+    const 못민 = 안민곳().length;
+    if (못민 > 0) 알림.push(`가장자리 ${String(못민)}곳은 가는 길이 막혀 바깥으로 눌러 보지 못했다`);
     return true;
   };
 

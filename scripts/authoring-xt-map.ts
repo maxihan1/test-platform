@@ -126,7 +126,7 @@ function 남긴상태(v: Record<string, unknown> | null): 맵상태 | null {
   const s = v as unknown as Partial<맵상태>;
   return {
     최소i: map.origin[0] / 칸크기, 최소j: map.origin[1] / 칸크기, 너비: map.size[0], 높이: map.size[1], 칸: Uint8Array.from(map.cells, Number),
-    실패: s.실패 ?? {}, 위험: s.위험 ?? [], 민곳: s.민곳 ?? [], 이상들: s.이상들 ?? [],
+    실패: s.실패 ?? {}, 위험: s.위험 ?? [], 민곳: s.민곳 ?? [], 막힌가장자리: s.막힌가장자리 ?? {}, 이상들: s.이상들 ?? [],
   };
 }
 

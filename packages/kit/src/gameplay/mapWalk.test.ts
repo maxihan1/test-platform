@@ -204,10 +204,29 @@ describe('맵걷기', () => {
     const r = await 걷기(g, s);
     expect(r).toMatchObject({ 끝: '완료', 알림: [expect.stringMatching(/^가장자리 \d+곳은 가는 길이 막혀/)] });
     expect(s.민곳.every((x) => Math.floor(x / 4) % 10 < 5)).toBe(true);
-    // 길이 열리면 다시 부를 때 나머지를 민다
-    g.것.막은칸 = null;
-    expect(await 걷기(g, s)).toMatchObject({ 끝: '완료', 알림: [] });
-    expect(s.민곳.some((x) => Math.floor(x / 4) % 10 > 5)).toBe(true);
+    // 세 번씩 가 본 곳은 다시 부르고 이어 걸어도 또 가지 않는다
+    const 앞 = g.것.걷기수;
+    expect(await 걷기(g, s)).toMatchObject({ 끝: '완료', 알림: [expect.stringContaining('바깥으로 눌러 보지 못했다')] });
+    expect(g.것.걷기수).toBe(앞);
+  });
+
+  it('가장자리를 밀다가 끼어도 끼임으로 적고 다시 입장하라고 한다', async () => {
+    const g = 가짜맵(['##########', '#........#', '#........#', '##########']);
+    const s = g.상태();
+    s.칸.forEach((v, k) => v === 3 && (s.칸[k] = 1));
+    const 원래 = g.손.밀기;
+    let 번 = 0;
+    // 셋째로 밀 때 벽에 끼인다
+    g.손.밀기 = async (방향, ms) => {
+      await 원래(방향, ms);
+      if ((번 += 1) === 3) g.것.멈춤 = true;
+    };
+    const r = await 기다리기(맵걷기(g.손, s, () => false));
+    expect(r).toMatchObject({ 끝: '다시 입장', 왜: expect.stringContaining('끼어서') });
+    expect(종류들(s)).toEqual(['끼임']);
+    g.것.멈춤 = false;
+    g.다시입장();
+    expect(await 걷기(g, s)).toMatchObject({ 끝: '완료' });
   });
 
   it('다른 맵에 들어가 있으면 걷지 않고 알린다. 이상한 자리로 적지 않는다', async () => {
