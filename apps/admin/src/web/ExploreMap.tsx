@@ -5,7 +5,7 @@ import { useId, useMemo } from 'react';
 import { 맵묶기, 판정이름, 핀자리, type 결과맵, type 결함의심 } from './exploreResultView.js';
 import { use말, use언어 } from './i18n.js';
 
-/** 가로가 이보다 길면 한 칸이 6px 보다 작다. 칸 사이의 선과 빗금이 옆 칸의 색을 가려서 그리지 않는다 */
+/** 긴 쪽이 이보다 길면 한 칸이 6px 보다 작다. 칸 사이의 선과 빗금이 옆 칸의 색을 가려서 그리지 않는다 */
 const 선한도 = 110;
 
 export function 맵그림({ map, 제목, 의심들, on열기 }: { map: 결과맵; 제목: string; 의심들: 결함의심[]; on열기: (id: number) => void }) {
@@ -57,6 +57,7 @@ export function 맵그림({ map, 제목, 의심들, on열기 }: { map: 결과맵
               <li key={모양}>
                 <i className={모양} aria-hidden="true" />
                 {글} {수.toLocaleString()}
+                {모양 !== 못걸은 || 칸.닿지못함 === 0 ? null : <> {t('(세 번 걸어도 닿지 못함 {수})', { 수: 칸.닿지못함.toLocaleString() })}</>}
               </li>
             ),
           )}

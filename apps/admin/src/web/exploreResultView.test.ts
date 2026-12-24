@@ -12,6 +12,7 @@ describe('탐색 결과의 계산 (도메인/탐색적테스트 §8.22)', () => 
     expect(m[3]).toEqual({ d: 'M0 0h2v1h-2z', 수: 2 });
     expect(m[2]).toEqual({ d: 'M2 0h1v1h-1z', 수: 1 });
     expect(m[0].수).toBe(1);
+    expect(m.닿지못함).toBe(1);
   });
 
   it('핀은 게임 좌표에서 맵의 자리를 찾고, 맵 밖이면 가장자리에 둔다', () => {

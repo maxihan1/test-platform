@@ -448,8 +448,8 @@ function App({ 언어, on언어 }: { 언어: 언어; on언어: (고른: 언어) 
     고른서비스를적는다(접두사);
     setPrefix(접두사);
     const 갈곳 = 서비스바꾼주소(window.location.hash, 열린접두사, 접두사);
-    // 설정은 자리가 주소의 길이라 화면이 새 자리로 다시 그려져야 한다. 안정화 지표도 앞 애플리케이션의 실행 번호를 뗀 주소로 다시 그린다
-    (['settings', 'stability'].includes(route(갈곳).name) ? 주소덮기 : 주소고치기)(갈곳);
+    // 설정은 자리가 주소의 길이라 화면이 새 자리로 다시 그려져야 한다. 안정화 지표와 탐색 결과도 앞 애플리케이션의 번호를 뗀 주소로 다시 그린다
+    (['settings', 'stability', 'exploreRuns'].includes(route(갈곳).name) ? 주소덮기 : 주소고치기)(갈곳);
   };
 
   if (프로젝트묻기 && 배정프로젝트들(상태.user.services).length > 1) {

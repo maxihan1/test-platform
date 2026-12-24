@@ -53,6 +53,18 @@ describe('[결과] 여는 곳 (도메인/탐색적테스트 §8.22)', () => {
     expect(screen.getByRole('heading', { level: 1 }).textContent).toContain('탐색 #17004 결과');
   });
 
+  it('번호 없이 연 뒤에 다른 탐색이 종료되어도 보던 탐색을 다시 읽는다', async () => {
+    window.history.replaceState(null, '', '#/explore/runs');
+    await 그린다(결과({ findings: [재현(1)] }), { id: undefined });
+    서버.목록 = 목록({ runs: [줄(17030), 줄(17004)] });
+    서버.요청들.length = 0;
+    fireEvent.click(버튼('결함 아님'));
+    물음누름('결함 아님');
+    await waitFor(() => expect(버튼('결함 확정').disabled).toBe(false));
+    expect(서버.요청들.map((r) => r.path)).toContain('/api/explore/runs/17004');
+    expect(서버.요청들.map((r) => r.path)).not.toContain('/api/explore/runs/17030');
+  });
+
   it('종료된 탐색이 없으면 탐색 기록 표만 보인다', async () => {
     서버.목록 = 목록();
     render(<ExploreResults service="CAT" 쓰나 />);
@@ -291,12 +303,12 @@ describe('[결과] 영상과 그림', () => {
     await waitFor(() => expect(영상()!.getAttribute('src')).toContain('part=1'));
   });
 
-  it('녹화가 없다고 하면 보관 기간이 지났다고, 그 밖의 오류면 열지 못했다고 적고 그림을 보인다', async () => {
+  it('30일이 되지 않았는데 녹화가 없으면 보관 기간이 지났다고 하지 않고, 그 밖의 오류면 열지 못했다고 적고 그림을 보인다', async () => {
     const run = 결과({ findings: [재현(1, 1, { video: 자리, image: true })] });
     서버.거절['GET /api/explore/findings/1/video'] = { status: 404, body: { error: 'GONE' } };
     await 그린다(run);
     fireEvent.error(영상()!);
-    expect(await screen.findByText('영상 보관 기간이 지났습니다')).toBeTruthy();
+    expect(await screen.findByText('Device VISION에 이 영상이 없습니다. 아직 준비하는 중이거나 이미 삭제되었습니다')).toBeTruthy();
     expect(screen.getByRole('img', { name: '의심 1 순간의 게임 화면' })).toBeTruthy();
     cleanup();
     서버.거절['GET /api/explore/findings/1/video'] = { status: 503, body: { error: 'FARM_UNAVAILABLE' } };
@@ -347,7 +359,7 @@ describe('[결과] 근거와 기록', () => {
     fireEvent.keyDown(window, { key: 'ArrowRight' });
     fireEvent.click(버튼('맵에서 위치 보기'));
     expect(screen.getByRole('img', { name: '맵 점검 결과 맵' })).toBeTruthy();
-    expect(screen.getAllByRole('listitem').map((x) => x.textContent)).toEqual(expect.arrayContaining(['걸어 본 칸 3', '갈 수 없는 칸 1', '걷지 못한 칸 2']));
+    expect(screen.getAllByRole('listitem').map((x) => x.textContent)).toEqual(expect.arrayContaining(['걸어 본 칸 3', '갈 수 없는 칸 1', '걷지 못한 칸 2 (세 번 걸어도 닿지 못함 1)']));
     fireEvent.click(screen.getByRole('button', { name: /의심 2/ }));
     expect(영역('의심 2')).toBeTruthy();
   });

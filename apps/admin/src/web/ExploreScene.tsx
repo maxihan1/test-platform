@@ -10,7 +10,7 @@ import { use말 } from './i18n.js';
 const 앞초 = 10;
 const 조각초 = 180;
 
-type 못본이유 = 'GONE' | 'FAIL';
+type 못본이유 = 'GONE' | 'MISSING' | 'FAIL';
 
 function 영상({ id, which, 자리, 포스터, 이름, on못봄 }: { id: number; which: 어느것; 자리: { part: number; at: number }; 포스터: string | undefined; 이름: string; on못봄: (이유: 못본이유) => void }) {
   const 시작 = 영상자리(Math.max(0, (자리.part - 1) * 조각초 + 자리.at - 앞초));
@@ -22,7 +22,7 @@ function 영상({ id, which, 자리, 포스터, 이름, on못봄 }: { id: number
     // video 요소는 왜 못 열었는지 알려 주지 않는다. 한 바이트만 다시 물어 본다
     const 답 = await fetch(주소, { headers: { range: 'bytes=0-0' } }).catch(() => null);
     void 답?.body?.cancel();
-    on못봄(답?.status === 404 ? 'GONE' : 'FAIL');
+    on못봄(답?.status === 404 ? 'MISSING' : 'FAIL');
   };
   return (
     // 누르기 전에는 받지 않는다. ← → 로 넘길 때마다 Windows PC 에서 녹화를 꺼내 오게 하지 않는다
@@ -74,7 +74,7 @@ export function 장면({ f, 녹화한때 }: { f: 결함의심; 녹화한때: str
       {video === null ? (image ? <p className="xt-note">{t('영상이 없습니다')}</p> : null) : null}
       {이유 === undefined ? null : (
         <p className="xt-note" role="status">
-          {이유 === 'GONE' ? t('영상 보관 기간이 지났습니다') : t('영상을 열지 못했습니다. Windows PC가 꺼져 있을 수 있습니다')}
+          {이유 === 'GONE' ? t('영상 보관 기간이 지났습니다') : 이유 === 'MISSING' ? t('Device VISION에 이 영상이 없습니다. 아직 준비하는 중이거나 이미 삭제되었습니다') : t('영상을 열지 못했습니다. Windows PC가 꺼져 있을 수 있습니다')}
         </p>
       )}
       <div className="chip-group" role="group" aria-label={t('영상 선택')}>

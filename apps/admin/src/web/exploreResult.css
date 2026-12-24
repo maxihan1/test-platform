@@ -1,4 +1,4 @@
-/* [탐색적 테스트] › [결과] 화면. 판정 띠 · 탭 · 결함 의심 상세 · 목표별 기록 · 맵 그림 · 재현 안 됨 (도메인/탐색적테스트 §8.22 · 3차 시안). 목록과 판정 띠의 바탕은 compatResult.css 의 .rv 다. 색은 토큰만 쓴다 */
+/* [탐색적 테스트] › [결과] 화면. 판정 띠 · 탭 · 결함 의심 상세 · 목표별 기록 · 맵 그림 · 재현 안 됨 (도메인/탐색적테스트 §8.22 · 3차 시안). 목록과 판정 띠의 바탕은 compatResult.css 의 .rv 다. 색은 토큰만 쓴다. 영상 자리의 검은 바탕만 예외다 */
 
 .xt-result { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
 .xt-result .compat-panel { padding: 14px 18px; overflow-wrap: anywhere; }
@@ -134,6 +134,11 @@
   /* 고정한 버튼이 본문 끝과 Scout 버튼을 가리지 않게 한다 */
   .main:has(.xt-judge) { padding-bottom: 72px; }
   body:has(.xt-judge) .scout { --hud-floor: calc(var(--ph-tabs) + 80px); }
+  /* 테스트 실행의 진행 알약과 토스트는 판정 버튼 위로 올린다 (.rerun-dock 과 같다) */
+  body:has(.xt-judge) .run-pill, body:has(.xt-judge) .toast { bottom: calc(var(--ph-tabs) + 74px); }
+  body:has(.xt-judge):has(.run-pill) .toast { bottom: calc(var(--ph-tabs) + 122px); }
+  body:has(.xt-judge):has(.run-pill) .scout:not(.left) { --hud-floor: calc(var(--ph-tabs) + 128px); }
+  body:has(.run-pill) .main:has(.xt-judge) { padding-bottom: 124px; }
 
   .xt-sheets summary { grid-template-columns: 16px repeat(3, auto) minmax(0, 1fr); gap: 4px 12px; padding: 12px; }
   .xt-sheets summary strong { grid-column: 2 / -1; }

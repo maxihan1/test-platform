@@ -52,7 +52,13 @@ export function ExploreResults(p: 입력) {
 
 function 결과({ service, id, finding, 쓰나 }: 입력) {
   const t = use말();
-  const { data, error, reload } = useAsync(() => 읽는다(service, id), [service, id]);
+  // 번호 없이 열었으면 처음 찾은 탐색을 계속 본다. 다시 읽을 때마다 찾으면 판정하는 중에 다른 탐색이 종료되었을 때 화면이 넘어간다
+  const 볼것 = useRef(id);
+  const { data, error, reload } = useAsync(async () => {
+    const 답 = await 읽는다(service, 볼것.current);
+    볼것.current ??= 답.run?.id;
+    return 답;
+  }, [service, id]);
   const 간격 = error !== null || (data?.run != null && 바뀔것인가(data.run)) ? 다시읽기.탐색ms : null;
   // 앞 응답이 온 뒤에 다음을 부른다 ([탐색] 화면과 같다)
   useEffect(() => {
@@ -70,7 +76,7 @@ function 결과({ service, id, finding, 쓰나 }: 입력) {
   }, [간격, reload]);
 
   if (data === null) return error === null ? <Loading /> : <Failed error={error} />;
-  if (data.run !== null) return <탐색결과 run={data.run} 목록={data.목록} service={service} finding={finding} 쓰나={쓰나} 읽기오류={error} reload={reload} />;
+  if (data.run !== null) return <탐색결과 key={data.run.id} run={data.run} 목록={data.목록} service={service} finding={finding} 쓰나={쓰나} 읽기오류={error} reload={reload} />;
   return (
     <>
       <Head 제목={t('결과§탐색적 테스트')} 위치={t('탐색적 테스트')} />
