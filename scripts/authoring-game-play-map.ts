@@ -1,5 +1,5 @@
 // 맵 걷기 명령. authoring-game-play.ts 가 --map <맵 키> 로 부르면, 도우미 함수가 돌려준 손으로 갈 수 있는 칸을 이어 걷고 칸 상태를 자료 폴더에 계속 남긴다 (도메인/탐색적테스트 §3.18 "맵 점검")
-import { type 맵걷기끝, type 맵걷기손, 맵걷기, 맵칸셈, 이상묶기 } from '@platform/kit/gameplay';
+import { type 맵걷기끝, type 맵걷기손, 가운데, 맵걷기, 맵칸셈, 이상묶기 } from '@platform/kit/gameplay';
 
 import { 맵상태열기 } from './authoring-xt-map.js';
 
@@ -49,7 +49,7 @@ export function 맵걷기준비(자료: string, 곳: string, 한도_ms: number):
       return [
         `맵 걷기 ${곳}. 갈 수 있는 칸 ${String(셈.갈수있는)} · 걸은 칸 ${String(셈.걸음)}(이번에 ${String(셈.걸음 - 앞걸음)}) · 남은 칸 ${String(셈.남음)} · 닿지 못한 칸 ${String(셈.못닿음)}`,
         ...(들.length === 0 ? [] : [`이상한 자리 ${String(들.length + 빠진)}곳${빠진 === 0 ? '' : `(큰 것부터 ${String(들.length)}곳만 적었다. 나머지 ${String(빠진)}곳은 적지 않았다)`}`]),
-        ...들.map((x) => `  ${x.종류} · 좌표 [${x.자리.join(', ')}]${x.칸수 > 1 ? ` · 이웃한 ${String(x.칸수)}칸` : ''} · ${x.글}`),
+        ...들.map((x) => `  ${x.종류} · 좌표 [${x.자리.join(', ')}]${x.종류 === '끼임' && x.칸 >= 0 ? ` · 칸 가운데 [${가운데(상태, x.칸).join(', ')}]` : ''}${x.칸수 > 1 ? ` · 이웃한 ${String(x.칸수)}칸` : ''} · ${x.글}`),
         ...(결과?.알림 ?? []),
         다음,
       ];
