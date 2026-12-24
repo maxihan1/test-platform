@@ -196,11 +196,13 @@ export async function 맵걷기(손: 맵걷기손, s: 맵상태, 그만: () => b
         const w = 밀러가기(s, await 지금칸(), 남은);
         if (w === null) break;
         const 닿음 = await 가기(w);
+        const 여기 = 네방향.map(([방향], d) => ({ 방향, x: w.칸들.at(-1)! * 4 + d })).filter(({ x }) => 남은.delete(x));
+        // 가다가 떨어진 것도 센다. 세지 않으면 구멍 옆을 지나야 하는 가장자리 하나 때문에 끝없이 다시 입장한다
+        if (본.떨어졌나()) for (const { x } of 여기) s.막힌가장자리[x] = 막힌수(x) + 1;
         떨어졌으면();
         if (닿음 && 그만()) return false;
         await 장면보기();
         await 멈춤보기();
-        const 여기 = 네방향.map(([방향], d) => ({ 방향, x: w.칸들.at(-1)! * 4 + d })).filter(({ x }) => 남은.delete(x));
         if (!닿음) {
           for (const { x } of 여기) s.막힌가장자리[x] = 막힌수(x) + 1;
           await 끼임보기();
