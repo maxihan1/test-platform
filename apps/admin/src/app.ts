@@ -55,6 +55,7 @@ import btsQualityRoutes from './bts/qualityRoutes.js';
 import compatRoutes from './compat/routes.js';
 import compatRunRoutes from './compat/runRoutes.js';
 import stabilityRoutes from './stability/routes.js';
+import exploreRoutes from './explore/routes.js';
 import schedRoutes from './sched/routes.js';
 import qaProjectReportRoutes from './reporting/qaProjectReportRoutes.js';
 import qaReportRoutes from './reporting/qaReportRoutes.js';
@@ -120,6 +121,7 @@ export function buildApp(sessionSecret = process.env.SESSION_SECRET ?? '') {
   app.register(compatRoutes, { prefix: '/api' });
   app.register(compatRunRoutes, { prefix: '/api' });
   app.register(stabilityRoutes, { prefix: '/api' });
+  app.register(exploreRoutes, { prefix: '/api' });
   app.register(schedRoutes, { prefix: '/api' });
   app.register(chatRoutes, { prefix: '/api' });
   app.register(chatAgentRoutes, { prefix: '/api' });

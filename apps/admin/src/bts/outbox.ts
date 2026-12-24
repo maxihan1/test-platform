@@ -15,9 +15,10 @@ async function db(): Promise<Pool> {
 }
 
 // STAB_CREATE 는 안정화 오류 종류 등록이다 — 보내는 길은 CREATE 와 같고 짝 대신 stab_error.issue_key 를 채운다 (도메인/안정화 §3.15 「Issue Bunker 등록」)
-export type 보낼종류 = 'CREATE' | 'COMMENT' | 'TRANSITION' | 'ASSIGN' | 'FIELD' | 'STAB_CREATE';
-const 만들기인가 = (kind: 보낼종류): boolean => kind === 'CREATE' || kind === 'STAB_CREATE';
-const QA칸 = new Set(['attachments', 'stabErrorId', 'passRun']);
+// EXPLORE_CREATE 는 탐색적 테스트에서 확정한 결함 의심 등록이다. 같은 길로 보내고 explore_finding.issue_key 를 채운다 (도메인/탐색적테스트 §3.18 "판정과 이슈 등록")
+export type 보낼종류 = 'CREATE' | 'COMMENT' | 'TRANSITION' | 'ASSIGN' | 'FIELD' | 'STAB_CREATE' | 'EXPLORE_CREATE';
+const 만들기인가 = (kind: 보낼종류): boolean => kind === 'CREATE' || kind === 'STAB_CREATE' || kind === 'EXPLORE_CREATE';
+const QA칸 = new Set(['attachments', 'stabErrorId', 'exploreFindingId', 'passRun']);
 
 export interface 보낼줄 {
   projectId: number;
@@ -49,6 +50,7 @@ export const 최대횟수 = 5;
 const 갈곳 = {
   CREATE: () => ['POST', '/api/v1/issues'],
   STAB_CREATE: () => ['POST', '/api/v1/issues'],
+  EXPLORE_CREATE: () => ['POST', '/api/v1/issues'],
   COMMENT: (key: string) => ['POST', `/api/v1/issues/${encodeURIComponent(key)}/comments`],
   TRANSITION: (key: string) => ['POST', `/api/v1/issues/${encodeURIComponent(key)}/transition`],
   ASSIGN: (key: string) => ['PATCH', `/api/v1/issues/${encodeURIComponent(key)}/assignee`],
@@ -223,6 +225,10 @@ export async function 보낼줄점검(
         const 오류번호 = Number((줄.payload as { stabErrorId?: unknown }).stabErrorId);
         if (줄.kind === 'STAB_CREATE' && 끝.issueKey && Number.isSafeInteger(오류번호)) {
           await 연결.query('UPDATE stab_error SET issue_key = $2 WHERE id = $1', [오류번호, 끝.issueKey]);
+        }
+        const 의심번호 = Number((줄.payload as { exploreFindingId?: unknown }).exploreFindingId);
+        if (줄.kind === 'EXPLORE_CREATE' && 끝.issueKey && Number.isSafeInteger(의심번호)) {
+          await 연결.query('UPDATE explore_finding SET issue_key = $2 WHERE id = $1', [의심번호, 끝.issueKey]);
         }
         await 연결.query('COMMIT');
       } catch (err) {

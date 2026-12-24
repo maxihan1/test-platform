@@ -5,10 +5,10 @@ import { 고치기실행인가 } from './edit.js';
 import { db } from './store.js';
 
 /**
- * 다섯 단계(준비 · 자료 · 스크립트 작성 · 저장 · 완료)를 밟는 실행인가. 머지 · 고치기 · 고치기 다시 적용은 안 밟는다 —
+ * 다섯 단계(준비 · 자료 · 스크립트 작성 · 저장 · 완료)를 밟는 실행인가. 머지 · 고치기 · 고치기 다시 적용 · 탐색은 안 밟는다 —
  * 화면 web/authoringStatus.ts 의 `단계자리` 가 막대를 안 그리는 조건과 같다. 안 밟는 실행에는 작성 예상을 안 낸다
  */
-export const 다섯단계인가 = (행: { kind: string; params: unknown }): boolean => 행.kind !== 'MERGE' && !고치기실행인가(행);
+export const 다섯단계인가 = (행: { kind: string; params: unknown }): boolean => 행.kind !== 'MERGE' && 행.kind !== 'EXPLORE' && !고치기실행인가(행);
 
 /**
  * 같은 서비스에서 끝난 작성 · 다시 작성 최근 5건의 소요 중간값. 한 건도 없으면 null — 화면은 예상을 안 보인다.

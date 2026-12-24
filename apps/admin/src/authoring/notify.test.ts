@@ -3,7 +3,7 @@ import Fastify, { type FastifyInstance } from 'fastify';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import authoringAgentRoutes from './agentRoutes.js';
-import { 본문, 알림이끝나길기다린다, 펀QA알림셈읽기, type 알릴것 } from './notify.js';
+import { 본문, 알림이끝나길기다린다, 탐색본문, 펀QA알림셈읽기, type 알릴것 } from './notify.js';
 import authoringRoutes from './routes.js';
 
 const 연결 = process.env.DATABASE_URL;
@@ -82,6 +82,23 @@ describe('작성 완료 알림 본문', () => {
     expect(본문({ ...기본, status: 'STOPPED', error: '시간 초과', prUrl: null }, '')).toBe(
       '[중단] 데모마켓 · 작성 요청 #12 · 테스트 작성',
     );
+  });
+});
+
+describe('탐색적 테스트 알림 본문', () => {
+  const 탐색 = { id: 17021, status: 'DONE' as const, 서비스이름: 'Cats Go! PC', 접두사: 'CGP', reproduced: 3, notReproduced: 1, ms: 4 * 3_600_000 + 12 * 60_000 + 59_000, error: null };
+
+  it('완료는 재현된 수 · 재현 안 됨 · 소요 시간을 싣고 결과 화면으로 잇는다. 한 시간이 안 되면 분과 초다', () => {
+    expect(탐색본문(탐색, 'https://qa.example.com/')).toBe(
+      ['[완료] Cats Go! PC · 탐색적 테스트 #17021', '재현된 결함 의심 3건 · 재현 안 됨 1건 · 소요 시간 4시간 12분', '', '결과 보기 https://qa.example.com/#/explore/runs/17021?service=CGP'].join('\n'),
+    );
+    expect(탐색본문({ ...탐색, ms: 3_599_000 }, '')).toBe(['[완료] Cats Go! PC · 탐색적 테스트 #17021', '재현된 결함 의심 3건 · 재현 안 됨 1건 · 소요 시간 59분 59초'].join('\n'));
+  });
+
+  it('실패는 오류 첫 줄만, 중단은 첫 줄만 싣고 둘 다 결과 화면으로 잇는다', () => {
+    const 링크 = ['', '결과 보기 https://qa.example.com/#/explore/runs/17021?service=CGP'];
+    expect(탐색본문({ ...탐색, status: 'FAILED', error: '빈 PC 가 없습니다' }, 'https://qa.example.com')).toBe(['[실패] Cats Go! PC · 탐색적 테스트 #17021', '빈 PC 가 없습니다', ...링크].join('\n'));
+    expect(탐색본문({ ...탐색, status: 'STOPPED', error: '한도' }, 'https://qa.example.com')).toBe(['[중단] Cats Go! PC · 탐색적 테스트 #17021', ...링크].join('\n'));
   });
 });
 

@@ -6,6 +6,7 @@ import type { PoolClient } from 'pg';
 
 import { QA리포트를맡긴다 } from '../reporting/qaReport.js';
 
+import { 탐색과기다리나 } from './agentStore.js';
 import { 고치기실행식, 고치기실행인가 } from './edit.js';
 import { 도는실행있나, 뿌리, 사슬식, 위로식, 최신실행, 최신식 } from './history.js';
 import { 깨진글 } from './log.js';
@@ -14,7 +15,7 @@ import { 진행다름모양검사 } from './specDiffers.js';
 import { db, 보관일, 빚기, 이어받기되나, 칸들, 폴더남기나, 한건, type 요청, type 행 } from './store.js';
 
 // 신호가 이보다 오래 없으면 에이전트가 죽은 것으로 본다. 에이전트는 30초마다 신호를 보낸다
-const 묵음 = `COALESCE(stage_at, started_at) < now() - interval '3 minutes'`;
+export const 묵음 = `COALESCE(stage_at, started_at) < now() - interval '3 minutes'`;
 
 const 정수칸 = ['elapsedSec', 'limitSec', 'caseFiles', 'tokens', 'screens'] as const;
 const 필수칸 = new Set(['childRunning', 'elapsedSec', 'limitSec', 'caseFiles', 'tokens']);
@@ -95,11 +96,12 @@ async function 내행(req: FastifyRequest, reply: FastifyReply, 뿌리로 = fals
 /**
  * 멈춘다. **한 문장이 판정이다** — 읽고 나서 고치면 그 사이에 에이전트가 끝내거나 집는다.
  * 대기 중·신호 끊김은 곧장 STOPPED, 자식 전(progress NULL)이거나 자식이 도는 중이면 요청만 적는다(처음 누른 사람을 지킨다).
- * 자식 전 요청은 에이전트가 자식을 띄우기 직전에 보고 안 띄운다
+ * 자식 전 요청은 에이전트가 자식을 띄우기 직전에 보고 안 띄운다.
+ * 탐색은 실행 중이면 언제든 받는다. 닫은 뒤의 정리까지 한 트랜잭션이어야 해서 탐색 중단 통로(explore/runs.ts)가 `손` 을 준다
  */
-async function 멈추기(id: number, 누가: string): Promise<'STOPPED' | 'RUNNING' | null> {
+export async function 멈추기(id: number, 누가: string, 손?: PoolClient): Promise<'STOPPED' | 'RUNNING' | null> {
   const 곧장 = `(status = 'PENDING' OR ${묵음})`;
-  const r = await (await db()).query<{ status: 'STOPPED' | 'RUNNING' }>(
+  const r = await (손 ?? (await db())).query<{ status: 'STOPPED' | 'RUNNING' }>(
     `UPDATE authoring_request
         SET status = CASE WHEN ${곧장} THEN 'STOPPED' ELSE status END,
             stop_reason = CASE WHEN status = 'PENDING' THEN 'USER' WHEN ${묵음} THEN 'AGENT_LOST' ELSE stop_reason END,
@@ -112,7 +114,7 @@ async function 멈추기(id: number, 누가: string): Promise<'STOPPED' | 'RUNNI
         -- 끊긴 것까지 막으면 다른 이름으로 다시 켜진 에이전트가 안 닫아 폐기 · 다시 적용 · 새 고치기가 모두 막힌다
         AND (status = 'PENDING' OR ${묵음} OR NOT ${고치기실행식('authoring_request')})
         AND (status = 'PENDING'
-             OR (status = 'RUNNING' AND (${묵음} OR progress IS NULL OR progress->>'childRunning' = 'true')))
+             OR (status = 'RUNNING' AND (${묵음} OR kind = 'EXPLORE' OR progress IS NULL OR progress->>'childRunning' = 'true')))
       RETURNING status`,
     [id, 누가],
   );
@@ -132,6 +134,7 @@ export async function 버리기(id: number, 손?: PoolClient): Promise<boolean> 
         -- 병합된 반영(MERGE DONE)이 최신이면 안 된다 — 이미 main 에 들어갔다
         AND EXISTS (SELECT 1 FROM authoring_request 누른것
                      WHERE 누른것.id = $1 AND 누른것.discarded_at IS NULL
+                       AND 누른것.kind <> 'EXPLORE'  -- 탐색은 폐기가 없다. 결과와 판정은 [결과]에 남는다
                        AND (누른것.status IN ('FAILED', 'STOPPED', 'DRAFT')
                             OR (누른것.status = 'DONE' AND 누른것.kind <> 'MERGE')))
         -- 누른 것이 최신 실행이고 도는 실행이 없을 때만 — 옛 번호로 누르면 방금 선 실행 · 끝난 머지까지 버린다 (2026-09-29 검사)
@@ -157,7 +160,7 @@ async function 폐기한펀QA(id: number): Promise<number[]> {
  * 폐기는 요청 통째라 맨 처음 요청한 사람 · 최신 실행 · 도는 실행 없음을 버리기(위)와 같게 본다
  */
 export async function 버릴수있나(req: FastifyRequest, 행: 요청): Promise<boolean> {
-  if (행.discardedAt !== null || !(['FAILED', 'STOPPED', 'DRAFT'].includes(행.status) || (행.status === 'DONE' && 행.kind !== 'MERGE'))) return false;
+  if (행.kind === 'EXPLORE' || 행.discardedAt !== null || !(['FAILED', 'STOPPED', 'DRAFT'].includes(행.status) || (행.status === 'DONE' && 행.kind !== 'MERGE'))) return false;
   const 뿌리번호 = (await 뿌리(행.id)) ?? 행.id;
   const 주인 = 뿌리번호 === 행.id ? 행 : await 한건(뿌리번호);
   return 주인 !== null && 손댈수있나(req, 주인) && (await 최신실행(뿌리번호)) === 행.id && !(await 도는실행있나(뿌리번호));
@@ -177,6 +180,7 @@ export async function 상세읽기(req: FastifyRequest, id: number) {
       resumable: boolean;
       keep: boolean;
       resumed_by: string | null;
+      waiting_explore: string | null;
     }
   >(
     `SELECT ${칸들}, progress, stopped_by,
@@ -184,13 +188,16 @@ export async function 상세읽기(req: FastifyRequest, id: number) {
             ${묵음} AS stale,
             ${이어받기되나('authoring_request')} AS resumable,
             ${폴더남기나('authoring_request')} AS keep,
-            (SELECT 이은것.id FROM authoring_request 이은것 WHERE 이은것.resume_from = authoring_request.id) AS resumed_by
+            (SELECT 이은것.id FROM authoring_request 이은것 WHERE 이은것.resume_from = authoring_request.id) AS resumed_by,
+            (SELECT 탐색.id FROM authoring_request 탐색
+              WHERE authoring_request.status = 'PENDING' AND ${탐색과기다리나('authoring_request')}
+                AND 탐색.service_id = authoring_request.service_id AND 탐색.kind = 'EXPLORE' AND 탐색.status = 'RUNNING') AS waiting_explore
        FROM authoring_request WHERE id = $1`,
     [id],
   );
   const row = r.rows[0];
   if (row === undefined) return null;
-  const { progress, stopped_by, stopped_by_name: display_name, stale, resumable, keep, resumed_by } = row;
+  const { progress, stopped_by, stopped_by_name: display_name, stale, resumable, keep, resumed_by, waiting_explore } = row;
   const 행 = 빚기(row);
   const 됨 = 손댈수있나(req, 행) && 행.discardedAt === null;
   // 자식 전(NULL)도 멈출 수 있다 — 에이전트가 자식을 띄우기 직전에 요청을 본다 (§7 고침 3)
@@ -204,6 +211,7 @@ export async function 상세읽기(req: FastifyRequest, id: number) {
     canStop:
       됨 &&
       행.kind !== 'MERGE' &&
+      행.kind !== 'EXPLORE' &&
       (행.status === 'PENDING' || (행.status === 'RUNNING' && (stale === true || (!고치기 && 도는중)))),
     canDiscard: await 버릴수있나(req, 행),
     // 이어서 작성은 재실행과 같은 규칙 — 요청한 사람만이 아니라 작성 권한이면 누구나 (§7 「이어하기」)
@@ -214,6 +222,8 @@ export async function 상세읽기(req: FastifyRequest, id: number) {
         ? new Date(Date.parse(행.finishedAt) + 보관일 * 86_400_000).toISOString()
         : null,
     resumedBy: resumed_by === null ? null : Number(resumed_by),
+    // 대기 중인 작성이 기다리는 탐색 (도메인/탐색적테스트 §7)
+    waitingExplore: waiting_explore === null ? null : Number(waiting_explore),
     // 에이전트가 남은 폴더를 훑을 때 묻는다 — 보관일은 서버 한 곳에만 둔다
     keepWorkspace: keep,
   };
@@ -224,7 +234,8 @@ export async function 중단통로(app: FastifyInstance): Promise<void> {
     const 행 = await 내행(req, reply);
     if (행 === null) return reply;
     // 머지는 멈추는 통로가 없다 — 저장소를 반쯤 바꾼 채 멈추면 되돌릴 쪽이 없다
-    if (행.kind === 'MERGE') return reply.code(409).send({ error: 'NOT_STOPPABLE' });
+    // 탐색은 자기 통로(POST /api/explore/runs/:id/stop)로만 중단한다. 여기서 닫으면 목표 · 결함 의심 · 실시간 화면 정리가 빠진다
+    if (행.kind === 'MERGE' || 행.kind === 'EXPLORE') return reply.code(409).send({ error: 'NOT_STOPPABLE' });
     const 결과 = await 멈추기(행.id, req.user?.username ?? '');
     if (결과 !== null) return { status: 결과 };
     // 자식이 끝나 올리는 중이면 PR 을 잃으므로 안 받는다. 그 밖은 멈출 것이 없다

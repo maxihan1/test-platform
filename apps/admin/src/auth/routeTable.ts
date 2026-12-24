@@ -197,6 +197,9 @@ export const 등급표: Record<string, 표값> = {
   // 게임 지도 올리기 · 읽기 — 작성 에이전트가 부른다. 지도는 화면에 보이지 않는다 (도메인/게임 §7)
   'PUT /api/authoring/requests/:id/game-elements': 작성쓰기,
   'GET /api/authoring/requests/:id/game-map': 작성쓰기,
+  // 작성 에이전트가 탐색 목표를 받고 기록을 보낸다. 라우트가 요청을 가져간 계정만 받는다 (도메인/탐색적테스트 §7)
+  'GET /api/authoring/requests/:id/explore': 작성쓰기,
+  'PUT /api/authoring/requests/:id/explore/goals/:seq': 작성쓰기,
   // 조작 맵 올리기 · 읽기 — 작성 에이전트가 부른다. 맵은 화면에 보이지 않는다 (도메인/게임 §3.10 「탐색 플레이 · 조작 맵」)
   'PUT /api/authoring/requests/:id/game-route': 작성쓰기,
   'GET /api/authoring/requests/:id/game-route': 작성쓰기,
@@ -317,6 +320,20 @@ export const 등급표: Record<string, 표값> = {
   'GET /api/stability/errors/:id': 실행읽기,
   'POST /api/stability/errors/:id/resolve': 실행쓰기,
   'POST /api/stability/errors/:id/issue': 실행쓰기,
+  // 탐색적 테스트 (인증 §7 "등급으로 갈리는 자리" 탐색적 테스트 두 줄 · 도메인/탐색적테스트 §7)
+  'GET /api/explore': 실행읽기,
+  'POST /api/explore/suggest': 실행쓰기,
+  'POST /api/explore/goals': 실행쓰기,
+  'PATCH /api/explore/goals/:id': 실행쓰기,
+  'DELETE /api/explore/goals/:id': 실행쓰기,
+  'POST /api/explore/runs': 실행쓰기,
+  'GET /api/explore/runs/:id': 실행읽기,
+  'POST /api/explore/runs/:id/stop': 실행쓰기,
+  'GET /api/explore/runs/:id/pc-screen': 실행읽기,
+  'GET /api/explore/findings/:id/image': 실행읽기,
+  'GET /api/explore/findings/:id/video': 실행읽기,
+  'PUT /api/explore/findings/:id/verdict': 실행쓰기,
+  'POST /api/explore/findings/:id/issue': 실행쓰기,
   // 애플리케이션 QA 리포트 보기 (인증 §7 「등급으로 갈리는 자리」 QA 리포트 보기 · 받기 · 도메인/리포팅 §7 「QA 리포트 통로」)
   'GET /api/qa-reports': 실행읽기,
   'GET /api/qa-reports/:id': 실행읽기,
@@ -383,13 +400,14 @@ export const 등급표: Record<string, 표값> = {
  * **에이전트 토큰이 지나갈 수 있는 통로** (통로 목록은 이 Set 이 정본이다. 발급 · 해시 · 403 규칙은 SPEC 도메인/인증 §7 「인증 적용 범위」).
  *
  * 맥이 실제로 부르는 것만 넣는다 — 접두사(`/api/authoring/`)로 열면 **새 요청 만들기(한도를 쓴다)와
- * 머지까지 열린다** (2026-09-23 계획 검토가 잡았다). 사진 올리기는 맥이 안 불러서 뺐다.
+ * 머지까지 열린다** (2026-09-23 계획 검토가 잡았다). 사진 올리기는 에이전트가 기획서와 다름 사진과 탐색의 결함 의심 그림을 보낸다.
  * 맥이 새 통로를 부르게 되면 여기 한 줄을 더한다. 안 더하면 그 자리에서 403 으로 드러난다
  */
 export const 토큰통로 = new Set([
   'GET /api/auth/me',
   'POST /api/authoring/requests/claim',
   'PATCH /api/authoring/requests/:id/stage',
+  'POST /api/authoring/requests/:id/screenshots',
   'POST /api/authoring/requests/:id/finish',
   'POST /api/authoring/requests/:id/outputs',
   'POST /api/authoring/requests/:id/usage',
@@ -409,6 +427,8 @@ export const 토큰통로 = new Set([
   'GET /api/authoring/requests/:id/apis',
   'PUT /api/authoring/requests/:id/game-elements',
   'GET /api/authoring/requests/:id/game-map',
+  'GET /api/authoring/requests/:id/explore',
+  'PUT /api/authoring/requests/:id/explore/goals/:seq',
   'PUT /api/authoring/requests/:id/game-route',
   'GET /api/authoring/requests/:id/game-route',
   'PUT /api/authoring/requests/:id/app-route',
