@@ -24,17 +24,24 @@ export const 화면살핌 = { 간격ms: 10_000 };
 
 async function 실시간화면(id: number, reply: FastifyReply): Promise<FastifyReply> {
   const 없음 = () => 거절(reply, 'NOT_FOUND');
+  // 기다리기 전에 건다. 닫힘은 한 번만 알려 줘서, 뒤에 걸면 여는 사이에 떠난 사람의 타이머와 연결이 남는다
+  let 떠남 = false;
+  let 타이머: NodeJS.Timeout | undefined;
+  reply.raw.on('close', () => {
+    떠남 = true;
+    clearInterval(타이머);
+  });
   const PC = await 화면PC(id);
   if (PC === null) return 없음();
   // PC 는 작성 에이전트가 서버 계정 토큰으로 할당했다. 같은 이름으로 붙어야 Device VISION 이 막지 않는다
   const 토큰 = await 서버팜토큰();
+  if (떠남) return 없음();
   PC화면을단다(탐색화면키(id), { serial: PC, 토큰 });
   PC화면을건넨다(reply, 탐색화면키(id), 없음);
   const 살핀다 = async (): Promise<void> => {
     if ((await 화면PC(id).catch(() => null)) !== PC) 탐색화면끊기(id);
   };
-  const 타이머 = setInterval(() => void 살핀다(), 화면살핌.간격ms);
-  reply.raw.on('close', () => clearInterval(타이머));
+  타이머 = setInterval(() => void 살핀다(), 화면살핌.간격ms);
   // 토큰을 받는 사이에 PC 를 반납했을 수 있다. 연 뒤에 한 번 더 본다
   void 살핀다();
   return reply;

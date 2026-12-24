@@ -315,6 +315,27 @@ describe.skipIf(연결 === undefined)('탐색 실행 통로', { timeout: 60_000 
       expect(소켓들[0]!.닫힘).toBe(true);
     });
 
+    it('여는 사이에 보던 사람이 떠났으면 Device VISION 에 붙지 않는다', async () => {
+      const { 소켓들 } = 소켓끼우기();
+      const { id } = await 실행중();
+      await 것.보내기(id, 1, 기록({ device: 'pc-pc1', held: true }));
+      const 바탕 = await 것.app.listen({ port: 0, host: '127.0.0.1' });
+      const 떠나기 = new AbortController();
+      const { 서버팜토큰 } = await import('../execution/farmToken.js');
+      let 완료: () => void = () => undefined;
+      const 토큰받음 = new Promise<void>((r) => { 완료 = r; });
+      vi.mocked(서버팜토큰).mockImplementationOnce(async () => {
+        떠나기.abort();
+        await new Promise((r) => setTimeout(r, 200));
+        완료();
+        return 'pat_검사';
+      });
+      await expect(fetch(`${바탕}/api/explore/runs/${String(id)}/pc-screen`, { signal: 떠나기.signal, headers: { cookie: 것.쿠키.reader } })).rejects.toThrow();
+      await 토큰받음;
+      await new Promise((r) => setTimeout(r, 50));
+      expect(소켓들).toHaveLength(0);
+    });
+
     it('다음 목표가 PC 를 할당하면 앞 목표의 표시는 꺼지고 그 PC 의 화면이 열린다', async () => {
       const { 소켓들, 주소들 } = 소켓끼우기();
       const { id } = await 실행중(2);
@@ -342,7 +363,7 @@ describe.skipIf(연결 === undefined)('탐색 실행 통로', { timeout: 60_000 
       expect(await 것.답('reader', 'GET', 길('image?which=repro'))).toEqual([404, 'NOT_FOUND']);
       const 올림 = await 것.app.inject({
         method: 'POST', url: `/api/authoring/requests/${String(id)}/screenshots?service=XVR&name=explore-1-2-r.png`, payload: Buffer.from('png-r'),
-        headers: { 'content-type': 'application/octet-stream', cookie: ((await 것.app.inject({ method: 'POST', url: '/api/auth/login', payload: { username: 것.계정이름('agent'), password: '열려라참깨' } })).headers['set-cookie'] as string).split(';')[0]! },
+        headers: { 'content-type': 'application/octet-stream', cookie: 것.쿠키.agent },
       });
       expect(올림.statusCode).toBe(200);
       const r = await 것.부르기('reader', 'GET', 길('image?which=repro'));

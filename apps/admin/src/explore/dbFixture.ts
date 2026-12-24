@@ -70,7 +70,7 @@ export async function 탐색차리기(접두사: string) {
     하나(`INSERT INTO explore_goal (service_id, source, angle, map_key, title, how, watch, state, created_by) VALUES ($1, 'AI', $2, $3, $4, '방법', '볼 것', 'READY', '검사') RETURNING id`, [덮어.서비스 ?? 앱.내것, 덮어.angle ?? 'RULE', 덮어.mapKey ?? null, title]);
 
   return {
-    app, pool, 앱, 프로젝트, 계정이름, 부르기, 답, 하나, 목표넣기,
+    app, pool, 앱, 프로젝트, 계정이름, 쿠키, 부르기, 답, 하나, 목표넣기,
     토큰: async (): Promise<string> => ((await 에이전트토큰만들기(계정이름('agent'))) as { 토큰: string }).토큰,
     작성넣기: (덮어: { kind?: string; status?: string; params?: object; 서비스?: number; sourceId?: number } = {}) =>
       하나(
