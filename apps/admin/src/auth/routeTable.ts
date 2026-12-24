@@ -317,6 +317,12 @@ export const 등급표: Record<string, 표값> = {
   'GET /api/stability/errors/:id': 실행읽기,
   'POST /api/stability/errors/:id/resolve': 실행쓰기,
   'POST /api/stability/errors/:id/issue': 실행쓰기,
+  // 탐색적 테스트 (인증 §7 "등급으로 갈리는 자리" 탐색적 테스트 두 줄 · 도메인/탐색적테스트 §7)
+  'GET /api/explore': 실행읽기,
+  'POST /api/explore/suggest': 실행쓰기,
+  'POST /api/explore/goals': 실행쓰기,
+  'PATCH /api/explore/goals/:id': 실행쓰기,
+  'DELETE /api/explore/goals/:id': 실행쓰기,
   // 애플리케이션 QA 리포트 보기 (인증 §7 「등급으로 갈리는 자리」 QA 리포트 보기 · 받기 · 도메인/리포팅 §7 「QA 리포트 통로」)
   'GET /api/qa-reports': 실행읽기,
   'GET /api/qa-reports/:id': 실행읽기,

@@ -25,9 +25,11 @@ describe('성능프롬프트', () => {
     ['SUGGEST_FLOWS', 'candidates', '재료에 없는 번호를 지어내지 않는다'],
     ['STAB_SUMMARY', 'verified', '배포 · 출시를 판단하는 말을 쓰지 않는다'],
     ['REPORT_RISK', 'nonFunctional', 'btsLinked 가 false 면 bts_search 를 부르지 않는다'],
+    ['EXPLORE_GOALS', '"map": maps 의 key', '케이스가 이미 확인하는 조작과 결과를 다시 보는 목표는 내지 않는다'],
+    ['EXPLORE_REVIEW', 'overlap', 'text 만으로 무엇을 할지 정할 수 없을 때만'],
   ])('%s 는 역할 · 결과가 보이는 곳 · 공통 블록 · 규칙 · 내는 모양 · 끝내기 전 점검 · 재료 JSON 을 담는다', (kind, 모양단어, 규칙단어) => {
     const 글 = 성능프롬프트(kind, 재료)!;
-    const 역할 = { SUGGEST_FLOWS: 'E2E 마법사', STAB_SUMMARY: '안정화 지표 화면', REPORT_RISK: 'QA 리포트' }[kind] ?? '성능 테스트 화면';
+    const 역할 = { SUGGEST_FLOWS: 'E2E 마법사', STAB_SUMMARY: '안정화 지표 화면', REPORT_RISK: 'QA 리포트', EXPLORE_GOALS: '탐색적 테스트 화면', EXPLORE_REVIEW: '탐색적 테스트 화면' }[kind] ?? '성능 테스트 화면';
     expect(글.split('\n')[0]).toContain(`너는 Test Commander ${역할} 뒤에서 도는 도우미다`);
     expect(글.split('\n')[1]).toMatch(/^결과는 .+ 보[인이]/);
     expect(글).toContain('아래 재료만 보고 JSON 객체 하나만 답한다. 설명 글 · 코드 울타리 없이.');
@@ -59,6 +61,12 @@ describe('성능프롬프트', () => {
     expect(프로젝트).toContain('「신규 · 」');
     expect(프로젝트).toContain('배포 · 출시를 판단하는 말이 없는가');
     expect(성능프롬프트('REPORT_RISK', { reportId: 3, summary: {} })).toContain('빌드 하나의 QA 리포트 첫 장 재료');
+  });
+
+  it.each(['EXPLORE_GOALS', 'EXPLORE_REVIEW'])('%s 는 재료의 말을 따라 쓰지 말고 문장 사이를 마침표로 끊으라고 한다', (kind) => {
+    const 글 = 성능프롬프트(kind, 재료)!;
+    expect(글).toContain('재료의 "판"은 "맵"이나 "스테이지"로 적는다');
+    expect(글).toContain('문장 사이는 반드시 마침표로 끊는다');
   });
 
   it('초안 종류만 트랜잭션 모양을 적는다', () => {

@@ -34,7 +34,7 @@ export function 성능도구인자(설정파일: string | null): string[] {
  * url · method · body · headers · 변수 · 번호 · 경로는 대상 서버의 값이라 안 본다
  */
 export const 성능글필드: 글필드 = Object.fromEntries(
-  ['name', 'reason', 'why', 'notes', 'basis', 'title', 'items', 'label', 'headline', 'text', 'verified', 'trend', 'impact', 'previous', 'cause'].map((k) => [k, '화면']),
+  ['name', 'reason', 'why', 'notes', 'basis', 'title', 'items', 'label', 'headline', 'text', 'verified', 'trend', 'impact', 'previous', 'cause', 'how', 'watch', 'overlap', 'question'].map((k) => [k, '화면']),
 );
 
 export interface 성능손 {
