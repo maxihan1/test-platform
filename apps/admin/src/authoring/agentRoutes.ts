@@ -16,6 +16,7 @@ import { 병합뒤훑기 } from '../catalog/scanRun.js';
 import { 일열쇠내기 } from '../mcp/jobKey.js';
 import { 끝내기영역맞나, 병합뒤영역더하기, 영역칸읽기 } from '../prd/caseAreasMerge.js';
 import { 끝내기팝업맞나, 병합뒤팝업올리기 } from '../prd/gamePopupMerge.js';
+import { 탐색닫힌뒤, 탐색정리 } from '../explore/close.js';
 import { 노트집기칸읽기 } from '../projectNote/claim.js';
 import { 남은사건있으면세우기, 앱노트사건쌓기 } from '../projectNote/events.js';
 import { QA리포트를맡긴다 } from '../reporting/qaReport.js';
@@ -289,6 +290,8 @@ export default async function authoringAgentRoutes(app: FastifyInstance): Promis
     if (!끝내기작전맞나(행.params, status, 결과칸.funQaPlans)) return reply.code(400).send({ error: 'BAD_RESULT', detail: 'funQaPlans' }); // 칸마다 최선 작전 — 틀리면 이 필드만 빼고 다시 보낸다
     // PRD 초안은 결과 통로(bts/draftRoutes.ts)로 초안을 먼저 올려야 끝난다 — 빈 DONE 이면 카드가 설 자리가 없다
     if (행.kind === 'PRD_DRAFT' && status === 'DONE' && !초안있나(행.result)) return reply.code(400).send({ error: 'BAD_DRAFT', detail: 'draft' });
+    // 탐색의 결과는 PUT …/explore/goals/:seq 로만 온다. PR 주소가 실리면 반영할 것이 있는 작성처럼 보인다 (도메인/탐색적테스트 §7)
+    if (행.kind === 'EXPLORE' && (req.body?.result !== undefined || prUrl !== undefined)) return reply.code(400).send({ error: 'BAD_RESULT', detail: 'explore' });
     // 끝내기의 result 는 저장된 result 를 덮는다 — 초안 줄은 결과 통로로만 싣는다
     if (행.kind === 'PRD_DRAFT' && req.body?.result !== undefined) return reply.code(400).send({ error: 'BAD_DRAFT', detail: 'result' });
     const 수정틀림 = 행.kind === 'BUGFIX' ? 수정끝내기틀림(행.result, status, req.body?.result) : null;
@@ -312,6 +315,8 @@ export default async function authoringAgentRoutes(app: FastifyInstance): Promis
         },
         손,
       );
+      // 목표 · 결함 의심 · PC 표시 · 목표 목록 정리. 중단 통로(explore/runs.ts)와 같은 함수다
+      if (됨 && 행.kind === 'EXPLORE') await 탐색정리(손, 행.id);
       if (됨 && status === 'DONE' && 행.kind === 'MERGE') {
         await 반영뒤저장값(손, 행, 결과칸.pulled);
         await 기획서밖화면세우기(손, 뿌리번호);
@@ -320,7 +325,7 @@ export default async function authoringAgentRoutes(app: FastifyInstance): Promis
         await 병합뒤영역더하기(손, 행.sourceId, 행.id);
       }
       // 노트 밖 작성이 끝나면 노트 사건 — 같은 트랜잭션이라 끝내기가 롤백되면 사건도 안 남는다 (도메인/BTS 「맥락 — 프로젝트 노트」)
-      if (됨 && status === 'DONE' && 행.serviceId !== null && 행.kind !== 'PRD_DRAFT') {
+      if (됨 && status === 'DONE' && 행.serviceId !== null && 행.kind !== 'PRD_DRAFT' && 행.kind !== 'EXPLORE') {
         await 앱노트사건쌓기(행.serviceId, 'AUTHORING_DONE', (service) => ({ requestId: 행.id, service, kind: 행.kind, ...(typeof prUrl === 'string' && { prUrl }) }), 손);
       }
       return 됨;
@@ -339,6 +344,11 @@ export default async function authoringAgentRoutes(app: FastifyInstance): Promis
     if (서비스 === null) {
       if (행.projectId !== null && status === 'DONE') await 남은사건있으면세우기(행.projectId);
       if (행.projectId !== null && 멈춤이유 === 'AGENT_RESTART') await 남은사건있으면세우기(행.projectId, 행.id);
+      return { ok: true };
+    }
+    // 탐색은 테스트 작성이 아니라 작성 완료 알림 · 반영 뒤 일이 없다
+    if (행.kind === 'EXPLORE') {
+      탐색닫힌뒤(행.id);
       return { ok: true };
     }
     // PRD 초안도 사람에게 알릴 작성이 아니다 — 사람은 결정 필요 「PRD 초안」 카드에서 본다(BTS-F5-04). 에이전트가 꺼져 멈췄으면 새로 세운다
