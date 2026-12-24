@@ -47,6 +47,14 @@ describe('줄만들기', () => {
     expect(이유('의심', 의심입력({ steps: ['물약을 산다', '골드가 줄지 않는다'] }))).toContain('결과가 적혀 있다');
   });
 
+  it('절차가 30줄을 넘으면 넘친 동작을 마지막 줄에 이어 붙인다. 결함이 나오는 마지막 동작이 빠지지 않는다', () => {
+    const r = 줄만들기('의심', 의심입력({ steps: Array.from({ length: 34 }, (_, i) => `동작 ${String(i + 1)}`) }), []);
+    if ('이유' in r || r.줄.t !== '의심') throw new Error('저장하지 않았다');
+    expect(r.줄.steps).toHaveLength(30);
+    expect(r.줄.steps.at(-1)).toBe('동작 30 → 동작 31 → 동작 32 → 동작 33 → 동작 34');
+    expect(r.잘린.join()).toContain('steps 30줄');
+  });
+
   it('시도는 알게 된 것을 꼭 적는다', () => {
     expect(이유('시도', { text: '가', count: 1 })).toContain('없음');
     expect(이유('시도', { text: '가', count: 0, learned: '나' })).toContain('count');

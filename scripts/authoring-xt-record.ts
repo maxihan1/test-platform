@@ -25,12 +25,14 @@ export const 기록길 = (자료: string): string => join(자료, 기록폴더, 
 const 파일상한 = 20_000_000;
 
 export type 영상 = { session: string; at: number } | null;
+/** 마지막에 읽은 게임 오류의 번호와 시각. 게임을 다시 켜면 번호가 1 부터 다시 시작해서, 시각까지 같아야 같은 오류다 */
+export type 오류자리 = { seq: number; at: string } | null;
 interface 의심줄 {
   t: '의심'; title: string; steps: string[]; look: string; expected: string; actual: string; basis: 'PRD' | 'ERROR' | 'INCONSISTENT'; basisText: string;
-  tries: number; hits: number; values: { at: string; text: string }[]; errors: string | null; pos: [number, number] | null; video: 영상; 그림: string | null; err: number | null;
+  tries: number; hits: number; values: { at: string; text: string }[]; errors: string | null; pos: [number, number] | null; video: 영상; 그림: string | null; err: 오류자리;
 }
 export type 줄 =
-  | { t: '시도'; text: string; count: number; learned: string; err: number | null }
+  | { t: '시도'; text: string; count: number; learned: string; err: 오류자리 }
   | 의심줄
   | { t: '못해본것'; text: string; why: string }
   | { t: '질문'; text: string }
@@ -79,7 +81,8 @@ export function 줄만들기(t: 종류, 입력: unknown, 비밀들: readonly str
   };
   const 횟수 = (값: unknown): number | null => (typeof 값 === 'number' && Number.isInteger(값) && 값 >= 1 ? Math.min(값, 상한.횟수) : null);
   const 순번 = (값: unknown, n: number): number | null => (typeof 값 === 'number' && Number.isInteger(값) && 값 >= 1 && 값 <= n ? 값 : null);
-  const err = typeof v.err === 'number' && Number.isFinite(v.err) ? v.err : null;
+  const e = (typeof v.err === 'object' && v.err !== null ? v.err : {}) as { seq?: unknown; at?: unknown };
+  const err = typeof e.seq === 'number' && typeof e.at === 'string' ? { seq: e.seq, at: e.at } : null;
   const 그림 = typeof v.그림 === 'string' && 그림이름.test(v.그림) ? v.그림 : null;
   const 됐다 = (줄: 줄) => ({ 줄, 잘린 });
   const 빈것 = (칸들: Record<string, string>): { 이유: string } | null => {
@@ -112,7 +115,11 @@ export function 줄만들기(t: 종류, 입력: unknown, 비밀들: readonly str
   }
 
   const title = 글(v.title, 'title', 상한.제목);
-  const steps = 목록(v.steps, 'steps', 상한.절차).map((x) => 글(x, 'steps 한 줄', 상한.글)).filter((x) => x !== '');
+  // 넘친 줄을 버리면 결함이 나오는 마지막 동작이 빠져 재현되지 않는다. 마지막 줄에 이어 붙인다
+  const 받은줄 = (Array.isArray(v.steps) ? v.steps : []).filter((x): x is string => typeof x === 'string' && x.trim() !== '');
+  if (받은줄.length > 상한.절차) 잘린.push(`steps ${String(상한.절차)}줄(넘친 줄은 마지막 줄에 이어 붙였다)`);
+  const 줄들 = 받은줄.length > 상한.절차 ? [...받은줄.slice(0, 상한.절차 - 1), 받은줄.slice(상한.절차 - 1).join(' → ')] : 받은줄;
+  const steps = 줄들.map((x) => 글(x, 'steps 한 줄', 상한.글)).filter((x) => x !== '');
   const [look, expected, actual, basisText] = [글(v.look, 'look', 상한.글), 글(v.expected, 'expected', 상한.글), 글(v.actual, 'actual', 상한.글), 글(v.basisText, 'basisText', 상한.글)];
   const basis = 근거들.find((x) => x === v.basis);
   const 빔 = 빈것({ title, steps: steps.join(''), look, expected, actual, basisText, 'basis(PRD · ERROR · INCONSISTENT 가운데 하나. 없으면 결함 의심이 아니라 질문으로 적는다)': basis ?? '' });

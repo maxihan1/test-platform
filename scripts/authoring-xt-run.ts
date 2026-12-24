@@ -81,19 +81,25 @@ async function 한건(주소기지: string, 토큰: string, 서비스: string, �
   const 낸것들: string[] = [];
 
   // 반납한 PC 는 바로 다른 실행이 할당한다. 서버에 먼저 알려 실시간 화면을 끊고 반납한다. 서버가 답하지 않아도 PC 는 반납한다.
+  // 이미 기다리던 중에 꺼지는 신호가 오면 기다림을 줄인다. 다 기다리면 반납하기 전에 강제로 꺼진다.
   // 세션이 완료될 때와 꺼지는 신호가 겹칠 수 있다. 하나를 같이 기다려야 한쪽이 폴더를 삭제해 다른 쪽이 할당 기록을 잃지 않는다
+  let 꺼짐알림: () => void = () => undefined;
+  const 꺼지면 = new Promise<void>((됐다) => (꺼짐알림 = 됐다)).then(() => 쉬기(Math.min(꺼질때기다림_ms, 곁.한도.알림_ms)));
   let 반납중: Promise<void> | null = null;
   const 반납 = (): Promise<void> =>
     (반납중 ??= (async () => {
       const s = 지금.세션;
       if (s === null) return;
       s.반납시작();
-      await Promise.race([보냄.보내기().catch(() => undefined), 쉬기(꺼짐 ? Math.min(꺼질때기다림_ms, 곁.한도.알림_ms) : 곁.한도.알림_ms)]);
+      await Promise.race([보냄.보내기().catch(() => undefined), 쉬기(곁.한도.알림_ms), 꺼지면]);
       await s.놓기();
     })().finally(() => (반납중 = null)));
   const 꺼지기 = (): void => {
     if (꺼짐) return;
     꺼짐 = true;
+    꺼짐알림();
+    // 같은 프로세스의 다른 작성이 자식이 죽은 것을 실패로 닫지 않게 한다. 닫지 않은 요청은 다시 켤 때 이어서 할 수 있는 중단으로 닫힌다
+    멈춤.이유 ??= '에이전트가 꺼지는 중이다';
     console.error(`[탐색] ${String(것.id)}번 — 에이전트가 꺼진다. PC 를 반납한다`);
     for (const c of 도는자식) c.kill('SIGKILL');
     void Promise.race([반납(), 쉬기(2 * 꺼질때기다림_ms)]).finally(() => 곁.나가기(143));
@@ -180,27 +186,37 @@ export function 보내는손(주소기지: string, 토큰: string, 번호: numbe
       else 보낸그림.add(g.이름);
     }
   };
-  /** 다시 해 볼 만한 실패면 던진다 */
+  const 거절됐나 = (e: unknown): boolean => e instanceof Error && e.message.includes('서버가 거절했다');
+  const 기록하나 = async (seq: number, 글: string) => {
+    const 답 = await 부른다(주소기지, 토큰, `${길}/explore/goals/${String(seq)}`, { method: 'PUT', body: JSON.parse(글) as unknown });
+    if (답.status >= 500) throw new Error(`목표 ${String(seq)} 의 기록에 서버가 ${String(답.status)} 를 냈다`);
+    // 400 은 다시 보내도 같다. 기록이 변경되면 다시 보낸다
+    if (답.status !== 204) console.error(`[남김] ${String(번호)}번 목표 ${String(seq)} 의 기록을 서버가 받지 않았다(${String(답.status)}): ${JSON.stringify(답.몸)}`);
+    보낸.set(seq, 글);
+    남은.delete(seq);
+  };
+  const 그림하나 = async (이름: string, 그림: Buffer) => {
+    const 답 = await fetch(`${주소기지}/api${길}/screenshots?name=${encodeURIComponent(이름)}`, { method: 'POST', headers: { ...인증헤더(토큰), 'content-type': 'application/octet-stream' }, body: new Uint8Array(그림), signal: AbortSignal.timeout(30_000) });
+    if (거절인가(답.status)) throw new Error(`(${String(답.status)}) ${거절글}`);
+    if (답.status >= 500) throw new Error(`그림 ${이름} 업로드에 서버가 ${String(답.status)} 를 냈다`);
+    if (!답.ok) console.error(`[남김] ${String(번호)}번 그림 ${이름} 을 서버가 받지 않았다(${String(답.status)})`);
+    보낸그림.add(이름);
+    남은그림.delete(이름);
+  };
+  /** 다시 해 볼 만한 실패면 던진다. 하나가 실패해도 나머지는 보낸다. 앞 목표 하나 때문에 뒤 목표의 기록을 모두 잃지 않게 한다 */
   const 한번 = async () => {
     담기();
-    for (const [seq, 글] of [...남은]) {
-      const 답 = await 부른다(주소기지, 토큰, `${길}/explore/goals/${String(seq)}`, { method: 'PUT', body: JSON.parse(글) as unknown });
-      if (답.status >= 500) throw new Error(`탐색 기록에 서버가 ${String(답.status)} 를 냈다`);
-      // 400 은 다시 보내도 같다. 기록이 변경되면 다시 보낸다
-      if (답.status !== 204) console.error(`[남김] ${String(번호)}번 목표 ${String(seq)} 의 기록을 서버가 받지 않았다(${String(답.status)}): ${JSON.stringify(답.몸)}`);
-      보낸.set(seq, 글);
-      남은.delete(seq);
+    let 실패: unknown;
+    for (const 일 of [...[...남은].map(([seq, 글]) => () => 기록하나(seq, 글)), ...[...남은그림].map(([이름, 그림]) => () => 그림하나(이름, 그림))]) {
+      try {
+        await 일();
+      } catch (e) {
+        if (거절됐나(e)) throw e;
+        실패 ??= e;
+      }
     }
-    for (const [이름, 그림] of [...남은그림]) {
-      const 답 = await fetch(`${주소기지}/api${길}/screenshots?name=${encodeURIComponent(이름)}`, { method: 'POST', headers: { ...인증헤더(토큰), 'content-type': 'application/octet-stream' }, body: new Uint8Array(그림), signal: AbortSignal.timeout(30_000) });
-      if (거절인가(답.status)) throw new Error(`(${String(답.status)}) ${거절글}`);
-      if (답.status >= 500) throw new Error(`그림 업로드에 서버가 ${String(답.status)} 를 냈다`);
-      if (!답.ok) console.error(`[남김] ${String(번호)}번 그림 ${이름} 을 서버가 받지 않았다(${String(답.status)})`);
-      보낸그림.add(이름);
-      남은그림.delete(이름);
-    }
+    if (실패 !== undefined) throw 실패;
   };
-  const 거절됐나 = (e: unknown): boolean => e instanceof Error && e.message.includes('서버가 거절했다');
   return {
     잡기: (seq: number, 짓기: () => 보낼것) => void (지금 = { seq, 짓기 }),
     PC: (읽기: typeof 할당) => void (할당 = 읽기),

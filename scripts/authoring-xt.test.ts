@@ -76,7 +76,20 @@ describe('탐색 단계', () => {
     rmSync(join(트리, '.control-cli'), { recursive: true });
     const r = await 적기('탐색', '의심', 의심());
     expect([r.코드, r.글]).toEqual([0, expect.stringContaining('그림 없이 저장했다')]);
-    expect(줄들()).toEqual([expect.objectContaining({ 그림: null, video: null })]);
+    // 오류를 읽지 못한 것이 "오류 없음"으로 보이면 안 된다
+    expect(줄들()).toEqual([expect.objectContaining({ 그림: null, video: null, errors: '게임 오류를 읽지 못했습니다' })]);
+  });
+
+  it('그사이 게임을 다시 켜 오류 번호가 1 부터 다시 시작해도 이번 오류를 빠뜨리지 않는다', async () => {
+    오류('Exception', '다시 켜기 전 하나');
+    오류('Exception', '다시 켜기 전 둘');
+    await 적기('탐색', '시도', { text: '앞의 것', count: 1, learned: '있다' });
+    오류들 = [];
+    for (const 글 of ['다시 켠 뒤 하나', '다시 켠 뒤 둘']) 오류들.push({ seq: 오류들.length + 1, time: '12:09:00', type: 'Exception', message: 글, stack: '' });
+    await 적기('탐색', '시도', { text: '물약을 샀다', count: 2, learned: '있다' });
+    await 적기('탐색', '의심', 의심());
+    const x = 줄들().at(-1)!;
+    expect(x.t === '의심' && x.errors).toMatch(/다시 켠 뒤 하나[\s\S]*다시 켠 뒤 둘/);
   });
 
   it('받지 않으면 이유를 답하고 파일에 남기지 않는다', async () => {

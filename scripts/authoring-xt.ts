@@ -15,7 +15,7 @@ import { 게임환경 } from './authoring-run3-env.js';
 import { 잡은폰 } from './authoring-run3-game.js';
 import { 조작기록자리 } from './authoring-game-play-log.js';
 import { 폴더인가 } from './authoring-screens-keep-io.js';
-import { type 단계, type 영상, type 줄, 기록길, 기록폴더, 모으기, 받는종류, 상한, 종류들, 줄들읽기, 줄만들기, 확인모으기 } from './authoring-xt-record.js';
+import { type 단계, type 영상, type 오류자리, type 줄, 기록길, 기록폴더, 모으기, 받는종류, 상한, 종류들, 줄들읽기, 줄만들기, 확인모으기 } from './authoring-xt-record.js';
 import { PNG줄이기 } from './authoring-xt-png.js';
 
 /** 에이전트가 세션마다 주는 환경값. 지금 단계와, 재현 확인에서 맡은 의심 번호 */
@@ -25,6 +25,9 @@ export const 번호환경 = 'AUTHORING_XT_SEQS';
 const 방금_ms = 3 * 60_000;
 const 그림기다림_ms = 40_000;
 const 오류기다림_ms = 8_000;
+
+/** 비워 두면 화면에 "없음"으로 보인다. 읽지 못한 것과 오류가 없는 것은 다르다 */
+const 오류못읽음 = '게임 오류를 읽지 못했습니다';
 
 const 이유글 = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 const 안에 = <T>(일: Promise<T>, ms: number): Promise<T> => {
@@ -42,15 +45,15 @@ export function 영상위치(트리: string, 자료: string, 지금 = Date.now()
   return { session: 녹화.세션, at: Math.max(0, Math.round((때 - 녹화.잡은때) / 100) / 10) };
 }
 
-/** 이 의심을 해 본 시도들보다 앞에 읽은 오류 번호(tries 가 0 이면 마지막에 읽은 번호). 그 뒤에 난 오류만 붙인다. 시도를 바로 앞에 적으므로 마지막 줄의 번호를 쓰면 그 시도에서 난 오류가 빠진다 */
-export function 오류시작(줄들: readonly 줄[], tries: number): number {
+/** 이 의심을 해 본 시도들보다 앞에 읽은 오류. 그 뒤에 난 오류만 붙인다. 시도를 바로 앞에 적으므로 마지막 줄의 것을 쓰면 그 시도에서 난 오류가 빠진다 */
+export function 오류시작(줄들: readonly 줄[], tries: number): 오류자리 {
   let 셈 = 0;
   for (let i = 줄들.length - 1; i >= 0; i -= 1) {
     const x = 줄들[i]!;
     if (셈 >= tries && (x.t === '시도' || x.t === '의심') && x.err !== null) return x.err;
     if (x.t === '시도') 셈 += x.count;
   }
-  return 0;
+  return null;
 }
 
 type 게임손 = Pick<Game, 'screenshot' | 'errors'>;
@@ -64,10 +67,14 @@ async function 게임열기(트리: string, env: NodeJS.ProcessEnv, 길?: Link):
   }
 }
 
-async function 오류읽기(게임: 게임손, 부터: number): Promise<{ 마지막: number; 글: string }> {
-  const 답 = await 안에(게임.errors(부터), 오류기다림_ms);
-  const 줄들 = 답.errors.filter((e) => e.type.includes('Exception')).map((e) => `${e.occurredAt ?? e.time} ${e.type} ${e.message}${e.stack === '' ? '' : `\n${e.stack}`}`);
-  return { 마지막: 답.last, 글: 줄들.join('\n') };
+async function 오류읽기(게임: 게임손, 부터: 오류자리): Promise<{ 마지막: 오류자리; 글: string }> {
+  const { errors } = await 안에(게임.errors(0), 오류기다림_ms);
+  const 때 = (e: (typeof errors)[number]): string => e.occurredAt ?? e.time;
+  const 끝 = errors.at(-1);
+  // 그때 읽은 오류가 그대로 있으면 그 뒤 것만, 없으면 게임을 다시 켠 것이라 전부 이번 것이다
+  const 시작 = 부터 !== null && errors.some((e) => e.seq === 부터.seq && 때(e) === 부터.at) ? 부터.seq : 0;
+  const 줄들 = errors.filter((e) => e.seq > 시작 && e.type.includes('Exception')).map((e) => `${때(e)} ${e.type} ${e.message}${e.stack === '' ? '' : `\n${e.stack}`}`);
+  return { 마지막: 끝 === undefined ? null : { seq: 끝.seq, at: 때(끝) }, 글: 줄들.join('\n') };
 }
 
 async function 그림담기(게임: 게임손, 폴더: string): Promise<string> {
@@ -108,14 +115,15 @@ export async function 실행(인자: readonly string[], 트리 = process.cwd(), 
     const 게임 = await 게임열기(트리, env, 길);
     if ('못함' in 게임) {
       if (t !== '시도') 알림.push(`그림 없이 저장했다(${게임.못함})`);
+      if (t === '의심') 덧붙임.errors = 오류못읽음;
     } else {
       if (t !== '확인') {
         try {
-          const 오류 = await 오류읽기(게임, 오류시작(앞줄들, 처음.줄.t === '의심' ? 처음.줄.tries : 0));
+          const 오류 = await 오류읽기(게임, 처음.줄.t === '의심' ? 오류시작(앞줄들, 처음.줄.tries) : null);
           덧붙임.err = 오류.마지막;
           if (t === '의심') Object.assign(덧붙임, { errors: 오류.글 }), 알림.push(오류.글 === '' ? '게임 오류 없음' : '게임 오류를 붙였다');
         } catch (e) {
-          if (t === '의심') Object.assign(덧붙임, { errors: '게임 오류를 읽지 못했습니다' }), 알림.push(`게임 오류를 읽지 못했다(${이유글(e)})`);
+          if (t === '의심') Object.assign(덧붙임, { errors: 오류못읽음 }), 알림.push(`게임 오류를 읽지 못했다(${이유글(e)})`);
         }
       }
       if (t !== '시도') {
