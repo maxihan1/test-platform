@@ -338,7 +338,7 @@ async function 돈다(): Promise<number> {
     }
   };
 
-  console.log(`[작성] 줄을 본다: ${서비스들.join(' · ')} · 동시에 ${켜기.상한}건 · Scout 자리 ${켜기.챗봇}${{ '': '', only: ' · fun QA 측정과 탐색만', none: ' · fun QA 측정과 탐색 빼고' }[켜기.몫]} — 멈추려면 Ctrl+C.`);
+  console.log(`[작성] 줄을 본다: ${서비스들.join(' · ')} · 동시에 ${켜기.상한}건 · Scout 자리 ${켜기.챗봇}${{ '': '', only: ' · fun QA 측정만', none: ' · fun QA 측정 빼고' }[켜기.몫]} — 멈추려면 Ctrl+C.`);
   새줄보기(
     () => 부른다(주소, 토큰, '/auth/me').then((답) => 답.몸),
     도는줄,
