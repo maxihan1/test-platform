@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { 게임자리 } from './authoring-game.js';
 import type { 의심 } from './authoring-xt-record.js';
 
-export interface 목표 { seq: number; angle: string; mapKey: string | null; title: string; how: string; watch: string }
+export interface 목표 { seq: number; angle: string; mapKey: string | null; title: string; how: string; watch: string; /** 그 맵의 마지막 점검이 남긴 칸(§7 `walked`). 맵 점검만 */ walked?: { buildNo: string | null; map: unknown } | null }
 /** 이전 탐색의 결함 의심(§7 `known`). 이번 탐색의 앞 목표에서 적은 것도 같은 형태로 더한다 */
 export interface 알려진것 { title: string; repro: string; verdict: string | null; issueKey: string | null }
 export interface 자리 { 자료: string; 폴더: string }
@@ -39,7 +39,7 @@ export function 탐색글(서비스: string, g: 목표, o: 자리): string {
     `목표: ${g.title}`,
     `탐색 방법: ${g.how}`,
     `볼 것: ${g.watch}`,
-    ...(g.mapKey === null ? [] : [`맵: 게임 지도의 ${g.mapKey}`]),
+    ...(g.mapKey === null ? [] : [`맵: 게임 지도의 ${g.mapKey}. 이 목표는 맵 점검이다. 지침의 8 을 먼저 읽고 그 순서대로 한다. 맵 키는 "${g.mapKey}" 그대로 쓴다.`]),
     '',
     자료줄(o),
     `이전 탐색의 결함 의심과 못 해 본 것은 ${join(o.자료, 알려진파일)} 에 있다. 시작하기 전에 읽는다.`,

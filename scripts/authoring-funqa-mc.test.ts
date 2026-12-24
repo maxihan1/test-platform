@@ -1,7 +1,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, describe, expect, it } from 'vitest';
 
 import { 리포트검사 } from '../apps/admin/src/authoring/funQa.js';
 import type { 시뮬배움 } from '../apps/admin/src/authoring/funQaSim.js';
@@ -10,6 +10,9 @@ import { type 손표본, 몬테실행, 손파일, 손표본읽기, 측정폴더 
 import { type 작전, type 팀결과, 캐릭터작전만들기, 맵시뮬, 몬테씨, 이웃다시찾기, 이웃작전, 탐색값, 틀만들기, 팀휴리스틱팀, 휴리스틱팀 } from './authoring-funqa-sim.js';
 import { type 시간기록, 시간글 } from './authoring-funqa-sim-team.js';
 import { 맵, 설계본, 자료만들기, 자료지우기 } from './authoring-funqa.fixture.js';
+
+// 긴 계산이 이어지면 vitest worker 가 60초 안에 답하지 못해 실행 전체가 "Timeout calling onTaskUpdate" 로 Fail 이 된다. 테스트마다 한 번 쉬어 답할 틈을 준다
+afterEach(() => new Promise<void>((r) => { setImmediate(r); }));
 
 afterAll(자료지우기);
 

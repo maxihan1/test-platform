@@ -18,3 +18,5 @@ export { 길내기 } from './grid.js';
 export * from './simMulti.js';
 export * from './monte.js';
 export * from './simHeuristic.js';
+export * from './mapWalk.js';
+export * from './mapWalkGrid.js';

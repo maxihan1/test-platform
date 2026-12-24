@@ -1,6 +1,7 @@
 // 탐색 한 번의 순서. 목표마다 PC 기다리기 → 탐색 → 마무리 → 재현 확인 → 비교를 하고, 무엇 때문에 종료했는지 정한다 (도메인/탐색적테스트 §3.18 "한 번의 흐름" · "종료하는 때")
 // 판단만 한다. 작업 폴더 · claude · PC · 서버는 authoring-xt-run 이 손으로 넘긴다
 import { type 목표, type 알려진것, type 자리, 마무리글, 비교글, 탐색글, 확인글 } from './authoring-xt-prompt.js';
+import { type 맵, type 맵점검, 맵기록글 } from './authoring-xt-map.js';
 import { type 의심, type 재현, type 줄, type 탐색기록, 모으기, 상한, 자르기, 재현판정, 확인모으기 } from './authoring-xt-record.js';
 
 export type 끝이유 = 'AI' | 'NO_PROGRESS' | 'TIME' | 'STOPPED' | 'LIMIT' | 'NO_PC' | 'ERROR';
@@ -18,6 +19,8 @@ export interface 세션 {
   /** 같은 대화를 PC 없이 잇는다. 5분까지다 */
   잇기(글: string, 단계: '마무리' | '비교', 번호들: readonly number[]): Promise<세션결과>;
   줄들(): 줄[];
+  /** 맵 점검에서 지금까지 걸은 칸과, 이어 걸은 것이면 이전 점검의 칸. 걷지 않았거나 상태 파일이 망가졌으면 null */
+  맵?(): { 지금: 맵점검; 이전: 맵 | null } | null;
   /** 더 쓰지 않는다. 다음 세션이 이 폴더와 대화를 열 수 없게 잠근다 */
   잠그기(): Promise<void>;
 }
@@ -27,6 +30,8 @@ export interface 목표기록 {
   status: 'EXPLORING' | 'CHECKING' | 'DONE' | 'SKIPPED';
   endReason?: 끝이유;
   tried: 탐색기록['tried']; notTried: 탐색기록['notTried']; questions: string[];
+  /** 맵 점검만. 보내지 않으면 서버에 이전 값이 남는다 */
+  map?: 맵;
   findings: (Omit<의심, '그림'> & { repro: 재현 })[];
 }
 export interface 보낼것 { 기록: 목표기록; 그림들: { 이름: string; 세션: 세션; 파일: string }[] }
@@ -34,7 +39,7 @@ export interface 보낼것 { 기록: 목표기록; 그림들: { 이름: string; 
 export interface 흐름손 {
   서비스: string;
   /** 작업 폴더를 만든다. 만들지 못하면 던진다 */
-  열기(종류: '탐색' | '확인', 앞의심들: readonly 알려진것[]): Promise<세션>;
+  열기(종류: '탐색' | '확인', 앞의심들: readonly 알려진것[], g: 목표): Promise<세션>;
   /** 빈 PC 를 `남은_ms` 까지 기다린다. 없으면 거짓이다. 중단하면 바로 참이다(부르는 쪽이 중단부터 본다). `바로` 면 쉬지 않고 한 번 먼저 본다 */
   빈PC기다리기(남은_ms: number, 바로: boolean): Promise<boolean>;
   멈췄나(): boolean;
@@ -109,7 +114,17 @@ async function 목표하나(손: 흐름손, g: 목표, 표지: (글: string) => 
       if (r.그림 !== null) 그림들.push({ 이름: `${머리}-r.png`, 세션: 확인!, 파일: r.그림 });
       return { ...f, repro: r.재현 };
     });
-    return { 기록: { status, ...(endReason === undefined ? {} : { endReason }), tried: 모은.tried, notTried: 모은.notTried, questions: 모은.questions, findings }, 그림들 };
+    const 걸은 = 탐색.맵?.() ?? null;
+    // 걷지 못한 칸은 세션이 종료된 뒤에 적는다. 걷는 도중에는 곧 걸을 칸이다
+    const 글 = 걸은 === null ? null : 맵기록글(걸은.지금, 걸은.이전, endReason === undefined ? null : endReason === 'TIME' ? '60분 안에 다 걷지 못했습니다' : '탐색이 종료될 때까지 걷지 못했습니다', endReason !== 'AI', findings.flatMap((f) => (f.pos === null ? [] : [f.pos])));
+    return {
+      기록: {
+        status, ...(endReason === undefined ? {} : { endReason }),
+        tried: [...(글 === null ? [] : [글.시도]), ...모은.tried].slice(0, 상한.시도), notTried: [...(글?.못해본것 ?? []), ...모은.notTried].slice(0, 상한.못해본것),
+        questions: 모은.questions, ...(걸은 === null ? {} : { map: 걸은.지금.map }), findings,
+      },
+      그림들,
+    };
   };
   const 마치기 = async (끝: 끝이유, 왜: string, 전체?: 전체끝) => {
     endReason = 끝;
@@ -126,7 +141,7 @@ async function 목표하나(손: 흐름손, g: 목표, 표지: (글: string) => 
 
   try {
     await 손.단계(표지('작업 폴더를 만드는 중'));
-    탐색 = await 손.열기('탐색', 앞의심들);
+    탐색 = await 손.열기('탐색', 앞의심들, g);
   } catch (e) {
     status = 'SKIPPED';
     return 마치기('ERROR', 이유글(e));
@@ -165,7 +180,7 @@ async function 목표하나(손: 흐름손, g: 목표, 표지: (글: string) => 
   let c: { 끝: 끝이유; 왜: string };
   try {
     await 손.단계(표지('재현 확인을 준비하는 중'));
-    확인 = await 손.열기('확인', []);
+    확인 = await 손.열기('확인', [], g);
     c = await 플레이하기(손, 확인, 확인글(손.서비스, 맡을것, 확인.자리), '확인', 번호들, false, 표지);
   } catch (e) {
     c = { 끝: 'ERROR', 왜: 이유글(e) };
