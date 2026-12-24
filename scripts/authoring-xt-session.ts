@@ -31,7 +31,8 @@ import type { 서비스설정 } from './authoring-token.js';
 import { 넘긴세션, 세션번호, 흐름풀기 } from './authoring-usage.js';
 import { 단계환경, 번호환경 } from './authoring-xt.js';
 import type { 끝이유, 세션, 세션결과 } from './authoring-xt-flow.js';
-import { type 알려진것, 알려진글, 알려진파일 } from './authoring-xt-prompt.js';
+import { type 맵, 맵목표쓰기, 맵읽기, 이어걸을맵 } from './authoring-xt-map.js';
+import { type 목표, type 알려진것, 알려진글, 알려진파일 } from './authoring-xt-prompt.js';
 import { type 단계, 기록폴더, 모으기, 줄들읽기 } from './authoring-xt-record.js';
 
 export interface 한도들 { 세션_ms: number; 잇기_ms: number; 신호_ms: number; /** 종료하라는 답을 받고도 AI 가 계속하면 이만큼 뒤에 끊는다 */ 그만유예_ms: number; /** 반납하기 전에 서버에 알리기를 기다리는 시간. 서버가 답하지 않아도 PC 는 반납한다 */ 알림_ms: number }
@@ -61,7 +62,7 @@ export interface 한세션 extends 세션 {
 export interface 세션입력 {
   주소기지: string; 토큰: string; 서비스: string; 것: 집은것; 판: 판; 자식: 계정 | null; 설정: 서비스설정; 폴더: string;
   /** 이 요청의 세션 폴더들을 두는 곳 · 그 안의 몇 번째 세션 */
-  바탕: string; 순번: number; 기준: string; 종류: '탐색' | '확인'; 비밀: readonly string[];
+  바탕: string; 순번: number; 기준: string; 종류: '탐색' | '확인'; 목표: 목표; 비밀: readonly string[];
   누적: ReturnType<typeof 진척누적기>; 모니터손: ReturnType<typeof 모니터>; 박동: 박동;
   /** 서버에 먼저 알리고 PC 를 반납한다. 신호를 받고 꺼질 때도 같은 것을 부른다 */
   반납: () => Promise<void>;
@@ -113,13 +114,20 @@ export async function 세션만들기(o: 세션입력): Promise<한세션> {
     mkdirSync(join(자리.자료, 이름), { mode: 0o700 });
     if (자식 !== null) chownSync(join(자리.자료, 이름), 자식.uid, 자식.gid);
   };
+  const 맵목표 = o.종류 === '탐색' && o.목표.mapKey !== null;
+  let 이전맵: 맵 | null = null;
   try {
     await 게임준비({ ...서버, 번호: 것.id }, 자리.자료);
     await 가이드받기(서버, o.서비스, 것.id, 자리.자료, (변환, 폴더) => 친다(변환.명령, 변환.인자, 폴더, undefined, 120_000, 자식 === null ? {} : { ...자식, env: 자식빈환경({ HOME: 자리.집, TMPDIR: 자리.임시 }) }), 자식);
     // 이전 작성이 남긴 것을 읽기만 한다. 탐색이 쓴 도우미는 다음 작성에도, 재현 확인 세션에도 넘기지 않는다
     도우미가져오기({ 바탕: 판.게임바탕, 접두사: o.서비스, 트리: 자리.트리, 폴더: o.폴더 }, 자식);
-    게임파일가져오기({ 바탕: 판.게임바탕, 접두사: o.서비스, 자료: 자리.자료 }, await 빌드이름기다리기(자리.자료, 화면), 자식);
+    const 빌드 = await 빌드이름기다리기(자리.자료, 화면);
+    게임파일가져오기({ 바탕: 판.게임바탕, 접두사: o.서비스, 자료: 자리.자료 }, 빌드, 자식);
     새폴더(기록폴더);
+    if (맵목표) {
+      이전맵 = 이어걸을맵(o.목표.walked, 빌드);
+      맵목표쓰기(자리.자료, o.목표.mapKey!, 이전맵, 자식);
+    }
     if (o.종류 === '탐색') writeFileSync(join(자리.자료, 알려진파일), 알려진글(o.알려진.known, o.알려진.notTried), { flag: 'wx' });
     const 가림 = 먼저가리기(것.id, [], 자리, null, o.비밀);
     if ('사유' in 가림) throw new Error(가림.사유);
@@ -196,6 +204,10 @@ export async function 세션만들기(o: 세션입력): Promise<한세션> {
   return {
     자리: { 자료: 자리.자료, 폴더: o.폴더 },
     줄들, 할당,
+    맵: () => {
+      const 지금 = 맵목표 ? 맵읽기(자리.자료) : null;
+      return 지금 === null ? null : { 지금, 이전: 이전맵 };
+    },
     팜: () => ({ 부르기: fetch, 주소: 팜주소(PC자리), 토큰: 잡은폰토큰(화면, 자리.자료) }),
     플레이: async (글, 종류, 번호들) => {
       반납함 = false;

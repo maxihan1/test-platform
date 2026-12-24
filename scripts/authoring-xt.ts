@@ -16,6 +16,7 @@ import { 잡은폰 } from './authoring-run3-game.js';
 import { 조작기록자리 } from './authoring-game-play-log.js';
 import { 폴더인가 } from './authoring-screens-keep-io.js';
 import { type 단계, type 영상, type 오류자리, type 줄, 기록길, 기록폴더, 모으기, 받는종류, 상한, 종류들, 줄들읽기, 줄만들기, 확인모으기 } from './authoring-xt-record.js';
+import { 걸을칸남음 } from './authoring-xt-map.js';
 import { PNG줄이기 } from './authoring-xt-png.js';
 
 /** 에이전트가 세션마다 주는 환경값. 지금 단계와, 재현 확인에서 맡은 의심 번호 */
@@ -101,8 +102,8 @@ export async function 실행(인자: readonly string[], 트리 = process.cwd(), 
   } catch (e) {
     return 거절(`JSON 을 읽지 못했다: ${이유글(e)}`);
   }
-  // 영상 위치 · 그림 · 오류는 명령이 붙인다. AI 가 준 값은 쓰지 않는다
-  const 입력값 = typeof 받은 === 'object' && 받은 !== null && !Array.isArray(받은) ? { ...받은, video: null, 그림: null, err: null, errors: null } : 받은;
+  // 영상 위치 · 그림 · 오류와, 맵 점검에서 걸을 칸이 남았는지는 명령이 붙인다. AI 가 준 값은 쓰지 않는다
+  const 입력값 = typeof 받은 === 'object' && 받은 !== null && !Array.isArray(받은) ? { ...받은, video: null, 그림: null, err: null, errors: null, 칸남음: 걸을칸남음(자료) } : 받은;
   const 처음 = 줄만들기(t, 입력값, 비밀들);
   if ('이유' in 처음) return 거절(처음.이유);
   const 앞줄들 = 줄들읽기(자료, 비밀들);

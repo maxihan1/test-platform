@@ -41,8 +41,7 @@ const 기본곁: 곁 = { 띄우기: 진짜띄우기, 한도: 기본한도, 쉬�
 /** 신호를 받고 꺼질 때. 컨테이너는 10초 뒤 강제로 꺼진다 */
 const 꺼질때기다림_ms = 4_000;
 
-type 목표칸 = 목표 & { walked?: unknown };
-interface 할것 { goals: 목표칸[]; known: 알려진것[]; notTried: { goal: string; text: string; why: string }[] }
+interface 할것 { goals: 목표[]; known: 알려진것[]; notTried: { goal: string; text: string; why: string }[] }
 function 할것읽기(몸: unknown): 할것 | null {
   const v = 몸 as Partial<할것> | null;
   return Array.isArray(v?.goals) && v.goals.length > 0 && Array.isArray(v.known) && Array.isArray(v.notTried) ? (v as 할것) : null;
@@ -121,10 +120,10 @@ async function 한건(주소기지: string, 토큰: string, 서비스: string, �
         console.error(`[남김] ${String(것.id)}번 단계 글을 못 올렸다: ${e instanceof Error ? e.message : String(e)}`);
       })),
       목표잡기: 보냄.잡기, 보내기: 보냄.보내기,
-      열기: async (종류, 앞의심들) => {
+      열기: async (종류, 앞의심들, g) => {
         순번 += 1;
         const s = await 세션만들기({
-          주소기지, 토큰, 서비스, 것, 판, 자식, 설정, 폴더: (설정.폴더 as { 폴더: string }).폴더, 바탕: 뿌리, 순번, 기준: 메인.sha, 종류, 비밀, 누적, 모니터손, 박동, 반납,
+          주소기지, 토큰, 서비스, 것, 판, 자식, 설정, 폴더: (설정.폴더 as { 폴더: string }).폴더, 바탕: 뿌리, 순번, 기준: 메인.sha, 종류, 목표: g, 비밀, 누적, 모니터손, 박동, 반납,
           알려진: { known: [...앞의심들, ...할.known], notTried: 할.notTried }, 멈췄나, 낸것: (글) => void 낸것들.push(글), 곁: { 띄우기: 곁.띄우기, 한도: 곁.한도 },
         }).catch((e: unknown) => {
           // 이 글이 확인하지 못한 결함 의심의 이유로 화면에 보인다

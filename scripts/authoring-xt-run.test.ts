@@ -9,6 +9,7 @@ import { 멈춤 } from './authoring-io.js';
 import { 보관훑기 } from './authoring-keeping.js';
 import { type 각본, type 가짜팜, AI자리, 가져온것, 모든파일, 비밀들, 서버열기, 의심값, 저장소만들기, 팜열기 } from './authoring-xt.fixture.js';
 import type { 목표기록 } from './authoring-xt-flow.js';
+import { type 맵, 맵상태열기 } from './authoring-xt-map.js';
 import { type 곁, 탐색한건처리 } from './authoring-xt-run.js';
 import { type 띄울것, 기본한도, 사용량만 } from './authoring-xt-session.js';
 import * as 규칙 from './authoring-rules.js';
@@ -31,12 +32,12 @@ describe('탐색한건처리', { timeout: 60_000 }, () => {
   let 받은몸: string[] = [];
   let 로그: string[] = [];
   let 띄운: 띄울것[] = [];
-  let 상태 = { 중단: false, 기록막힘: false, 목표수: 1, 못받는목표: 0, 사용량: null as unknown };
+  let 상태 = { 중단: false, 기록막힘: false, 목표수: 1, 못받는목표: 0, 사용량: null as unknown, 맵목표: null as object | null };
   let 나감: number[] = [];
 
   beforeEach(async () => {
     [일, 보낸, 끝, 받은몸, 로그, 띄운, 나감] = [[], new Map(), [], [], [], [], []];
-    상태 = { 중단: false, 기록막힘: false, 목표수: 1, 못받는목표: 0, 사용량: null };
+    상태 = { 중단: false, 기록막힘: false, 목표수: 1, 못받는목표: 0, 사용량: null, 맵목표: null };
     곳 = 저장소만들기('GAM', 'gam');
     팜 = await 팜열기((글) => 일.push(글));
     관리 = await 서버열기((method, url, 몸) => {
@@ -51,7 +52,7 @@ describe('탐색한건처리', { timeout: 60_000 }, () => {
         일.push(`기록 ${할당[1]!} ${b.status} ${b.held ? '할당함' : '할당 안 함'}`);
         return { status: 204 };
       }
-      if (길 === '/explore') return { status: 200, body: { goals: Array.from({ length: 상태.목표수 }, (_, i) => 목표(i + 1)), known: [{ title: '예전 의심', basis: 'PRD', repro: 'REPRODUCED', verdict: 'ASK', issueKey: 'GAM-1' }], notTried: [] } };
+      if (길 === '/explore') return { status: 200, body: { goals: Array.from({ length: 상태.목표수 }, (_, i) => ({ ...목표(i + 1), ...상태.맵목표 })), known: [{ title: '예전 의심', basis: 'PRD', repro: 'REPRODUCED', verdict: 'ASK', issueKey: 'GAM-1' }], notTried: [] } };
       const 앱 = { app: `${관리.주소}/api/builds/3/apk?sig=1`, token: 'pat_farm-token-1' };
       if (길 === '/game-screen') return { status: 200, body: { screen: null, reason: 'PC 게임은 작성 AI 가 PC 에서 읽는다', game: { url: `${팜.주소}/wd/hub`, ...앱 } } };
       if (길 === '/app-link') return { status: 200, body: { ...앱, buildNo: '1.0' } };
@@ -269,6 +270,89 @@ describe('탐색한건처리', { timeout: 60_000 }, () => {
     expect(끝).toEqual([{ status: 'DONE' }]);
     // 일부러 끊은 세션은 끊김으로 세지 않는다
     expect(상태.사용량).toMatchObject({ partial: false });
+  });
+
+  describe('맵 점검', () => {
+    const 이전: 맵 = { origin: [0, 0], size: [4, 1], cell: 1, cells: '1334' };
+    const 맵목표 = (walked: unknown = { buildNo: '1.0', map: 이전 }) => ({ angle: 'MAP', mapKey: 'stage:A', title: '가 맵 점검', walked });
+    /** 걷기 명령이 하는 일. 그 칸들을 걸은 것으로 남긴다 */
+    const 걷기 = (자료: string, ...칸: number[]) => {
+      const r = 맵상태열기(자료, 'stage:A');
+      if (typeof r === 'string') throw new Error(r);
+      for (const k of 칸) r.상태.칸[k] = 1;
+      r.남기기();
+      return [...r.상태.칸].join('');
+    };
+    const 없음다섯 = async (적기: (명령: string, 값: unknown) => Promise<string>) => {
+      const 답 = [];
+      for (let i = 0; i < 5; i += 1) 답.push(await 적기('시도', { text: `다시 가 봤다 ${String(i)}`, count: 1, learned: '없음' }));
+      return 답.some((x) => x.includes('이 목표를 종료한다'));
+    };
+
+    it('이전 점검에서 이어 걸은 칸과 계산한 칸 수를 신호마다 보내고, 지시문이 맵 점검 절을 가리킨다', async () => {
+      상태.맵목표 = 맵목표();
+      await 실행({
+        탐색: async (ai) => {
+          ai.할당();
+          expect(걷기(ai.o.자료, 1)).toBe('1134');
+          await ai.적기('의심', 의심값('끼임', { pos: [1.5, 0.5] }));
+          await 잠깐();
+        },
+      });
+      expect(띄운[0]!.글).toContain('지침의 8 을 먼저 읽고');
+      expect(띄운[0]!.글).toContain('맵 키는 "stage:A" 그대로');
+      const 도중 = 보낸.get(1)!.find((b) => b.held && b.map !== undefined)!;
+      expect(도중).toMatchObject({ map: { ...이전, cells: '1134' }, notTried: [] });
+      expect(마지막()).toMatchObject({
+        status: 'DONE', map: { ...이전, cells: '1134' }, findings: [{ pos: [1.5, 0.5] }], notTried: [{ text: '걷지 못한 칸 1칸', why: '탐색이 종료될 때까지 걷지 못했습니다' }],
+        tried: [{ text: '맵을 걸었다. 갈 수 있는 칸 4칸 가운데 2칸을 걸었다. 이번 탐색에서 걸은 것은 1칸이고 나머지는 이전 점검에서 걸었다. 세 번 걸어도 닿지 못한 칸은 1칸이다', count: 1 }],
+      });
+    });
+
+    it('상태 파일이 망가지면 맵만 빼고, 해 본 것과 결함 의심은 보낸다', async () => {
+      상태.맵목표 = 맵목표();
+      await 실행({
+        탐색: async (ai) => {
+          ai.할당();
+          걷기(ai.o.자료, 1);
+          await ai.적기('시도', { text: '모서리로 다시 갔다', count: 2, learned: '끼었다' });
+          await ai.적기('의심', 의심값('끼임'));
+          writeFileSync(join(ai.o.자료, 'xt', 'map-state.json'), '{"map":{"origin":[0,0],"size":[4,1],"cell":1,"cells":"9999"}}');
+          await 잠깐();
+        },
+      });
+      expect(마지막()).toMatchObject({ status: 'DONE', tried: [{ text: '모서리로 다시 갔다 (알게 된 것: 끼었다)', count: 2 }], findings: [{ title: '끼임 제목' }] });
+      expect(마지막()).not.toHaveProperty('map');
+    });
+
+    it('걸을 칸이 남아 있으면 "없음" 다섯 번으로 종료하지 않고, 다 걸은 뒤에는 종료한다', async () => {
+      상태.맵목표 = 맵목표();
+      상태.목표수 = 2;
+      let 번 = 0;
+      await 실행({
+        탐색: async (ai) => {
+          ai.할당();
+          if ((번 += 1) === 1) {
+            expect(await 없음다섯(ai.적기)).toBe(false);
+            // 다 걸은 순간에도 바로 종료하지 않는다. 이상한 자리를 다시 가 봐야 한다
+            걷기(ai.o.자료, 1, 2);
+            expect(await ai.적기('시도', { text: '이상한 자리에 다시 갔다', count: 1, learned: '없음' })).not.toContain('종료');
+            return void (await 잠깐(200));
+          }
+          걷기(ai.o.자료, 1, 2);
+          expect(await 없음다섯(ai.적기)).toBe(true);
+          await ai.끊길때까지();
+        },
+      }, {}, { 그만유예_ms: 60 });
+      expect([마지막(1).endReason, 마지막(2).endReason]).toEqual(['AI', 'NO_PROGRESS']);
+    });
+
+    it('빌드가 다르면 이전 점검의 칸을 넘기지 않는다', async () => {
+      상태.맵목표 = 맵목표({ buildNo: '0.9', map: 이전 });
+      await 실행({ 탐색: async (ai) => { ai.할당(); expect(맵상태열기(ai.o.자료, 'stage:A')).toContain('맵 훑기 파일이 없다'); } });
+      expect(마지막()).toMatchObject({ status: 'DONE', tried: [] });
+      expect(마지막()).not.toHaveProperty('map');
+    });
   });
 
   it('Claude 한도에 걸리면 STOPPED LIMIT 로 닫고 다음 목표를 시작하지 않는다', async () => {

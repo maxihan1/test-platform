@@ -32,7 +32,7 @@ interface 의심줄 {
   tries: number; hits: number; values: { at: string; text: string }[]; errors: string | null; pos: [number, number] | null; video: 영상; 그림: string | null; err: 오류자리;
 }
 export type 줄 =
-  | { t: '시도'; text: string; count: number; learned: string; err: 오류자리 }
+  | { t: '시도'; text: string; count: number; learned: string; err: 오류자리; 칸남음?: true }
   | 의심줄
   | { t: '못해본것'; text: string; why: string }
   | { t: '질문'; text: string }
@@ -97,7 +97,7 @@ export function 줄만들기(t: 종류, 입력: unknown, 비밀들: readonly str
     const text = 글(v.text, 'text', 없음인가(learned) ? 상한.글 : 상한.글 - [...알게된글(learned)].length);
     const count = 횟수(v.count);
     if (count === null) return { 이유: 'count 는 해 본 횟수다(1 이상의 정수)' };
-    return 빈것({ text, 'learned(알게 된 것이 없으면 "없음")': learned }) ?? 됐다({ t, text, count, learned, err });
+    return 빈것({ text, 'learned(알게 된 것이 없으면 "없음")': learned }) ?? 됐다({ t, text, count, learned, err, ...(v.칸남음 === true ? { 칸남음: true as const } : {}) });
   }
   if (t === '못해본것') {
     const [text, why] = [글(v.text, 'text', 상한.글), 글(v.why, 'why', 상한.글)];
@@ -173,7 +173,9 @@ export function 모으기(줄들: readonly 줄[]): 탐색기록 {
   let 이어진없음 = 0;
   for (const x of 줄들) {
     if (x.t === '시도') {
-      이어진없음 = 없음인가(x.learned) ? 이어진없음 + 1 : 0;
+      // 맵 점검에서 걸을 칸이 남은 동안에 적은 "없음"은 세지 않는다. 세면 다 걷기 전에 종료하거나, 다 걸은 순간 이상한 자리를 다시 가 보지 못하고 종료한다
+      if (!없음인가(x.learned)) 이어진없음 = 0;
+      else if (x.칸남음 !== true) 이어진없음 += 1;
       if (이어진없음 >= 없음한도) r.그만 = true;
       if (r.tried.length < 상한.시도) r.tried.push({ text: 없음인가(x.learned) ? x.text : `${x.text}${알게된글(x.learned)}`, count: x.count });
     } else if (x.t === '의심') {

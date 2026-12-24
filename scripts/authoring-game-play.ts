@@ -17,6 +17,7 @@ import { 끝에멈추기, 풀기 } from './authoring-game-play-freeze.js';
 import { 기록남기기, 덧줄, 몇줄 } from './authoring-game-play-log.js';
 import { 간격정하기, 찍기시작 } from './authoring-game-play-shots.js';
 import { 세기시작, 지도글 } from './authoring-game-play-spawns.js';
+import { 맵걷기준비 } from './authoring-game-play-map.js';
 import { 막힘글 } from './authoring-game-play-gate.js';
 import { 장면심기검사, 장면읽기 as 장면한도읽기, 플레이곳들 } from './authoring-game-plant-gate.js';
 import { 시간재기 } from './authoring-game-play-time.js';
@@ -33,6 +34,8 @@ import { 비밀가리기 } from './authoring-reverse.js';
 
 /** 보낸 명령의 답을 기다리는 한도 — 팜이 명령 하나를 20초 안에 끊는다. 답 전에 거두면 늦게 닿은 누르기가 눌린 채 남는다 */
 const 답기다림ms = 20_000;
+/** 맵을 걷는 동안의 도중 화면 간격(초). 7분을 걷고, 화면을 읽는 만큼 걷기가 느려진다 */
+const 맵화면초 = 30;
 
 const 이유 = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 const 쉼 = (ms: number): Promise<void> => new Promise((깨운다) => setTimeout(깨운다, ms));
@@ -238,7 +241,12 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     console.error(`[조작 도우미] ${펀}`);
     return 2;
   }
-  const 함수 = 펀 !== null ? 펀.함수(것.함수) : 따라감 === undefined ? 것.함수 : 순서대로함수(것.함수, 막!.따라갈!, 따라감);
+  const 맵 = 것.맵 === undefined ? null : 자료 === undefined ? '자료 폴더가 없어 --map 을 쓸 수 없다' : 맵걷기준비(자료, 것.맵, 초 * 1000);
+  if (typeof 맵 === 'string') {
+    console.error(`[맵 걷기] ${맵}`);
+    return 2;
+  }
+  const 함수 = 맵 !== null ? 맵.함수(것.함수) : 펀 !== null ? 펀.함수(것.함수) : 따라감 === undefined ? 것.함수 : 순서대로함수(것.함수, 막!.따라갈!, 따라감);
   let r: 조작결과;
   // 셸이 한도에서 끊으면 SIGTERM 이 온다 — 눌러 둔 입력을 놓고 끝낸다
   const 끊기 = new AbortController();
@@ -246,7 +254,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
   process.once('SIGTERM', 끊음);
   process.once('SIGINT', 끊음);
   try {
-    r = await 돌린다(링크, 함수, 환경, 초 * 1000, 끊기.signal, { 도중화면ms: (것.화면초 ?? 기본화면초) * 1000, 멈춤: 것.멈춤 || 펀 !== null, 자료, 판장면멈춤: true, 부름: 부름글(이름, 넘길), ...(막 === null ? {} : { 볼: 막 }) });
+    r = await 돌린다(링크, 함수, 환경, 초 * 1000, 끊기.signal, { 도중화면ms: (것.화면초 ?? (맵 === null ? 기본화면초 : 맵화면초)) * 1000, 멈춤: 것.멈춤 || 펀 !== null, 자료, 판장면멈춤: true, 부름: 부름글(이름, 넘길), ...(막 === null ? {} : { 볼: 막 }) });
   } catch (e) {
     console.error(`[조작 도우미] 게임에 못 붙었다 — ${비밀가리기(이유(e), 비밀들)}`);
     return 2;
@@ -256,6 +264,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
   }
   if (따라감 !== undefined) r.따라감 = 따라감;
   const 펀끝 = 펀?.남기기();
+  const 맵끝 = 맵?.남기기() ?? [];
   if ((심기?.못만듦.length ?? 0) > 0) r.심기지도못만듦 = 심기!.못만듦;
   판에치트달기(자료, r);
   const 기록 = 기록남기기(자료, 이름, 넘길, r, 비밀들);
@@ -265,6 +274,7 @@ export async function 실행(인자: string[], 트리 = process.cwd(), env: Node
     ...(r.멈춤 === undefined || 막 === null || 막.곳 === undefined ? [] : 곳맵줄(지도줄, 막.곳)),
     ...(r.오류 === undefined ? [] : [`오류: ${r.오류}`]),
     ...(펀 === null ? [] : [펀끝 === null ? 'fun QA 플레이 기록 없음 — 게임에 못 들어갔다. 판 함수가 그 맵 · 인원 · 캐릭터 · 설치물로 들어가는지 본다' : 펀끝 === undefined ? 'fun QA 플레이 이어 하기 — 판이 끝나지 않았다. 같은 명령을 다시 부르면 이어 한다' : `fun QA 플레이 끝 — ${펀끝}`]),
+    ...맵끝,
     ...몇줄('게임 로그', r.로그),
     ...몇줄('게임 오류', r.게임오류),
     ...몇줄('알림', r.알림),

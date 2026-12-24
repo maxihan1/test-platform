@@ -1,11 +1,16 @@
 // 탐색 처리(authoring-xt-run)를 진짜 서버 라우트와 맞물려 실행한다. 에이전트 토큰으로 가져가기부터 finish 까지 실제 HTTP 이고, 끝난 뒤 화면이 읽는 내용이 세션이 적은 것과 같은지 본다 (도메인/탐색적테스트 §7 "작성 에이전트")
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { 탐색재료 } from '../apps/admin/src/explore/material.js';
 import { 탐색차리기, type 탐색차림 } from '../apps/admin/src/explore/dbFixture.js';
+import { 가짜맵 } from '../packages/kit/src/gameplay/mapWalkFake.js';
+import { 훑기파일 } from './authoring-game-nav-file.js';
+import { 실행 as 조작실행 } from './authoring-game-play.js';
 import { 부른다 } from './authoring-io.js';
 import type { 집은것 } from './authoring-rules.js';
 import { type 각본, type 가짜팜, AI자리, 의심값, 저장소만들기, 팜열기 } from './authoring-xt.fixture.js';
@@ -40,12 +45,13 @@ describe.skipIf(연결 === undefined)('탐색 처리와 서버 통로', { timeou
     토큰 = await 것.토큰();
     for (const k of ['log', 'error'] as const) vi.spyOn(console, k).mockImplementation(() => undefined);
   });
+  const 빌드넣기 = (이름: string) => 것.하나(`INSERT INTO app_build (service_id, env, build_no, file_path, uploaded_by) VALUES ($1, 'qa', $2, '/tmp/xve.zip', 'xve') RETURNING id`, [것.앱.내것, 이름]);
   const 빌드삭제 = () => 것.pool.query('DELETE FROM app_build WHERE service_id = $1', [것.앱.내것]);
   beforeEach(async () => {
     일.length = 0;
     await 것.비우기();
     await 빌드삭제();
-    await 것.하나(`INSERT INTO app_build (service_id, env, build_no, file_path, uploaded_by) VALUES ($1, 'qa', '2.1.3', '/tmp/xve.zip', 'xve') RETURNING id`, [것.앱.내것]);
+    await 빌드넣기('2.1.3');
   });
   afterAll(async () => {
     await 것.비우기();
@@ -144,5 +150,65 @@ describe.skipIf(연결 === undefined)('탐색 처리와 서버 통로', { timeou
     const id = await 것.시작([await 것.목표넣기('첫째')]);
     await 실행(await 가져가기(), { 탐색: async () => { throw new Error('띄우면 안 된다'); } });
     expect(await 것.상세(id)).toMatchObject({ status: 'FAILED', error: expect.stringContaining('실행한 목표가 모두 오류로 종료되었습니다'), goals: [{ status: 'SKIPPED', endReason: 'ERROR' }] });
+  });
+
+  it('맵 점검. 걷다 만 칸이 결과 화면 · 다음 후보의 재료 · 다음 탐색으로 이어지고, 빌드가 다르면 처음부터 걷는다', { timeout: 120_000 }, async () => {
+    const 곳 = 'stage:Winter';
+    await 것.pool.query(`INSERT INTO game_element (service_id, kind, key, name, learned) VALUES ($1, 'STAGE', $2, '소심한 눈사람', $3)`, [것.앱.내것, 곳, JSON.stringify({ text: '첫 맵', belief: 'CONFIRMED', data: { 맵: { 걷기: { 값: [[0, 0]] } } } })]);
+    const 줄들 = ['#'.repeat(12), ...Array.from({ length: 4 }, () => `#${'.'.repeat(10)}#`), '#'.repeat(12)];
+    const 전체 = 40;
+    /** 맵 목표 하나로 탐색을 끝까지 실행한다. AI 자리에서는 진짜 걷기 명령을 부른다. 돌려주는 것은 이번에 밟은 칸과 결과 화면의 응답이다 */
+    const 점검 = async (훑기: boolean, 초: string) => {
+      const g = 가짜맵(줄들, { 속도: 12, 왕복_ms: 1, 원점: [-1, 3] });
+      const id = await 것.시작([await 것.목표넣기('소심한 눈사람 맵 점검', { angle: 'MAP', mapKey: 곳 })]);
+      let 글 = '';
+      const 찍기 = vi.mocked(console.log);
+      await 실행(await 가져가기(), {
+        탐색: async (ai) => {
+          ai.할당();
+          writeFileSync(join(ai.o.트리, 'tests', 'xve', 'helpers', 'walk.helper.ts'), 'export const 손 = () => globalThis.맵손;\n');
+          (globalThis as { 맵손?: unknown }).맵손 = g.손;
+          if (훑기) {
+            const { 최소i, 최소j, 너비, 칸 } = g.상태();
+            const 칸들 = (v: number) => [...칸].flatMap((x, k) => (x === v ? [[최소i + (k % 너비), 최소j + Math.floor(k / 너비)]] : []));
+            mkdirSync(join(ai.o.자료, 'game-nav'));
+            writeFileSync(훑기파일(ai.o.자료, 곳), JSON.stringify({ 곳, 칸크기: 1, 열림: 칸들(3), 막힘: 칸들(2), 끊김: false, 못심음: [], 캐릭터: '/P', 때: '' }));
+          }
+          찍기.mockClear();
+          const 게임 = (async (c: { cmd: string }) => (c.cmd === 'ping' ? { ok: true, app: 'g', version: '1' } : c.cmd === 'timescale-get' ? { ok: true, timeScale: 1 } : c.cmd === 'screenshot' ? { ok: true, jpg: '' } : { ok: true, last: 0, logs: [], errors: [], events: [] })) as never;
+          expect(await 조작실행(['xve', 'walk', '손', '--map', 곳, '--max', 초], ai.o.트리, ai.o.환경 as NodeJS.ProcessEnv, 게임)).toBe(0);
+          글 = 찍기.mock.calls.map((x) => String(x[0])).join('\n');
+        },
+      });
+      const 재료 = (await 탐색재료(0, 것.앱.내것, 'EXPLORE_GOALS', {})) as { input: { maps: { unwalked: number }[] } };
+      return { 글, 밟은: g.것.밟은.size, 목표: (await 것.상세(id)).goals[0]!, 남은: 재료.input.maps[0]!.unwalked };
+    };
+    const 셈 = (cells: string, c: string) => cells.split(c).length - 1;
+    try {
+      const 처음 = await 점검(true, '3');
+      expect(처음.글).toContain('같은 명령을 바로 다시 부른다');
+      const 칸 = 처음.목표.map!.cells;
+      expect(처음.목표).toMatchObject({ status: 'DONE', endReason: 'AI', map: { origin: [-1, 3], size: [12, 6], cell: 1 } });
+      expect([셈(칸, '1') + 셈(칸, '3'), 셈(칸, '1') > 5, 셈(칸, '3') > 5]).toEqual([전체, true, true]);
+      expect(처음.남은).toBe(셈(칸, '3'));
+      expect(처음.목표.notTried).toEqual([{ text: `걷지 못한 칸 ${String(처음.남은)}칸`, why: '탐색이 종료될 때까지 걷지 못했습니다' }]);
+
+      // 같은 빌드. 훑지 않고 남은 칸만 걷는다
+      const 이어 = await 점검(false, '60');
+      expect(이어.글).toContain('맵을 다 걸었다. 이상한 자리가 없다');
+      expect(이어.글).toContain(`(이번에 ${String(처음.남은)})`);
+      expect([셈(이어.목표.map!.cells, '1'), 이어.남은]).toEqual([전체, 0]);
+
+      // 다 걸은 맵은 다음에 처음부터 걷는다
+      expect((await 점검(true, '3')).남은).toBeGreaterThan(5);
+
+      // 걷지 못한 칸이 남았어도 빌드가 다르면 처음부터다
+      await 빌드넣기('2.1.4');
+      const 다른빌드 = await 점검(true, '3');
+      expect(다른빌드.글).toMatch(/걸은 칸 (\d+)\(이번에 \1\)/);
+      expect(다른빌드.목표.tried[0]!.text).not.toContain('이전 점검');
+    } finally {
+      await 것.pool.query('DELETE FROM game_element WHERE service_id = $1', [것.앱.내것]);
+    }
   });
 });
