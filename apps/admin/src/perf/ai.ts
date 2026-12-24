@@ -3,6 +3,7 @@
 import type { PoolClient } from 'pg';
 import { z } from 'zod';
 
+import { 검토모양, 탐색결과다듬기, 후보모양 } from '../explore/shape.js';
 import { 리스크거르기, 리스크모양, type 리스크결과 } from '../reporting/qaReportAiShape.js';
 import { 요약거르기, 요약모양, type 요약재료뼈대 } from '../stability/summaryShape.js';
 import { 시리얼 } from './devices.js';
@@ -10,7 +11,7 @@ import { 페이지 } from './pages.js';
 import { 목표, 트랜잭션 } from './scenarios.js';
 import { 풀 } from './store.js';
 
-export type AI일종류 = 'DRAFT_RECORD' | 'DRAFT_SWAGGER' | 'DRAFT_FILE' | 'SUGGEST_LOAD' | 'SUGGEST_TARGETS' | 'SUGGEST_PAGES' | 'SUGGEST_DEVICES' | 'ANALYZE_RUN' | 'SUGGEST_FLOWS' | 'STAB_SUMMARY' | 'REPORT_RISK';
+export type AI일종류 = 'DRAFT_RECORD' | 'DRAFT_SWAGGER' | 'DRAFT_FILE' | 'SUGGEST_LOAD' | 'SUGGEST_TARGETS' | 'SUGGEST_PAGES' | 'SUGGEST_DEVICES' | 'ANALYZE_RUN' | 'SUGGEST_FLOWS' | 'STAB_SUMMARY' | 'REPORT_RISK' | 'EXPLORE_GOALS' | 'EXPLORE_REVIEW';
 
 // 피크 시간은 1시간으로 둔다 (PERF-F1-04 시작 질문). 스트레스 테스트의 최대는 피크의 5배가 기본이다 (§3.9 「부하 설정」)
 export const 피크분 = 60;
@@ -87,6 +88,9 @@ const 출력: Record<AI일종류, z.ZodType> = {
   STAB_SUMMARY: 요약모양,
   // QA 리포트 남은 리스크 (도메인/리포팅 §3.17 「남은 리스크 — AI」). 두 묶음을 admin 이 개조식 글 하나로 짓는다
   REPORT_RISK: 리스크모양,
+  // 탐색 목표 후보 · 직접 추가한 목표의 검토 (도메인/탐색적테스트 §7 "성능 AI 일")
+  EXPLORE_GOALS: 후보모양,
+  EXPLORE_REVIEW: 검토모양,
 };
 
 /** 피크 동시 사용자 = 일 방문자 × 피크 집중률 × 평균 체류 시간(분) ÷ 피크 시간(분). 셋 중 하나라도 없으면 null — 화면이 묻는다 */
@@ -139,6 +143,7 @@ export function 결과다듬기(kind: string, input: unknown, output: unknown): 
     if (재료?.summary === undefined && 재료?.body === undefined) return { error: '리스크 재료가 굳기 전의 일입니다' };
     return 리스크거르기(값 as 리스크결과);
   }
+  if (kind === 'EXPLORE_GOALS' || kind === 'EXPLORE_REVIEW') return 탐색결과다듬기(kind, input, 값);
   return { output: 값 };
 }
 
@@ -161,9 +166,10 @@ export async function 오래된일닫기(): Promise<void> {
   );
 }
 
-export async function 일만들기(kind: AI일종류, serviceId: number, input: unknown, who: string, 녹화 = false, runId: number | null = null): Promise<number> {
+/** 손을 주면 그 연결(트랜잭션)에서 세운다 */
+export async function 일만들기(kind: AI일종류, serviceId: number, input: unknown, who: string, 녹화 = false, runId: number | null = null, 손?: Pick<PoolClient, 'query'>): Promise<number> {
   // 녹화를 기다리는 일은 집히지 않게 RUNNING(집은 시각 없음)으로 둔다 — 녹화가 끝나면 QUEUED 로 바꾼다
-  const r = await (await 풀()).query<{ id: string }>(
+  const r = await (손 ?? (await 풀())).query<{ id: string }>(
     'INSERT INTO perf_ai_job (kind, service_id, input, status, created_by, run_id) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id',
     [kind, serviceId, JSON.stringify(input), 녹화 ? 'RUNNING' : 'QUEUED', who, runId],
   );
@@ -178,13 +184,13 @@ export async function 녹화끝(jobId: number, 결과: { input: unknown } | { er
   await (await 풀()).query(`UPDATE perf_ai_job SET status = 'QUEUED', input = $2 WHERE id = $1 AND status = 'RUNNING' AND claimed_at IS NULL`, [jobId, JSON.stringify(결과.input)]);
 }
 
-/** 그 애플리케이션들의 가장 오래된 대기 일 하나를 집는다. 흐름 후보는 사람이 화면 앞에서 기다려 먼저 준다 (도메인/시나리오 §3.7 결정 15) */
+/** 그 애플리케이션들의 가장 오래된 대기 일 하나를 집는다. 흐름 후보와 탐색 목표는 사람이 화면 앞에서 기다려 먼저 준다 (도메인/시나리오 §3.7 결정 15 · 도메인/탐색적테스트 §7) */
 export async function 집기(접두사들: string[]): Promise<{ id: number; kind: string; serviceId: number; input: unknown } | null> {
   const r = await (await 풀()).query<{ id: string; kind: string; service_id: string; input: unknown }>(
     `UPDATE perf_ai_job SET status = 'RUNNING', claimed_at = now()
       WHERE id = (SELECT j.id FROM perf_ai_job j JOIN service s ON s.id = j.service_id
                    WHERE j.status = 'QUEUED' AND s.prefix = ANY($1::text[])
-                   ORDER BY j.kind = 'SUGGEST_FLOWS' DESC, j.id LIMIT 1 FOR UPDATE OF j SKIP LOCKED)
+                   ORDER BY j.kind IN ('SUGGEST_FLOWS', 'EXPLORE_GOALS', 'EXPLORE_REVIEW') DESC, j.id LIMIT 1 FOR UPDATE OF j SKIP LOCKED)
       RETURNING id, kind, service_id, input`,
     [접두사들],
   );

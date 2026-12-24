@@ -65,6 +65,7 @@ describe('라우트표', () => {
       'chat',
       'compat',
       'execution',
+      'explore',
       'guide',
       'notifications',
       'perf',
