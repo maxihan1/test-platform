@@ -1,4 +1,4 @@
-// 탐색 실행 통로. 사람용(시작 · 읽기 · 중단 · 실시간 화면 · 결함 의심의 그림과 영상)과 작성 에이전트용(목표 받기 · 기록 보내기) (도메인/탐색적테스트 §7)
+// 탐색 실행 통로. 사람용(시작 · 읽기 · 중단 · 실시간 화면 · 결함 의심의 그림과 영상 · 판정 · 이슈 등록)과 작성 에이전트용(목표 받기 · 기록 보내기) (도메인/탐색적테스트 §7)
 // 배정과 권한은 문(auth/gate.ts)이, 요청을 가져간 계정인지는 도는집은요청이 본다
 
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
@@ -16,8 +16,11 @@ import { 탐색화면끊기, 탐색화면키 } from './close.js';
 import { 기록모양, 기록본문상한, 기록저장, 탐색할것읽기 } from './record.js';
 import { 거절, 애플리케이션, 잘못, type 번호, type 질의 } from './reply.js';
 import { 그림이름, 결함의심하나, 탐색시작, 탐색인가, 탐색읽기, 탐색중단, 화면PC, type 결함의심 } from './runs.js';
+import { 이슈등록, 판정하기 } from './verdict.js';
 
 const 시작본문 = z.strictObject({ goals: z.array(z.number().int().positive().max(Number.MAX_SAFE_INTEGER)).min(1).max(10).refine((l) => new Set(l).size === l.length, '같은 목표가 두 번 있습니다') });
+
+const 판정본문 = z.strictObject({ verdict: z.enum(['CONFIRMED', 'NOT_DEFECT', 'ASK']).nullable() });
 
 /** 열려 있는 화면을 이 간격으로 다시 본다. 신호가 끊긴 것은 알려 주는 쪽이 없어 물어야 안다. 테스트가 줄인다 */
 export const 화면살핌 = { 간격ms: 10_000 };
@@ -123,6 +126,21 @@ export async function 탐색실행통로(app: FastifyInstance): Promise<void> {
     const 녹화 = (것.which === 'explore' ? 것.f.detail : 것.f.reproDetail).video;
     if (녹화 == null) return 거절(reply, 'NOT_FOUND');
     return 녹화조각보내기(req, reply, 녹화.session, 조각, `결함 의심 ${String(것.f.id)} ${것.which}`);
+  });
+
+  app.put<번호>('/explore/findings/:id/verdict', async (req, reply) => {
+    const id = 정수(req.params.id);
+    const p = 판정본문.safeParse(req.body);
+    if (id === null || !p.success) return 잘못(reply, p.success ? '결함 의심 번호가 틀렸습니다' : p.error.message);
+    const r = await 판정하기(id, p.data.verdict, req.user?.username ?? '');
+    return typeof r === 'string' ? 거절(reply, r) : r;
+  });
+
+  app.post<번호>('/explore/findings/:id/issue', async (req, reply) => {
+    const id = 정수(req.params.id);
+    if (id === null) return 잘못(reply, '결함 의심 번호가 틀렸습니다');
+    const r = await 이슈등록(id);
+    return r === 'PENDING' ? reply.code(202).send({ state: r }) : 거절(reply, r);
   });
 
   app.get<번호>('/authoring/requests/:id/explore', async (req, reply) => {

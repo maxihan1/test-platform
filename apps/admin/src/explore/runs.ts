@@ -3,6 +3,8 @@
 import { readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
+import type { Pool } from 'pg';
+
 import { artifactsDir } from '../artifactFile.js';
 import { 뿌리잠그고 } from '../authoring/history.js';
 import { 로그읽기, type 로그응답 } from '../authoring/log.js';
@@ -105,8 +107,8 @@ export interface 결함의심 {
   issueKey: string | null;
 }
 
-async function 의심읽기(조건: 'f.id = $1' | 'a.id = $1', 번호: number): Promise<결함의심[]> {
-  const r = await (await 풀()).query<결함의심>(
+async function 의심읽기(조건: 'f.id = $1' | 'a.id = $1', 번호: number, 손?: Pick<Pool, 'query'>): Promise<결함의심[]> {
+  const r = await (손 ?? (await 풀())).query<결함의심>(
     `SELECT f.id::float8 AS id, a.id::float8 AS "requestId", a.service_id::float8 AS "serviceId", x.seq AS "goalSeq", x.title AS "goalTitle", x.device, a.build_no AS "buildNo",
             a.screenshot_dir AS "screenshotDir", f.seq, f.title, f.steps, f.look, f.expected, f.actual, f.basis, f.basis_text AS "basisText", f.tries, f.hits, f.detail,
             f.repro, f.repro_detail AS "reproDetail", f.verdict, COALESCE(u.display_name, f.judged_by) AS "judgedBy", f.judged_at AS "judgedAt", f.issue_key AS "issueKey"
@@ -118,15 +120,15 @@ async function 의심읽기(조건: 'f.id = $1' | 'a.id = $1', 번호: number): 
   return r.rows;
 }
 
-/** 결함 의심 하나. 그림 · 영상 통로와 판정 · 이슈 등록(EXP-F2-03)이 같이 쓴다. 녹화 번호가 들어 있어 그대로 화면에 내보내지 않는다 */
-export async function 결함의심하나(id: number): Promise<결함의심 | null> {
-  return (await 의심읽기('f.id = $1', id))[0] ?? null;
+/** 결함 의심 하나. 그림 · 영상 통로와 판정 · 이슈 등록(verdict.ts)이 같이 쓴다. 녹화 번호가 들어 있어 그대로 화면에 내보내지 않는다 */
+export async function 결함의심하나(id: number, 손?: Pick<Pool, 'query'>): Promise<결함의심 | null> {
+  return (await 의심읽기('f.id = $1', id, 손))[0] ?? null;
 }
 
 type 영상자리 = { part: number; at: number } | null;
 const 영상자리 = (v: 녹화 | null | undefined): 영상자리 => (v == null ? null : { part: Math.floor(v.at / 조각초) + 1, at: v.at % 조각초 });
 
-type 이슈 = { state: 'PENDING' } | { state: 'GAVE_UP'; reason: string | null } | { key: string; url: string | null } | null;
+export type 이슈 = { state: 'PENDING' } | { state: 'GAVE_UP'; reason: string | null } | { key: string; url: string | null } | null;
 
 /** GET /api/explore/runs/:id 의 응답 (도메인/탐색적테스트 §7) */
 export interface 탐색상세 {
@@ -167,13 +169,14 @@ async function 그림들(dir: string | null): Promise<Set<string>> {
   }
 }
 
-/** 등록 줄의 지금 상태. 번호를 받은 것은 explore_finding.issue_key 에 있다. 의심마다 마지막 등록만 본다 */
-async function 등록상태(의심들: number[]): Promise<Map<number, 이슈>> {
-  const r = await (await 풀()).query<{ id: string; state: string; last_error: string | null }>(
+/** 등록 줄의 지금 상태. 번호를 받은 것은 explore_finding.issue_key 에 있다. 의심마다 마지막 등록만 보고, 포기한 뒤 판정을 변경한 것은 등록할 이슈가 아니라 싣지 않는다 */
+export async function 등록상태(의심들: number[], 손?: Pick<Pool, 'query'>): Promise<Map<number, 이슈>> {
+  const r = await (손 ?? (await 풀())).query<{ id: string; state: string; last_error: string | null }>(
     `SELECT DISTINCT ON (o.payload->>'exploreFindingId') o.payload->>'exploreFindingId' AS id, o.state, o.last_error
-       FROM bts_outbox o WHERE o.kind = 'EXPLORE_CREATE' AND o.payload->>'exploreFindingId' = ANY($1::text[])
+       FROM bts_outbox o JOIN explore_finding f ON f.id::text = o.payload->>'exploreFindingId' AND f.verdict = 'CONFIRMED'
+      WHERE o.kind = 'EXPLORE_CREATE' AND f.id = ANY($1::bigint[])
       ORDER BY o.payload->>'exploreFindingId', o.id DESC`,
-    [의심들.map(String)],
+    [의심들],
   );
   return new Map(r.rows.map((x) => [Number(x.id), x.state === 'PENDING' ? { state: 'PENDING' } : x.state === 'GAVE_UP' ? { state: 'GAVE_UP', reason: x.last_error } : null]));
 }
