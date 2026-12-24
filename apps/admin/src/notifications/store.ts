@@ -4,7 +4,7 @@
 import { 다섯단계인가, 작성예상 } from '../authoring/eta.js';
 import { 원래측정 } from '../authoring/funQaPlan.js';
 import { 사슬식, 오류첫줄 } from '../authoring/history.js';
-import { 작성제목, type 펀QA알림셈, 펀QA알림셈읽기 } from '../authoring/notify.js';
+import { 작성제목, type 탐색집계, type 펀QA알림셈, 펀QA알림셈읽기 } from '../authoring/notify.js';
 import { 실행남은시간 } from '../execution/eta.js';
 import { RUN_COLUMNS, toRun, type RawRun } from '../execution/runRow.js';
 import { 케이스실행인가, 종류조건 } from '../execution/runKind.js';
@@ -14,6 +14,7 @@ import { 지금항목 } from '../execution/single.js';
 import { 지금판 } from '../prd/store.js';
 import { type 호환성끝난줄, type 호환성도는줄, 호환성알림 } from './compat.js';
 import { 확인필요 } from '../prd/rules.js';
+import { 탐색알림 } from './explore.js';
 
 export interface NoticeService {
   serviceId: number;
@@ -82,6 +83,8 @@ export type NoticeRecent =
       prdNeedsCheck: number;
       /** fun QA DONE 줄만 — 클리어한 스테이지 · 스테이지 · 플레이 횟수 합과 리포트 번호(실제 플레이만 한 측정이면 원래 측정) (공통/3-공유계약 §7.1). 그 밖은 null */
       funQa: (펀QA알림셈 & { reportId: number }) | null;
+      /** 끝난 탐색적 테스트 줄만. 재현 안 됨에는 확인하지 못한 것도 센다. 그 밖은 null */
+      explore: 탐색집계 | null;
     });
 
 export interface 보이는서비스 {
@@ -191,7 +194,7 @@ export async function 알림(
   // 한 건 실행은 실행으로 서지 않아 알림에 없다 — 끝은 건 사람의 진행 창이 알린다 (도메인/실행 §3.2)
   const 케이스실행 = `${종류조건('case')} AND r.origin <> 'SINGLE'`;
 
-  const [도는실행, 도는시나리오, 호환성, 끝난실행, 작성줄] = await Promise.all([
+  const [도는실행, 도는시나리오, 호환성, 끝난실행, 작성줄, 탐색] = await Promise.all([
     비었다(실행서비스, () => 실행들(실행서비스, `r.service_id = ANY($1) AND r.status = 'RUNNING' AND ${케이스실행}`)),
     비었다(실행서비스, () => 도는시나리오들(실행서비스)),
     실행서비스.length === 0 ? { running: [], recent: [] } : 호환성알림(실행서비스, (id) => 서비스칸(서비스맵, id), 최근날수, 최근상한),
@@ -204,6 +207,7 @@ export async function 알림(
       ),
     ),
     비었다(작성서비스, () => 작성들(작성서비스)),
+    실행서비스.length === 0 ? { running: [], recent: [] } : 탐색알림(실행서비스, (id) => 서비스칸(서비스맵, id), 최근날수, 최근상한),
   ]);
   const 도는작성 = 작성줄.filter((줄) => 줄.status === 'PENDING' || 줄.status === 'RUNNING');
   const 끝난작성 = 작성줄.filter((줄) => 줄.status === 'DONE' || 줄.status === 'FAILED' || 줄.status === 'STOPPED');
@@ -264,6 +268,7 @@ export async function 알림(
         expected: 다섯 && 원래측정(줄.params) === null ? (예상.get(예상열쇠(줄)) ?? null) : null,
       };
     }),
+    ...탐색.running,
   ];
 
   const recent: NoticeRecent[] = [
@@ -297,8 +302,10 @@ export async function 알림(
         error: 줄.error === null ? null : 오류첫줄(줄.error),
         prdNeedsCheck: 줄.fun_qa ? 0 : (확인수.get(서비스) ?? 0),
         funQa: ((셈) => (셈 === null ? null : { ...셈, reportId: Number(줄.report_id) }))(줄.funqa_stages === null ? null : 펀QA알림셈읽기(줄.funqa_stages)),
+        explore: null,
       };
     }),
+    ...탐색.recent,
   ]
     .sort((a, b) => (a.finishedAt < b.finishedAt ? 1 : a.finishedAt > b.finishedAt ? -1 : 0))
     .slice(0, 최근상한);

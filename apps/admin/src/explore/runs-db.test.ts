@@ -136,6 +136,7 @@ describe.skipIf(연결 === undefined)('탐색 실행 통로', { timeout: 60_000 
     await 것.pool.query(`INSERT INTO bts_link (project_id, base_url, bts_project, webhook_secret, status_map, resolution_map, updated_by) VALUES ($1, 'https://bunker.test/', 'CGQ', 'x', '{}', '{}', '검사')`, [것.프로젝트]);
     try {
       await 것.pool.query(`UPDATE explore_finding SET verdict = 'CONFIRMED', judged_by = $2, judged_at = now(), issue_key = 'CGQ-9' WHERE id = $1`, [번호들[0], 것.계정이름('writer')]);
+      await 것.pool.query(`UPDATE explore_finding SET verdict = 'CONFIRMED', judged_by = $2, judged_at = now() WHERE id = ANY($1)`, [번호들.slice(2), 것.계정이름('writer')]);
       const 줄 = (의심번호: number, state: string, 이유: string | null) =>
         것.pool.query(`INSERT INTO bts_outbox (project_id, kind, payload, service_id, state, last_error) VALUES ($1, 'EXPLORE_CREATE', $2, $3, $4, $5)`, [것.프로젝트, { exploreFindingId: 의심번호 }, 것.앱.내것, state, 이유]);
       await 줄(번호들[2]!, 'GAVE_UP', '옛 이유');
@@ -153,7 +154,7 @@ describe.skipIf(연결 === undefined)('탐색 실행 통로', { timeout: 60_000 
         verdict: 'CONFIRMED', judgedBy: 'writer 이름', judgedAt: expect.any(String), issue: { key: 'CGQ-9', url: 'https://bunker.test/issues/CGQ-9' },
       });
       expect(답.findings.slice(1).map((f) => [f.repro.why, f.video, f.verdict, f.issue])).toEqual([
-        ['빈 PC 가 없었다', null, null, null], [null, null, null, { state: 'PENDING' }], [null, null, null, { state: 'GAVE_UP', reason: '권한 없음' }],
+        ['빈 PC 가 없었다', null, null, null], [null, null, 'CONFIRMED', { state: 'PENDING' }], [null, null, 'CONFIRMED', { state: 'GAVE_UP', reason: '권한 없음' }],
       ]);
     } finally {
       await 것.pool.query('DELETE FROM bts_link WHERE project_id = $1', [것.프로젝트]);

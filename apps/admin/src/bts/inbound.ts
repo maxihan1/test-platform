@@ -15,6 +15,7 @@ import { 정수 } from '../routeParams.js';
 import { 이슈읽기, type BTS이슈, type 부르기함수 } from './client.js';
 import { 수정맡기 } from './bugfix.js';
 import { 닫기처리 } from './close.js';
+import { 올린결함 } from './ourBug.js';
 import { 테스트수정처리 } from './testFix.js';
 
 async function db(): Promise<Pool> {
@@ -121,7 +122,7 @@ async function 이슈노트사건(projectId: number, 사건: string, 이슈: BTS
     }
     const 짝 = (await (await db()).query<{ closed: string | null }>("SELECT status_map->>'CLOSED' AS closed FROM bts_link WHERE project_id = $1", [projectId])).rows[0];
     if (짝?.closed === undefined || 짝.closed === null || 짝.closed === '' || 이슈.state !== 짝.closed) return;
-    const 버그 = 이슈.type === 'bug' || ((await (await db()).query('SELECT 1 FROM bts_issue_case WHERE project_id = $1 AND issue_key = $2 LIMIT 1', [projectId, 이슈.key])).rowCount ?? 0) > 0;
+    const 버그 = 이슈.type === 'bug' || (await 올린결함(await db(), projectId, [이슈.key])).has(이슈.key);
     const 끝종류 = 버그 ? 'ISSUE_CLOSE' : 'TASK_DONE';
     종류 = 끝종류;
     await 노트사건쌓기(projectId, 끝종류, { ...몸, resolution: 이슈.resolution });

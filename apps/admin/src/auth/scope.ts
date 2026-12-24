@@ -290,6 +290,8 @@ export const 라우트표: Record<string, 원천> = {
   '/api/explore/runs/:id/pc-screen': { 종류: '작성요청', 칸: 'id' },
   '/api/explore/findings/:id/image': { 종류: '결함의심', 칸: 'id' },
   '/api/explore/findings/:id/video': { 종류: '결함의심', 칸: 'id' },
+  '/api/explore/findings/:id/verdict': { 종류: '결함의심', 칸: 'id' },
+  '/api/explore/findings/:id/issue': { 종류: '결함의심', 칸: 'id' },
   // 정기 실행 세트는 프로젝트에 속한다 — 그 프로젝트의 실행 칸은 라우트가 본다 (sched/routes.ts 프로젝트칸)
   '/api/sched/sets': { 종류: '안매임' },
   '/api/sched/sets/:id': { 종류: '안매임' },

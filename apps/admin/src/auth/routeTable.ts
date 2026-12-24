@@ -332,6 +332,8 @@ export const 등급표: Record<string, 표값> = {
   'GET /api/explore/runs/:id/pc-screen': 실행읽기,
   'GET /api/explore/findings/:id/image': 실행읽기,
   'GET /api/explore/findings/:id/video': 실행읽기,
+  'PUT /api/explore/findings/:id/verdict': 실행쓰기,
+  'POST /api/explore/findings/:id/issue': 실행쓰기,
   // 애플리케이션 QA 리포트 보기 (인증 §7 「등급으로 갈리는 자리」 QA 리포트 보기 · 받기 · 도메인/리포팅 §7 「QA 리포트 통로」)
   'GET /api/qa-reports': 실행읽기,
   'GET /api/qa-reports/:id': 실행읽기,

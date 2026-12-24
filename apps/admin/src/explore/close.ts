@@ -2,6 +2,7 @@
 
 import type { PoolClient } from 'pg';
 
+import { 탐색끝났다고알림 } from '../authoring/notify.js';
 import { PC화면을단다 } from '../execution/pcScreen.js';
 
 /** 실시간 화면 자리의 키. 탐색 하나는 PC 를 한 번에 한 대만 할당한다 */
@@ -40,7 +41,8 @@ export async function 탐색정리(손: PoolClient, id: number): Promise<void> {
   );
 }
 
-/** 탐색이 닫힌 것이 저장된 뒤에 할 일. finish 와 바로 닫은 중단이 한 번씩 부른다. 완료 알림(EXP-F2-03)도 여기서 보낸다 */
+/** 탐색이 닫힌 것이 저장된 뒤에 할 일. finish 와 바로 닫은 중단이 한 번씩 부른다. Slack 은 기다리지 않는다 */
 export function 탐색닫힌뒤(id: number): void {
   탐색화면끊기(id);
+  탐색끝났다고알림(id);
 }
