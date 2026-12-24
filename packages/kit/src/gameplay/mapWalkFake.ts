@@ -68,7 +68,7 @@ export function 가짜맵(줄들: readonly string[], o: { 시작?: 점; 속도?:
           const 지금 = await 자리();
           if (지금 === null) throw new Error('캐릭터가 없다');
           const [dx, dz] = [p[0] - 지금[0], p[1] - 지금[2]];
-          if (Math.hypot(dx, dz) <= 0.3) return true;
+          if (Math.hypot(dx, dz) <= 0.45) return true;
           if (!(Math.hypot(지금[0] - 앞[0]!, 지금[2] - 앞[1]!) <= 0.05)) [앞, 움직인때] = [[지금[0], 지금[2]], Date.now()];
           if (Date.now() - 움직인때 > 1_000) return false;
           const 턱 = Math.max(0.15, Math.hypot(dx, dz) * 0.35);

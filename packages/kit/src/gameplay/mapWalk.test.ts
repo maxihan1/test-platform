@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type 맵걷기끝, 맵걷기 } from './mapWalk.js';
 import { 가짜맵 } from './mapWalkFake.js';
 import { type 맵상태, type 이상한자리, 맵상태만들기, 맵칸셈, 이상묶기 } from './mapWalkGrid.js';
+import { 지켜보기 } from './mapWalkWatch.js';
 
 beforeEach(() => void vi.useFakeTimers());
 afterEach(() => void vi.useRealTimers());
@@ -57,6 +58,14 @@ describe('맵걷기', () => {
     expect(await 걷기(g, s)).toMatchObject({ 끝: '완료' });
     expect(맵칸셈(s.칸)).toMatchObject({ 못닿음: 2, 남음: 0 });
     expect(이상묶기(s)).toEqual({ 들: [expect.objectContaining({ 종류: '닿지 못하는 칸', 칸수: 2 })], 빠진: 0 });
+  });
+
+  it.each([[4, 57], [5, 45], [6, 30], [6, 52], [6.5, 40]])('속도 %d · 왕복 %dms 로 비스듬히 지나며 스친 막힌 칸을 걸은 칸으로 적지 않는다', async (속도, 왕복_ms) => {
+    const g = 가짜맵(['############', '#....x.....#', '#.x......x.#', '#....x.....#', '#..x....x..#', '#..........#', '############'], { 속도, 왕복_ms });
+    const s = g.상태();
+    expect((await 끝까지(g, s)).at(-1)).toMatchObject({ 끝: '완료' });
+    expect(맵칸셈(s.칸)).toMatchObject({ 못닿음: 6, 남음: 0 });
+    expect(new Set(종류들(s))).toEqual(new Set(['닿지 못하는 칸']));
   });
 
   it('막힌 방은 칸마다 세 번씩 걷지 않고 한 묶음으로 센다', async () => {
@@ -240,8 +249,23 @@ describe('맵걷기', () => {
     const g = 가짜맵(빈방);
     const s = g.상태();
     g.손.걷기 = async () => true;
-    await expect(걷기(g, s)).rejects.toThrow('0.3 안에 들어야');
+    await expect(걷기(g, s)).rejects.toThrow('0.45 안에 들어야');
     expect(s.이상들).toEqual([]);
+  });
+});
+
+describe('지켜보기', () => {
+  const 걸은 = (...자리들: [number, number][]) => {
+    const s = 맵상태만들기([0, 1, 2, 3].flatMap((i) => [0, 1, 2].map((j) => [i, j] as const)), []);
+    const 본 = 지켜보기(s);
+    for (const [x, z] of 자리들) 본.보기([x, 0, z]);
+    return [...s.칸].flatMap((v, k) => (v === 1 ? [`${String(k % 4)},${String(Math.floor(k / 4))}`] : []));
+  };
+
+  it('읽는 사이에 가로지른 칸은 걸은 칸이고, 모서리만 스친 칸은 아니다', () => {
+    expect(걸은([0.8, 1.6], [1.4, 2.2])).toEqual(['0,1', '1,2']);
+    expect(걸은([0.5, 0.5], [3.5, 0.5])).toEqual(['0,0', '1,0', '2,0', '3,0']);
+    expect(걸은([2.5, 2.5], [0.5, 0.5])).toEqual(['0,0', '1,1', '2,2']);
   });
 });
 

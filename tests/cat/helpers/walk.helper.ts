@@ -7,7 +7,7 @@ const 방향키 = { 오른쪽: 'RightArrow', 왼쪽: 'LeftArrow', 위: 'UpArrow'
 const 떨어진고기 = "//*[contains(@name,'MeatDrop(Clone)')]";
 const 고기줍는거리 = 1.6;
 const 걷기한도초 = 40;
-const 닿은거리 = 0.3;
+const 닿은거리 = 0.45;
 
 async function 높이까지(game: GameDriver): Promise<선자리 | null> {
   const 수 = (JSON.stringify(await game.get(고양이, 'Transform.position')).match(/-?\d+(\.\d+)?(e-?\d+)?/gi) ?? []).map(Number);

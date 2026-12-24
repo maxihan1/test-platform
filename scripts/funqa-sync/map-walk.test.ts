@@ -1,5 +1,5 @@
 // Cats Go! 맵 걷기 도우미(tests/cat/helpers/walk.helper.ts)를 실제 맵 격자 위의 가짜 게임으로 실행한다. 문제없는 맵에서 이상한 자리가 나오지 않는지 보고 걷는 시간을 계산한다
-// 맵 10개의 계산표는 MAP_WALK=6,36 npx vitest run scripts/funqa-sync/map-walk.test.ts 로 낸다(캐릭터 속도, 명령 왕복 ms). 평소에는 가장 작은 맵 하나만 본다. 실측이 아니다. 몬스터 · 화면 읽기 · 미끄러짐은 넣지 않았다
+// 맵 10개의 계산표는 MAP_WALK=6,36 npx vitest run scripts/funqa-sync/map-walk.test.ts 로 낸다(캐릭터 속도, 명령 왕복 ms). 평소에는 가장 작은 맵 하나를 왕복 둘로 본다. 왕복이 길면 읽고 키를 떼는 사이에 목표를 지나친다. 실측이 아니다. 몬스터 · 화면 읽기 · 미끄러짐은 넣지 않았다
 import { afterEach, expect, it, vi } from 'vitest';
 
 import type { GameDriver } from '@platform/kit';
@@ -10,11 +10,12 @@ import { 맵걷기도우미 } from '../../tests/cat/helpers/walk.helper.js';
 
 const 표 = process.env.MAP_WALK?.split(',').map(Number);
 // 루미의 걷기 속도 6 은 CAT-TP-011, 왕복 36ms 는 2026-11-25 실측(진행판 PR #993)이다
-const [속도, 왕복_ms] = [표?.[0] ?? 6, 표?.[1] ?? 36];
+const 평소: [string, number, number, number][] = [['BossRoom3', 6, 36, 12], ['BossRoom3', 6, 57, 12]];
+const 볼것 = 표 === undefined ? 평소 : Object.keys(장면격자).map((장면): [string, number, number, number] => [장면, 표[0]!, 표[1]!, 60]);
 
 afterEach(() => void vi.useRealTimers());
 
-it.each(표 === undefined ? ['BossRoom3'] : Object.keys(장면격자))('%s 을 모두 걷고 이상한 자리가 없다', { timeout: 120_000 }, async (장면) => {
+it.each(볼것)('%s 을 속도 %d · 왕복 %dms 로 %d분 안에 모두 걷고 이상한 자리가 없다', { timeout: 120_000 }, async (장면, 속도, 왕복_ms, 한도분) => {
   vi.useFakeTimers();
   const g = 장면격자[장면]!;
   const 칸들 = [...g.칸].map((c, k) => ({ c, 칸: [g.최소i + (k % g.너비), g.최소j + Math.floor(k / g.너비)] as [number, number] }));
@@ -61,5 +62,5 @@ it.each(표 === undefined ? ['BossRoom3'] : Object.keys(장면격자))('%s 을 �
   expect(맵칸셈(s.칸)).toMatchObject({ 걸음: 열림.length, 못닿음: 0 });
   const 분 = (ms: number): string => (ms / 60_000).toFixed(1);
   if (표 !== undefined) console.log(`${장면} 칸 ${String(열림.length)} · 걷기 ${분(다걸은 - 시작)}분 · 가장자리 ${String(s.민곳.length)}곳 ${분(Date.now() - 다걸은)}분`);
-  expect(Date.now() - 시작).toBeLessThan(60 * 60_000);
+  expect(Date.now() - 시작).toBeLessThan(한도분 * 60_000);
 });
