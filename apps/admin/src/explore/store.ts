@@ -95,7 +95,7 @@ export async function 목표추가(서비스: number, text: string, who: string)
   });
 }
 
-type 목표행 = { source: 'AI' | 'PERSON'; state: string };
+type 목표행 = { source: 'AI' | 'PERSON'; state: string; how: string; watch: string };
 
 /** 목표 하나를 그 애플리케이션의 잠금 안에서 변경한다. 잠그는 사이 삭제되었을 수 있어 안에서 다시 읽는다 */
 async function 목표잠그고<T extends string>(id: number, 일: (손: PoolClient, 목표: 목표행, 서비스: number) => Promise<T>): Promise<T | 'NOT_FOUND' | 'EXPLORE_RUNNING'> {
@@ -103,7 +103,7 @@ async function 목표잠그고<T extends string>(id: number, 일: (손: PoolClie
   if (먼저.rows[0] === undefined) return 'NOT_FOUND';
   const 서비스 = Number(먼저.rows[0].service_id);
   return 탐색잠그고(서비스, async (손) => {
-    const r = await 손.query<목표행>('SELECT source, state FROM explore_goal WHERE id = $1', [id]);
+    const r = await 손.query<목표행>('SELECT source, state, how, watch FROM explore_goal WHERE id = $1', [id]);
     if (r.rows[0] === undefined) return 'NOT_FOUND';
     if ((await 열린탐색(서비스, 손)) !== null) return 'EXPLORE_RUNNING';
     return 일(손, r.rows[0], 서비스);
@@ -126,7 +126,8 @@ export async function 목표다시검토(id: number, text: string, who: string):
 export async function 목표확정(id: number, who: string): Promise<'OK' | 'NOT_FOUND' | 'EXPLORE_RUNNING' | 'NOT_PERSON_GOAL' | 'NOT_REVIEWED'> {
   return 목표잠그고(id, async (손, 목표) => {
     if (목표.source !== 'PERSON') return 'NOT_PERSON_GOAL';
-    if (목표.state !== 'REVIEWED') return 'NOT_REVIEWED';
+    // 되묻기만 하고 할 일을 못 정한 검토다. 그대로 확정하면 AI 가 할 일을 모른 채 PC 를 쓴다
+    if (목표.state !== 'REVIEWED' || 목표.how === '' || 목표.watch === '') return 'NOT_REVIEWED';
     await 손.query(`UPDATE explore_goal SET state = 'READY', confirmed_by = $2, confirmed_at = now() WHERE id = $1`, [id, who]);
     return 'OK';
   });

@@ -255,6 +255,8 @@ export default async function perfAiRoutes(app: FastifyInstance): Promise<void> 
     const id = 정수(req.params.id);
     const p = 끝.safeParse(req.body);
     if (id === null || !p.success) return reply.code(400).send({ error: 'INVALID_REQUEST', detail: p.success ? req.params.id : p.error.message });
+    // 결과를 보낸 에이전트는 켜져 있다. 적어 두지 않으면 긴 일을 마치고 다음 일을 가져가기 전 잠깐 사이에 대기 일을 꺼진 것으로 닫는다
+    집기왔다((req.user?.services ?? []).map((s) => s.prefix));
     const job = await 일하나(id);
     if (job === null) return reply.code(404).send({ error: 'NOT_FOUND' });
     if ('error' in p.data) {

@@ -49,7 +49,7 @@ export const 검토모양 = z
     question: 글(길이.짧은글).nullable().default(null).transform((q) => (q === '' ? null : q)),
     map: z.string().nullable().default(null).transform((m) => (m === '' ? null : m)),
   })
-  // 되묻는 글이 없으면 사람이 바로 확정할 수 있다. 할 일이 빈 목표를 확정하게 두지 않는다
+  // 되묻는 글이 있을 때만 비워 둘 수 있다. 빈 채로는 확정도 받지 않는다 (store.ts 목표확정)
   .refine((r) => r.question !== null || (r.how !== '' && r.watch !== ''), '탐색 방법과 볼 것이 비었습니다');
 export type 검토결과 = z.infer<typeof 검토모양>;
 

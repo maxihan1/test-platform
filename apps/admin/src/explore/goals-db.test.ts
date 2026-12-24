@@ -166,7 +166,9 @@ describe.skipIf(연결 === undefined)('탐색 목표 통로', { timeout: 60_000 
     }
     expect((await 부르기('xvq-outsider', 'GET', '/explore?service=XVQ')).statusCode).toBe(403);
     // 자기 애플리케이션을 붙여도 목표 번호가 정한 애플리케이션으로 본다
-    expect((await 부르기('xvq-outsider', 'DELETE', `/explore/goals/${String(id)}?service=XVQB`)).statusCode).toBe(403);
+    const 남의것 = await 부르기('xvq-outsider', 'DELETE', `/explore/goals/${String(id)}?service=XVQB`);
+    expect([남의것.statusCode, 남의것.json<{ error: string }>().error]).toEqual([403, 'SERVICE_FORBIDDEN']);
+    expect((await 부르기('xvq-reader', 'DELETE', `/explore/goals/${String(id)}`)).json()).toMatchObject({ error: 'FORBIDDEN' });
     expect((await 목록()).goals).toHaveLength(1);
   });
 
@@ -291,6 +293,17 @@ describe.skipIf(연결 === undefined)('탐색 목표 통로', { timeout: 60_000 
     expect((await 목록()).goals).toEqual([]);
   });
 
+  it('되묻기만 하고 탐색 방법이나 볼 것을 정하지 못한 목표는 확정할 수 없다', async () => {
+    const id = await 추가('저번에 그거 다시');
+    const 길 = `/explore/goals/${String(id)}`;
+    for (const 빈것 of [{ how: '' }, { watch: '' }]) {
+      await 끝((await 집기())!.id, 검토({ ...빈것, question: '무엇을 다시 해 봅니까' }));
+      expect((await 목록()).goals[0]).toMatchObject({ state: 'REVIEWED', question: '무엇을 다시 해 봅니까' });
+      expect(await 쓰기('PATCH', 길, { confirm: true })).toEqual([409, 'NOT_REVIEWED']);
+      expect(await 쓰기('PATCH', 길, { text: '폭탄 던지기' })).toEqual([204, null]);
+    }
+  });
+
   it('검토가 실패하면 REVIEWING 그대로 failed 이고, 같은 글로 다시 부를 수 있다. 목록에 없는 맵도 실패다', async () => {
     const id = await 추가('맵 돌기');
     expect(await 끝((await 집기())!.id, 검토({ map: 'stage:없음' }))).toBe(400);
@@ -379,6 +392,17 @@ describe.skipIf(연결 === undefined)('탐색 목표 통로', { timeout: 60_000 
     await 제안();
     await 끝((await 집기())!.id, { error: '끊겼습니다' });
     expect((await 목록()).suggest).toMatchObject({ status: 'FAILED', stale: true });
+  });
+
+  it('에이전트가 긴 일을 막 마치고 다음 일을 가져가기 전에는 대기 일을 꺼진 것으로 보지 않는다', async () => {
+    await 제안();
+    const 긴일 = (await 집기())!;
+    await 추가('기다리는 목표');
+    await pool.query(`UPDATE perf_ai_job SET created_at = now() - interval '3 minutes' WHERE service_id = $1 AND status = 'QUEUED'`, [앱.PC]);
+    // 긴 일을 하는 동안 마지막 가져가기가 오래되었다
+    집기기록지우기();
+    expect(await 끝(긴일.id, { output: { goals: [플레이('후보')] } })).toBe(204);
+    expect((await 목록()).goals[0]).toMatchObject({ source: 'PERSON', state: 'REVIEWING', failed: false });
   });
 
   it('성능 일보다 먼저 주고, 에이전트가 꺼져 있으면 2분 뒤 실패로 닫아 다시 제안할 수 있다', async () => {
