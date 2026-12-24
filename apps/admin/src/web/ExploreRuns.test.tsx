@@ -2,8 +2,9 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { Explore, ExploreResults } from './Explore.js';
-import { 가짜서버, 목록, 목표, 줄, 직접 } from './explore.fixture.js';
+import { Explore } from './Explore.js';
+import { ExploreResults } from './ExploreResults.js';
+import { 가짜서버, 목록, 목표, 상세, 줄, 직접 } from './explore.fixture.js';
 import { 언어함 } from './i18n.js';
 
 let 서버: ReturnType<typeof 가짜서버>;
@@ -20,7 +21,8 @@ afterEach(() => {
 describe('탐색 기록 표', () => {
   it('최근 탐색마다 목표 수 · 결함 의심 · 상태와 결과 링크를 보인다. 대기 중인 것은 링크가 없다', async () => {
     서버.목록 = 목록({ runs: [줄(17030, { status: 'STOPPED', findings: 0, unjudged: 0 }), 줄(17004), 줄(16988, { findings: 2, unjudged: 0 }), 줄(16900, { status: 'PENDING', startedAt: null, buildNo: null })] });
-    render(<ExploreResults service="CAT" id={17004} />);
+    서버.상세 = 상세(17004, { status: 'DONE' });
+    render(<ExploreResults service="CAT" id={17004} 쓰나={false} />);
     const 줄들 = (await screen.findAllByRole('row')).slice(1);
     expect(줄들.map((r) => within(r).getAllByRole('cell')[4]?.textContent)).toEqual(['0건', '4건 · 미판정 3건', '2건 · 판정 완료', '4건 · 미판정 3건']);
     expect(줄들.map((r) => within(r).getAllByRole('cell')[5]?.textContent)).toEqual(['중단', '완료', '완료', '대기']);

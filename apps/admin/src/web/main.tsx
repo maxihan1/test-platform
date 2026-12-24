@@ -53,6 +53,7 @@ import './caseRewrite.css';
 import './compat.css';
 import './compatResult.css';
 import './compatRun.css';
+import './exploreResult.css';
 import './perf.css';
 import './perfPages.css';
 import './perfDevices.css';

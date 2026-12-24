@@ -64,6 +64,10 @@ const 오류글: Record<string, string> = {
   NOT_REVIEWED: '그 사이 목표가 변경되어 확정할 수 없습니다. 목록을 다시 확인해 주세요',
   NOT_PERSON_GOAL: 'AI 후보는 확정하거나 수정할 수 없습니다',
   NOT_RUNNING: '이미 종료된 탐색입니다',
+  ALREADY_REGISTERED: '그 사이 이슈를 등록했거나 등록하는 중이라 변경할 수 없습니다. 지금 상태를 다시 표시했습니다',
+  NOT_REPRODUCED: '재현된 결함 의심이 아니라 판정할 수 없습니다',
+  NOT_CONFIRMED: '그 사이 판정이 변경되어 이슈를 등록할 수 없습니다. 지금 상태를 다시 표시했습니다',
+  BTS_NOT_LINKED: 'Issue Bunker를 연결하지 않아 이슈를 등록할 수 없습니다',
 };
 /** 탐색 통로만 내는 코드를 먼저 옮기고 나머지는 공용 표에 맡긴다. GOAL_NOT_READY 의 detail 은 내부 번호라 붙이지 않는다 */
 export function 탐색오류글(err: unknown, 언어: 언어): string {

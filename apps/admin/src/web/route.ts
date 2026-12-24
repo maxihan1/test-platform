@@ -72,10 +72,10 @@ export type Route =
   | { name: 'funQaRun' }
   /** [Fun QA] › [리포트] 상세 — id 는 원래 측정 번호 */
   | { name: 'funQaReport'; id: number }
-  /** [탐색적 테스트] › [탐색] · [결과] 와 결과 하나. 번호는 작성 요청 번호다 (도메인/탐색적테스트 §8.22) */
+  /** [탐색적 테스트] › [탐색] · [결과] 와 결과 하나. 번호는 작성 요청 번호이고 finding 은 열 결함 의심이다 (도메인/탐색적테스트 §8.22) */
   | { name: 'explore' }
   | { name: 'exploreRuns' }
-  | { name: 'exploreRun'; id: number }
+  | { name: 'exploreRun'; id: number; finding?: number }
   /** version — 작성 상세의 「API 문서 버전 N」 자료에서 왔다. 그 버전 원문을 펴서 보인다 (도메인/API §8.13) */
   | { name: 'apiDocs'; version?: number }
   | { name: 'authoring' }
@@ -194,7 +194,10 @@ export function route(hash: string): Route {
   if (parts[0] === 'explore') {
     if (parts.length === 1) return { name: 'explore' };
     if (parts.length === 2 && parts[1] === 'runs') return { name: 'exploreRuns' };
-    if (parts.length === 3 && parts[1] === 'runs' && /^\d{1,10}$/.test(parts[2]!)) return { name: 'exploreRun', id: Number(parts[2]) };
+    if (parts.length === 3 && parts[1] === 'runs' && /^\d{1,10}$/.test(parts[2]!)) {
+      const 의심 = new URLSearchParams(hash.split('?')[1] ?? '').get('finding') ?? '';
+      return { name: 'exploreRun', id: Number(parts[2]), ...(/^\d{1,15}$/.test(의심) ? { finding: Number(의심) } : {}) };
+    }
   }
   if (parts[0] === 'api' && parts[1] === 'docs') {
     if (parts.length === 2) return { name: 'apiDocs' };

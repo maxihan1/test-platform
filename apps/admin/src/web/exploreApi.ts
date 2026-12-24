@@ -24,7 +24,15 @@ export const exploreApi = {
   /** 받은 순서대로 실행한다 */
   start: (service: string, goals: number[]) => call<{ id: number }>(`/explore/runs${질의(service)}`, json({ goals })),
   stop: (id: number) => call<{ status: 'STOPPED' | 'RUNNING' }>(`/explore/runs/${String(id)}/stop`, json({})),
+  /** 같은 판정을 다시 누르면 null 로 보내 미판정으로 돌린다 */
+  verdict: (id: number, verdict: 탐색상세['findings'][number]['verdict']) => call<unknown>(`/explore/findings/${String(id)}/verdict`, { ...json({ verdict }), method: 'PUT' }),
+  issue: (id: number) => call<unknown>(`/explore/findings/${String(id)}/issue`, json({})),
 };
+
+/** 탐색 때 것과 재현 확인 때 것 */
+export type 어느것 = 'explore' | 'repro';
+export const 의심그림주소 = (id: number, which: 어느것): string => `/api/explore/findings/${String(id)}/image?which=${which}`;
+export const 의심영상주소 = (id: number, which: 어느것, part: number): string => `/api/explore/findings/${String(id)}/video?which=${which}&part=${String(part)}`;
 
 /** 실시간 PC 화면 (PcScreen.tsx) */
 export const 탐색화면주소 = (id: number): string => `/api/explore/runs/${String(id)}/pc-screen`;

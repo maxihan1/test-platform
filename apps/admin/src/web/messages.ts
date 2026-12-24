@@ -17,6 +17,7 @@ import { 고치기말 } from './messages/edit.js';
 import { 오류영어 } from './messages/errors.js';
 import { 펀QA말 } from './messages/funQa.js';
 import { 탐색말 } from './messages/explore.js';
+import { 탐색결과말 } from './messages/exploreResult.js';
 import { 가이드말 } from './messages/guide.js';
 import { 성능말 } from './messages/perf.js';
 import { 성능기기말 } from './messages/perfDevices.js';
@@ -67,6 +68,7 @@ export const 표들: Record<string, string>[] = [
   정기실행말,
   펀QA말,
   탐색말,
+  탐색결과말,
 ];
 
 export const 말: Record<string, string> = Object.assign({}, ...표들);

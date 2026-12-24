@@ -233,18 +233,3 @@ export function Explore({ service, 쓰나 }: { service: string; 쓰나: boolean 
     </>
   );
 }
-
-/** [탐색적 테스트] › [결과] 자리. 판정 화면은 EXP-F4-02 가 만든다. 그때까지는 최근 탐색 표를 보인다 */
-export function ExploreResults({ service, id }: { service: string; id?: number }) {
-  const t = use말();
-  const { data, error } = useAsync(() => exploreApi.list(service), [service]);
-  if (data === null) return error === null ? <Loading /> : <Failed error={error} />;
-  return (
-    <>
-      <Head 제목={t('결과§탐색적 테스트')} 위치={t('탐색적 테스트')} />
-      <div className="screen fq xt">
-        <탐색기록 runs={data.runs} service={service} 지금={id} />
-      </div>
-    </>
-  );
-}

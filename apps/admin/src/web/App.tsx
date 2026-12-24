@@ -29,7 +29,8 @@ import { Login } from './Login.js';
 import { PasswordChange } from './PasswordChange.js';
 import { FlashNotice } from './FlashNotice.js';
 import { ProjectPick } from './ProjectPick.js';
-import { Explore, ExploreResults } from './Explore.js';
+import { Explore } from './Explore.js';
+import { ExploreResults } from './ExploreResults.js';
 import { FunQa } from './FunQa.js';
 import { FunQaRun } from './FunQaRun.js';
 import { Guide } from './Guide.js';
@@ -140,7 +141,7 @@ function Screen({
       // 메뉴는 Windows PC 게임에만 있어 주소로 온 다른 종류는 안내만 한다. 애플리케이션마다 다시 그려 앞 애플리케이션에서 선택한 목표가 남지 않게 한다
       if (service === null) return <div className="empty">{t('애플리케이션을 먼저 선택해 주세요')}</div>;
       if (종류키(service.kind) !== 'GAME' || service.gamePlatform !== 'windows') return <div className="empty">{t('탐색적 테스트는 Windows PC 게임에만 있습니다')}</div>;
-      return current.name === 'explore' ? <Explore key={prefix} service={prefix} 쓰나={할수('실행')} /> : <ExploreResults key={prefix} service={prefix} id={current.name === 'exploreRun' ? current.id : undefined} />;
+      return current.name === 'explore' ? <Explore key={prefix} service={prefix} 쓰나={할수('실행')} /> : <ExploreResults key={prefix} service={prefix} 쓰나={할수('실행')} {...(current.name === 'exploreRun' ? { id: current.id, finding: current.finding } : {})} />;
     case 'prdGraph':
       // 애플리케이션마다 새로 그린다 — 앞 애플리케이션에서 펼친 기능 묶음이 남지 않게
       return <PrdGraph key={prefix} service={prefix} 결과보나={기능보나(user, service?.prefix ?? null, 'runs')} 케이스보나={기능보나(user, service?.prefix ?? null, 'cases')} />;

@@ -53,7 +53,8 @@ describe('route', () => {
     expect(route('#/explore')).toEqual({ name: 'explore' });
     expect(route('#/explore/runs')).toEqual({ name: 'exploreRuns' });
     // 이슈 본문의 링크 형태다 (도메인/탐색적테스트 §8.22)
-    expect(route('#/explore/runs/17021?service=CAT&finding=3')).toEqual({ name: 'exploreRun', id: 17021 });
+    expect(route('#/explore/runs/17021?service=CAT&finding=3')).toEqual({ name: 'exploreRun', id: 17021, finding: 3 });
+    expect(route('#/explore/runs/17021?service=CAT&finding=x')).toEqual({ name: 'exploreRun', id: 17021 });
     expect(route('#/explore/runs/x')).toMatchObject({ name: 'unknown' });
     expect(route('#/explore/17021')).toMatchObject({ name: 'unknown' });
   });
