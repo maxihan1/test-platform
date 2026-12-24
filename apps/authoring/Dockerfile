@@ -20,9 +20,10 @@ RUN apt-get update \
  && python3 -m venv /opt/unitypy \
  && /opt/unitypy/bin/pip install --no-cache-dir UnityPy==1.25.4 TypeTreeGeneratorAPI==0.0.10
 
-# 이미지의 바탕 판 — `-p`·`--disallowedTools` 인자 동작을 실측한 판이다. 켜면 에이전트가 stable 로 올리고
+# 이미지의 바탕 판 — `-p`·`--disallowedTools` 인자 동작을 실측한 판이다(2026-12-23 에 2.1.354 로 다시 확인).
+# 메인 기본값 Opus 5.6 은 2.1.354 이상이 필요하니 이 값을 그 아래로 적지 않는다. 켜면 에이전트가 stable 로 올리고
 # 점검(깃발)을 못 넘으면 이 판으로 되돌린다 (2026-09-24 게이트 1). claude 의 자체 업데이터는 compose 가 끈다
-RUN npm install -g @anthropic-ai/claude-code@2.1.280
+RUN npm install -g @anthropic-ai/claude-code@2.1.354
 
 # 바탕 이미지의 브라우저 폴더는 0777 이다 — 자식(자리 uid)이 브라우저를 바꿔치기하면 다음 건(다른 서비스)의 관문이
 # 그 코드를 돌린다. 읽기·실행만 남긴다 (2026-09-24 재검사)
