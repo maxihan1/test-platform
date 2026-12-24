@@ -142,6 +142,7 @@ async function 닿는서비스(req: FastifyRequest): Promise<string[] | typeof �
     원천.종류 === '호환성세트' ||
     원천.종류 === '안정화오류' ||
     원천.종류 === '탐색목표' ||
+    원천.종류 === '결함의심' ||
     원천.종류 === 'QA리포트'
   ) {
     const 번호 = 번호로(params[원천.칸]);

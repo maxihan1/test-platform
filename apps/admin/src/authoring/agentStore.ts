@@ -4,8 +4,15 @@ import type { PoolClient } from 'pg';
 
 import { 열린반영식, 열린뿌리식 } from './chainSql.js';
 import { type 셈칸, 커버리지칸 } from './coverage.js';
+import { 고치기실행식 } from './edit.js';
 import type { 로그줄 } from './log.js';
 import { db, 빚기, 칸들, type 요청, type 행 } from './store.js';
+
+/**
+ * `별칭` 행이 그 애플리케이션의 게임 파일을 쓰는 작성인가. SQL 참거짓 식. 탐색과 서로 기다리는 쪽이다(fun QA 측정도 AUTHOR 라 든다).
+ * 반영 · 케이스 고치기 · 그 다시 적용은 게임 파일을 안 써서 기다리지 않는다 (도메인/탐색적테스트 §3.18 "순서를 기다린다")
+ */
+export const 탐색과기다리나 = (별칭: string): string => `(${별칭}.kind IN ('AUTHOR', 'RERUN') AND NOT ${고치기실행식(별칭)})`;
 
 /**
  * 줄에서 한 건 집어 간다.
@@ -16,11 +23,29 @@ import { db, 빚기, 칸들, type 요청, type 행 } from './store.js';
  * **그 서비스 것만 집는다** — 안 거르면 남의 서비스 행을 집어 주고, 그 행에는
  * `spec_text` 가 기획서 본문 통째로 실려 있다 (도메인/작성 §7). 같은 프로젝트의 노트 고치기 줄만 더 본다.
  *
- * `펀QA` 는 fun QA 전용 에이전트를 따로 띄운 서버만 준다 — true 는 fun QA 측정만, false 는 그 밖만, 없으면 전부다 (도메인/작성-에이전트 결정 1).
+ * `펀QA` 는 fun QA 전용 에이전트를 따로 띄운 서버만 준다. true 는 PC 에서 플레이하는 일(fun QA 측정 · 탐색)만, false 는 그 밖만, 없으면 전부다 (도메인/작성-에이전트 결정 1).
+ *
+ * 작성과 탐색이 서로 기다리는 조건은 다른 행을 보므로 한 문장으로는 부족하다. 에이전트 둘이 같은 때에 부르면 둘 다 "실행 중인 것 없음"을 본다.
+ * 그래서 그 애플리케이션의 잠금을 쥔 뒤에 고른다. 문장마다 스냅샷을 새로 잡아(READ COMMITTED) 앞 집기의 결과가 보인다
  */
 export async function 집기(서비스: number, 집는이: string, 펀QA?: boolean): Promise<요청 | null> {
-  const pool = await db();
-  const r = await pool.query<행>(
+  const 손 = await (await db()).connect();
+  try {
+    await 손.query('BEGIN');
+    await 손.query(`SELECT pg_advisory_xact_lock(hashtext('authoring-claim'), ($1::bigint % 2147483647)::int)`, [서비스]);
+    const 행 = await 하나고르기(손, 서비스, 집는이, 펀QA);
+    await 손.query('COMMIT');
+    return 행;
+  } catch (e) {
+    await 손.query('ROLLBACK');
+    throw e;
+  } finally {
+    손.release();
+  }
+}
+
+async function 하나고르기(손: PoolClient, 서비스: number, 집는이: string, 펀QA: boolean | undefined): Promise<요청 | null> {
+  const r = await 손.query<행>(
     // 읽은 버전 — 작성 · 재실행 · 반영 요청 실행만 적는다. 케이스 고치기(그 다시 적용은 params.edits)와 머지는 표준 기획서를 안 읽는다. 프로시저 안 케이스의 삭제(procDelete)는 현재 버전이 아니라 기준 버전으로 돈다.
     // 표준 기획서가 없으면 비운다 (도메인/작성 §7 「표준 기획서 통로」)
     `WITH RECURSIVE ${열린반영식('$1')}
@@ -36,7 +61,11 @@ export async function 집기(서비스: number, 집는이: string, 펀QA?: boole
                -- (공통/4-데이터모델 「NOTE 줄을 집는 길」)
                WHERE (service_id = $1 OR (service_id IS NULL AND project_id = (SELECT project_id FROM service WHERE id = $1)))
                  AND status = 'PENDING'
-                 AND ($3::boolean IS NULL OR 줄.fun_qa = $3)
+                 AND ($3::boolean IS NULL OR (줄.fun_qa OR 줄.kind = 'EXPLORE') = $3)
+                 -- 작성과 탐색은 같은 게임 파일 폴더를 쓴다. 한쪽이 실행 중이면 다른 쪽을 주지 않는다. 노트 줄은 애플리케이션이 없어 걸리지 않는다
+                 AND NOT EXISTS (SELECT 1 FROM authoring_request 도는
+                                  WHERE 도는.service_id = 줄.service_id AND 도는.status = 'RUNNING'
+                                    AND ((줄.kind = 'EXPLORE' AND ${탐색과기다리나('도는')}) OR (도는.kind = 'EXPLORE' AND ${탐색과기다리나('줄')})))
                  -- 이어받는 줄은 보관 폴더가 있는 에이전트만 — 원본을 집었던 쪽이다. 아무도 안 집었으면 폴더가 없어 누구나 (§7 「이어하기」)
                  AND (줄.resume_from IS NULL
                       OR COALESCE((SELECT 멈춘것.claimed_by FROM authoring_request 멈춘것 WHERE 멈춘것.id = 줄.resume_from), $2) = $2)
@@ -79,7 +108,8 @@ export async function 집기되돌리기(id: number, 집는이: string): Promise
 /**
  * 작업 단계를 올린다. 도는 중인 행에만 붙는다 — 아니면 false 를 주고 라우트가 409 를 낸다.
  * 진척이 없으면 자식이 끝났다는 뜻이라 childRunning 만 내린다. 아직 NULL(자식 전)이면 그대로 둔다 —
- * 반쪽 진척을 만들면 화면이 빈 칸을 그린다. stop 은 멈춤 요청이 있고 자식 전이거나 자식이 도는 중일 때 참 (§7)
+ * 반쪽 진척을 만들면 화면이 빈 칸을 그린다. stop 은 멈춤 요청이 있고 자식 전이거나 자식이 도는 중일 때 참 (§7).
+ * 탐색은 세션 사이에 빈 PC 를 오래 기다리고 잃을 PR 이 없어, 멈춤 요청이 있으면 늘 참이다 (도메인/탐색적테스트 "중단과 정리")
  */
 export async function 단계올리기(
   id: number,
@@ -96,7 +126,7 @@ export async function 단계올리기(
               progress = COALESCE($3::jsonb, progress || '{"childRunning": false}'::jsonb)
         WHERE id = $1 AND status = 'RUNNING'
         RETURNING (stop_requested_at IS NOT NULL
-                   AND (progress IS NULL OR progress->>'childRunning' = 'true')) AS stop
+                   AND (kind = 'EXPLORE' OR progress IS NULL OR progress->>'childRunning' = 'true')) AS stop
      ), 넣기 AS (
        INSERT INTO authoring_log (request_id, at, kind, text, until_at)
        SELECT $1, (e->>'at')::timestamptz, e->>'kind', e->>'text', (e->>'until')::timestamptz

@@ -38,7 +38,7 @@ export async function 손남은뿌리들(서비스: number): Promise<손남은�
     root_by: string; root_params: unknown; result: unknown;
   }>(
     // PRD 초안은 「PRD 초안」 카드가 따로 싣는다(BTS-F5-04) — 끝난 초안이 반영 대기로 잡히지 않게 뺀다
-    `WITH RECURSIVE ${사슬식("service_id = $1 AND source_id IS NULL AND discarded_at IS NULL AND kind NOT IN ('PRD_DRAFT', 'BUGFIX')")}
+    `WITH RECURSIVE ${사슬식("service_id = $1 AND source_id IS NULL AND discarded_at IS NULL AND kind NOT IN ('PRD_DRAFT', 'BUGFIX', 'EXPLORE')")}
      SELECT DISTINCT ON (사슬.root_id) 사슬.root_id, a.id, a.kind, a.status, a.stop_reason, a.params, a.pr_url, a.finished_at, a.result,
             뿌리.requested_by_name AS root_by, 뿌리.params AS root_params
        FROM 사슬 JOIN authoring_request a ON a.id = 사슬.id JOIN authoring_request 뿌리 ON 뿌리.id = 사슬.root_id

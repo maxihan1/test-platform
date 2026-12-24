@@ -703,6 +703,7 @@ describe('등급 표', () => {
     ['GET /api/authoring/requests/closing', 'operator'],
     ['GET /api/authoring/requests/bugfix-prs', 'operator'],
     ['GET /api/authoring/requests/:id/game-map', 'operator'],
+    ['GET /api/authoring/requests/:id/explore', 'operator'],
     ['GET /api/authoring/requests/:id/game-route', 'operator'],
     ['GET /api/authoring/requests/:id/app-route', 'operator'],
     ['GET /api/authoring/requests/:id/app-learned', 'operator'],
