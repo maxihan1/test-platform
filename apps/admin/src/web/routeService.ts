@@ -67,6 +67,8 @@ export function 서비스바꾼주소(주소: string, 앞: string | null, 접두
   if (지금.name === 'stabilityError') return '#/stability';
   // 알림 서랍이 실은 프로젝트 · 날짜를 뗀다 — 남으면 띠를 바꿔도 그 프로젝트로 되돌아간다
   if (지금.name === 'sched') return '#/sched';
+  // 탐색 결과의 번호는 앞 애플리케이션 것이다. 신규 애플리케이션의 [결과]로 간다
+  if (지금.name === 'exploreRun') return '#/explore/runs';
   const 자리 = 주소.indexOf('?');
   if (자리 === -1 || 지금.name === 'dashboard') return 주소;
   const 조건 = new URLSearchParams(주소.slice(자리 + 1));

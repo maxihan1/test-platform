@@ -348,6 +348,8 @@ export type NoticeRecent =
       prdNeedsCheck: number;
       /** fun QA DONE 줄만 — 그 밖은 null. reportId 는 리포트 상세 번호 (공통/3-공유계약 §7.1) */
       funQa: { cleared: number; stages: number; plays: number; reportId: number } | null;
+      /** 종료된 탐색적 테스트 줄만. notReproduced 는 재현 안 됨과 확인하지 못함을 합친 수다. 이전 서버의 응답에는 없다 (공통/3-공유계약 §7.1) */
+      explore?: { reproduced: number; notReproduced: number } | null;
     });
 
 /** 그 리포트를 지금 승인할 수 있는 admin 에게만 오는 「승인 전 QA 리포트」 줄 — 새것 먼저 (도메인/리포팅 §3.17 「승인 전 알림」) */
@@ -980,6 +982,8 @@ export interface AuthoringRow {
   expected?: { ms: number; samples: number } | null;
   resumeUntil?: string | null;
   resumedBy?: number | null;
+  /** 상세에만. 대기 중인 작성이 기다리는 같은 애플리케이션의 실행 중인 탐색 번호 (도메인/탐색적테스트 §7) */
+  waitingExplore?: number | null;
   /**
    * 남은 요구로 이어 작성 (도메인/작성 §3.6 「★ 원장」). continueFrom 은 이 요청이 남은 요구를 맡은 원본 뿌리 — 목록에는 뿌리 것이 온다.
    * 상세에만 — canContinue(서버가 뿌리 기준으로 잰다 · 권한은 화면이 본다) · continuedBy(남은 요구를 맡은 요청)

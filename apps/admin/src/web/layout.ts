@@ -44,6 +44,8 @@ export function 지금자리(name: string, 집: string, 종류?: 'UI' | 'FN' | '
   if (name === 'funQa') return '#/funqa';
   if (name === 'funQaRun') return '#/funqa/run';
   if (name === 'funQaReport') return '#/funqa';
+  if (name === 'explore') return '#/explore';
+  if (name === 'exploreRuns' || name === 'exploreRun') return '#/explore/runs';
   if (name === 'cases') return `#/cases${꼬리}`;
   if (name === 'run' || name === 'item') return '#/runs';
   if (name === 'authoring' || name === 'authoringItem') return '#/authoring';

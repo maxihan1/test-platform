@@ -84,6 +84,19 @@ describe('종류별 자리 목록', () => {
     expect(이름들).not.toContain('Fun QA');
   });
 
+  it('탐색적 테스트는 Windows PC 게임에만 Fun QA 다음에 서고 실행 권한을 본다. 하위는 탐색 · 결과다 (도메인/탐색적테스트 §8.22)', () => {
+    const 자리들 = (줄: Partial<ServiceRow>, 언어: 'ko' | 'en' = 'ko') => 자리목록(사람({ kind: 'GAME', gamePlatform: 'windows', ...줄 }), 'PAY', 언어);
+    const 이름들 = 자리들({}).map((자리) => 자리.이름);
+    expect(이름들[이름들.indexOf('Fun QA') + 1]).toBe('탐색적 테스트');
+    expect(자리들({}).find((자리) => 자리.이름 === '탐색적 테스트')).toMatchObject({ 해시: '#/explore', 단계: '테스트 수행', 하위: [{ 이름: '탐색', 해시: '#/explore' }, { 이름: '결과', 해시: '#/explore/runs' }] });
+    expect(자리들({}, 'en').find((자리) => 자리.해시 === '#/explore')).toMatchObject({ 이름: 'Exploratory test', 하위: [{ 이름: 'Explore' }, { 이름: 'Results' }] });
+    const 있나 = (줄: Partial<ServiceRow>) => 자리들(줄).some((자리) => 자리.해시 === '#/explore');
+    expect(있나({ gamePlatform: 'android' })).toBe(false);
+    expect(있나({ kind: 'SCREEN', gamePlatform: null })).toBe(false);
+    expect(있나({ permissions: { cases: 'read', runs: 'none', authoring: 'write' } })).toBe(false);
+    expect(있나({ permissions: { cases: 'none', runs: 'read', authoring: 'none' } })).toBe(true);
+  });
+
   it('QA 단계 구분선 — 품질 현황 · 테스트 설계 · 테스트 수행 · 결과 분석 차례이고 설정은 단계 밖이다', () => {
     const 자리들 = 자리목록({ ...사람({ kind: 'SCREEN' }), role: 'admin' }, 'PAY', 'ko');
     const 단계마다첫자리 = 자리들.filter((자리, i) => 자리.단계 !== 자리들[i - 1]?.단계).map((자리) => [자리.단계, 자리.이름]);

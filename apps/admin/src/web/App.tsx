@@ -29,6 +29,8 @@ import { Login } from './Login.js';
 import { PasswordChange } from './PasswordChange.js';
 import { FlashNotice } from './FlashNotice.js';
 import { ProjectPick } from './ProjectPick.js';
+import { Explore } from './Explore.js';
+import { ExploreResults } from './ExploreResults.js';
 import { FunQa } from './FunQa.js';
 import { FunQaRun } from './FunQaRun.js';
 import { Guide } from './Guide.js';
@@ -133,6 +135,13 @@ function Screen({
       return 종류키(service?.kind) === 'GAME' ? <FunQa key={prefix} service={prefix} /> : <div className="empty">{t('fun QA 는 게임 애플리케이션에만 있습니다')}</div>;
     case 'funQaRun':
       return 종류키(service?.kind) === 'GAME' ? <FunQaRun key={prefix} service={prefix} 윈도우={service?.gamePlatform === 'windows'} /> : <div className="empty">{t('fun QA 는 게임 애플리케이션에만 있습니다')}</div>;
+    case 'explore':
+    case 'exploreRuns':
+    case 'exploreRun':
+      // 메뉴는 Windows PC 게임에만 있어 주소로 온 다른 종류는 안내만 한다. 애플리케이션마다 다시 그려 앞 애플리케이션에서 선택한 목표가 남지 않게 한다
+      if (service === null) return <div className="empty">{t('애플리케이션을 먼저 선택해 주세요')}</div>;
+      if (종류키(service.kind) !== 'GAME' || service.gamePlatform !== 'windows') return <div className="empty">{t('탐색적 테스트는 Windows PC 게임에만 있습니다')}</div>;
+      return current.name === 'explore' ? <Explore key={prefix} service={prefix} 쓰나={할수('실행')} /> : <ExploreResults key={prefix} service={prefix} 쓰나={할수('실행')} {...(current.name === 'exploreRun' ? { id: current.id, finding: current.finding } : {})} />;
     case 'prdGraph':
       // 애플리케이션마다 새로 그린다 — 앞 애플리케이션에서 펼친 기능 묶음이 남지 않게
       return <PrdGraph key={prefix} service={prefix} 결과보나={기능보나(user, service?.prefix ?? null, 'runs')} 케이스보나={기능보나(user, service?.prefix ?? null, 'cases')} />;
@@ -439,8 +448,8 @@ function App({ 언어, on언어 }: { 언어: 언어; on언어: (고른: 언어) 
     고른서비스를적는다(접두사);
     setPrefix(접두사);
     const 갈곳 = 서비스바꾼주소(window.location.hash, 열린접두사, 접두사);
-    // 설정은 자리가 주소의 길이라 화면이 새 자리로 다시 그려져야 한다. 안정화 지표도 앞 애플리케이션의 실행 번호를 뗀 주소로 다시 그린다
-    (['settings', 'stability'].includes(route(갈곳).name) ? 주소덮기 : 주소고치기)(갈곳);
+    // 설정은 자리가 주소의 길이라 화면이 새 자리로 다시 그려져야 한다. 안정화 지표와 탐색 결과도 앞 애플리케이션의 번호를 뗀 주소로 다시 그린다
+    (['settings', 'stability', 'exploreRuns'].includes(route(갈곳).name) ? 주소덮기 : 주소고치기)(갈곳);
   };
 
   if (프로젝트묻기 && 배정프로젝트들(상태.user.services).length > 1) {

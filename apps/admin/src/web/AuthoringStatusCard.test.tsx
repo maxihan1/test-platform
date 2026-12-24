@@ -61,6 +61,12 @@ describe('작성 Status 카드', () => {
     expect(screen.queryByRole('progressbar', { name: '시간' })).toBeNull();
   });
 
+  it('같은 게임의 탐색을 기다리면 그 탐색 번호와 진행 화면 링크를 보인다 (도메인/탐색적테스트 §8.22 "작성 상세")', () => {
+    render(<AuthoringStatusCard 요청={줄({ status: 'PENDING', stage: null, startedAt: null, progress: null, waitingExplore: 17021 })} 지금={지금} service="CAT" />);
+    expect(screen.getByRole('link', { name: '#17021 탐색이 완료되면 시작합니다' }).getAttribute('href')).toBe('#/explore?service=CAT');
+    expect(screen.queryByText('작성 순서를 기다리는 중')).toBeNull();
+  });
+
   it('평소 걸린 시간을 알면 남은 시간 · 종료 예상 · 기준 건수를 지난 시간 뒤에 붙인다', () => {
     render(<AuthoringStatusCard 요청={줄({ progress: null, expected: { ms: 18 * 60_000, samples: 8 } })} 지금={지금} />);
     expect(screen.getByText(/^12분 지남 · 약 6분 남음 · \d{2}:\d{2} 종료 예상 · 최근 8건 기준$/)).toBeTruthy();

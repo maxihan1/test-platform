@@ -179,6 +179,25 @@ describe('링크에 애플리케이션이 담긴다 (WEB-F8-02)', () => {
     expect(screen.queryByText(안내)).toBeNull();
   });
 
+  it('Windows PC 게임이 아닌 애플리케이션에서 탐색적 테스트 주소를 열면 안내만 보인다 (도메인/탐색적테스트 §8.22 "메뉴")', async () => {
+    window.history.replaceState(null, '', '#/explore');
+    render(<앱뿌리 />);
+    expect(await screen.findByText('탐색적 테스트는 Windows PC 게임에만 있습니다')).toBeTruthy();
+    expect(부름.some((b) => b.url.startsWith('/api/explore'))).toBe(false);
+  });
+
+  it('탐색 결과를 보다가 애플리케이션을 변경하면 이전 애플리케이션의 탐색을 읽지 않는다', async () => {
+    const 게임 = { ...둘.services[0]!, kind: 'GAME' as const, gamePlatform: 'windows' as const };
+    세.나 = { ...둘, services: [게임, { ...게임, id: 8, prefix: 'ZBQ', name: 'ZBQ 웹' }] };
+    await 간다('#/explore/runs/17004?service=ZAP');
+    render(<앱뿌리 />);
+    fireEvent.click(await screen.findByRole('button', { name: /^ZBQ 웹 · / }));
+    await waitFor(() => expect(부름.some((b) => b.url === '/api/explore?service=ZBQ')).toBe(true));
+    expect(window.location.hash).toBe('#/explore/runs');
+    const 뒤 = 부름.slice(부름.findIndex((b) => b.url === '/api/explore?service=ZBQ'));
+    expect(뒤.some((b) => b.url === '/api/explore/runs/17004')).toBe(false);
+  });
+
   it('대시보드가 써 온 번호 형태도 받는다', async () => {
     await 간다('#/runs/e2e?service=8');
     render(<앱뿌리 />);
