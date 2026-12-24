@@ -148,6 +148,20 @@ describe('끝난 줄', () => {
     expect(끝난줄만들기(끝난작성(16056, { title: 'fun QA', status: 'STOPPED' }), 'ko')).toMatchObject({ 머리: '#16056 fun QA 측정이 중단되었습니다', 열기: '#/funqa/run?service=PAY' });
   });
 
+  it('탐색적 테스트는 진행 화면이나 그 탐색의 결과로 간다. 재현 수가 없는 이전 서버의 응답이면 수만 뺀다 (공통/5-화면공통 §8 "알림")', () => {
+    const 탐색 = { title: '탐색적 테스트', caseFiles: null };
+    const 결과 = '#/explore/runs/17021?service=PAY';
+    const 완료 = 끝난줄만들기(끝난작성(17021, { ...탐색, explore: { reproduced: 3, notReproduced: 1 } }), 'ko');
+    expect(끝난글(완료)).toBe('#17021 탐색적 테스트 완료 · 재현된 결함 의심 3건 · 재현 안 됨 1건');
+    expect(완료).toMatchObject({ 모양: 'pass', 확인필요: 0, 열기: 결과, 열기라벨: '결과 보기' });
+    expect(끝난글(끝난줄만들기(끝난작성(17021, 탐색), 'ko'))).toBe('#17021 탐색적 테스트 완료');
+    expect(끝난줄만들기(끝난작성(17021, { ...탐색, status: 'FAILED', error: '빈 PC가 없습니다\n자세히' }), 'ko')).toMatchObject({ 모양: 'fail', 머리: '#17021 탐색적 테스트가 실패했습니다', 집계: ['빈 PC가 없습니다'], 열기: 결과 });
+    expect(끝난줄만들기(끝난작성(17021, { ...탐색, status: 'STOPPED' }), 'ko')).toMatchObject({ 모양: 'halt', 머리: '#17021 탐색적 테스트가 중단되었습니다', 집계: [], 열기: 결과 });
+    const 시작 = '2026-12-24T01:00:00.000Z';
+    expect(도는줄만들기(도는작성(17021, { title: '탐색적 테스트', startedAt: 시작, fiveSteps: false, expected: null }), Date.parse(시작) + 23 * 60_000, 'ko')).toMatchObject({ 앞글: '#17021 탐색적 테스트 실행 중 · 23분 지남', 뒷글: null, 열기: '#/explore?service=PAY' });
+    expect(도는줄만들기(도는작성(17021, { title: '탐색적 테스트', status: 'PENDING', startedAt: null }), 0, 'ko').앞글).toBe('#17021 탐색적 테스트가 순서를 기다리고 있습니다');
+  });
+
   it('실패는 오류 첫 줄을, 멈춤은 멈췄다고만 적는다', () => {
     expect(끝난글(끝난줄만들기(끝난작성(10, { status: 'FAILED', error: '자료를 못 받았다\n자세히', prdNeedsCheck: 4 }), 'ko'))).toBe(
       '#10 작성 요청이 실패했습니다 · 자료를 못 받았다',

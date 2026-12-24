@@ -171,7 +171,14 @@ export function AuthoringStatusCard({
         <div className="status-row">
           <span className="status-label">{t('진척')}</span>
           <span className="status-sub">
-            {요청.status === 'PENDING' ? t('작성 순서를 기다리는 중') : t('자료 업로드가 완료되지 않았습니다')}
+            {요청.status !== 'PENDING' ? (
+              t('자료 업로드가 완료되지 않았습니다')
+            ) : 요청.waitingExplore == null ? (
+              t('작성 순서를 기다리는 중')
+            ) : (
+              // 급하면 [탐색 중단]을 누를 수 있는 진행 화면으로 보낸다 (도메인/탐색적테스트 §3.18 "순서를 기다린다")
+              <a href={service === undefined ? '#/explore' : `#/explore?service=${encodeURIComponent(service)}`}>{t('#{번호} 탐색이 완료되면 시작합니다', { 번호: 요청.waitingExplore })}</a>
+            )}
           </span>
         </div>
       ) : null}

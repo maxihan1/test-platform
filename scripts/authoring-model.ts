@@ -7,14 +7,14 @@ export interface 모델 {
   fallback: string | null;
 }
 
-// CLI `--effort` 가 받는 값. 도움말(2.1.280)이 정본이다
+// CLI `--effort` 가 받는 값. 도움말(2.1.354)이 정본이다
 const effort들 = ['low', 'medium', 'high', 'xhigh', 'max'];
 // 별칭(opus)과 전체 이름(claude-sonnet-5-5 · claude-opus-5-5[1m])만. 인자 배열로 넘겨도 셸 글자는 애초에 안 받는다
 const 모델모양 = /^[a-z0-9][a-z0-9.\-[\]]{0,63}$/;
 
 export function 모델설정(env: Record<string, string | undefined>): 모델 | { 이유: string } {
   // 메인만이다 — 보조(화면 훑기 · 케이스 작성)는 .claude/agents 정의가 정한다 (2026-10-04 사용자 · SPEC 도메인/작성 §3.6)
-  const model = env.AUTHORING_MODEL || 'claude-opus-5-5';
+  const model = env.AUTHORING_MODEL || 'claude-opus-5-6';
   const effort = env.AUTHORING_EFFORT || 'high';
   const 예비 = env.AUTHORING_FALLBACK_MODEL || 'sonnet';
   if (!모델모양.test(model)) return { 이유: `AUTHORING_MODEL(${model}) 이 모델 이름 모양이 아니다` };

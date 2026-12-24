@@ -1,5 +1,5 @@
 // 탐색적 테스트 기록 명령. 가짜 게임으로 그림 · 영상 위치 · 게임 오류를 붙이는지, 단계마다 받는 명령이 맞는지, 다섯 번 규칙과 상한의 답을 본다
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -8,7 +8,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { 번호환경, 단계환경, 실행 } from './authoring-xt.js';
 import { 게임자료환경 } from './authoring-check-game.js';
-import { PNG만들기, PNG인가 } from './authoring-xt-png.js';
+import { PNG만들기 } from './authoring-xt-png.js';
+import { 모든파일 } from './authoring-xt.fixture.js';
 import { 기록길, 기록폴더, 줄들읽기, 확인모으기 } from './authoring-xt-record.js';
 
 const 그림 = PNG만들기({ 가로: 2, 세로: 2, 채널: 3, 값: Buffer.alloc(12, 9) });
@@ -58,9 +59,11 @@ describe('탐색 단계', () => {
     // 시도를 의심보다 먼저 적으므로, 그 시도에서 난 오류까지 거슬러 붙인다
     expect(x.errors).toContain('NullReference');
     expect(x.errors).not.toMatch(/해 보기 전의 오류|예외가 아닌/);
-    expect(PNG인가(readFileSync(join(자료, 기록폴더, x.그림!)))).toBe(true);
+    const 남은 = 모든파일(자료);
+    expect(남은.find((f) => f.길 === join(자료, 기록폴더, x.그림!))?.글.slice(1, 4)).toBe('PNG');
     expect(부른.filter((c) => c.cmd === 'screenshot')).toEqual([expect.objectContaining({ format: 'png' })]);
-    expect(readFileSync(기록길(자료), 'utf8') + r.글 + readdirSync(join(자료, 기록폴더)).join()).not.toContain(비밀);
+    expect(남은.some((f) => f.글.includes('물약을 샀다'))).toBe(true);
+    expect(JSON.stringify(남은) + r.글).not.toContain(비밀);
   });
 
   it('조작 도우미가 방금 완료되었으면 그때를 영상 위치로 쓴다', async () => {

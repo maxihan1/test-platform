@@ -4,6 +4,7 @@ import type { NoticeRecent, NoticeResponse, NoticeRunning } from './api.js';
 import { 단계글라벨, 단계라벨, 단계이름들, 단계칸, 아는단계글 } from './authoringStatus.js';
 import { t, type 언어 } from './i18n.js';
 import { 실행남은글, 시간글자, 작성남은글 } from './remainText.js';
+import { 탐색끝난글, 탐색열기, 탐색줄인가, 탐색진행글 } from './noticeExplore.js';
 import { 무엇을 } from './runName.js';
 import { 서울, 서울날 } from './seoul.js';
 import { 그중미확정글 } from './unconfirmed.js';
@@ -37,6 +38,7 @@ function 열기주소(n: 알림재료): string {
   if (n.kind === 'authoring' && n.title === 'fun QA') {
     return n.status === 'DONE' ? `#/funqa${'funQa' in n && n.funQa !== null ? `/${String(n.funQa.reportId)}` : ''}?service=${encodeURIComponent(n.prefix)}` : `#/funqa/run?service=${encodeURIComponent(n.prefix)}`;
   }
+  if (n.kind === 'authoring' && 탐색줄인가(n)) return 탐색열기(n);
   if (n.kind === 'authoring') return `#/authoring/${String(n.requestId)}`;
   if (n.kind === 'compat' || (n.kind === 'run' && n.testKind === 'COMPAT')) return `#/compat/runs/${String(n.runId)}?service=${encodeURIComponent(n.prefix)}`;
   return `#/runs/${String(n.runId)}`;
@@ -152,6 +154,7 @@ export function 끝난줄만들기(n: NoticeRecent, 언어: 언어): 끝난줄 {
 
   const 값 = { 번호: n.requestId };
   const 작성 = { ...바탕, 종류: 'authoring' as const, 열기라벨: t('작성 결과', 언어) };
+  if (탐색줄인가(n)) return { ...작성, ...탐색끝난글(n, 언어), 확인필요: 0, 열기라벨: t('결과 보기', 언어) };
   if (n.status === 'DONE' && n.title === 'fun QA') {
     // fun QA 는 케이스 · PRD 를 안 만든다 — 클리어 · 플레이만 싣고 결정 필요 고리는 달지 않는다
     const 셈 = n.funQa;
@@ -226,6 +229,7 @@ export function 도는줄만들기(n: NoticeRunning, 지금: number, 언어: 언
   }
 
   const 값 = { 번호: n.requestId };
+  if (탐색줄인가(n)) return { ...바탕, 앞글: 탐색진행글(n, 지금, 언어), 막대: null, 뒷글: null };
   // 줄에 서기 전이라 단계도 시간도 아직 없다
   if (n.status === 'PENDING' || n.startedAt === null) {
     return { ...바탕, 앞글: t('#{번호} 작성 요청이 순서를 기다리고 있습니다', 언어, 값), 막대: null, 뒷글: null };

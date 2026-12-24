@@ -1,0 +1,156 @@
+/* [탐색적 테스트] › [결과] 화면. 판정 띠 · 탭 · 결함 의심 상세 · 목표별 기록 · 맵 그림 · 재현 안 됨 (도메인/탐색적테스트 §8.22 · 3차 시안). 목록과 판정 띠의 바탕은 compatResult.css 의 .rv 다. 색은 토큰만 쓴다. 영상 자리의 검은 바탕만 예외다 */
+
+.xt-result { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.xt-result .compat-panel { padding: 14px 18px; overflow-wrap: anywhere; }
+.xt-why { white-space: pre-wrap; overflow-wrap: anywhere; }
+.xt-select { max-width: 100%; padding: 7px 10px; border: 1px solid var(--line-2); border-radius: 6px; background: var(--panel); color: var(--ink); font: inherit; font-size: 13px; }
+.xt-tabs .n { margin-left: 4px; color: var(--ink-faint); font-weight: 400; font-variant-numeric: tabular-nums; }
+.xt-panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.xt-note { margin: 0; color: var(--ink-muted); font-size: 13px; line-height: 1.5; }
+.xt-none { display: grid; justify-items: start; gap: 8px; }
+.xt-none p { margin: 0; }
+
+/* 왼쪽 목록. 필터까지 같이 따라 내려온다 */
+.xt-left { display: grid; gap: 10px; position: sticky; top: 12px; min-width: 0; }
+.xt-left .chip { padding-inline: 11px; }
+.xt-left .rv-list { position: static; max-height: calc(100vh - 90px); }
+.xt-left .rv-group button:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+.xt-left .rv-item b { overflow-wrap: anywhere; }
+.rv-dot.ask { background: linear-gradient(90deg, var(--ink-faint) 50%, transparent 50%); }
+
+/* 넘어간 자리가 본문 위에 붙어 있는 알림 줄에 가리지 않게 한다 */
+.xt-result .rv-head, .xt-sheets details { scroll-margin-top: 130px; }
+
+/* 결함 의심 상세. 판은 원래 옆으로 넘치면 스크롤하는데, 그러면 판정 줄이 창 아래에 붙지 못한다 */
+.xt-result .rv-detail { overflow: visible; min-width: 0; }
+.xt-result .rv-head h2 { flex: 0 1 auto; min-width: 0; }
+.xt-kind { display: inline-block; padding: 1px 8px; border-radius: 999px; background: var(--well); color: var(--ink-muted); font-size: 12px; white-space: nowrap; }
+.xt-top, .xt-low { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+.xt-low { border-top: 1px solid var(--line); padding-top: 14px; }
+.xt-low h4, .xt-sheet h4, .xt-map h4 { margin: 0 0 8px; font-size: 13px; font-weight: 600; color: var(--ink-muted); }
+.xt-video { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; min-width: 0; }
+/* 게임 화면의 빈 자리라 밝게 · 어둡게와 상관없이 검다 */
+.xt-scene { margin: 0; border-radius: 8px; overflow: hidden; background: #000; aspect-ratio: 16 / 9; display: grid; place-items: center; }
+.xt-scene video, .xt-scene img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.xt-scene:has(> p) { background: var(--well); color: var(--ink-muted); font-size: 13px; }
+.xt-facts { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; font-size: 14px; }
+.xt-facts dt { margin-bottom: 2px; color: var(--ink-faint); font-size: 12px; }
+.xt-facts dd { margin: 0; line-height: 1.5; }
+.xt-facts .real { font-weight: 600; }
+.xt-seen { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 4px; font-size: 13px; color: var(--ink-muted); }
+.xt-error { margin: 0; max-height: 220px; overflow: auto; padding: 8px 10px; border-radius: 6px; background: var(--well); font-size: 12px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.xt-proc { max-height: none; overflow: visible; }
+.xt-vals { margin: 0; font-size: 13px; font-variant-numeric: tabular-nums; }
+.xt-vals div { display: grid; grid-template-columns: 70px minmax(0, 1fr); gap: 10px; padding: 5px 0; border-top: 1px solid var(--line); }
+.xt-vals div:first-child { border-top: 0; }
+.xt-vals dt { color: var(--ink-faint); font-size: 12px; }
+.xt-vals dd { margin: 0; }
+.xt-tomap { margin-top: 10px; font-size: 13px; }
+
+/* 긴 절차를 읽는 동안에도 판정 버튼이 창 아래에 보인다. 본문 아래 여백(16px)까지 내려 붙인다 */
+.xt-verdict { position: sticky; bottom: -16px; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 0 -18px -14px; padding: 12px 18px; border-top: 1px solid var(--line); border-radius: 0 0 8px 8px; background: var(--panel); }
+.xt-judge { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.xt-judge strong { margin-right: 6px; font-size: 14px; }
+.xt-judge .btn[aria-pressed='true'] { border-color: var(--ink); font-weight: 600; }
+.xt-hint { color: var(--ink-faint); font-size: 12px; }
+.xt-done { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-width: 0; color: var(--ink-muted); font-size: 13px; }
+.xt-gave { color: var(--fail-text); max-height: 60px; overflow: auto; }
+
+/* 목표별 기록 */
+.xt-result .xt-sheets { padding: 0; }
+.xt-sheets details { border-top: 1px solid var(--line); }
+.xt-sheets details:first-child { border-top: 0; }
+.xt-sheets summary { display: grid; grid-template-columns: 16px minmax(0, 1fr) repeat(3, auto); gap: 14px; align-items: center; padding: 13px 18px; cursor: pointer; list-style: none; font-size: 14px; }
+.xt-sheets summary::-webkit-details-marker { display: none; }
+.xt-sheets summary::before { content: ''; width: 7px; height: 7px; border-right: 1.8px solid var(--ink-faint); border-bottom: 1.8px solid var(--ink-faint); transform: rotate(-45deg); }
+.xt-sheets details[open] summary::before { transform: rotate(45deg); }
+.xt-sheets details[open] summary { background: var(--well); }
+.xt-sheets summary:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+.xt-sheets summary strong { font-weight: 600; }
+.xt-sheets summary span { min-width: 92px; color: var(--ink-muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.xt-sheets summary b { color: var(--ink); font-weight: 600; }
+.xt-end { padding: 14px 18px 0 48px; }
+.xt-sheet { padding: 14px 18px 20px 48px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; font-size: 14px; }
+.xt-sheet ul { margin: 0; padding-left: 18px; display: grid; gap: 7px; line-height: 1.5; }
+.xt-sheet small, .xt-lost small { display: block; color: var(--ink-faint); font-size: 12.5px; }
+.xt-sheet .none { margin: 0; color: var(--ink-faint); }
+
+/* 맵 그림. 색만으로 구분하지 않게 걷지 못한 칸에는 빗금과 테두리를 같이 쓰고 범례에 칸 수를 적는다 */
+.xt-map { padding: 0 18px 20px 48px; display: grid; grid-template-columns: minmax(0, 660px) minmax(0, 1fr); gap: 28px; align-items: start; }
+.xt-map svg { display: block; width: 100%; height: auto; max-height: 70vh; overflow: visible; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+.xt-map .walk { fill: var(--blue-3); }
+.xt-map .wall { fill: var(--well); }
+.xt-map .miss { fill: var(--panel); stroke: var(--ink-muted); stroke-width: 1.2px; vector-effect: non-scaling-stroke; }
+.xt-map .miss.dense { fill: var(--ink-muted); stroke: none; }
+.xt-map .hatch { stroke: var(--ink-muted); stroke-width: .16; }
+.xt-map .grid { fill: none; stroke: var(--well); stroke-width: .24; }
+.xt-map .pin { cursor: pointer; }
+.xt-map .pin circle { fill: var(--ink); stroke: var(--panel); stroke-width: .2; }
+.xt-map .pin text { fill: var(--panel); font-size: 1.1px; font-weight: 600; text-anchor: middle; dominant-baseline: central; }
+.xt-spots { margin: 0; padding: 0; list-style: none; }
+.xt-spots button { width: 100%; display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 10px; padding: 9px 6px; border: 0; border-top: 1px solid var(--line); background: none; color: var(--ink); font: inherit; font-size: 13.5px; text-align: left; cursor: pointer; }
+.xt-spots li:first-child button { border-top: 0; }
+.xt-spots button:hover { background: var(--well); }
+.xt-spots button:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+.xt-spots .p { width: 22px; height: 22px; border-radius: 50%; background: var(--ink); color: var(--panel); display: grid; place-items: center; font-size: 12px; font-weight: 600; }
+.xt-spots small { display: block; color: var(--ink-faint); font-size: 12.5px; }
+.xt-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 0 0; padding: 0; list-style: none; font-size: 12.5px; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+.xt-legend i { display: inline-block; width: 11px; height: 11px; margin-right: 6px; border-radius: 2px; vertical-align: -1px; }
+.xt-legend .walk { background: var(--blue-3); }
+.xt-legend .wall { background: var(--well); border: 1px solid var(--line-2); }
+.xt-legend .none { background: var(--panel); border: 1px solid var(--line-2); }
+.xt-legend .miss { border: 1px solid var(--ink-muted); background: repeating-linear-gradient(135deg, var(--ink-muted) 0 1px, var(--panel) 1px 4px); }
+.xt-legend .miss.dense { background: var(--ink-muted); }
+.xt-legend .spot { border-radius: 50%; background: var(--ink); }
+
+/* 재현 안 됨 */
+.xt-lost { width: 100%; margin-top: 8px; }
+.xt-lost td { overflow-wrap: anywhere; vertical-align: top; }
+.xt-lost td > div { display: grid; gap: 4px; }
+.xt-lost tr[aria-current] td { background: var(--accent-soft); }
+.xt-thumb { display: block; width: 112px; aspect-ratio: 16 / 9; border-radius: 4px; object-fit: cover; }
+
+@media (max-width: 1180px) {
+  .xt-top, .xt-low, .xt-map { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 980px) {
+  .xt-left { position: static; }
+  .xt-left .rv-list { max-height: 220px; }
+}
+
+/* 휴대폰. 판정 버튼은 아래 탭 위에 고정한다 (§8.22 "휴대폰") */
+@media (max-width: 620px) {
+  .xt-result .rv-head, .xt-sheets details { scroll-margin-top: 12px; }
+  .xt-result .compat-panel { padding: 12px; }
+  .xt-select { width: 100%; min-height: 44px; font-size: 16px; }
+  .xt-left .chip, .xt-video .chip, .xt-result .rv-nav .btn, .xt-result .rv-link { min-height: 44px; }
+  .xt-verdict { position: static; margin: 0; padding: 12px 0 0; border-radius: 0; }
+  .xt-verdict:not(:has(.xt-done)) { display: contents; }
+  .xt-judge { position: fixed; right: 0; bottom: var(--ph-tabs); left: 0; z-index: 25; flex-wrap: nowrap; padding: 8px 12px; border-top: 1px solid var(--line-2); background: var(--bg); }
+  .xt-judge strong { display: none; }
+  .xt-judge .btn { flex: 1 1 0; min-width: 0; min-height: 46px; justify-content: center; }
+  .xt-hint { display: none; }
+  .xt-done .btn { min-height: 44px; }
+  /* 고정한 버튼이 본문 끝과 Scout 버튼을 가리지 않게 한다 */
+  .main:has(.xt-judge) { padding-bottom: 72px; }
+  body:has(.xt-judge) .scout { --hud-floor: calc(var(--ph-tabs) + 80px); }
+  /* 테스트 실행의 진행 알약과 토스트는 판정 버튼 위로 올린다 (.rerun-dock 과 같다) */
+  body:has(.xt-judge) .run-pill, body:has(.xt-judge) .toast { bottom: calc(var(--ph-tabs) + 74px); }
+  body:has(.xt-judge):has(.run-pill) .toast { bottom: calc(var(--ph-tabs) + 122px); }
+  body:has(.xt-judge):has(.run-pill) .scout:not(.left) { --hud-floor: calc(var(--ph-tabs) + 128px); }
+  body:has(.run-pill) .main:has(.xt-judge) { padding-bottom: 124px; }
+
+  .xt-sheets summary { grid-template-columns: 16px repeat(3, auto) minmax(0, 1fr); gap: 4px 12px; padding: 12px; }
+  .xt-sheets summary strong { grid-column: 2 / -1; }
+  .xt-sheets summary span { min-width: 0; grid-area: 2 / 2; }
+  .xt-sheets summary span:nth-of-type(2) { grid-column: 3; }
+  .xt-sheets summary span:nth-of-type(3) { grid-column: 4; }
+  .xt-end { padding: 12px 12px 0; }
+  .xt-sheet { grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 12px; }
+  .xt-map { padding: 0 12px 14px; }
+  .xt-lost thead { display: none; }
+  .xt-lost, .xt-lost tbody, .xt-lost tr { display: block; }
+  .xt-lost tr { padding: 12px 0; border-top: 1px solid var(--line); }
+  .xt-lost td { display: flex; gap: 10px; padding: 3px 0; border: 0; }
+  .xt-lost td[data-label]::before { content: attr(data-label); flex: 0 0 72px; color: var(--ink-faint); font-size: 12px; }
+}

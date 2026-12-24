@@ -49,6 +49,16 @@ describe('route', () => {
     expect(route('#/funqa/x')).toMatchObject({ name: 'unknown' });
   });
 
+  it('탐색적 테스트의 탐색 · 결과 · 결과 하나 주소', () => {
+    expect(route('#/explore')).toEqual({ name: 'explore' });
+    expect(route('#/explore/runs')).toEqual({ name: 'exploreRuns' });
+    // 이슈 본문의 링크 형태다 (도메인/탐색적테스트 §8.22)
+    expect(route('#/explore/runs/17021?service=CAT&finding=3')).toEqual({ name: 'exploreRun', id: 17021, finding: 3 });
+    expect(route('#/explore/runs/17021?service=CAT&finding=x')).toEqual({ name: 'exploreRun', id: 17021 });
+    expect(route('#/explore/runs/x')).toMatchObject({ name: 'unknown' });
+    expect(route('#/explore/17021')).toMatchObject({ name: 'unknown' });
+  });
+
   it('`?` 뒤의 목록 조건은 화면을 고르지 않는다 (공통/5-화면공통 §8 「화면을 오가도 하던 일이 풀리지 않는다」)', () => {
     expect(route('#/cases/fn?q=로그인&page=2')).toEqual({ name: 'cases', kind: 'FN' });
     expect(route('#/cases/ui/req/ZCA-REQ-001?page=3')).toEqual({ name: 'cases', kind: 'UI', req: 'ZCA-REQ-001' });

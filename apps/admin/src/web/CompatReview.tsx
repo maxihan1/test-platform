@@ -8,6 +8,7 @@ import { 확인창 } from './ConfirmBox.js';
 import { type 카드묶음, 의심글자, 짝시각글, 찍은때 } from './compatRunView.js';
 import { os글, type 호환성플랫폼 } from './compatView.js';
 import { use말, use언어 } from './i18n.js';
+import { 글쇠 } from './shortcutKey.js';
 import { when } from './ui.js';
 
 type 판정 = CompatCard['verdict'];
@@ -89,8 +90,8 @@ export function CompatReview({
       if (물음 !== null || 입력중(e) || e.metaKey || e.ctrlKey || e.altKey || document.querySelector('[aria-modal="true"]') !== null) return;
       if (e.key === 'ArrowRight') 가기(자리 + 1);
       else if (e.key === 'ArrowLeft') 가기(자리 - 1);
-      else if (쓰나 && (e.key === 'c' || e.key === 'C')) 묻기('CONFIRMED');
-      else if (쓰나 && (e.key === 'n' || e.key === 'N')) 묻기('NOT_DEFECT');
+      else if (쓰나 && 글쇠(e) === 'C') 묻기('CONFIRMED');
+      else if (쓰나 && 글쇠(e) === 'N') 묻기('NOT_DEFECT');
       else return;
       e.preventDefault();
     };

@@ -185,6 +185,9 @@ describe('자리 목록', () => {
     expect(지금자리('funQa', '#/cases')).toBe('#/funqa');
     expect(지금자리('funQaReport', '#/cases')).toBe('#/funqa');
     expect(지금자리('funQaRun', '#/cases')).toBe('#/funqa/run');
+    expect(지금자리('explore', '#/cases')).toBe('#/explore');
+    expect(지금자리('exploreRuns', '#/cases')).toBe('#/explore/runs');
+    expect(지금자리('exploreRun', '#/cases')).toBe('#/explore/runs');
     expect(지금자리('cases', '#/cases', 'UI', true)).toBe('#/cases/fn');
     expect(지금자리('cases', '#/cases', 'UI')).toBe('#/cases/ui');
   });
