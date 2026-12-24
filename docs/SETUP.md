@@ -287,14 +287,15 @@ Claude 토큰은 1년이면 만료된다 — 그때 3번을 다시 한다. 대�
 
 ### fun QA 측정 전용 에이전트 따로 켜기 (선택)
 
-게임의 [Fun QA] › [측정]은 하나가 15시간까지 걸린다. 작성 에이전트와 같은 컨테이너에서 실행하면 에이전트를 다시 켤 때마다 측정이 끊긴다.
-측정만 맡는 컨테이너 `author-funqa` 를 하나 더 켜면 서로 영향을 주지 않는다. 토큰은 위에서 넣은 것을 같이 쓴다. 메모리는 4g 를 더 쓴다.
+게임의 [Fun QA] › [측정]은 하나가 15시간까지 걸린다. 작성 에이전트와 같은 컨테이너에서 실행하면 에이전트를 다시 켤 때마다 측정이 끊긴다. 탐색적 테스트도 PC 로 오래 플레이하는 일이라 같다.
+측정과 탐색만 맡는 컨테이너 `author-funqa` 를 하나 더 켜면 서로 영향을 주지 않는다. 토큰은 위에서 넣은 것을 같이 쓴다. 메모리는 4g 를 더 쓴다.
 
-**진행 중인 작성과 측정이 없을 때, 이 순서로 한다.** 2번을 빼먹고 3번을 하면 `author` 를 다시 켤 때 측정이 중단으로 닫힌다.
+**진행 중인 작성과 측정과 탐색이 없을 때, 이 순서로 한다.** 2번을 빼먹고 3번을 하면 `author` 를 다시 켤 때 측정과 탐색이 중단으로 닫힌다. 탐색은 이어서 실행할 수 없어 남은 목표를 다시 선택해야 한다.
 중단됐거나 실패한 측정을 나중에 [이어서 측정]으로 이으려면 켜기 전에 작업 폴더를 옮긴다. 안 옮기면 처음부터 측정한다.
 `docker compose -p test_platform exec author sh -c 'mkdir -p /work/funqa && mv /work/author-<측정 번호> /work/funqa/'`
 
-1. admin 을 최신 버전으로 올린다. 옛 admin 은 나눠 주는 조건을 몰라 `author-funqa` 에 테스트 작성까지 준다
+1. admin 을 최신 버전으로 올린다. 옛 admin 은 나눠 주는 조건을 몰라 `author-funqa` 에 테스트 작성까지 준다.
+   admin 다음에 2번과 3번을 바로 이어서 한다. 최신 admin 은 탐색 요청을 받는데 이전 버전 에이전트가 가져가면 처리하지 못한다. 두 컨테이너를 이미 켜 둔 서버도 admin 을 업데이트하면 `author` · `author-funqa` 순서로 바로 다시 켠다
 2. `.env` 에 `AUTHORING_FUNQA=none` 을 적고 author 를 다시 켠다. 메모리가 빠듯하면 `AUTHORING_MAX_PARALLEL` 과 author 의 `mem_limit` 을 그만큼 낮춘다
 
    ```bash
@@ -308,10 +309,10 @@ Claude 토큰은 1년이면 만료된다 — 그때 3번을 다시 한다. 대�
    docker compose -p test_platform logs --tail 20 author-funqa   # "줄을 본다: … · fun QA 측정만" 이 나오면 정상이다
    ```
 
-그만 쓰려면 `author-funqa` 를 끄고(`stop author-funqa`) `.env` 의 `AUTHORING_FUNQA` 를 비운 뒤 author 를 다시 켠다. 그때부터 author 가 측정도 맡는다. 이어 갈 측정 폴더는 위와 반대로 `/work/funqa` 에서 `/work` 로 옮긴다.
-**fun QA 코드가 바뀐 PR 을 반영했으면 측정이 없을 때 `author-funqa` 를 다시 켠다.** 켤 때 서버 저장소를 한 벌 복사해 그 버전으로만 실행해서다. 측정 도중에 서버 코드가 업데이트돼도 섞이지 않는다.
-**`author-funqa` 만 꺼져 있으면 측정은 대기로 남는다.** 아무도 안 가져가서다. `docker compose -p test_platform ps author-funqa` 로 켜져 있는지 본다.
-이 문서가 author 를 다시 켜라고 하는 곳(토큰 · 크레딧 키 · 모델을 바꿨을 때, 에이전트 코드가 바뀐 PR 을 반영했을 때)은 `author-funqa` 도 같이 다시 켠다. 클라우드 서버는 명령의 `-p test_platform` 자리가 `-p qahub` 다.
+그만 쓰려면 `author-funqa` 를 끄고(`stop author-funqa`) `.env` 의 `AUTHORING_FUNQA` 를 비운 뒤 author 를 다시 켠다. 그때부터 author 가 측정과 탐색도 맡는다. 끄는 것도 측정과 탐색이 없을 때 한다. 이어 갈 측정 폴더는 위와 반대로 `/work/funqa` 에서 `/work` 로 옮긴다.
+**fun QA 나 탐색 코드가 바뀐 PR 을 반영했으면 측정과 탐색이 없을 때 `author-funqa` 를 다시 켠다.** 켤 때 서버 저장소를 한 벌 복사해 그 버전으로만 실행해서다. 측정이나 탐색 도중에 서버 코드가 업데이트돼도 섞이지 않는다.
+**`author-funqa` 만 꺼져 있으면 측정과 탐색은 대기로 남는다.** 아무도 안 가져가서다. `docker compose -p test_platform ps author-funqa` 로 켜져 있는지 본다.
+이 문서가 author 를 다시 켜라고 하는 곳(토큰 · 크레딧 키 · 모델을 바꿨을 때, 에이전트 코드가 바뀐 PR 을 반영했을 때)은 `author-funqa` 도 측정과 탐색이 없을 때 같이 다시 켠다. `.env` 가 `AUTHORING_FUNQA=none` 이면 `author` 만 다시 켤 때는 측정과 탐색이 끊기지 않는다. 클라우드 서버는 명령의 `-p test_platform` 자리가 `-p qahub` 다.
 
 ### 맥에서 돌리기 — 개발용 대체
 
@@ -1067,7 +1068,7 @@ ssh qahub 'cd /opt/qahub && git pull --ff-only origin main && docker compose up 
    ssh qahub 'cd /opt/qahub && docker compose -p qahub --profile authoring up -d --build --no-deps author'
    ```
    클라우드 서버의 compose 프로젝트 이름은 폴더 이름인 `qahub` 다(2026-12-18 확인. `-p test_platform` 으로 치면 다른 프로젝트로 보고 컨테이너를 따로 만든다).
-   fun QA 전용 컨테이너를 켜 둔 서버는 측정이 없을 때 그것도 다시 켠다(`--profile funqa up -d --build --no-deps author-funqa`). 켜는 순서는 §8 이다.
+   fun QA 전용 컨테이너를 켜 둔 서버는 측정과 탐색이 없을 때 그것도 다시 켠다(`--profile funqa up -d --build --no-deps author-funqa`). 켜는 순서는 §8 이다.
 2. **맥 러너** — §10 으로 켜 둔 맥 러너가 있으면 `git pull` 하고 `npm run runner:local` 을 다시 켠다. TP-F2-08 이전 버전 러너는 새 요청을 400 으로 거절하고 러너만 먼저 올려도 옛 admin 의 요청을 거절해 그 실행의 케이스가 「러너가 거절했다: INVALID_REQUEST …」 미실행으로 닫힌다.
 
 확인 — 웹 케이스 하나를 「시험 실행」으로 돌려 단계와 결과가 뜨면 정상이다. 「프로시저 작성」 스위치(설정 › 애플리케이션)는 기본이 꺼짐이라 배포만으로 케이스가 바뀌지 않는다.

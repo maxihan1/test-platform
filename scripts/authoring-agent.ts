@@ -34,6 +34,7 @@ import { 노트한건처리 } from './authoring-note.js';
 import { 닫을PR처리, 수정PR상태처리 } from './authoring-pr-close.js';
 import { 노트일인가 } from './authoring-note-prompt.js';
 import { type 판, 한건처리 } from './authoring-run.js';
+import { 탐색일인가, 탐색한건처리 } from './authoring-xt-run.js';
 import { 도는일들, 반영줄들, 자리놓을까 } from './authoring-lanes.js';
 import { type 서비스설정, 건설정, 나풀기, 새줄보기, 토큰고르기, 토큰모양인가, 토큰묻기, 토큰읽기, 토큰자리, 토큰저장 } from './authoring-token.js';
 
@@ -264,6 +265,12 @@ async function 돈다(): Promise<number> {
             // 수정 AI 는 대상 코드 저장소를 따로 받는다 — 테스트 저장소 · 서비스 설정을 안 쓴다 (도메인/BTS 「수정 AI」)
             if (수정일인가(것)) {
               await 수정한건처리(주소, 토큰, 서비스, 것, 판, 쓸자리);
+              console.log(`[작성] ${것.id}번을 끝냈다.`);
+              return;
+            }
+            // 탐색은 케이스도 PR 도 없다. 목표마다 PC 에서 플레이하고 기록만 보낸다 (도메인/탐색적테스트 §3.18)
+            if (탐색일인가(것)) {
+              await 탐색한건처리(주소, 토큰, 서비스, 것, 판, 쓸자리, 설정표[서비스]);
               console.log(`[작성] ${것.id}번을 끝냈다.`);
               return;
             }
