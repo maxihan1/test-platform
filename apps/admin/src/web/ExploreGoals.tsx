@@ -26,6 +26,21 @@ function 목표글({ g, 작은글 }: { g: 탐색목표; 작은글: string }) {
   );
 }
 
+/** 직접 추가한 목표의 [수정] · [삭제]. 확정하기 전에도 뒤에도 같다 */
+function 수정삭제({ g, 잠금, 수정중, on일, on수정 }: { g: 탐색목표; 잠금: boolean; 수정중: boolean; on일: (일: 목표일) => void; on수정: () => void }) {
+  const t = use말();
+  return (
+    <>
+      <button type="button" className="btn ghost small" disabled={잠금 || 수정중} onClick={on수정}>
+        {t('수정')}
+      </button>
+      <button type="button" className="btn ghost small" disabled={잠금} onClick={() => on일({ kind: 'DELETE', 목표: g })}>
+        {t('삭제')}
+      </button>
+    </>
+  );
+}
+
 /** 확정하기 전의 직접 추가한 목표. 검토 중 · 검토 실패 · 사람이 확인할 차례 */
 function 확인줄({ g, 쓰나, 잠금, 수정중, on일, on수정 }: { g: 탐색목표; 쓰나: boolean; 잠금: boolean; 수정중: boolean; on일: (일: 목표일) => void; on수정: () => void }) {
   const t = use말();
@@ -70,12 +85,7 @@ function 확인줄({ g, 쓰나, 잠금, 수정중, on일, on수정 }: { g: 탐�
                   {t('확정')}
                 </button>
               )}
-              <button type="button" className="btn ghost small" disabled={잠금 || 수정중} onClick={on수정}>
-                {t('수정')}
-              </button>
-              <button type="button" className="btn ghost small" disabled={잠금} onClick={() => on일({ kind: 'DELETE', 목표: g })}>
-                {t('삭제')}
-              </button>
+              <수정삭제 g={g} 잠금={잠금} 수정중={수정중} on일={on일} on수정={on수정} />
             </div>
           ) : null}
         </div>
@@ -119,6 +129,7 @@ export function 신규탐색({ 목록, 쓰나, 잠금, 자리, set자리, on일 
       </section>
     );
   }
+  const 수정열기 = (g: 탐색목표) => (): void => set자리((앞) => ({ ...앞, 수정: { id: g.id, 글: g.text ?? g.title } }));
   const 제안버튼 = (글: string) => (
     <button type="button" className="btn ghost small" disabled={잠금 || 제안중} onClick={() => on일({ kind: 'SUGGEST' })}>
       {글}
@@ -188,7 +199,7 @@ export function 신규탐색({ 목록, 쓰나, 잠금, 자리, set자리, on일 
           <ul className={쓰나 ? 'xt-goals' : 'xt-goals ro'} aria-label={t('탐색 목표')}>
             {보일것.map((g) =>
               g.state !== 'READY' ? (
-                <확인줄 key={g.id} g={g} 쓰나={쓰나} 잠금={잠금} 수정중={수정 !== null} on일={on일} on수정={() => set자리((앞) => ({ ...앞, 수정: { id: g.id, 글: g.text ?? g.title } }))} />
+                <확인줄 key={g.id} g={g} 쓰나={쓰나} 잠금={잠금} 수정중={수정 !== null} on일={on일} on수정={수정열기(g)} />
               ) : (
                 <li key={g.id}>
                   {쓰나 ? (
@@ -208,6 +219,12 @@ export function 신규탐색({ 목록, 쓰나, 잠금, 자리, set자리, on일 
                       <목표글 g={g} 작은글={t('볼 것 · {글}', { 글: g.watch })} />
                     </div>
                   )}
+                  {/* 줄이 통째로 label 이라 그 안에 두면 버튼을 눌러도 선택이 변경된다. 밖에 둔다 */}
+                  {쓰나 && g.source === 'PERSON' ? (
+                    <div className="xt-check-acts xt-own">
+                      <수정삭제 g={g} 잠금={잠금} 수정중={수정 !== null} on일={on일} on수정={수정열기(g)} />
+                    </div>
+                  ) : null}
                 </li>
               ),
             )}

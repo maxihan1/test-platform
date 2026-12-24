@@ -36,6 +36,8 @@ label.xt-goal:hover { background: var(--well); }
 .xt-ask { margin: 0; font-size: 13.5px; font-weight: 600; line-height: 1.5; }
 .xt-check-acts { display: flex; flex-wrap: wrap; gap: 8px; }
 .xt-check-acts .btn { background: var(--panel); }
+/* 확정한 목표의 버튼. 글이 시작하는 자리에 맞춘다 */
+.xt-own { margin: 8px 6px 12px 38px; }
 .xt-add { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; padding: 4px 6px 12px; border-bottom: 1px solid var(--line); }
 .xt-add input { min-width: 0; padding: 8px 10px; border: 1px solid var(--line-2); border-radius: 6px; background: var(--panel); color: var(--ink); font: inherit; font-size: 14px; }
 .xt-add small { grid-column: 1 / -1; color: var(--ink-muted); font-size: 12.5px; }
@@ -98,6 +100,7 @@ label.xt-goal:hover { background: var(--well); }
   .xt-goals.ro .xt-goal .why { grid-column: 1 / -1; }
   .xt-goal .why:empty { display: none; }
   .xt-check { margin: 0 0 12px; }
+  .xt-own { margin-left: 42px; }
   .xt-check dl div { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .xt-check-acts .btn, .xt-add .btn { min-height: 44px; }
   .xt-add { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); padding-inline: 0; }

@@ -59,6 +59,8 @@ export const 탐색말: Record<string, string> = {
   '목표 검토를 요청할까요?': 'Request a review of this goal?',
   'AI가 탐색 방법과 볼 것을 정리합니다. 검토 결과를 보고 확정하기 전에는 실행하지 않습니다':
     'AI works out how to explore and what to watch. The goal does not run until you check the review and confirm',
+  '이미 확정한 목표입니다. 다시 검토하는 동안 선택이 풀리고, 다시 확정해야 선택할 수 있습니다':
+    'This goal is already confirmed. It is deselected during the new review, and you can select it only after confirming again',
   '목표를 확정할까요?': 'Confirm this goal?',
   '확정하면 탐색에서 실행할 목표로 선택합니다': 'Once confirmed, it is selected for the exploration',
   '목표를 삭제할까요?': 'Delete this goal?',

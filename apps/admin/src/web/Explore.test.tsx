@@ -111,7 +111,7 @@ describe('[탐색] 목표 목록', () => {
   });
 
   it('실행 read 만 있으면 변경하는 버튼 · 선택 칸 · 시작 막대가 없고 목표와 검토 결과는 보인다', async () => {
-    서버.목록 = 목록({ goals: [직접(100), 직접(101, { state: 'REVIEWING', failed: true }), ...여럿(2)], runs: [줄(17004)] });
+    서버.목록 = 목록({ goals: [직접(100), 직접(101, { state: 'REVIEWING', failed: true }), 직접(102, { state: 'READY', why: '' }), ...여럿(2)], runs: [줄(17004)] });
     그린다(false);
     expect(await screen.findByText('후보 1')).toBeTruthy();
     expect(screen.getByText('CAT-FN-PLANT-003')).toBeTruthy();
@@ -247,6 +247,50 @@ describe('[탐색] 목표 직접 추가와 AI 검토', () => {
     expect(서버.변경들()).toEqual([]);
     누른다('삭제');
     await waitFor(() => expect(screen.queryByText('직접 5')).toBeNull());
+    expect(서버.변경들()).toEqual([{ method: 'DELETE', path: '/api/explore/goals/5', body: undefined }]);
+  });
+
+  it('확정한 직접 추가 목표에만 [수정] · [삭제]가 있고, 눌러도 선택이 변경되지 않는다', async () => {
+    서버.목록 = 목록({ goals: [직접(5, { state: 'READY' }), 목표(1)] });
+    그린다();
+    fireEvent.click(await screen.findByRole('checkbox', { name: /직접 5/ }));
+    const 줄들 = within(screen.getByRole('list', { name: '탐색 목표' })).getAllByRole('listitem');
+    expect(줄들.map((li) => within(li).queryAllByRole('button').map((b) => b.textContent))).toEqual([['수정', '삭제'], []]);
+    fireEvent.click(버튼('수정'));
+    expect(체크(/직접 5/).checked).toBe(true);
+    fireEvent.click(버튼('취소'));
+    fireEvent.click(버튼('삭제'));
+    fireEvent.click(창().getByRole('button', { name: '취소' }));
+    expect(체크(/직접 5/).checked).toBe(true);
+    expect(서버.변경들()).toEqual([]);
+  });
+
+  it('확정한 목표를 다시 검토하면 선택이 풀리고, 다른 사람이 확정해도 저절로 선택되지 않는다', async () => {
+    서버.목록 = 목록({ goals: [직접(5, { state: 'READY' })] });
+    서버.뒤 = () => (서버.목록 = 목록({ goals: [직접(5, { state: 'REVIEWING' })] }));
+    그린다();
+    fireEvent.click(await screen.findByRole('checkbox', { name: /직접 5/ }));
+    fireEvent.click(버튼('수정'));
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: '다시 적은 글' } });
+    fireEvent.click(버튼('검토 요청'));
+    expect(창().getByText('이미 확정한 목표입니다. 다시 검토하는 동안 선택이 풀리고, 다시 확정해야 선택할 수 있습니다')).toBeTruthy();
+    fireEvent.click(창().getByRole('button', { name: '검토 요청' }));
+    expect(await screen.findByText('AI가 검토하는 중입니다')).toBeTruthy();
+    expect(서버.변경들()).toEqual([{ method: 'PATCH', path: '/api/explore/goals/5', body: { text: '다시 적은 글' } }]);
+    expect(체크(/확정하기 전에는/).disabled).toBe(true);
+    서버.목록 = 목록({ goals: [직접(5, { state: 'READY' })] });
+    await waitFor(() => expect(체크(/직접 5/).disabled).toBe(false));
+    expect(체크(/직접 5/).checked).toBe(false);
+  });
+
+  it('확정한 목표를 삭제하면 선택에서도 빠진다', async () => {
+    서버.목록 = 목록({ goals: [직접(5, { state: 'READY' }), 목표(1)] });
+    서버.뒤 = () => (서버.목록 = 목록({ goals: [목표(1)] }));
+    그린다();
+    fireEvent.click(await screen.findByRole('checkbox', { name: /직접 5/ }));
+    누른다('삭제');
+    await waitFor(() => expect(screen.queryByText('직접 5')).toBeNull());
+    expect(screen.getByText('목표 0개 선택')).toBeTruthy();
     expect(서버.변경들()).toEqual([{ method: 'DELETE', path: '/api/explore/goals/5', body: undefined }]);
   });
 });

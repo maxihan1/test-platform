@@ -112,6 +112,7 @@ export function Explore({ service, 쓰나 }: { service: string; 쓰나: boolean 
     }
     if (일.kind === 'REVIEW') {
       const { text, id } = 일;
+      const 확정했나 = 목록.goals.some((g) => g.id === id && g.state === 'READY');
       set물음({
         제목: t('목표 검토를 요청할까요?'),
         확인: t('검토 요청'),
@@ -119,6 +120,7 @@ export function Explore({ service, 쓰나 }: { service: string; 쓰나: boolean 
           <>
             <p className="xt-quote">{text}</p>
             <p>{t('AI가 탐색 방법과 볼 것을 정리합니다. 검토 결과를 보고 확정하기 전에는 실행하지 않습니다')}</p>
+            {확정했나 ? <p>{t('이미 확정한 목표입니다. 다시 검토하는 동안 선택이 풀리고, 다시 확정해야 선택할 수 있습니다')}</p> : null}
           </>
         ),
         할일: async () => {
@@ -126,6 +128,8 @@ export function Explore({ service, 쓰나 }: { service: string; 쓰나: boolean 
           else await exploreApi.reviewGoal(id, text);
           // 실패한 검토를 같은 글로 다시 부를 때는 따로 적던 글이 있을 수 있다. 보낸 글만 닫는다
           자리로((앞) => (앞.수정?.글.trim() === text ? { ...앞, 수정: null } : 앞.수정 === null && 앞.추가?.trim() === text ? { ...앞, 추가: null } : 앞));
+          // 번호를 남겨 두면 다른 사람이 확정했을 때 여기서도 저절로 선택된다
+          자리로((앞) => ({ ...앞, 고른: 앞.고른.filter((x) => x !== id) }));
         },
       });
       return;
