@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { afterAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 
 import { 기본세계글 } from '@platform/kit/gameplay';
 
@@ -17,6 +17,9 @@ import { 오류줄 } from './authoring-funqa-child.js';
 import { type 흐름손, 단계표지, 선택읽기, 앱링크길, 펀QA흐름, 표지잇기 } from './authoring-funqa.js';
 import { 맵, 설계본, 자료만들기, 자료지우기, 지도줄글 } from './authoring-funqa.fixture.js';
 import { 지도읽기 } from './authoring-game-find.js';
+
+// 긴 계산이 이어지면 vitest worker 가 60초 안에 답하지 못해 실행 전체가 "Timeout calling onTaskUpdate" 로 Fail 이 된다. 테스트마다 한 번 쉬어 답할 틈을 준다
+afterEach(() => new Promise<void>((r) => { setImmediate(r); }));
 
 afterAll(자료지우기);
 

@@ -12,6 +12,9 @@ import { type 맵결과, 결과파일, 맵시뮬 } from './authoring-funqa-sim.j
 import { type 흐름손, 맵나눠실행, 펀QA흐름 } from './authoring-funqa.js';
 import { 게임자료쓰기, 맵, 자료만들기, 자료지우기, 지도본, 지도설계, 탑수정 } from './authoring-funqa.fixture.js';
 
+// 긴 계산이 이어지면 vitest worker 가 60초 안에 답하지 못해 실행 전체가 "Timeout calling onTaskUpdate" 로 Fail 이 된다. 테스트마다 한 번 쉬어 답할 틈을 준다
+afterEach(() => new Promise<void>((r) => { setImmediate(r); }));
+
 // 검사 · 시뮬은 자식 프로세스다 — 에이전트처럼 tsx 를 싣고 띄운다(vitest 작업자는 execArgv 에 tsx 가 없다)
 const 앞인자 = [...process.execArgv];
 beforeAll(() => void process.execArgv.push('--import', 'tsx'));
