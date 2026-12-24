@@ -9,6 +9,7 @@ import { BTS부르기, type 부르기함수 } from './client.js';
 import { 초안세우기 } from './draft.js';
 import { 보류글 } from './holdComment.js';
 import { 딸린실행걸기, 딸린케이스, 맡은결함실행, 버그재검증, 스모크걸기 } from './deployRecheck.js';
+import { 올린결함 } from './ourBug.js';
 import { 보낼줄넣기 } from './outbox.js';
 
 async function db(): Promise<Pool> {
@@ -147,15 +148,9 @@ export async function 맡기(deployId: number, late: boolean, 부르기: 부르�
     // 짝이 있으면 QA Hub 가 실패로 올린 이슈다 — 실패 등록이 유형을 안 실어 Bunker 기본값(task)으로 서도 버그로 맡는다(BTS-F9-01 MQA-113).
     // 닫힌 짝도 본다 — 재검증 통과로 짝을 닫았는데 BTS 옮기기가 그만둬 이슈가 「QA 요청」에 남았을 때 틀린 「딸린 테스트 없음」을 달지 않게.
     // ponytail: 그 이슈는 맡은 채 남고 다시 닫지 않는다 — 보낼 줄의 그만둔 옮기기(last_error)를 사람이 보고 BTS 에서 닫는다. 잦으면 맡을 때 FIXED 짝의 옮기기를 다시 넣는다
-    const 짝있음 = new Set(
-      (await 손.query<{ issue_key: string }>('SELECT DISTINCT issue_key FROM bts_issue_case WHERE project_id = $1 AND issue_key = ANY($2)', [
-        배포.project_id,
-        이슈.map((i) => i.key),
-      ])).rows.map((r) => r.issue_key),
-    );
+    const 올린것 = await 올린결함(손, Number(배포.project_id), 이슈.map((i) => i.key));
     for (const 하나 of 이슈) {
-      const 딸린 = 짝있음.has(하나.key);
-      const bug = 하나.bug || 딸린;
+      const bug = 하나.bug || 올린것.has(하나.key);
       const r = await 손.query(
         `INSERT INTO bts_claim (project_id, issue_key, deploy_id, issue_type, late) VALUES ($1, $2, $3, $4, $5)
          ON CONFLICT (project_id, issue_key) WHERE released_at IS NULL DO NOTHING`,
@@ -167,8 +162,8 @@ export async function 맡기(deployId: number, late: boolean, 부르기: 부르�
         새일.push(하나.key);
         continue;
       }
-      // 사람이 BTS 에 직접 올린 버그는 QA Hub 테스트가 없다 — 「QA 요청」에 두고 사람에게 알린다(2차 R8). 맡음이 남아 다음 배포가 또 달지 않는다
-      if (딸린) 결함.push(하나.key);
+      // 사람이 BTS 에 직접 올린 버그와 탐색에서 확정한 결함은 QA Hub 테스트가 없다 — 「QA 요청」에 두고 사람에게 알린다(2차 R8). 맡음이 남아 다음 배포가 또 달지 않는다
+      if (올린것.get(하나.key) === true) 결함.push(하나.key);
       else 댓글감.push(하나.key);
     }
     // 이슈 제목은 「PRD 초안」 카드 머리와 새 요구의 기능 이름으로 쓴다(BTS-F5-04)
