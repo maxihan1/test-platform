@@ -14,6 +14,12 @@ export async function 관계바꾸기(page: Page, 사용자명: string, 동작: 
   await API(page, 'POST', `/api/v1/accounts/${번호}/${동작}`, 본문 ?? {});
 }
 
+export async function 관계읽기(page: Page, 사용자명: string): Promise<{ following: boolean }> {
+  const 관계 = (await API(page, 'GET', `/api/v1/accounts/relationships?id[]=${await 계정번호(page, 사용자명)}`)) as { following: boolean }[];
+  if (!관계[0]) throw new Error(`@${사용자명} 과의 관계를 못 읽었다`);
+  return 관계[0];
+}
+
 export async function 팔로잉번호들(page: Page): Promise<string[]> {
   const 목록 = (await API(page, 'GET', `/api/v1/accounts/${await 내번호(page)}/following?limit=80`)) as { id: string }[];
   return 목록.map((a) => a.id);

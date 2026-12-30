@@ -20,6 +20,8 @@ export class 글상세화면 {
   readonly 더보기: Locator;
   readonly 제목: Locator;
   readonly 없음안내: Locator;
+  readonly 답글불러오는중: Locator;
+  readonly 답글알림: Locator;
 
   constructor(private readonly page: Page) {
     this.본문 = page.getByRole('main');
@@ -37,6 +39,8 @@ export class 글상세화면 {
     this.모두접기 = this.본문.getByRole('button', { name: '모두 접기' }).first();
     this.더보기 = this.중심글.getByRole('button', { name: '더 보기' }).first();
     this.제목 = this.본문.getByRole('heading', { level: 1 }).first();
+    this.답글불러오는중 = this.본문.getByLabel('더 많은 답글 불러오는 중');
+    this.답글알림 = this.본문.getByRole('status');
     this.없음안내 = page.getByText(/찾을 수 없|존재하지 않/).first();
   }
 
@@ -69,6 +73,15 @@ export class 글상세화면 {
     await this.page.goto(new URL(글주소).pathname);
     await this.돌아가기.waitFor();
     await this.답장.waitFor();
+  }
+
+  async 번호로열기(계정: string, 번호: string): Promise<void> {
+    await this.page.goto(`/@${계정}/${번호}`);
+    await this.돌아가기.waitFor();
+  }
+
+  답글알림버튼(이름: string): Locator {
+    return this.답글알림.getByRole('button', { name: 이름, exact: true, includeHidden: true });
   }
 
   async 열어보기(경로: string): Promise<number> {

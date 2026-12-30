@@ -114,6 +114,18 @@ export class 계정상세화면 {
     return this.틀.본문.getByRole('rowheader', { name: 이름, exact: true });
   }
 
+  정보줄전체(이름: string): Locator {
+    return this.틀.본문.getByRole('row').filter({ has: this.page.getByRole('rowheader', { name: 이름, exact: true }) });
+  }
+
+  async 전달표시(이름: string): Promise<string> {
+    return this.정보줄전체(이름).getByRole('cell').first().evaluate((칸) => (칸.getElementsByClassName('material-check').length > 0 ? '✓' : 칸.getElementsByClassName('material-close').length > 0 ? '✗' : ''));
+  }
+
+  줄링크(줄: string, 이름: string): Locator {
+    return this.정보줄전체(줄).getByRole('link', { name: 이름 });
+  }
+
   정보값(이름: string, 값: string): Locator {
     return this.틀.본문
       .getByRole('row')
@@ -132,6 +144,11 @@ export class 계정상세화면 {
   async 조치누르기(이름: string): Promise<void> {
     await Promise.all([this.page.waitForEvent('load'), this.조치(이름).click()]);
     await this.틀.제목.waitFor();
+  }
+
+  async 이단계인증켜졌으면끄기(번호: string): Promise<void> {
+    await this.열기(번호);
+    if (await this.조치('2단계 인증을 비활성화').isVisible()) await this.조치누르기('2단계 인증을 비활성화');
   }
 
   async 조치만누르기(이름: string): Promise<void> {

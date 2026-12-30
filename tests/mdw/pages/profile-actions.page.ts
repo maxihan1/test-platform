@@ -42,6 +42,7 @@ export class 프로필동작화면 {
   readonly 로그인안내창: Locator;
   readonly 새컬렉션: Locator;
   readonly 알림숨기기: Locator;
+  readonly 알림띠: Locator;
 
   constructor(private readonly page: Page) {
     this.본문 = page.getByRole('main');
@@ -79,6 +80,7 @@ export class 프로필동작화면 {
     this.빈글안내 = this.본문.getByText('이곳에는 게시물이 없습니다!').first();
     this.로그인안내창 = page.getByRole('dialog').filter({ hasText: /로그인|가입/ }).first();
     this.새컬렉션 = this.본문.getByRole('link', { name: '새 컬렉션' }).first();
+    this.알림띠 = page.getByRole('status').filter({ hasText: /\S/ }).first();
     this.알림숨기기 = page.getByRole('dialog').getByLabel('알림에서 숨기기');
   }
 
@@ -271,8 +273,12 @@ export class 프로필동작화면 {
     await this.메모칸.fill(글);
   }
 
-  async 메모칸길이(): Promise<number> {
-    return (await this.메모칸.inputValue()).length;
+  async 창문구글(글: string): Promise<string | null> {
+    return (await this.뜬창.글(글).allInnerTexts()).join(' ') || null;
+  }
+
+  async 알림띠글(): Promise<string | null> {
+    return (await this.알림띠.allInnerTexts()).join(' ') || null;
   }
 
   async 메모저장(): Promise<void> {

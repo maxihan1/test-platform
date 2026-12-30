@@ -13,6 +13,8 @@ export class 로그인화면 {
   readonly 암호찾기: Locator;
   readonly 로고: Locator;
   readonly 이중인증코드: Locator;
+  readonly 보안키사용: Locator;
+  readonly 코드입력으로변경: Locator;
 
   constructor(private readonly page: Page) {
     this.본문 = page.getByRole('main');
@@ -22,11 +24,21 @@ export class 로그인화면 {
     this.로그인 = this.본문.getByRole('button', { name: '로그인' });
     this.암호찾기 = this.본문.getByRole('link', { name: '암호를 잊었나요?' });
     this.로고 = page.getByRole('banner').getByRole('link', { name: 'Mastodon' });
+    this.보안키사용 = this.본문.getByRole('button', { name: '보안 키 사용' });
+    this.코드입력으로변경 = this.본문.getByRole('link', { name: '휴대폰의 2차 코드 혹은 복구 키를 입력해 주세요' });
     this.이중인증코드 = this.본문.getByRole('textbox', { name: '이중 인증 코드' });
   }
 
   문구(글: string): Locator {
     return this.본문.getByText(글).first();
+  }
+
+  async 화면글(): Promise<string> {
+    return this.page.locator('body').innerText();
+  }
+
+  async 보안키없음글(): Promise<string | null> {
+    return (await this.본문.getByText('보안 키가 없습니까?').allInnerTexts()).join(' ') || null;
   }
 
   경로(): string {
