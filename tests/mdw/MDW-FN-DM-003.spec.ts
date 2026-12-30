@@ -1,7 +1,7 @@
 import { defineCase, test, verify } from '@platform/kit';
 import { z } from 'zod';
 
-import { 글지우기, 내글지우기 } from './helpers/api.helper.js';
+import { 글지우기, 표식 } from './helpers/api.helper.js';
 import { 다른계정새창 } from './helpers/account-window.helper.js';
 import { 로그인하기 } from './helpers/login.helper.js';
 import { 관계바꾸기, 관계읽기, 내사용자명 } from './helpers/profile-data.helper.js';
@@ -24,7 +24,7 @@ export const spec = defineCase({
 
 test(spec, async ({ page, params }) => {
   const 화면 = new 작성화면(page);
-  const 머리 = 'MDW-FN-DM-003 개인 멘션';
+  const 머리 = 표식('MDW-FN-DM-003');
   let 둘째: Page | undefined;
   let 나 = '';
   let 원래팔로우 = true;
@@ -33,7 +33,6 @@ test(spec, async ({ page, params }) => {
   try {
     await test.step('일반 회원 로그인 후 [홈] 화면 진입', async () => {
       await 로그인하기(page, params.userId, params.userPassword);
-      await 내글지우기(page, 머리);
       나 = await 내사용자명(page);
       둘째 = await 다른계정새창(page, params.user2Id, params.user2Password);
       원래팔로우 = (await 관계읽기(둘째, 나)).following;
