@@ -7,7 +7,7 @@ import { 빈틈줄보이나 } from './helpers/onboarding.helper.js';
 import { 홈피드로돌아가기 } from './helpers/signup.helper.js';
 import { 목록에글자보일때까지, 홈떠난사이새글받고돌아오기 } from './helpers/timeline.helper.js';
 import { 로그인된채켜기 } from './helpers/login-inject.helper.js';
-import { 계정꺼내기, 글올리기, 내글비우기, 팔로우하기 } from './helpers/mastodon-api.helper.js';
+import { 계정꺼내기, 글올리기, 내글비우기, 팔로우하기, 홈목록에들었나 } from './helpers/mastodon-api.helper.js';
 import { 홈에들어가기 } from './helpers/start.helper.js';
 import { 둘러보기화면 } from './pages/explore.page.js';
 import { 홈화면 } from './pages/home.page.js';
@@ -142,6 +142,7 @@ test(procedure, async ({ driver, params }) => {
       await 팔로우하기(회원, 둘째이름);
       await 홈피드로돌아가기(driver);
       await 글올리기(둘째, 'QA 새로고침 글 QA MDA-TP-107');
+      await verify('서버의 일반 회원 홈 목록에 "QA 새로고침 글" 이 들어 있다', await 될때까지(driver, () => 홈목록에들었나(회원, 'QA 새로고침 글 QA MDA-TP-107'), 30_000), true, { blocker: true });
       await verify('[홈] 화면 글쓰기 버튼이 노출된다', await 홈.떴나(), true, { blocker: true });
     });
     await test.step('[홈] 화면 아래로 당겨서 새로고침', async () => {

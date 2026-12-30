@@ -2,7 +2,7 @@ import { defineCase, defineProcedure, test, verify } from '@platform/kit';
 import { z } from 'zod';
 
 import { 사용자명 } from './helpers/app.helper.js';
-import { 탭줄로돌아가기 } from './helpers/timeline.helper.js';
+import { 목록에글자보일때까지, 탭줄로돌아가기 } from './helpers/timeline.helper.js';
 import { 로그인된채켜기 } from './helpers/login-inject.helper.js';
 import { 계정꺼내기, 글반응하기, 글올리기, 내글비우기, 팔로우하기 } from './helpers/mastodon-api.helper.js';
 import { 홈에들어가기 } from './helpers/start.helper.js';
@@ -132,13 +132,13 @@ test(procedure, async ({ driver, params }) => {
     await test.step('부스트 알림 선택', async () => {
       await 알림열기();
       await verify('[알림] 화면이 노출된다', await 알림.떴나(), true, { blocker: true });
-      await 알림.알림뜰때까지(부스트받을글);
+      await 목록에글자보일때까지(driver, 부스트받을글, () => 알림.당겨서새로고침());
       await 알림.알림줄누르기(부스트받을글);
       await verify('부스트한 글 상세 화면으로 이동한다', await 상세.떴나(), true);
     });
     await test.step('좋아요 알림 선택', async () => {
       await 알림열기();
-      await 알림.알림뜰때까지(좋아요받을글);
+      await 목록에글자보일때까지(driver, 좋아요받을글, () => 알림.당겨서새로고침());
       await 알림.알림줄누르기(좋아요받을글);
       await verify('좋아요한 글 상세 화면으로 이동한다', await 상세.떴나(), true);
     });
