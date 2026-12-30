@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 
-import { 내비게이션 } from '../components/nav.component.js';
+import { 내비게이션, 펼침메뉴 } from '../components/nav.component.js';
 import { 글목록 } from '../components/status.component.js';
 
 export class 실시간피드화면 {
@@ -18,9 +18,11 @@ export class 실시간피드화면 {
   readonly 새항목버튼: Locator;
   readonly 빈안내: Locator;
   readonly 비활성안내: Locator;
+  readonly 메뉴목록: 펼침메뉴;
 
   constructor(private readonly page: Page) {
     this.메뉴 = new 내비게이션(page);
+    this.메뉴목록 = new 펼침메뉴(page);
     this.본문 = page.getByRole('main');
     this.제목 = this.본문.getByRole('heading', { name: '실시간 피드', level: 1 });
     this.구역 = this.본문.getByRole('region', { name: '실시간 피드' });
@@ -50,6 +52,20 @@ export class 실시간피드화면 {
     await this.page.goto(실시간피드화면.주소);
     await this.제목.waitFor();
     await this.글들.모두.first().or(this.빈안내).or(this.비활성안내).waitFor();
+  }
+
+  async 다른서버열기(): Promise<void> {
+    const 관계 = this.page.waitForResponse((r) => new URL(r.url()).pathname === '/api/v1/accounts/relationships', { timeout: 10_000 }).catch(() => undefined);
+    await this.page.goto('/public/remote');
+    await this.글들.첫글그려질때까지();
+    await 관계;
+  }
+
+  async 글메뉴열기(글자: string): Promise<void> {
+    const 글 = this.글들.글(글자);
+    await 글.끌어오기();
+    await 글.자세히.click();
+    await this.메뉴목록.상자.waitFor();
   }
 
   async 탭선택(이름: string): Promise<void> {

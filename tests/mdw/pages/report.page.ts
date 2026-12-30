@@ -99,6 +99,14 @@ export class 신고창 {
     await this.추가정보.waitFor();
   }
 
+  전달칸(도메인: string): Locator {
+    return this.창.상자.getByRole('checkbox', { name: `${도메인}에 전달` });
+  }
+
+  async 다른서버안내글(): Promise<string | null> {
+    return (await this.창.글('이 계정은 다른 서버에 있습니다').allInnerTexts()).join(' ') || null;
+  }
+
   async 추가정보입력(글: string): Promise<void> {
     await this.추가정보.fill(글);
   }

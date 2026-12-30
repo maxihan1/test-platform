@@ -2,6 +2,7 @@ import { defineCase, test, verify } from '@platform/kit';
 import { z } from 'zod';
 
 import { 내번호 } from './helpers/api.helper.js';
+import { 홈에서굴려찾기 } from './helpers/feed.helper.js';
 import { 로그인하기 } from './helpers/login.helper.js';
 import { 홈화면 } from './pages/home.page.js';
 
@@ -27,7 +28,7 @@ test(spec, async ({ page, params }) => {
   await test.step('[홈] 화면 진입', async () => {
     await 홈.열기();
     await 홈.목록그려질때까지();
-    const 떴다 = await 홈.팔로우추천.waitFor({ timeout: 10_000 }).then(() => true, () => false);
+    const 떴다 = await 홈에서굴려찾기(page, 홈.팔로우추천);
     await verify('목록에 "팔로우할 만한 사람" 카드가 노출된다', 떴다, true);
   });
 });

@@ -1,6 +1,7 @@
 import { defineCase, test, verify } from '@platform/kit';
 import { z } from 'zod';
 
+import { 넓은화면 } from './helpers/page-setup.helper.js';
 import { 신규계정로그인 } from './helpers/account.helper.js';
 import { 외관설정화면 } from './pages/discover-settings.page.js';
 import { 홈화면 } from './pages/home.page.js';
@@ -29,6 +30,7 @@ test(spec, async ({ page, params }) => {
   await test.step('[오늘의 유행 보이기] 끄고 저장 후 [홈] 진입', async () => {
     await 외관.오늘의유행.uncheck();
     await 외관.저장하기();
+    await 넓은화면(page);
     await 홈.열고유행응답기다리기();
     await verify('메뉴 아래 "지금 유행 중" 해시태그 상자가 노출되지 않는다', await 홈.유행상자.isVisible(), false);
   });

@@ -2,6 +2,7 @@ import { defineCase, test, verify } from '@platform/kit';
 import { z } from 'zod';
 
 import { 내번호 } from './helpers/api.helper.js';
+import { 홈에서굴려찾기 } from './helpers/feed.helper.js';
 import { 로그인하기 } from './helpers/login.helper.js';
 import { 홈화면 } from './pages/home.page.js';
 
@@ -27,7 +28,7 @@ test(spec, async ({ page, params }) => {
   await test.step('[홈] 화면 진입', async () => {
     await 홈.열기();
     await 홈.목록그려질때까지();
-    const 보임 = await 홈.글들.글('@cafe_moon').답장.waitFor({ timeout: 10_000 }).then(() => true, () => false);
+    const 보임 = await 홈에서굴려찾기(page, 홈.글들.글('@cafe_moon').답장);
     await verify('팔로우하지 않은 cafe_moon 의 #카페 공개 글이 표시된다', 보임, true);
   });
 });

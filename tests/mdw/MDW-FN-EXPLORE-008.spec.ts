@@ -3,6 +3,7 @@ import { z } from 'zod';
 
 import { 내번호 } from './helpers/api.helper.js';
 import { 로그인하기 } from './helpers/login.helper.js';
+import { 넓은화면 } from './helpers/page-setup.helper.js';
 import { 홈화면 } from './pages/home.page.js';
 
 export const spec = defineCase({
@@ -25,6 +26,7 @@ test(spec, async ({ page, params }) => {
   });
 
   await test.step('[홈] 화면 진입', async () => {
+    await 넓은화면(page);
     await 홈.열기();
     const 떴다 = await 홈.유행상자.waitFor({ timeout: 10_000 }).then(() => true, () => false);
     await verify('"지금 유행 중" 해시태그 상자가 노출된다', 떴다, true);
