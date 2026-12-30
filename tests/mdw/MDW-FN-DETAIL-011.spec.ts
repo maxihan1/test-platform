@@ -2,7 +2,7 @@ import { defineCase, test, verify } from '@platform/kit';
 import { z } from 'zod';
 
 import { 로그인하기 } from './helpers/login.helper.js';
-import { 다른서버글찾기, type 다른서버글 } from './helpers/remote-post.helper.js';
+import { 저장된다른서버글, type 다른서버글 } from './helpers/remote-post.helper.js';
 import { 다른서버답글찾기모킹 } from './helpers/remote-replies.helper.js';
 import { 나타났나 } from './helpers/wait.helper.js';
 import { 글상세화면 } from './pages/status-detail.page.js';
@@ -26,9 +26,9 @@ test(spec, async ({ page, params }) => {
   try {
     await test.step('일반 회원 로그인 후 다른 서버 답글 응답 모킹', async () => {
       await 로그인하기(page, params.userId, params.userPassword);
-      글 = await 다른서버글찾기(page);
+      글 = await 저장된다른서버글(page);
       풀기 = await 다른서버답글찾기모킹(page, 글, '답글있음');
-      await verify('다른 서버에서 온 공개 글이 있다', 글.도메인.length > 0, true, { blocker: true });
+      await verify('이 서버에 저장된 다른 서버 공개 글이 있다', 글.도메인.length > 0, true, { blocker: true });
     });
 
     await test.step('다른 서버 글 상세 화면 진입', async () => {

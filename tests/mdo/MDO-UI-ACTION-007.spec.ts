@@ -1,7 +1,7 @@
 import { defineCase, test, verify } from '@platform/kit';
 import { z } from 'zod';
 
-import { 리모트계정찾기 } from './helpers/admin-api.helper.js';
+import { 저장된리모트계정 } from './helpers/admin-api.helper.js';
 import { 로그인하기 } from './helpers/login.helper.js';
 import { 조치화면 } from './pages/account-action.page.js';
 
@@ -21,9 +21,9 @@ test(spec, async ({ page, params }) => {
   const 조치 = new 조치화면(page);
   let 계정: { 번호: string; 도메인: string } | undefined;
 
-  await test.step('도메인 차단이 없는 리모트 계정 찾기', async () => {
+  await test.step('이 서버에 저장된 리모트 계정 확인', async () => {
     await 로그인하기(page, params.ownerId, params.ownerPassword);
-    계정 = await 리모트계정찾기(page);
+    계정 = await 저장된리모트계정(page);
     await verify('리모트 계정이 있다', 계정.도메인.length > 0, true, { blocker: true });
   });
 

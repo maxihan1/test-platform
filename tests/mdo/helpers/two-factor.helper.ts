@@ -14,6 +14,11 @@ async function 일회용코드(비밀: string, 칸이동: number): Promise<strin
   return String(수 % 1_000_000).padStart(6, '0');
 }
 
+async function 다음코드칸까지(): Promise<void> {
+  const 지금칸 = Math.floor(Date.now() / 30_000);
+  while (Math.floor((Date.now() - 1_500) / 30_000) <= 지금칸) await new Promise((끝) => setTimeout(끝, 250));
+}
+
 export async function 이단계인증켜기(사용자창: Page, 암호: string | undefined): Promise<void> {
   if (암호 === undefined) throw new Error('2단계 인증을 켤 계정 암호가 비었다');
   const 본문 = 사용자창.getByRole('main');
@@ -34,14 +39,15 @@ export async function 이단계인증켜기(사용자창: Page, 암호: string |
   }
   const 켜짐 = 사용자창.getByText('2단계 인증이 활성화 되었습니다').first();
   const 거절 = 본문.getByText('코드가 올바르지 않습니다').first();
-  for (const 칸이동 of [0, 1]) {
+  for (let 번 = 1; 번 <= 3; 번 += 1) {
+    if (번 === 3) await 다음코드칸까지();
     await 코드칸.waitFor();
     const 비밀 = /((?:[A-Z2-7]{4} ){5,}[A-Z2-7]{1,4})/.exec(await 본문.innerText())?.[1];
     if (비밀 === undefined) throw new Error('2단계 인증 화면에서 비밀 코드를 못 읽었다');
-    await 코드칸.fill(await 일회용코드(비밀, 칸이동));
+    await 코드칸.fill(await 일회용코드(비밀, 번 === 1 ? 0 : 1));
     await Promise.all([사용자창.waitForEvent('load'), 본문.getByRole('button', { name: '활성화' }).click()]);
     await 켜짐.or(거절).first().waitFor();
     if (await 켜짐.isVisible()) return;
   }
-  throw new Error('2단계 인증 코드가 두 번 다 거절됐다. 서버와 이 컴퓨터의 시각을 본다');
+  throw new Error('2단계 인증 코드가 세 번 다 거절됐다. 서버와 이 컴퓨터의 시각을 본다');
 }

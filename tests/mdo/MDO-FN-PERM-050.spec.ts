@@ -2,7 +2,7 @@ import { defineCase, test, verify } from '@platform/kit';
 import { z } from 'zod';
 
 import { 새창열기 } from './helpers/account-prep.helper.js';
-import { 리모트계정찾기 } from './helpers/admin-api.helper.js';
+import { 저장된리모트계정 } from './helpers/admin-api.helper.js';
 import { 로그인하기 } from './helpers/login.helper.js';
 import { 계정상세화면 } from './pages/account-detail.page.js';
 
@@ -24,9 +24,9 @@ export const spec = defineCase({
 test(spec, async ({ page, params }) => {
   let 계정: { 번호: string; 도메인: string } | undefined;
 
-  await test.step('Owner 에게 [프로필 업데이트]가 보이는 리모트 계정 찾기', async () => {
+  await test.step('Owner 에게 [프로필 업데이트]가 보이는 리모트 계정 확인', async () => {
     await 로그인하기(page, params.ownerId, params.ownerPassword);
-    계정 = await 리모트계정찾기(page);
+    계정 = await 저장된리모트계정(page);
     const 주인상세 = new 계정상세화면(page);
     await 주인상세.열기(계정.번호);
     await verify('Owner 에게 [프로필 업데이트] 버튼이 노출된다', await 주인상세.조치('프로필 업데이트').isVisible(), true, { blocker: true });
