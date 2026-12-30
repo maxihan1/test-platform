@@ -1,6 +1,8 @@
 import { defineCase, defineProcedure, test, verify } from '@platform/kit';
+import { 뜰때까지 } from '@platform/kit/parts';
 import { z } from 'zod';
 
+import { 부모안id } from './helpers/locator.helper.js';
 import { 둘러보기영역부제들 } from './helpers/noti-profile.helper.js';
 import { 로그인된채켜기 } from './helpers/login-inject.helper.js';
 import { 계정꺼내기 } from './helpers/mastodon-api.helper.js';
@@ -96,7 +98,7 @@ test(procedure, async ({ driver, params }) => {
       await 둘러보기.탭누르기('해시태그');
       const 부제들 = await 둘러보기영역부제들(driver, 'discover_hashtags');
       await verify('유행 해시태그 줄에 숫자가 든 "명이 말하고 있음" 문구가 노출된다', 부제들.some((글) => /\d+\s*명이 말하고 있음/.test(글)), true);
-      await verify('유행 해시태그 줄에 숫자가 든 "오늘 게시한" 문구가 노출된다', 부제들.some((글) => 글.includes('오늘 게시한') && /\d/.test(글)), true);
+      await verify('유행 해시태그 줄에 사용 추이 그래프가 노출된다', await 뜰때까지(driver, 부모안id('discover_hashtags', 'chart'), 5_000), true);
     });
   });
 });
