@@ -1,5 +1,5 @@
 import type { AppDriver } from '@platform/kit/app';
-import { 글자들, 길게누르기, 될때까지, 뜰때까지, 먼저뜨는것, 보이나, 사라질때까지, 스크롤해서찾기, 요소안에서밀기, 움직이는화면에서, 줄찾기, 토스트글, type 앱요소 } from '@platform/kit/parts';
+import { 글자들, 길게누르기, 될때까지, 뜰때까지, 먼저뜨는것, 보이나, 사라질때까지, 움직이는화면에서, 줄찾기, 토스트글, type 앱요소 } from '@platform/kit/parts';
 
 import { 하단탭 } from '../components/tabbar.component.js';
 import { 계정설정화면 } from '../pages/account-settings.page.js';
@@ -12,7 +12,7 @@ import { 프로필화면 } from '../pages/profile.page.js';
 import { 검색입력화면 } from '../pages/search.page.js';
 import { 설정화면 } from '../pages/settings.page.js';
 import { 글상세화면 } from '../pages/status-detail.page.js';
-import { 글읽기, 꾸러미, 누르기, 목록안글자, 목록안글자포함, 서버, 앱id } from './app.helper.js';
+import { 글읽기, 꾸러미, 끌며보일때까지, 누르기, 목록안글자, 목록안글자포함, 서버, 앱id } from './app.helper.js';
 import { type 계정, 내글목록 } from './mastodon-api.helper.js';
 import { 파일선택기떴나, 파일선택기에서고르기 } from './picker.helper.js';
 import { 설정줄누르기 } from './system.helper.js';
@@ -84,13 +84,9 @@ export async function 내프로필글수(driver: AppDriver, 글자: string): Pro
     if (번 > 0) await 프로필.당겨새로고침();
     const 뜬것 = await 먼저뜨는것(driver, { 글: 목록안글자포함(글자), 글줄: 목록안id('time_and_username') }, 15_000);
     if (뜬것 === undefined) continue;
-    if (뜬것 === '글') return (await 글자들(driver, 목록안글자포함(글자))).length;
-    try {
-      await 카드를목록위로(driver, await 스크롤해서찾기(driver, 글자, { 목록: 'list', 최대: 4 }));
-      return (await 글자들(driver, 목록안글자포함(글자))).length;
-    } catch (err) {
-      if (!(err instanceof Error && err.message.includes('굴려도 찾지 못했다'))) throw err;
-    }
+    if (!(await 끌며보일때까지(driver, 프로필화면.스크롤, 목록안글자포함(글자), '위', 6))) continue;
+    await 카드를목록위로(driver, await driver.$(목록안글자포함(글자)).getElement());
+    return (await 글자들(driver, 목록안글자포함(글자))).length;
   }
   return 0;
 }
@@ -103,8 +99,8 @@ async function 카드를목록위로(driver: AppDriver, 요소: 앱요소): Prom
   const 목록 = await driver.$(앱id('list')).getElement();
   const [{ y: 목록위 }, { height: 목록높이 }, { y: 요소위 }] = await Promise.all([목록.getLocation(), 목록.getSize(), 요소.getLocation()]);
   const 올릴만큼 = (요소위 - 목록위 - 목록높이 * 0.1) / 목록높이;
-  if (올릴만큼 < 0.5) return;
-  await 요소안에서밀기(driver, 앱id('list'), '위');
+  if (올릴만큼 < 0.2) return;
+  await driver.swipe({ direction: 'up', percent: Math.min(올릴만큼, 0.5), duration: 1_000, scrollableElement: driver.$(앱id('list')) });
 }
 
 const 글쓰기본문칸 = 앱id('toot_text');

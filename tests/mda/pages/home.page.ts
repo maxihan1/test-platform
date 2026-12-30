@@ -2,7 +2,7 @@ import type { AppDriver } from '@platform/kit/app';
 import { 글자들, 길게누르기, 뜰때까지, 보이나, 사라질때까지, 요소안에서밀기, 줄찾기, 토스트글, type 앱요소 } from '@platform/kit/parts';
 
 import { 하단탭 } from '../components/tabbar.component.js';
-import { 굴려서찾았나, 글읽기, 꾸러미, 누르기, 목록안글자포함, 못찾음인가, 앱id, 찾기오류다시던지기 } from '../helpers/app.helper.js';
+import { 굴려서찾았나, 글읽기, 꾸러미, 끌며보일때까지, 누르기, 목록안글자포함, 못찾음인가, 앱id, 찾기오류다시던지기 } from '../helpers/app.helper.js';
 
 export type 카드버튼 = '답장' | '부스트' | '좋아요' | '공유';
 export type 카드머리 = '아바타' | '표시이름' | '계정' | '추가 옵션';
@@ -132,7 +132,9 @@ export class 홈화면 {
   }
 
   async 빈틈줄굴려찾기(): Promise<boolean> {
-    return 굴려서찾았나(this.driver, '놓친 게시물 불러오기', { 목록: 홈화면.목록, 최대: 6 });
+    if (!(await 끌며보일때까지(this.driver, 홈화면.목록주소, 홈화면.빈틈줄, '아래', 25))) return false;
+    await this.driver.swipe({ direction: 'down', percent: 0.2, duration: 1_000, scrollableElement: this.driver.$(홈화면.목록주소) });
+    return 보이나(this.driver, 홈화면.빈틈줄);
   }
 
   async 빈틈줄읽기(): Promise<string> {

@@ -2,6 +2,7 @@ import { defineCase, defineProcedure, test, verify } from '@platform/kit';
 import { z } from 'zod';
 
 import { 사용자명 } from './helpers/app.helper.js';
+import { 목록에글자포함보이나 } from './helpers/compose.helper.js';
 import { 홈피드로돌아가기 } from './helpers/signup.helper.js';
 import { 홈떠난사이새글받고돌아오기 } from './helpers/timeline.helper.js';
 import { 로그인된채켜기 } from './helpers/login-inject.helper.js';
@@ -65,7 +66,7 @@ test(procedure, async ({ driver, params }) => {
     await test.step('새로고침으로 생긴 빈틈 줄 선택', async () => {
       await verify('홈 목록에 새로고침으로 생긴 빈틈 줄이 노출된다', await 홈.빈틈줄굴려찾기(), true, { blocker: true });
       await 홈.빈틈줄누르기();
-      await verify('빈틈 구간의 글이 홈 목록에 표시된다', await 홈.글뜰때까지('QA 빈틈 1번 QA MDA-TP-185', 4), true);
+      await verify('빈틈 구간의 글이 홈 목록에 표시된다', await 목록에글자포함보이나(driver, 'QA 빈틈 1번 QA MDA-TP-185', 15_000), true);
     });
   });
 });
