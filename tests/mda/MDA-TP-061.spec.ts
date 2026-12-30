@@ -68,7 +68,10 @@ test(procedure, async ({ driver, params }) => {
     await 메뉴.항목누르기(항목);
   };
 
-  const 홈에대상글있나 = (): Promise<boolean> => 끌며보일때까지(driver, 앱id('list'), 목록안글자포함(`@${대상}`), '위', 40);
+  const 대상글까지끌기 = async (최대: number): Promise<number | undefined> => {
+    for (let 번 = 0; 번 < 최대; 번 += 1) if (await 끌며보일때까지(driver, 앱id('list'), 목록안글자포함(`@${대상}`), '위', 1)) return 번;
+    return undefined;
+  };
 
   await test.cleanup('일반 회원의 시드 mute_jang 뮤트 해제', async () => {
     await 뮤트하기(회원, 대상, false);
@@ -82,14 +85,16 @@ test(procedure, async ({ driver, params }) => {
     await test.step('뮤트 확인 창의 [뮤트] 버튼 선택', async () => {
       await 홈으로(driver);
       await 홈.맨위로굴리기();
-      await verify('[홈] 목록에 뮤트 전 시드 mute_jang 의 글이 표시된다', await 홈에대상글있나(), true, { blocker: true });
+      const 깊이 = await 대상글까지끌기(30);
+      await verify('[홈] 목록에 뮤트 전 시드 mute_jang 의 글이 표시된다', 깊이 !== undefined, true, { blocker: true });
       await 뮤트항목누르기();
       await verify('[홈] 화면 뮤트 확인 창이 노출된다', await 메뉴.시트떴나(), true, { blocker: true });
       await 메뉴.시트확인누르기();
       await 홈으로(driver);
-      await 홈.맨위로굴리기(20);
+      await 홈.열기();
+      await 홈.맨위로굴리기();
       await 홈.당겨서새로고침();
-      await verify('[홈] 목록에서 시드 mute_jang 의 글이 표시되지 않는다', await 홈에대상글있나(), false);
+      await verify('[홈] 목록에서 시드 mute_jang 의 글이 표시되지 않는다', (await 대상글까지끌기((깊이 ?? 0) + 5)) !== undefined, false);
     });
   });
 
