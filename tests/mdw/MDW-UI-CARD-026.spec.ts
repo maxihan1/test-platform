@@ -1,7 +1,6 @@
 import { defineCase, test, verify } from '@platform/kit';
 import { z } from 'zod';
 
-import { 피드에서굴려찾기 } from './helpers/feed.helper.js';
 import { 로그인하기 } from './helpers/login.helper.js';
 import { 저장된다른서버글, type 다른서버글 } from './helpers/remote-post.helper.js';
 import { 프로필동작화면 } from './pages/profile-actions.page.js';
@@ -30,7 +29,7 @@ test(spec, async ({ page, params }) => {
   await test.step('다른 서버 글 [자세히] 메뉴 선택', async () => {
     if (!글) throw new Error('다른 서버 글이 없다');
     await 화면.열기(글.계정);
-    if (!(await 피드에서굴려찾기(page, 화면.글들.글(글.글자).답장))) throw new Error('프로필에서 다른 서버 글을 못 찾았다');
+    await 화면.글들.글(글.글자).끌어오기();
     await 화면.글메뉴열기(글.글자);
     const 원본 = await verify('[원본 페이지 열기] 항목이 노출된다', await 화면.메뉴목록.항목('원본 페이지 열기').isVisible(), true);
     const 차단 = await verify('"<글쓴이 서버 도메인> 도메인 차단" 항목이 노출된다', await 화면.메뉴목록.항목(`${글.도메인} 도메인 차단`).isVisible(), true);
