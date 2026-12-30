@@ -49,7 +49,9 @@ export class 프로필화면 {
 
   async 내프로필열기(): Promise<void> {
     await this.탭바.누르기('프로필');
-    if (!(await this.떴나())) throw new Error('하단 [프로필] 탭을 눌렀지만 프로필 머리가 안 보인다');
+    if (await this.떴나(5_000)) return;
+    if ((await 뜰때까지(this.driver, 프로필화면.스크롤, 10_000)) && (await 밀며보일때까지(this.driver, 'scroller', 프로필화면.머리, 10, '아래'))) return;
+    throw new Error('하단 [프로필] 탭을 누르고 맨 위로 밀었지만 프로필 머리가 안 보인다');
   }
 
   async 헤더이미지보이나(시간 = 10_000): Promise<boolean> {

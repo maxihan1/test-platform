@@ -1607,6 +1607,15 @@
       "reads": [],
       "writes": [],
       "seed": false
+    },
+    {
+      "id": "MDA-TP-248",
+      "reads": [],
+      "writes": [
+        "두 번째 사용자 글과 관계",
+        "공개 글 목록"
+      ],
+      "seed": false
     }
   ]
 }

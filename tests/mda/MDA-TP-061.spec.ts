@@ -1,9 +1,10 @@
 import { defineCase, defineProcedure, test, verify } from '@platform/kit';
 import { z } from 'zod';
 
-import { 밀며글자찾기, 사람프로필로, 첫글메뉴열기, 홈으로 } from './helpers/timeline.helper.js';
+import { 끌어서보인횟수, 목록안글자포함, 앱id } from './helpers/app.helper.js';
+import { 사람프로필로, 첫글메뉴열기, 홈으로 } from './helpers/timeline.helper.js';
 import { 로그인된채켜기 } from './helpers/login-inject.helper.js';
-import { 계정꺼내기 } from './helpers/mastodon-api.helper.js';
+import { 계정꺼내기, 뮤트하기 } from './helpers/mastodon-api.helper.js';
 import { 홈에들어가기 } from './helpers/start.helper.js';
 import { 홈화면 } from './pages/home.page.js';
 import { 프로필메뉴 } from './pages/profile-menu.page.js';
@@ -51,7 +52,7 @@ export const procedure = defineProcedure({
 });
 
 test(procedure, async ({ driver, params }) => {
-  계정꺼내기(params.loginId, params.loginPassword);
+  const 회원 = 계정꺼내기(params.loginId, params.loginPassword);
   const 홈 = new 홈화면(driver);
   const 프로필 = new 프로필화면(driver);
   const 메뉴 = new 글메뉴(driver);
@@ -67,7 +68,11 @@ test(procedure, async ({ driver, params }) => {
     await 메뉴.항목누르기(항목);
   };
 
-  await test.cleanup('치울 것 없음 — 시드 mute_jang 뮤트는 뮤트 해제 케이스가 푼다(가이드 시드 예외)', async () => undefined);
+  const 대상글까지끌기 = (최대: number): Promise<number | undefined> => 끌어서보인횟수(driver, 앱id('list'), 목록안글자포함(`@${대상}`), '위', 최대);
+
+  await test.cleanup('일반 회원의 시드 mute_jang 뮤트 해제', async () => {
+    await 뮤트하기(회원, 대상, false);
+  });
 
   await test.step('홈 화면 진입', async () => {
     await 홈에들어가기(driver);
@@ -76,15 +81,15 @@ test(procedure, async ({ driver, params }) => {
   await test.case(FN_BOOKMARK_003, async () => {
     await test.step('뮤트 확인 창의 [뮤트] 버튼 선택', async () => {
       await 홈으로(driver);
-      await 홈.맨위로굴리기();
-      await verify('[홈] 목록에 뮤트 전 시드 mute_jang 의 글이 표시된다', (await 밀며글자찾기(driver, `@${대상}`, 'list', 20)) !== undefined, true, { blocker: true });
+      const 깊이 = await 대상글까지끌기(30);
+      await verify('[홈] 목록에 뮤트 전 시드 mute_jang 의 글이 표시된다', 깊이 !== undefined, true, { blocker: true });
       await 뮤트항목누르기();
       await verify('[홈] 화면 뮤트 확인 창이 노출된다', await 메뉴.시트떴나(), true, { blocker: true });
       await 메뉴.시트확인누르기();
       await 홈으로(driver);
-      await 홈.맨위로굴리기(20);
+      await 홈.열기();
       await 홈.당겨서새로고침();
-      await verify('[홈] 목록에서 시드 mute_jang 의 글이 표시되지 않는다', (await 밀며글자찾기(driver, `@${대상}`, 'list', 20)) !== undefined, false);
+      await verify('[홈] 목록에서 시드 mute_jang 의 글이 표시되지 않는다', (await 대상글까지끌기((깊이 ?? 0) + 3)) !== undefined, false);
     });
   });
 

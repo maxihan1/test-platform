@@ -69,9 +69,10 @@ test(procedure, async ({ driver, params }) => {
     return 굴려서찾았나(driver, `@${둘째이름}`, { 목록: 'list' });
   };
 
-  await test.cleanup('두 번째 사용자의 일반 회원 팔로우 · 팔로우 요청 취소, 일반 회원 잠금 해제', async () => {
+  await test.cleanup('두 번째 사용자가 보낸 팔로우 요청 취소, 일반 회원 잠금 해제, 두 번째 사용자의 일반 회원 팔로우 복원', async () => {
     await 팔로우하기(둘째, 회원이름, false);
     await 계정잠그기(회원, false);
+    await 팔로우하기(둘째, 회원이름);
   });
 
   await test.step('홈 화면 진입', async () => {
@@ -82,6 +83,7 @@ test(procedure, async ({ driver, params }) => {
 
   await test.case(FN_NOTI_024, async () => {
     await test.step('두 번째 사용자가 일반 회원에게 팔로우 요청 보내기', async () => {
+      await 팔로우하기(둘째, 회원이름, false);
       await 팔로우하기(둘째, 회원이름);
       await verify('잠긴 계정인 일반 회원', await 계정잠그기(회원), true, { blocker: true });
     });

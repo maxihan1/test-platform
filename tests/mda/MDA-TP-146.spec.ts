@@ -3,6 +3,7 @@ import { z } from 'zod';
 
 import { 프로필편집열기 } from './helpers/profile.helper.js';
 import { 로그인된채켜기 } from './helpers/login-inject.helper.js';
+import { 계정꺼내기, 서버프로필항목 } from './helpers/mastodon-api.helper.js';
 import { 홈에들어가기 } from './helpers/start.helper.js';
 import { 프로필편집화면 } from './pages/profile-edit.page.js';
 import { 프로필항목화면 } from './pages/profile-fields.page.js';
@@ -63,7 +64,7 @@ const FN_PROFEDIT_017 = defineCase({
 
 const FN_PROFEDIT_016 = defineCase({
   tcId: 'MDA-FN-PROFEDIT-016',
-  name: '[Add field] 편집 창 내용 입력칸에 256자 입력 후 [저장] 선택 시 256자 내용 프로필 항목이 저장되지 않는다',
+  name: '[Add field] 편집 창 내용 입력칸에 256자 입력 후 [저장] 선택 시 "QA값256" 프로필 항목이 표시된다',
   platforms: ['android'],
   precondition: ['프로필 고쳐도 되는 계정 로그인 상태; [Add field] 편집 창'],
   techniques: ['경계값 분석'],
@@ -90,7 +91,8 @@ export const procedure = defineProcedure({
   cases: [FN_PROFEDIT_023, FN_PROFEDIT_024, FN_PROFEDIT_025, FN_PROFEDIT_018, FN_PROFEDIT_017, FN_PROFEDIT_015, FN_PROFEDIT_016],
 });
 
-test(procedure, async ({ driver }) => {
+test(procedure, async ({ driver, params }) => {
+  const 회원 = 계정꺼내기(params.loginId, params.loginPassword);
   const 편집 = new 프로필편집화면(driver);
   const 항목 = new 프로필항목화면(driver);
 
@@ -195,9 +197,10 @@ test(procedure, async ({ driver }) => {
       await 추가창열기();
       await verify('[Add field] 편집 창이 노출된다', await 항목.창떴나(), true, { blocker: true });
       await 항목.창칸넣기('라벨', 'QA값256');
-      await 항목.창칸넣기('내용', 'q'.repeat(256));
+      await 항목.창칸넣기('내용', `${'q'.repeat(255)}z`);
       await 항목.창저장누르기();
-      await verify('256자 내용 프로필 항목이 저장되지 않는다', await 항목.항목보이나('QA값256', 5_000), false);
+      await verify('"QA값256" 프로필 항목이 표시된다', await 항목.항목보이나('QA값256', 15_000), true);
+      await verify('256자 내용 중 앞 255자만 저장된다', (await 서버프로필항목(회원)).find((하나) => 하나.name === 'QA값256')?.value ?? '', 'q'.repeat(255));
       if (await 항목.창떴나(1_000)) await 항목.창뒤로누르기();
     });
   });

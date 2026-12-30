@@ -80,12 +80,13 @@ test(procedure, async ({ driver, params, admin }) => {
     return '';
   };
 
-  await test.cleanup('두 번째 사용자 제한 · 동결 · 정지 해제, 두 번째 사용자가 보낸 일반 회원 · hana_photo 팔로우 요청 취소, 일반 회원의 두 번째 사용자 팔로우 유지와 잠금 해제', async () => {
+  await test.cleanup('두 번째 사용자 제한 · 동결 · 정지 해제, 두 번째 사용자가 보낸 일반 회원 팔로우 요청 취소, 일반 회원 잠금 해제, 두 번째 사용자의 일반 회원 · hana_photo 팔로우와 일반 회원의 두 번째 사용자 팔로우 복원', async () => {
     await 계정조치풀기(admin, 둘째이름);
     await 팔로우하기(둘째, 회원이름, false);
-    await 팔로우하기(둘째, 'hana_photo', false);
-    await 팔로우하기(회원, 둘째이름);
     await 계정잠그기(회원, false);
+    await 팔로우하기(둘째, 회원이름);
+    await 팔로우하기(둘째, 'hana_photo');
+    await 팔로우하기(회원, 둘째이름);
   });
 
   await test.step('홈 화면 진입', async () => {

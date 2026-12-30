@@ -94,6 +94,15 @@ export async function 컬렉션지우기(누구: 계정, 번호: string): Promis
   if (코드 !== 404 && (코드 < 200 || 코드 >= 300)) throw new Error(`DELETE /api/v1/collections/${번호} 실패 — HTTP ${String(코드)} ${JSON.stringify(값).slice(0, 200)}`);
 }
 
+export async function 글신고보내기(누구: 계정, 사용자명: string, 글번호: string, 분류: 'spam' | 'other'): Promise<string> {
+  return (await api<{ id: string }>(누구, 'POST', '/api/v1/reports', { account_id: await 계정번호(누구, 사용자명), status_ids: [글번호], category: 분류 })).id;
+}
+
+export async function 중재알림지우기(누구: 계정, 조치들: readonly string[]): Promise<void> {
+  const 알림들 = await api<{ id: string; moderation_warning?: { action?: string } }[]>(누구, 'GET', '/api/v1/notifications?types[]=moderation_warning&limit=40');
+  for (const 하나 of 알림들) if (조치들.includes(하나.moderation_warning?.action ?? '')) await api<unknown>(누구, 'POST', `/api/v1/notifications/${하나.id}/dismiss`);
+}
+
 export async function 프로필글바꾸기(누구: 계정, 값: { 표시이름?: string; 자기소개?: string }): Promise<void> {
   await api<unknown>(누구, 'PATCH', '/api/v1/accounts/update_credentials', {
     ...(값.표시이름 !== undefined && { display_name: 값.표시이름 }),

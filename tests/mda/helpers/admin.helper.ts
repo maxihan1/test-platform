@@ -1,5 +1,8 @@
 import type { APIRequestContext } from '@playwright/test';
 
+import { 웹부르기, 웹세션열기 } from './login-inject.helper.js';
+import type { 계정 } from './mastodon-api.helper.js';
+
 export type 계정조치종류 = 'disable' | 'sensitive' | 'silence' | 'suspend';
 export type 관리계정상태값 = { disabled: boolean; silenced: boolean; suspended: boolean; sensitized: boolean };
 
@@ -27,6 +30,21 @@ export async function 계정조치하기(admin: APIRequestContext, 사용자명:
   const 번호 = await 관리계정번호(admin, 사용자명);
   await 받기(admin, 'POST', `/api/v1/admin/accounts/${번호}/action`, { type: 종류 });
   return 관리계정상태(admin, 사용자명);
+}
+
+export async function 중재경고보내기(admin: APIRequestContext, 사용자명: string, 문구: string, 알림보내기 = true): Promise<void> {
+  const 번호 = await 관리계정번호(admin, 사용자명);
+  await 받기(admin, 'POST', `/api/v1/admin/accounts/${번호}/action`, { type: 'none', text: 문구, send_email_notification: 알림보내기 });
+}
+
+export async function 신고된글삭제조치(관리자: 계정, 신고번호: string): Promise<void> {
+  const 끝 = AbortSignal.timeout(20_000);
+  const 통 = await 웹세션열기(관리자.아이디, 관리자.암호, 끝);
+  const 화면 = await 웹부르기(통, `/admin/reports/${신고번호}`, 끝);
+  const csrf = /name="csrf-token" content="([^"]+)"/.exec(await 화면.text())?.[1];
+  if (화면.status !== 200 || csrf === undefined) throw new Error(`웹 관리 화면에서 신고 ${신고번호} 을(를) 못 열었다 — HTTP ${String(화면.status)}`);
+  const 조치 = await 웹부르기(통, `/admin/reports/${신고번호}/actions`, 끝, { authenticity_token: csrf, moderation_action: 'delete', text: '' });
+  if (조치.status !== 302 || !(조치.headers.get('location') ?? '').endsWith('/admin/reports')) throw new Error(`신고 ${신고번호} 글 삭제 조치가 안 됐다 — HTTP ${String(조치.status)}`);
 }
 
 export async function 계정조치풀기(admin: APIRequestContext, 사용자명: string): Promise<관리계정상태값> {

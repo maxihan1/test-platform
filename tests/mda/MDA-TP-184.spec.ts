@@ -41,9 +41,9 @@ test(procedure, async ({ driver, params }) => {
   const 홈 = new 홈화면(driver);
   const 맨위글 = async (): Promise<string> => (await 홈.보이는본문들())[0] ?? '';
 
-  await test.cleanup('두 번째 사용자가 올린 글 삭제 · 두 번째 사용자 팔로우 해제', async () => {
+  await test.cleanup('두 번째 사용자를 팔로우한 채 두 번째 사용자가 올린 글 삭제(팔로우를 해제하면 삭제한 글이 홈 목록에 빈 줄로 남는다)', async () => {
+    await 팔로우하기(회원, 둘째이름);
     await 내글비우기(둘째, 'QA MDA-TP-184');
-    await 팔로우하기(회원, 둘째이름, false);
   });
 
   await test.step('홈 화면 진입', async () => {

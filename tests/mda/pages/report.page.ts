@@ -1,5 +1,5 @@
 import type { AppDriver } from '@platform/kit/app';
-import { 글자들, 될때까지, 두번누르기, 뜰때까지, 스크롤해서찾기, 움직이는화면에서, 칸에적기, 줄찾기, 토스트글 } from '@platform/kit/parts';
+import { 글자들, 될때까지, 뜰때까지, 스크롤해서찾기, 움직이는화면에서, 칸에적기, 줄찾기, 토스트글 } from '@platform/kit/parts';
 
 import { 굴려서찾았나, 글읽기, 꾸러미, 누르기, 앱id } from '../helpers/app.helper.js';
 import { 부모안글자들 } from '../helpers/locator.helper.js';
@@ -121,7 +121,20 @@ export class 신고화면 {
 
   async 다음두번누르기(): Promise<void> {
     if (!(await 뜰때까지(this.driver, 신고화면.다음버튼, 10_000))) throw new Error('신고 [다음] 버튼이 안 보인다');
-    await 두번누르기(await this.driver.$(신고화면.다음버튼).getElement());
+    const 칸 = await this.driver.getElementRect((await this.driver.$(신고화면.다음버튼).getElement()).elementId);
+    const 한번 = [
+      { type: 'pointerDown' as const, button: 0 },
+      { type: 'pause' as const, duration: 40 },
+      { type: 'pointerUp' as const, button: 0 },
+    ];
+    await this.driver.performActions([
+      {
+        type: 'pointer',
+        id: 'finger1',
+        parameters: { pointerType: 'touch' },
+        actions: [{ type: 'pointerMove', duration: 0, x: Math.round(칸.x + 칸.width / 2), y: Math.round(칸.y + 칸.height / 2) }, ...한번, { type: 'pause', duration: 80 }, ...한번],
+      },
+    ]);
   }
 
   private async 진행값(): Promise<string> {

@@ -1,5 +1,5 @@
 import type { AppDriver } from '@platform/kit/app';
-import { 될때까지, 뜰때까지, 줄찾기, 권한상태에서 } from '@platform/kit/parts';
+import { 될때까지, 뜰때까지, 줄찾기 } from '@platform/kit/parts';
 
 import { 꾸러미, 앱id } from './app.helper.js';
 
@@ -70,12 +70,7 @@ export async function 공유시트글들(driver: AppDriver): Promise<string[]> {
 
 
 export async function 앱이권한을요청하나(driver: AppDriver, 권한: string): Promise<boolean> {
-  try {
-    await 권한상태에서(driver, { 준다: [권한] }, async () => undefined);
-    return true;
-  } catch (err) {
-    const 글 = err instanceof Error ? err.message : String(err);
-    if (글.includes('권한을 못 줬다') && /has not requested|not requested/i.test(글)) return false;
-    throw new Error(`${권한} 요청 여부를 보다 실패했다 — ${글}`);
-  }
+  const 요청한것 = (await driver.execute('mobile: getPermissions', { type: 'requested', appPackage: 꾸러미 })) as string[];
+  if (!요청한것.includes('android.permission.INTERNET')) throw new Error(`앱이 요청하는 권한 목록을 못 읽었다 — ${요청한것.join(' · ')}`);
+  return 요청한것.includes(권한);
 }

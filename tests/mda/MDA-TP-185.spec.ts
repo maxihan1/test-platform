@@ -2,6 +2,7 @@ import { defineCase, defineProcedure, test, verify } from '@platform/kit';
 import { z } from 'zod';
 
 import { 사용자명 } from './helpers/app.helper.js';
+import { 목록에글자포함보이나 } from './helpers/compose.helper.js';
 import { 홈피드로돌아가기 } from './helpers/signup.helper.js';
 import { 홈떠난사이새글받고돌아오기 } from './helpers/timeline.helper.js';
 import { 로그인된채켜기 } from './helpers/login-inject.helper.js';
@@ -39,9 +40,9 @@ test(procedure, async ({ driver, params }) => {
   const 둘째이름 = 사용자명(둘째.아이디);
   const 홈 = new 홈화면(driver);
 
-  await test.cleanup('두 번째 사용자가 올린 글 삭제 · 두 번째 사용자 팔로우 해제', async () => {
+  await test.cleanup('두 번째 사용자를 팔로우한 채 두 번째 사용자가 올린 글 삭제(팔로우를 해제하면 삭제한 글이 홈 목록에 빈 줄로 남는다)', async () => {
+    await 팔로우하기(회원, 둘째이름);
     await 내글비우기(둘째, 'QA MDA-TP-185');
-    await 팔로우하기(회원, 둘째이름, false);
   });
 
   await test.step('홈 화면 진입', async () => {
@@ -65,7 +66,7 @@ test(procedure, async ({ driver, params }) => {
     await test.step('새로고침으로 생긴 빈틈 줄 선택', async () => {
       await verify('홈 목록에 새로고침으로 생긴 빈틈 줄이 노출된다', await 홈.빈틈줄굴려찾기(), true, { blocker: true });
       await 홈.빈틈줄누르기();
-      await verify('빈틈 구간의 글이 홈 목록에 표시된다', await 홈.글뜰때까지('QA 빈틈 1번 QA MDA-TP-185', 4), true);
+      await verify('빈틈 구간의 글이 홈 목록에 표시된다', await 목록에글자포함보이나(driver, 'QA 빈틈 1번 QA MDA-TP-185', 15_000), true);
     });
   });
 });

@@ -1,7 +1,8 @@
 import { defineCase, defineProcedure, test, verify } from '@platform/kit';
 import { z } from 'zod';
 
-import { 검색결과열기, 검색입력열기, 최근모두지우기보이나 } from './helpers/profile.helper.js';
+import { 검색입력열기, 최근모두지우기보이나 } from './helpers/profile.helper.js';
+import { 사람프로필로 } from './helpers/timeline.helper.js';
 import { 로그인된채켜기 } from './helpers/login-inject.helper.js';
 import { 홈에들어가기 } from './helpers/start.helper.js';
 import { 검색입력화면 } from './pages/search.page.js';
@@ -124,8 +125,8 @@ test(procedure, async ({ driver }) => {
   });
 
   await test.case(UI_EXPLORE_010, async () => {
-    await test.step('"카페" 검색 후 검색 입력 화면 재진입', async () => {
-      await 검색결과열기(driver, '카페');
+    await test.step('검색 결과에서 시드 hana_photo 계정을 연 뒤 검색 입력 화면 재진입', async () => {
+      await 사람프로필로(driver, 'hana_photo');
       await 검색입력열기(driver);
     });
     await test.step('검색 입력칸 비움', async () => {

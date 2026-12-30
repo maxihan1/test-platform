@@ -12,9 +12,9 @@ import {
   투표하고기다리기,
   투표항목누르기,
 } from './helpers/poll.helper.js';
-import { 사람프로필로, 목록에글자보일때까지, 투표글화면으로올리기, 프로필글까지굴리기, 홈으로 } from './helpers/timeline.helper.js';
+import { 사람프로필로, 목록에글자보일때까지, 투표글화면으로올리기, 홈으로 } from './helpers/timeline.helper.js';
 import { 로그인된채켜기 } from './helpers/login-inject.helper.js';
-import { 계정꺼내기, 글올리기, 내글비우기 } from './helpers/mastodon-api.helper.js';
+import { 계정꺼내기, 내글비우기 } from './helpers/mastodon-api.helper.js';
 import { 홈에들어가기 } from './helpers/start.helper.js';
 import { 글상세화면 } from './pages/status-detail.page.js';
 import { 홈화면 } from './pages/home.page.js';
@@ -95,20 +95,8 @@ test(procedure, async ({ driver, params }) => {
   const 삼십분투표 = 'QA MDA-TP-036 삼십분 투표';
   const 세시간투표 = 'QA MDA-TP-036 세시간 투표';
   const 사흘투표 = 'QA MDA-TP-036 사흘 투표';
-  const 아래표시글 = 'QA MDA-TP-036 투표 아래 표시';
-  const 바로아래글: Record<string, string> = { [삼십분투표]: 아래표시글, [세시간투표]: 삼십분투표, [사흘투표]: 세시간투표 };
 
-  const 카드까지굴리기 = async (본문: string): Promise<boolean> => {
-    await 프로필글까지굴리기(driver, 바로아래글[본문] ?? 본문);
-    return 홈.글보이나(본문);
-  };
   const 둘째투표카드로 = async (본문: string): Promise<boolean> => {
-    await 사람프로필로(driver, 둘째이름);
-    if (!(await 프로필.떴나())) return false;
-    await 프로필.필터머리까지굴리기();
-    return 카드까지굴리기(본문);
-  };
-  const 맨위부터짧게내려투표카드찾기 = async (본문: string): Promise<boolean> => {
     await 사람프로필로(driver, 둘째이름);
     if (!(await 프로필.떴나())) return false;
     return 될때까지(
@@ -128,7 +116,6 @@ test(procedure, async ({ driver, params }) => {
   });
 
   await test.step('홈 화면 진입', async () => {
-    await 글올리기(둘째, 아래표시글);
     await 투표글게시(둘째, 삼십분투표, ['가', '나'], 30 * 60);
     await 투표글게시(둘째, 세시간투표, ['가', '나'], 3 * 60 * 60);
     await 투표글게시(둘째, 사흘투표, ['가', '나'], 3 * 24 * 60 * 60);
@@ -137,7 +124,7 @@ test(procedure, async ({ driver, params }) => {
 
   await test.case(FN_CARD_002, async () => {
     await test.step('30분 투표 카드에서 항목 선택 없이 [투표] 버튼 선택', async () => {
-      await verify('[프로필] 화면에 30분 투표 카드가 표시된다', await 맨위부터짧게내려투표카드찾기(삼십분투표), true, { blocker: true });
+      await verify('[프로필] 화면에 30분 투표 카드가 표시된다', await 둘째투표카드로(삼십분투표), true, { blocker: true });
       const 켜짐 = await 투표버튼켜졌나(driver, 삼십분투표);
       if (켜짐 === undefined) {
         await verify.unread('[투표] 버튼이 비활성화된다', '30분 투표 카드의 [투표] 버튼');

@@ -78,6 +78,18 @@ export async function 밀며보일때까지(driver: AppDriver, 목록: string, �
   return false;
 }
 
+export async function 끌어서보인횟수(driver: AppDriver, 스크롤: string, 주소: string, 쪽: '위' | '아래' = '위', 최대 = 20): Promise<number | undefined> {
+  for (let 번 = 0; 번 <= 최대; 번 += 1) {
+    if (await 보이나(driver, 주소)) return 번;
+    if (번 < 최대) await driver.swipe({ direction: 쪽 === '위' ? 'up' : 'down', percent: 0.5, duration: 1_000, scrollableElement: driver.$(스크롤) });
+  }
+  return undefined;
+}
+
+export async function 끌며보일때까지(driver: AppDriver, 스크롤: string, 주소: string, 쪽: '위' | '아래' = '위', 최대 = 20): Promise<boolean> {
+  return (await 끌어서보인횟수(driver, 스크롤, 주소, 쪽, 최대)) !== undefined;
+}
+
 export async function 길게눌러끌어놓기(driver: AppDriver, 어디서: string, 어디로: string, 시간 = 10_000): Promise<void> {
   if (!(await 뜰때까지(driver, 어디서, 시간))) throw new Error(`끌 요소 「${어디서}」가 ${String(시간)}ms 안에 안 보인다`);
   if (!(await 뜰때까지(driver, 어디로, 시간))) throw new Error(`놓을 자리 「${어디로}」가 ${String(시간)}ms 안에 안 보인다`);

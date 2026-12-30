@@ -1,7 +1,7 @@
 import { defineCase, defineProcedure, test, verify } from '@platform/kit';
 import { z } from 'zod';
 
-import { 사용자명 } from './helpers/app.helper.js';
+import { 끌며보일때까지, 목록안글자포함, 사용자명, 앱id } from './helpers/app.helper.js';
 import { 탭줄로돌아가기 } from './helpers/timeline.helper.js';
 import { 로그인된채켜기 } from './helpers/login-inject.helper.js';
 import { 계정꺼내기, 글반응하기, 글올리기, 내글비우기, 팔로우하기 } from './helpers/mastodon-api.helper.js';
@@ -88,9 +88,14 @@ test(procedure, async ({ driver, params }) => {
     await 탭줄로돌아가기(driver);
     await 알림.열고탭줄보이기();
   };
+  const 알림까지끌기 = async (글자: string): Promise<void> => {
+    await 알림.맨위로굴리기();
+    await 알림.당겨서새로고침();
+    await 끌며보일때까지(driver, 앱id('list'), 목록안글자포함(글자), '위', 15);
+  };
 
-  await test.cleanup('일반 회원 · 두 번째 사용자가 올린 QA MDA-TP-045 글 삭제와 두 번째 사용자의 일반 회원 팔로우 해제', async () => {
-    await 팔로우하기(둘째, 사용자명(회원.아이디), false);
+  await test.cleanup('일반 회원 · 두 번째 사용자가 올린 QA MDA-TP-045 글 삭제와 두 번째 사용자의 일반 회원 팔로우 복원', async () => {
+    await 팔로우하기(둘째, 사용자명(회원.아이디));
     await 내글비우기(둘째, 'QA MDA-TP-045');
     await 내글비우기(회원, 'QA MDA-TP-045');
   });
@@ -132,13 +137,13 @@ test(procedure, async ({ driver, params }) => {
     await test.step('부스트 알림 선택', async () => {
       await 알림열기();
       await verify('[알림] 화면이 노출된다', await 알림.떴나(), true, { blocker: true });
-      await 알림.알림뜰때까지(부스트받을글);
+      await 알림까지끌기(부스트받을글);
       await 알림.알림줄누르기(부스트받을글);
       await verify('부스트한 글 상세 화면으로 이동한다', await 상세.떴나(), true);
     });
     await test.step('좋아요 알림 선택', async () => {
       await 알림열기();
-      await 알림.알림뜰때까지(좋아요받을글);
+      await 알림까지끌기(좋아요받을글);
       await 알림.알림줄누르기(좋아요받을글);
       await verify('좋아요한 글 상세 화면으로 이동한다', await 상세.떴나(), true);
     });

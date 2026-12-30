@@ -107,8 +107,9 @@ test(procedure, async ({ driver, params }) => {
   let 컬렉션번호 = '';
   let 처음발견허용: boolean | undefined;
 
-  await test.cleanup('일반 회원 · 두 번째 사용자가 올린 QA MDA-TP-212 글 삭제와 일반 회원의 두 번째 사용자 팔로우 해제(새 글 알림도 같이 꺼진다), 두 번째 사용자 컬렉션 삭제와 일반 회원 발견 가능 복원', async () => {
+  await test.cleanup('일반 회원 · 두 번째 사용자가 올린 QA MDA-TP-212 글 삭제와 일반 회원의 두 번째 사용자 팔로우 복원(해제했다가 다시 해서 새 글 알림을 끈다), 두 번째 사용자 컬렉션 삭제와 일반 회원 발견 가능 복원', async () => {
     await 팔로우하기(회원, 둘째이름, false);
+    await 팔로우하기(회원, 둘째이름);
     await 내글비우기(둘째, 'QA MDA-TP-212');
     await 내글비우기(회원, 'QA MDA-TP-212');
     if (컬렉션번호 !== '') await 컬렉션지우기(둘째, 컬렉션번호);

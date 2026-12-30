@@ -87,6 +87,12 @@ export async function 서버자기소개(누구: 계정): Promise<string> {
   return 나.source.note;
 }
 
+export async function 서버프로필항목(누구: 계정): Promise<{ name: string; value: string }[]> {
+  const 나 = await api<{ source?: { fields?: { name: string; value: string }[] } }>(누구, 'GET', '/api/v1/accounts/verify_credentials');
+  if (나.source?.fields === undefined) throw new Error(`verify_credentials 응답에 source.fields 가 없다 — ${JSON.stringify(나).slice(0, 200)}`);
+  return 나.source.fields;
+}
+
 export async function 글올리기(
   누구: 계정,
   본문: string,
@@ -128,12 +134,17 @@ export async function 고정글수(누구: 계정): Promise<number> {
 }
 
 export async function 내글비우기(누구: 계정, 표시: string): Promise<number> {
-  const 지울것 = (await 내글목록(누구)).filter((g) => (g.content ?? '').includes(표시));
-  for (const g of 지울것) {
-    const { 코드, 값 } = await 부르기(누구, 'DELETE', `/api/v1/statuses/${g.id}`);
-    if (코드 !== 404 && (코드 < 200 || 코드 >= 300)) throw new Error(`글 ${g.id} 삭제 실패 — HTTP ${String(코드)} ${JSON.stringify(값).slice(0, 200)}`);
+  let 지운수 = 0;
+  for (let 번 = 0; 번 < 5; 번 += 1) {
+    const 지울것 = (await 내글목록(누구)).filter((g) => (g.content ?? '').includes(표시));
+    if (지울것.length === 0) break;
+    for (const g of 지울것) {
+      const { 코드, 값 } = await 부르기(누구, 'DELETE', `/api/v1/statuses/${g.id}`);
+      if (코드 !== 404 && (코드 < 200 || 코드 >= 300)) throw new Error(`글 ${g.id} 삭제 실패 — HTTP ${String(코드)} ${JSON.stringify(값).slice(0, 200)}`);
+    }
+    지운수 += 지울것.length;
   }
-  return 지울것.length;
+  return 지운수;
 }
 
 export async function 사람번호(누구: 계정, 사용자명: string): Promise<string> {

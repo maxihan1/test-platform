@@ -111,9 +111,9 @@ test(procedure, async ({ driver, params }) => {
       await 넷째단계로();
       await verify('[신고] 화면이 노출된다', await 신고.의견칸보이나(), true, { blocker: true });
       await 신고.다음두번누르기();
-      const 완료 = await 신고.굴려서보이나('신고됨');
-      if (완료 && (await 신고.다음켜졌나())) await 신고.다음누르기();
-      await verify('[신고됨] 완료 화면이 1번만 노출된다', 완료 && !(await 신고.굴려서보이나('신고됨', 1)), true);
+      const 완료 = await 신고.신고됨도장뜰때까지();
+      if (완료) await 신고.다음누르기();
+      await verify('[신고됨] 완료 화면이 1번만 노출된다', 완료 && !(await 신고.신고됨도장뜰때까지(3_000)), true);
       await 탭줄로돌아가기(driver);
     });
   });
