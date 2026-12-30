@@ -28,7 +28,7 @@ Mastodon v4.7.5 포크(qa 브랜치)의 REST API 다. 대상 서버 qa 는 https
 - 계정 · 남의 컬렉션에 든 계정 — qa_api_featured. hana_photo 의 컬렉션 "QA 빠지기 시험"에 들어 있고 준비가 실행마다 다시 넣는다
 - 계정 · 웹 로그인 계정 — 비밀번호 칸이 토큰이 아니라 실제 암호다. 인가 화면(/oauth/authorize)을 여는 케이스만 쓴다
 - 계정 · 승인 대기 계정 · 가입한 앱의 토큰 · 관리 범위를 받은 일반 회원 토큰 · admin 범위 없는 관리자 토큰 · Moderator — 비밀번호 칸이 토큰이다. "폐기해도 되는 사용자 토큰"은 그 앱의 client_secret 을 몰라 /oauth/revoke 에 못 쓴다. 폐기 시험은 웹 로그인으로 받은 새 토큰으로 한다
-- 초대 qajoinmt(쓸 수 있음) · qaexpird(만료) · qausedup(횟수 소진) · 삭제 요청된 계정 qa_api_gone · 서버 규칙 900001(목록에는 없다)
+- 초대 qajoinmt(쓸 수 있음) · qaexpird(만료) · qausedup(횟수 소진) · qafrozen(초대자 동결) · qasuspnd(초대자 정지) · 삭제 요청된 계정 qa_api_gone · 서버 규칙 900001(목록에는 없다)
 - 시드 계정(/api/v1/accounts/lookup?acct=<이름>) — hana_photo · minjun_dev · seoyeon_books · jiho_cafe · yuna_locked · news_bot · noisy_cho · troll_kim · spam_shop · promo_lee · scam_park · newbie_wait · blocker_baek · fan_ryu · qa_blank · daily_woo · cafe_moon · dn_len20 · dn_len21 · req_yoon · mute_jang · filt_hong · qa_edit · qa_fresh
 - 시드 관계 — req_yoon 은 qa_user1 에게 팔로우 요청을 보냈고 fan_ryu 는 qa_user1 을 팔로우하며 blocker_baek 는 qa_user1 을 차단했다
 - 시드 글 — 투표 글 · 긴 글 · 수정된 글은 minjun_dev, 사진 · 내용 경고 글은 hana_photo, 글타래 · 조용한 공개 글은 seoyeon_books
