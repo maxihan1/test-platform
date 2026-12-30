@@ -83,9 +83,9 @@ test(procedure, async ({ driver, params }) => {
     if (await 글쓰기.창떴나(3_000)) await 글쓰기.창버튼누르기('삭제');
   };
 
-  await test.cleanup('두 번째 사용자 · 가입 직후 계정이 올린 QA MDA-TP-039 글 삭제와 가입 직후 계정의 hana_photo · 두 번째 사용자의 일반 회원 팔로우 해제', async () => {
+  await test.cleanup('두 번째 사용자 · 가입 직후 계정이 올린 QA MDA-TP-039 글 삭제와 가입 직후 계정의 hana_photo 팔로우 해제, 두 번째 사용자의 일반 회원 팔로우 복원', async () => {
     await 내글비우기(둘째, 'QA MDA-TP-039');
-    await 팔로우하기(둘째, 사용자명(회원.아이디), false);
+    await 팔로우하기(둘째, 사용자명(회원.아이디));
     await 내글비우기(새계정, 'QA MDA-TP-039');
     await 팔로우하기(새계정, 'hana_photo', false);
   });
