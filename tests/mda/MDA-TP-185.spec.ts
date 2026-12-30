@@ -6,7 +6,7 @@ import { 목록에글자포함보이나 } from './helpers/compose.helper.js';
 import { 홈피드로돌아가기 } from './helpers/signup.helper.js';
 import { 홈떠난사이새글받고돌아오기 } from './helpers/timeline.helper.js';
 import { 로그인된채켜기 } from './helpers/login-inject.helper.js';
-import { 계정꺼내기, 글올리기, 내글비우기, 팔로우하기 } from './helpers/mastodon-api.helper.js';
+import { 계정꺼내기, 글올리기, 팔로우끊고글비우기, 팔로우하기 } from './helpers/mastodon-api.helper.js';
 import { 홈에들어가기 } from './helpers/start.helper.js';
 import { 홈화면 } from './pages/home.page.js';
 
@@ -41,8 +41,7 @@ test(procedure, async ({ driver, params }) => {
   const 홈 = new 홈화면(driver);
 
   await test.cleanup('두 번째 사용자가 올린 글 삭제 · 두 번째 사용자 팔로우 해제', async () => {
-    await 내글비우기(둘째, 'QA MDA-TP-185');
-    await 팔로우하기(회원, 둘째이름, false);
+    await 팔로우끊고글비우기(회원, 둘째, 'QA MDA-TP-185');
   });
 
   await test.step('홈 화면 진입', async () => {

@@ -1,4 +1,4 @@
-import { 서버 } from './app.helper.js';
+import { 사용자명, 서버 } from './app.helper.js';
 import { 토큰받기 } from './login-inject.helper.js';
 
 export type 계정 = { 아이디: string; 암호: string };
@@ -164,6 +164,18 @@ export async function 사람글찾기(누구: 계정, 사용자명: string, 글�
 export async function 팔로우하기(누구: 계정, 사용자명: string, 켜기 = true): Promise<void> {
   const 번호 = await 사람번호(누구, 사용자명);
   await api<unknown>(누구, 'POST', `/api/v1/accounts/${번호}/${켜기 ? 'follow' : 'unfollow'}`);
+}
+
+export async function 팔로우끊고글비우기(보는이: 계정, 쓴이: 계정, 표시: string): Promise<void> {
+  await 팔로우하기(보는이, 사용자명(쓴이.아이디), false);
+  const 끝 = Date.now() + 20_000;
+  let 남음 = await 홈목록에들었나(보는이, 표시);
+  while (남음 && Date.now() < 끝) {
+    await new Promise((다음) => setTimeout(다음, 500));
+    남음 = await 홈목록에들었나(보는이, 표시);
+  }
+  await 내글비우기(쓴이, 표시);
+  if (남음) throw new Error(`팔로우를 해제했지만 20초 안에 홈 목록에서 "${표시}" 글이 안 빠졌다`);
 }
 
 export async function 차단하기(누구: 계정, 사용자명: string, 켜기 = true): Promise<void> {

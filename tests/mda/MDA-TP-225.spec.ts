@@ -6,7 +6,7 @@ import { 사용자명 } from './helpers/app.helper.js';
 import { 신고완료줄누르기 } from './helpers/report-flow.helper.js';
 import { 글신고열기, 탭줄로돌아가기 } from './helpers/timeline.helper.js';
 import { 로그인된채켜기 } from './helpers/login-inject.helper.js';
-import { 계정꺼내기, 글올리기, 내글비우기, 뮤트하기, 사람최근글, 차단하기, 팔로우하기 } from './helpers/mastodon-api.helper.js';
+import { 계정꺼내기, 글올리기, 뮤트하기, 사람최근글, 차단하기, 팔로우끊고글비우기, 팔로우하기 } from './helpers/mastodon-api.helper.js';
 import { 남의프로필열기, 확인창있으면누르기 } from './helpers/profile.helper.js';
 import { 홈에들어가기 } from './helpers/start.helper.js';
 import { 홈화면 } from './pages/home.page.js';
@@ -94,10 +94,9 @@ test(procedure, async ({ driver, params }) => {
   const 끝말줄있나 = (글들: string[], 끝말: string): boolean => 글들.some((글) => 글.endsWith(` ${끝말}`));
 
   await test.cleanup('가입 직후 계정이 올린 QA MDA-TP-225 글 삭제와 팔로우 · 뮤트 · 차단 되돌리기(보낸 신고는 서버에 남는다)', async () => {
-    await 내글비우기(새계정, 'QA MDA-TP-225');
+    await 팔로우끊고글비우기(회원, 새계정, 'QA MDA-TP-225');
     await 차단하기(회원, 새이름, false);
     await 뮤트하기(회원, 새이름, false);
-    await 팔로우하기(회원, 새이름, false);
   });
 
   await test.step('홈 화면 진입', async () => {
