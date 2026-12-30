@@ -1,4 +1,4 @@
-**덮는 범위** — 원장: 요구 1650 → 케이스 1143 · 제외 507(환경 한계 46 · 계정 미등록 13 · 테스트 가치 없음 2 · 되돌릴 수 없음 1 · 자료 없음 7 · 만들 수 없는 응답 438) · 빠짐 0 · 번호 가족 MDI-NEW 557 · API 1093
+**덮는 범위** — 원장: 요구 1650 → 케이스 1201 · 제외 449(환경 한계 15 · 테스트 가치 없음 2 · 만들 수 없는 응답 432) · 빠짐 0 · 번호 가족 MDI-NEW 557 · API 1093
 
 ## 요구사항
 
@@ -16,16 +16,28 @@
 | 8 | 예외 | E1 | 토큰 없음 | website 를 not-a-url 로 담아 POST /api/v1/apps 호출 | 응답 코드가 422 로 반환된다 | MDI-REQ-008 | MDI-FN-OAUTH-010 | 2026-12-07 |
 | 9 | 경계 | B1 | 토큰 없음 | website 2,000자 URL 로 POST /api/v1/apps 호출 | 앱이 등록되어 응답 코드가 200 으로 반환된다 | MDI-REQ-009 | MDI-FN-OAUTH-011 | 2026-12-07 |
 | 496 | 경계 | B2 | 토큰 없음 | website 2,001자 URL 로 POST /api/v1/apps 호출 | 앱이 등록되지 않는다 | MDI-REQ-009 | MDI-FN-OAUTH-012 | 2026-12-07 |
+| 956 | 경계 | B1 | 토큰 없음 · 다른 케이스와 겹치지 않는 요청 IP | 같은 IP 로 client_name 이 없는 POST /api/v1/apps 를 10분 안에 5번 호출 | 5번째 호출까지 응답 코드가 422 로 반환된다 | MDI-REQ-010 | MDI-FN-OAUTH-042 | 2026-12-30 |
+| 957 | 경계 | B2 | 토큰 없음 · 다른 케이스와 겹치지 않는 요청 IP | 같은 IP 로 POST /api/v1/apps 6번째 호출 | 6번째 응답 코드가 429 로 반환된다 | MDI-REQ-010 | MDI-FN-OAUTH-042 | 2026-12-30 |
 | 10 | 정상 | N1 | 앱 토큰 보유 | 앱 토큰으로 GET /api/v1/apps/verify_credentials 호출 | 응답의 name 에 앱 이름이 반환된다 | MDI-REQ-011 · API GET /api/v1/apps/verify_credentials 200 | MDI-FN-OAUTH-013 | 2026-12-07 |
 | 497 | 예외 | E1 | 토큰 없음 | 토큰 없이 GET /api/v1/apps/verify_credentials 호출 | 응답 코드가 401 로 반환된다 | MDI-REQ-011 · API GET /api/v1/apps/verify_credentials 401 | MDI-FN-OAUTH-014 | 2026-12-07 |
 | 11 | 정상 | N1 | 토큰 없음 | 로그인하지 않은 상태로 GET /oauth/authorize 호출 | 응답 코드가 302 이고 Location 이 /auth/sign_in 으로 반환된다 | MDI-REQ-012 | MDI-FN-OAUTH-015 | 2026-12-07 |
+| 985 | 정상 | N1 | 웹 로그인 계정으로 로그인한 세션 보유 · 새로 등록한 앱 보유 | response_type=code 와 앱의 client_id · redirect_uri 로 GET /oauth/authorize 호출 | 응답 코드가 200 이고 앱 승인 양식이 반환된다 | MDI-REQ-013 · API GET /oauth/authorize 200 | MDI-FN-OAUTH-046 | 2026-12-30 |
+| 986 | 정상 | N1 | 웹 로그인 계정으로 로그인한 세션 보유 · 새로 등록한 앱 보유 | 인가 화면에서 승인 | 등록한 redirect_uri 로 돌아가는 주소에 code 가 반환된다 | MDI-REQ-013 | MDI-FN-OAUTH-046 | 2026-12-30 |
+| 992 | 예외 | E1 | 웹 로그인 계정으로 로그인한 세션 보유 | 등록하지 않은 client_id 로 GET /oauth/authorize 호출 | 응답 코드가 401 이고 승인 양식이 없는 오류 화면이 반환된다 | MDI-REQ-013 · API GET /oauth/authorize 401 | MDI-FN-OAUTH-049 | 2026-12-30 |
 | 12 | 정상 | N1 | 새로 등록한 앱 보유 | grant_type=client_credentials 와 client_id · client_secret 으로 POST /oauth/token 호출 | 응답에 access_token 이 반환된다 | MDI-REQ-014 · API POST /oauth/token 200 | MDI-FN-OAUTH-016 | 2026-12-07 |
+| 987 | 정상 | N1 | 웹 로그인 계정으로 로그인한 세션 보유 · 새로 등록한 앱 보유 | grant_type=authorization_code 와 받은 code 로 POST /oauth/token 호출 | 응답에 access_token 이 반환된다 | MDI-REQ-015 | MDI-FN-OAUTH-046 | 2026-12-30 |
+| 988 | 정상 | N1 | 웹 로그인 계정으로 로그인한 세션 보유 · 새로 등록한 앱 보유 | 받은 토큰으로 GET /api/v1/accounts/verify_credentials 호출 | 로그인한 사용자의 계정이 200 으로 반환된다 | MDI-REQ-015 | MDI-FN-OAUTH-046 | 2026-12-30 |
 | 13 | 예외 | E1 | 토큰 없음 | 틀린 client_id · client_secret 으로 POST /oauth/token 호출 | 응답의 error 가 invalid_client 이고 응답 코드가 401 로 반환된다 | MDI-REQ-016 · API POST /oauth/token 401 | MDI-FN-OAUTH-017 | 2026-12-07 |
 | 14 | 예외 | E1 | 새로 등록한 앱 보유 | grant_type=authorization_code 와 틀린 code 로 POST /oauth/token 호출 | 응답의 error 가 invalid_grant 이고 응답 코드가 400 으로 반환된다 | MDI-REQ-017 · API POST /oauth/token 400 | MDI-FN-OAUTH-018 | 2026-12-07 |
 | 15 | 예외 | E1 | read 범위로 등록한 앱 보유 | scope=write 로 client_credentials 토큰을 POST /oauth/token 에 요청 | 응답의 error 가 invalid_scope 이고 응답 코드가 400 으로 반환된다 | MDI-REQ-018 | MDI-FN-OAUTH-019 | 2026-12-07 |
+| 989 | 예외 | E1 | 웹 로그인 계정 보유 · 새로 등록한 앱 보유 | grant_type=password 와 맞는 아이디 · 암호로 POST /oauth/token 호출 | 응답 코드가 4xx 이고 access_token 이 반환되지 않는다 | MDI-REQ-019 | MDI-FN-OAUTH-047 | 2026-12-30 |
+| 990 | 예외 | E1 | 웹 로그인 계정으로 로그인한 세션 보유 · 새로 등록한 앱 보유 | code_challenge_method=plain 으로 GET /oauth/authorize 호출 | 응답 코드가 400 이고 승인 양식이 없는 오류 화면이 반환된다 | MDI-REQ-020 · API GET /oauth/authorize 400 | MDI-FN-OAUTH-048 | 2026-12-30 |
+| 991 | 정상 | N1 | 웹 로그인 계정으로 로그인한 세션 보유 · 새로 등록한 앱 보유 | code_challenge_method=S256 으로 GET /oauth/authorize 호출 | S256 요청의 응답 코드가 200 이고 앱 승인 양식이 반환된다 | MDI-REQ-020 | MDI-FN-OAUTH-048 | 2026-12-30 |
 | 17 | 정상 | N1 | 새로 등록한 앱 보유 | client_credentials 토큰 발급 요청 | 토큰 응답에 expires_in 이 반환되지 않는다 | MDI-REQ-021 | MDI-FN-OAUTH-021 | 2026-12-07 |
 | 18 | 정상 | N1 | 새로 등록한 앱 보유 | 같은 앱 · 범위로 client_credentials 토큰 두 번 발급 요청 | 두 응답의 access_token 이 같은 값으로 반환된다 | MDI-REQ-022 | MDI-FN-OAUTH-022 | 2026-12-07 |
 | 19 | 정상 | N1 | 새로 받은 앱 토큰 보유 | 그 토큰을 POST /oauth/revoke 로 폐기 후 GET /api/v1/apps/verify_credentials 호출 | 폐기한 토큰의 응답 코드가 401 로 반환된다 | MDI-REQ-024 · API POST /oauth/revoke 200 | MDI-FN-OAUTH-023 | 2026-12-07 |
+| 993 | 정상 | N1 | 웹 로그인 계정으로 로그인한 세션 보유 · 푸시 구독이 있는 새 사용자 토큰 보유 | 그 토큰을 POST /oauth/revoke 로 폐기 후 GET /api/v1/push/subscription 호출 | 폐기 전 200 이던 푸시 구독 조회가 폐기 후 401 로 반환된다 | MDI-REQ-025 · API POST /oauth/revoke 200 | MDI-FN-OAUTH-050 | 2026-12-30 |
+| 994 | 정상 | N1 | 웹 로그인 계정으로 로그인한 세션 보유 · 푸시 구독이 있는 새 사용자 토큰 보유 | 같은 앱과 사용자로 다시 받은 토큰으로 GET /api/v1/push/subscription 호출 | 다시 받은 토큰의 푸시 구독 조회 응답 코드가 404 로 반환된다 | MDI-REQ-025 | MDI-FN-OAUTH-050 | 2026-12-30 |
 | 20 | 정상 | N1 | profile 범위 토큰 보유 | profile 범위 토큰으로 GET /oauth/userinfo 호출 | 응답의 preferred_username 이 일반 회원 계정 이름으로 반환된다 | MDI-REQ-026 · API GET /oauth/userinfo 200 | MDI-FN-OAUTH-024 | 2026-12-07 |
 | 498 | 예외 | E1 | 토큰 없음 | 토큰 없이 GET /oauth/userinfo 호출 | 응답 코드가 401 로 반환된다 | MDI-REQ-026 · API GET /oauth/userinfo 401 | MDI-FN-OAUTH-025 | 2026-12-07 |
 | 21 | 정상 | N1 | profile 범위 토큰 보유 | profile 범위 토큰으로 POST /oauth/userinfo 호출 | 응답의 preferred_username 이 일반 회원 계정 이름으로 반환된다 | MDI-REQ-027 | MDI-FN-OAUTH-026 | 2026-12-07 |
@@ -56,8 +68,11 @@
 | 28 | 예외 | E1 | profile 범위 토큰 보유 | profile 범위 토큰으로 GET /api/v1/timelines/home 호출 | 응답의 error 가 "This action is outside the authorized scopes" 로 반환된다 | MDI-REQ-035 | MDI-FN-OAUTH-037 | 2026-12-07 |
 | 517 | 예외 | E1 | 일반 회원 토큰 보유 | 일반 회원 토큰으로 GET /oauth/userinfo 호출 | 응답 코드가 403 으로 반환된다 | MDI-REQ-035 · API GET /oauth/userinfo 403 | MDI-FN-OAUTH-037 | 2026-12-07 |
 | 29 | 예외 | E1 | 토큰 없음 | 토큰 없이 GET /api/v1/announcements 호출 | 응답의 error 가 "This method requires an authenticated user" 로 반환된다 | MDI-REQ-036 | MDI-FN-OAUTH-038 | 2026-12-07 |
+| 982 | 예외 | E1 | 승인 대기 계정 토큰 보유 | 승인 대기 계정 토큰으로 GET /api/v1/accounts/verify_credentials 호출 | 응답 코드가 403 이고 error 가 "Your login is currently pending approval" 로 반환된다 | MDI-REQ-037 | MDI-FN-OAUTH-043 | 2026-12-30 |
 | 30 | 예외 | E1 | 두 번째 사용자 로그인 비활성 상태 | 두 번째 사용자 토큰으로 GET /api/v1/accounts/verify_credentials 호출 | 응답의 error 가 "Your login is currently disabled" 로 반환된다 | MDI-REQ-038 | MDI-FN-OAUTH-039 | 2026-12-07 |
+| 983 | 예외 | E1 | 일반 회원 토큰 보유 | 사용자 토큰으로 POST /api/v1/accounts 호출 | 응답 코드가 403 이고 error 가 "This method requires an client credentials authentication" 로 반환된다 | MDI-REQ-039 · API POST /api/v1/accounts 403 | MDI-FN-OAUTH-044 | 2026-12-30 |
 | 31 | 예외 | E1 | 토큰 없음 | 토큰 없이 GET /api/v1/admin/accounts 호출 | 응답의 error 가 "Forbidden" 이고 응답 코드가 403 으로 반환된다 | MDI-REQ-040 | MDI-FN-OAUTH-040 | 2026-12-07 |
+| 984 | 예외 | E1 | 관리 범위를 받은 일반 회원 토큰 보유 | 관리 범위를 받은 일반 회원 토큰으로 GET /api/v1/admin/accounts 호출 | 응답 코드가 403 이고 error 가 "Forbidden" 로 반환된다 | MDI-REQ-041 | MDI-FN-OAUTH-045 | 2026-12-30 |
 | 32 | 정상 | N1 | 토큰 없음 | 토큰 없이 GET /api/v1/timelines/public 호출 | 공개 타임라인 응답 코드가 200 으로 반환된다 | MDI-REQ-042 | MDI-FN-OAUTH-041 | 2026-12-07 |
 | 33 | 정상 | N1 | 일반 회원 토큰 보유 | 폼 본문으로 title 을 담아 POST /api/v1/lists 호출 | 만든 리스트의 title 이 보낸 값으로 반환된다 | MDI-REQ-043 | MDI-FN-COMMON-001 | 2026-12-07 |
 | 34 | 정상 | N1 | 일반 회원 토큰 보유 | JSON 본문으로 title 을 담아 POST /api/v1/lists 호출 | 만든 리스트의 title 이 보낸 값으로 반환된다 | MDI-REQ-044 | MDI-FN-COMMON-002 | 2026-12-07 |
@@ -240,6 +255,7 @@
 | 662 | 예외 | E1 | 일반 회원 토큰 보유 | keyword 를 비워 POST /api/v2/filters/{filter_id}/keywords 호출 | POST /api/v2/filters/{filter_id}/keywords 응답 코드가 422 로 반환된다 | MDI-REQ-076 · API POST /api/v2/filters/{filter_id}/keywords 422 | MDI-FN-COMMON-058 | 2026-12-07 |
 | 663 | 예외 | E1 | 일반 회원 토큰 보유 | keyword 를 비워 PUT /api/v2/filters/keywords/{id} 호출 | PUT /api/v2/filters/keywords/{id} 응답 코드가 422 로 반환된다 | MDI-REQ-076 · API PUT /api/v2/filters/keywords/{id} 422 | MDI-FN-COMMON-058 | 2026-12-07 |
 | 664 | 예외 | E1 | 일반 회원 토큰 보유 | name 을 비워 PATCH /api/v1/collections/{id} 호출 | PATCH /api/v1/collections/{id} 응답 코드가 422 로 반환된다 | MDI-REQ-076 · API PATCH /api/v1/collections/{id} 422 | MDI-FN-COMMON-058 | 2026-12-07 |
+| 939 | 경계 | B2 | 토큰 없음 · 다른 케이스와 겹치지 않는 요청 IP | 같은 IP 로 GET /api/v1/instance/rules 301번째 호출 | 응답 코드가 429 이고 error 가 "요청 횟수 제한에 도달했습니다" 로 반환된다 | MDI-REQ-077 · MDI-REQ-094 | MDI-FN-COMMON-074 | 2026-12-30 |
 | 67 | 예외 | E1 | 토큰 없음 | 없는 글 번호로 GET /api/v1/statuses/{id} 호출 | 응답의 error 가 "Not Found" 로 반환된다 | MDI-REQ-079 | MDI-FN-COMMON-059 | 2026-12-07 |
 | 68 | 예외 | E1 | 토큰 없음 | 없는 계정 번호로 GET /api/v1/accounts/{id} 호출 | 응답의 error 가 "Record not found" 로 반환된다 | MDI-REQ-080 | MDI-FN-COMMON-060 | 2026-12-07 |
 | 69 | 정상 | N1 | 토큰 없음 | Accept-Language: ko 로 없는 계정 번호 GET /api/v1/accounts/{id} 호출 | 응답의 error 가 영어 "Record not found" 로 반환된다 | MDI-REQ-081 | MDI-FN-COMMON-061 | 2026-12-07 |
@@ -251,10 +267,46 @@
 | 75 | 예외 | E1 | 잘못된 토큰 보유 | Accept-Language: en 과 잘못된 토큰으로 GET /api/v1/timelines/home 호출 | 응답의 error 가 "The access token is invalid" 로 반환된다 | MDI-REQ-087 | MDI-FN-COMMON-067 | 2026-12-07 |
 | 76 | 예외 | E1 | 잘못된 토큰 보유 | ?lang=ja 와 잘못된 토큰으로 GET /api/v1/timelines/home 호출 | 응답의 error 가 일본어 문구로 반환된다 | MDI-REQ-088 | MDI-FN-COMMON-068 | 2026-12-07 |
 | 77 | 예외 | E1 | 일반 회원 토큰 보유 | status 501자로 POST /api/v1/statuses 호출 | 응답의 error 에 "최대 500자까지 입력할 수 있습니다" 가 반환된다 | MDI-REQ-089 | MDI-FN-COMMON-069 | 2026-12-07 |
+| 940 | 예외 | E1 | 토큰 없음 · 다른 케이스와 겹치지 않는 요청 IP | 한도를 넘은 301번째 응답의 X-RateLimit 헤더 조회 | X-RateLimit-Limit 이 300 · X-RateLimit-Remaining 이 0 이고 X-RateLimit-Reset 이 5분 안의 시각으로 반환된다 | MDI-REQ-090 | MDI-FN-COMMON-074 | 2026-12-30 |
 | 78 | 정상 | N1 | 토큰 없음 | 토큰 없이 GET /api/v1/timelines/public 호출 | X-RateLimit-Limit · X-RateLimit-Remaining · X-RateLimit-Reset 헤더가 반환된다 | MDI-REQ-091 | MDI-FN-COMMON-070 | 2026-12-07 |
+| 943 | 경계 | B1 | 신규 가입 계정 토큰 보유 · 다른 케이스와 겹치지 않는 요청 IP | 한 사용자의 토큰으로 GET /api/v1/emails/check_confirmation 을 5분 안에 1,500번 호출 후 1,501번째 호출 | 1,501번째 응답 코드가 429 이고 X-RateLimit-Limit 이 1500 으로 반환된다 | MDI-REQ-092 | MDI-FN-COMMON-076 | 2026-12-30 |
+| 941 | 경계 | B1 | 신규 가입 계정 토큰 보유 · 다른 케이스와 겹치지 않는 요청 IP | 토큰 하나로 GET /api/v1/emails/check_confirmation 을 5분 안에 300번 호출 | 300번째 호출까지 응답 코드가 200 으로 반환된다 | MDI-REQ-093 | MDI-FN-COMMON-075 | 2026-12-30 |
+| 942 | 경계 | B2 | 신규 가입 계정 토큰 보유 · 다른 케이스와 겹치지 않는 요청 IP | 같은 토큰으로 GET /api/v1/emails/check_confirmation 301번째 호출 | 응답 코드가 429 이고 X-RateLimit-Limit 이 300 으로 반환된다 | MDI-REQ-093 | MDI-FN-COMMON-075 | 2026-12-30 |
+| 938 | 경계 | B1 | 토큰 없음 · 다른 케이스와 겹치지 않는 요청 IP | 토큰 없이 같은 IP 로 GET /api/v1/instance/rules 를 5분 안에 300번 호출 | 300번째 호출까지 응답 코드가 200 으로 반환된다 | MDI-REQ-094 | MDI-FN-COMMON-074 | 2026-12-30 |
+| 944 | 경계 | B1 | 토큰 없음 · 다른 케이스와 겹치지 않는 요청 IP | 토큰 없이 같은 IP 로 page · max_id 가 든 요청을 15분 안에 300번 호출 | 300번째 호출까지 429 없이 응답이 반환된다 | MDI-REQ-095 | MDI-FN-COMMON-077 | 2026-12-30 |
+| 945 | 경계 | B2 | 토큰 없음 · 다른 케이스와 겹치지 않는 요청 IP | 같은 IP 로 max_id 가 든 GET /api/v1/timelines/public 301번째 호출 | 응답 코드가 429 이고 X-RateLimit-Limit 이 300 으로 반환된다 | MDI-REQ-095 | MDI-FN-COMMON-077 | 2026-12-30 |
+| 946 | 경계 | B1 | 신규 가입 계정 토큰 보유 · 다른 케이스와 겹치지 않는 요청 IP | 한 사용자의 토큰으로 POST /api/v1/media · /api/v2/media 를 30분 안에 합쳐 30번 호출 | 30번째 호출까지 429 없이 응답이 반환된다 | MDI-REQ-096 · MDI-REQ-284 | MDI-FN-COMMON-078 | 2026-12-30 |
+| 947 | 경계 | B2 | 신규 가입 계정 토큰 보유 · 다른 케이스와 겹치지 않는 요청 IP | 같은 토큰으로 POST /api/v2/media 31번째 호출 | 응답 코드가 429 이고 X-RateLimit-Limit 이 30 으로 반환된다 | MDI-REQ-096 · MDI-REQ-284 | MDI-FN-COMMON-078 | 2026-12-30 |
+| 948 | 경계 | B1 | 신규 가입 계정 토큰 보유 · 다른 케이스와 겹치지 않는 요청 IP | 한 사용자의 토큰으로 글 삭제 · 부스트 취소를 30분 안에 합쳐 30번 호출 | 30번째 호출까지 429 없이 응답이 반환된다 | MDI-REQ-097 | MDI-FN-COMMON-079 | 2026-12-30 |
+| 949 | 경계 | B2 | 신규 가입 계정 토큰 보유 · 다른 케이스와 겹치지 않는 요청 IP | 같은 토큰으로 DELETE /api/v1/statuses/{id} 31번째 호출 | 응답 코드가 429 이고 X-RateLimit-Limit 이 30 으로 반환된다 | MDI-REQ-097 | MDI-FN-COMMON-079 | 2026-12-30 |
+| 950 | 예외 | E1 | 토큰 없음 · 다른 케이스와 겹치지 않는 요청 IP | 토큰 없이 같은 IP 로 POST /api/v1/accounts 를 30분 안에 5번 호출 | 5번째 호출까지 응답 코드가 401 로 반환된다 | MDI-REQ-098 · API POST /api/v1/accounts 401 | MDI-FN-COMMON-080 | 2026-12-30 |
+| 951 | 경계 | B2 | 토큰 없음 · 다른 케이스와 겹치지 않는 요청 IP | 같은 IP 로 POST /api/v1/accounts 6번째 호출 | 응답 코드가 429 이고 X-RateLimit-Limit 이 5 로 반환된다 | MDI-REQ-098 | MDI-FN-COMMON-080 | 2026-12-30 |
+| 952 | 경계 | B1 | 신규 가입 계정 토큰 보유 · 다른 케이스와 겹치지 않는 요청 IP | 한 사용자의 토큰으로 POST /api/v1/emails/confirmations 를 30분 안에 5번 호출 | 5번째 호출까지 응답 코드가 200 으로 반환된다 | MDI-REQ-099 | MDI-FN-COMMON-081 | 2026-12-30 |
+| 953 | 경계 | B2 | 신규 가입 계정 토큰 보유 · 다른 케이스와 겹치지 않는 요청 IP | 같은 토큰으로 POST /api/v1/emails/confirmations 6번째 호출 | 응답 코드가 429 이고 X-RateLimit-Limit 이 5 로 반환된다 | MDI-REQ-099 | MDI-FN-COMMON-081 | 2026-12-30 |
+| 954 | 경계 | B1 | 토큰 없음 · 다른 케이스와 겹치지 않는 요청 IP | 토큰 없이 같은 IP 로 POST /api/v1/emails/confirmations 를 5분 안에 25번 호출 | 25번째 호출까지 응답 코드가 401 로 반환된다 | MDI-REQ-099 | MDI-FN-COMMON-082 | 2026-12-30 |
+| 955 | 경계 | B2 | 토큰 없음 · 다른 케이스와 겹치지 않는 요청 IP | 같은 IP 로 POST /api/v1/emails/confirmations 26번째 호출 | 응답 코드가 429 이고 X-RateLimit-Limit 이 25 로 반환된다 | MDI-REQ-099 | MDI-FN-COMMON-082 | 2026-12-30 |
 | 79 | 정상 | N1 | 일반 회원 토큰 보유 | POST /api/v1/statuses 로 글 작성 | 글 작성 응답에 X-RateLimit-Limit 헤더가 반환된다 | MDI-REQ-103 | MDI-FN-COMMON-071 | 2026-12-07 |
+| 958 | 예외 | E1 | 어드민 키 보유 · 시험용 IP 하나 no_access 차단 상태 | 차단된 IP 로 GET /api/v2/instance · POST /api/v1/apps · GET /about 호출 | 세 응답 모두 응답 코드가 403 이고 본문이 JSON 이 아닌 글로 반환된다 | MDI-REQ-105 | MDI-FN-COMMON-083 | 2026-12-30 |
+| 959 | 정상 | N1 | 어드민 키 보유 · 시험용 IP 하나 no_access 차단 상태 | 차단되지 않은 다른 IP 로 GET /api/v2/instance 호출 | 차단되지 않은 IP 의 응답 코드가 200 으로 반환된다 | MDI-REQ-105 | MDI-FN-COMMON-083 | 2026-12-30 |
 | 80 | 정상 | N1 | 일반 회원 토큰 보유 | 일반 회원 토큰으로 GET /api/v1/timelines/home 호출 | X-RateLimit-Limit · X-RateLimit-Remaining · X-RateLimit-Reset 헤더가 반환된다 | MDI-REQ-106 · 화면 검사 — X-RateLimit 헤더 | MDI-FN-COMMON-072 | 2026-12-07 |
-| 81 | 경계 | B1 | 앱 토큰 보유 | password 7자로 POST /api/v1/accounts 호출 | 응답 코드가 422 이고 details.password 에 ERR_TOO_SHORT 가 반환된다 | MDI-REQ-115 · API POST /api/v1/accounts 422 · 보류 — write:accounts 범위 앱 토큰 | 제거함(MDI-FN-ME-001) | 2026-12-07 |
+| 960 | 정상 | N1 | write:accounts 범위 앱 토큰 보유 | username · email · password · agreement · locale 로 POST /api/v1/accounts 호출 | 새 사용자의 access_token 이 반환된다 | MDI-REQ-107 · API POST /api/v1/accounts 200 | MDI-FN-ME-045 | 2026-12-30 |
+| 961 | 정상 | N1 | write:accounts 범위 앱 토큰 보유 | 어드민 키로 가입한 username 의 GET /api/v2/admin/accounts 호출 | 가입한 계정이 승인된 상태로 반환된다 | MDI-REQ-107 | MDI-FN-ME-045 | 2026-12-30 |
+| 962 | 예외 | E1 | 신규 가입 계정 토큰 보유 | 이메일 확인 전 토큰으로 GET /api/v1/accounts/verify_credentials · POST /api/v1/statuses · GET /api/v1/timelines/home 호출 | 세 응답 모두 응답 코드가 403 이고 error 가 "Your login is missing a confirmed e-mail address" 로 반환된다 | MDI-REQ-108 | MDI-FN-ME-046 | 2026-12-30 |
+| 963 | 정상 | N1 | 신규 가입 계정 토큰 보유 | 이메일 확인 전 토큰으로 GET /api/v1/emails/check_confirmation 호출 | 응답 본문이 false 하나로 반환된다 | MDI-REQ-109 | MDI-FN-ME-047 | 2026-12-30 |
+| 964 | 정상 | N1 | 신규 가입 계정 토큰 보유 | 이메일 확인 전 토큰으로 POST /api/v1/emails/confirmations 호출 | 확인 메일 재전송 응답 코드가 200 으로 반환된다 | MDI-REQ-109 · API POST /api/v1/emails/confirmations 200 | MDI-FN-ME-047 | 2026-12-30 |
+| 976 | 예외 | E1 | 어드민 키 보유 · write:accounts 범위 앱 토큰 보유 · 시험용 IP 하나 sign_up_block 차단 상태 | 가입이 막힌 IP 로 POST /api/v1/accounts 호출 | 응답 코드가 403 으로 반환된다 | MDI-REQ-110 | MDI-FN-ME-060 | 2026-12-30 |
+| 965 | 예외 | E1 | write:accounts 범위 앱 토큰 보유 | 이미 있는 사용자명 qa_user1 로 POST /api/v1/accounts 호출 | 응답 코드가 422 이고 details.username 에 ERR_TAKEN 이 반환된다 | MDI-REQ-111 | MDI-FN-ME-048 | 2026-12-30 |
+| 966 | 예외 | E1 | write:accounts 범위 앱 토큰 보유 | 영문자 · 숫자 · _ 밖의 글자가 든 사용자명으로 POST /api/v1/accounts 호출 | 응답 코드가 422 이고 details.username 에 ERR_INVALID 가 반환된다 | MDI-REQ-112 · MDI-REQ-117 | MDI-FN-ME-049 | 2026-12-30 |
+| 967 | 예외 | E1 | write:accounts 범위 앱 토큰 보유 | 예약어 사용자명 admin 으로 POST /api/v1/accounts 호출 | 응답 코드가 422 이고 details.username 에 ERR_RESERVED 가 반환된다 | MDI-REQ-113 | MDI-FN-ME-050 | 2026-12-30 |
+| 968 | 예외 | E1 | write:accounts 범위 앱 토큰 보유 | agreement=false 로 POST /api/v1/accounts 호출 | 응답 코드가 422 이고 details.agreement 에 ERR_ACCEPTED 가 반환된다 | MDI-REQ-114 | MDI-FN-ME-051 | 2026-12-30 |
+| 81 | 경계 | B1 | write:accounts 범위 앱 토큰 보유 | password 7자로 POST /api/v1/accounts 호출 | 응답 코드가 422 이고 details.password 에 ERR_TOO_SHORT 가 반환된다 | MDI-REQ-115 · MDI-REQ-116 · API POST /api/v1/accounts 422 | MDI-FN-ME-052 | 2026-12-30 |
+| 969 | 경계 | B2 | write:accounts 범위 앱 토큰 보유 | password 8자로 POST /api/v1/accounts 호출 | 새 사용자의 access_token 이 반환된다 | MDI-REQ-116 | MDI-FN-ME-053 | 2026-12-30 |
+| 970 | 경계 | B3 | write:accounts 범위 앱 토큰 보유 | password 72자로 POST /api/v1/accounts 호출 | 새 사용자의 access_token 이 반환된다 | MDI-REQ-116 | MDI-FN-ME-054 | 2026-12-30 |
+| 971 | 경계 | B4 | write:accounts 범위 앱 토큰 보유 | password 73자로 POST /api/v1/accounts 호출 | 가입되지 않고 details.password 에 ERR_TOO_LONG 이 반환된다 | MDI-REQ-116 | MDI-FN-ME-055 | 2026-12-30 |
+| 972 | 경계 | B1 | write:accounts 범위 앱 토큰 보유 | 사용자명 30자로 POST /api/v1/accounts 호출 | 새 사용자의 access_token 이 반환된다 | MDI-REQ-117 | MDI-FN-ME-056 | 2026-12-30 |
+| 973 | 경계 | B2 | write:accounts 범위 앱 토큰 보유 | 사용자명 31자로 POST /api/v1/accounts 호출 | 가입되지 않고 details.username 에 ERR_TOO_LONG 이 반환된다 | MDI-REQ-117 | MDI-FN-ME-057 | 2026-12-30 |
+| 974 | 경계 | B1 | write:accounts 범위 앱 토큰 보유 | email 320자로 POST /api/v1/accounts 호출 | 새 사용자의 access_token 이 반환된다 | MDI-REQ-118 | MDI-FN-ME-058 | 2026-12-30 |
+| 975 | 경계 | B2 | write:accounts 범위 앱 토큰 보유 | email 321자로 POST /api/v1/accounts 호출 | 가입되지 않고 details.email 에 ERR_TOO_LONG 이 반환된다 | MDI-REQ-118 | MDI-FN-ME-059 | 2026-12-30 |
 | 82 | 정상 | N1 | 일반 회원 토큰 보유 | GET /api/v1/accounts/verify_credentials 호출 | 응답에 source 와 role 이 반환된다 | MDI-REQ-119 · API GET /api/v1/accounts/verify_credentials 200 | MDI-FN-ME-002 | 2026-12-07 |
 | 665 | 예외 | E1 | 토큰 없음 | 토큰 없이 GET /api/v1/accounts/verify_credentials 호출 | 응답 코드가 401 로 반환된다 | MDI-REQ-119 · API GET /api/v1/accounts/verify_credentials 401 | MDI-FN-ME-003 | 2026-12-07 |
 | 83 | 정상 | N1 | 일반 회원 토큰 보유 | note 를 바꿔 PATCH /api/v1/accounts/update_credentials 호출 후 내 계정 조회 | 내 계정의 note 가 바꾼 값으로 반환된다 | MDI-REQ-120 · API PATCH /api/v1/accounts/update_credentials 200 | MDI-FN-ME-004 | 2026-12-07 |
@@ -281,6 +333,7 @@
 | 676 | 예외 | E1 | 토큰 없음 | 토큰 없이 GET /api/v1/preferences 호출 | 응답 코드가 401 로 반환된다 | MDI-REQ-130 · API GET /api/v1/preferences 401 | MDI-FN-ME-025 | 2026-12-07 |
 | 94 | 예외 | E1 | 토큰 없음 | 토큰 없이 POST /api/v1/emails/confirmations 호출 | 응답 코드가 401 로 반환된다 | MDI-REQ-131 · API POST /api/v1/emails/confirmations 401 | MDI-FN-ME-026 | 2026-12-07 |
 | 95 | 예외 | E1 | 일반 회원 토큰 보유 | 가입한 앱이 아닌 토큰으로 POST /api/v1/emails/confirmations 호출 | 응답의 error 가 "This method is only available to the application the user originally signed-up with" 로 반환된다 | MDI-REQ-132 · API POST /api/v1/emails/confirmations 403 | MDI-FN-ME-027 | 2026-12-07 |
+| 981 | 예외 | E1 | 가입한 앱의 토큰 보유 | 이메일을 확인한 계정의 토큰으로 POST /api/v1/emails/confirmations 호출 | 응답 코드가 403 이고 error 가 "This method is only available while the e-mail is awaiting confirmation" 로 반환된다 | MDI-REQ-133 | MDI-FN-ME-064 | 2026-12-30 |
 | 96 | 정상 | N1 | 일반 회원 토큰 보유 | GET /api/v1/emails/check_confirmation 호출 | 응답 본문이 true 하나로 반환된다 | MDI-REQ-134 | MDI-FN-ME-028 | 2026-12-07 |
 | 677 | 예외 | E1 | 토큰 없음 | 토큰 없이 GET /api/v1/emails/check_confirmation 호출 | 응답 코드가 401 로 반환된다 | MDI-REQ-134 | MDI-FN-ME-029 | 2026-12-07 |
 | 97 | 정상 | N1 | 일반 회원 토큰 보유 | GET /api/v1/annual_reports 호출 | 응답에 annual_reports · accounts · statuses 배열이 반환된다 | MDI-REQ-135 · API GET /api/v1/annual_reports 200 | MDI-FN-ME-030 | 2026-12-07 |
@@ -297,7 +350,11 @@
 | 104 | 정상 | N1 | 일반 회원 토큰 보유 | GET /api/v1/endorsements 호출 | 추천 계정 배열이 반환된다 | MDI-REQ-142 · API GET /api/v1/endorsements 200 | MDI-FN-ME-041 | 2026-12-07 |
 | 682 | 예외 | E1 | 토큰 없음 | 토큰 없이 GET /api/v1/endorsements 호출 | 응답 코드가 401 로 반환된다 | MDI-REQ-142 · API GET /api/v1/endorsements 401 | MDI-FN-ME-042 | 2026-12-07 |
 | 105 | 예외 | E1 | 토큰 없음 | 토큰 없이 GET /api/v1_alpha/async_refreshes/{id} 호출 | 응답 코드가 401 로 반환된다 | MDI-REQ-143 · API GET /api/v1_alpha/async_refreshes/{id} 401 | MDI-FN-ME-043 | 2026-12-07 |
+| 978 | 정상 | N1 | 토큰 없음 · 쓸 수 있는 초대 qajoinmt 등록 상태 | Accept: application/json 으로 GET /invite/qajoinmt 호출 | 응답 코드가 200 이고 invite_code 가 qajoinmt 로 반환된다 | MDI-REQ-144 | MDI-FN-ME-062 | 2026-12-30 |
+| 979 | 예외 | E1 | 토큰 없음 · 만료된 초대 qaexpird 등록 상태 · 사용 횟수를 다 쓴 초대 qausedup 등록 상태 | Accept: application/json 으로 만료된 초대 GET /invite/qaexpird 호출 | 만료된 초대의 응답 코드가 401 이고 error 가 "이 초대는 올바르지 않습니다" 로 반환된다 | MDI-REQ-145 | MDI-FN-ME-063 | 2026-12-30 |
+| 980 | 예외 | E2 | 토큰 없음 · 만료된 초대 qaexpird 등록 상태 · 사용 횟수를 다 쓴 초대 qausedup 등록 상태 | Accept: application/json 으로 사용 횟수를 다 쓴 초대 GET /invite/qausedup 호출 | 사용 횟수를 다 쓴 초대의 응답 코드가 401 이고 error 가 "이 초대는 올바르지 않습니다" 로 반환된다 | MDI-REQ-145 | MDI-FN-ME-063 | 2026-12-30 |
 | 106 | 예외 | E1 | 토큰 없음 | Accept: application/json 으로 없는 코드의 GET /invite/{code} 호출 | 응답 코드가 404 로 반환된다 | MDI-REQ-146 | MDI-FN-ME-044 | 2026-12-07 |
+| 977 | 예외 | E1 | 어드민 키 보유 · 시험용 IP 하나 sign_up_block 차단 상태 | 가입이 막힌 IP 로 Accept: application/json 을 붙여 GET /invite/qajoinmt 호출 | 응답 코드가 403 으로 반환된다 | MDI-REQ-147 | MDI-FN-ME-061 | 2026-12-30 |
 | 107 | 정상 | N1 | 토큰 없음 | hana_photo 계정 번호로 GET /api/v1/accounts/{id} 호출 | 응답의 username 이 hana_photo 로 반환된다 | MDI-REQ-148 · API GET /api/v1/accounts/{id} 200 | MDI-FN-ACCT-001 | 2026-12-07 |
 | 108 | 정상 | N1 | 토큰 없음 | hana_photo · minjun_dev 번호를 id[]= 로 GET /api/v1/accounts 호출 | 계정 2건이 반환된다 | MDI-REQ-149 · API GET /api/v1/accounts 200 | MDI-FN-ACCT-002 | 2026-12-07 |
 | 683 | 경계 | B1 | 토큰 없음 | id[]= 40개로 GET /api/v1/accounts 호출 | 응답 코드가 200 으로 반환된다 | MDI-REQ-149 | MDI-FN-ACCT-003 | 2026-12-07 |
@@ -378,6 +435,9 @@
 | 150 | 예외 | E1 | 토큰 없음 | 정지된 scam_park 의 GET /api/v1/accounts/{id}/statuses 호출 | 글 목록이 200 과 빈 배열로 반환된다 | MDI-REQ-193 | MDI-FN-ACCT-075 | 2026-12-07 |
 | 717 | 예외 | E1 | 토큰 없음 | 정지된 scam_park 의 GET /api/v1/accounts/{id}/followers 호출 | 팔로워 목록이 200 과 빈 배열로 반환된다 | MDI-REQ-193 | MDI-FN-ACCT-075 | 2026-12-07 |
 | 718 | 예외 | E1 | 토큰 없음 | 정지된 scam_park 의 GET /api/v1/accounts/{id}/following 호출 | 팔로잉 목록이 200 과 빈 배열로 반환된다 | MDI-REQ-193 | MDI-FN-ACCT-075 | 2026-12-07 |
+| 1011 | 예외 | E1 | 어드민 키 보유 · 삭제 요청된 계정 qa_api_gone 존재 | 삭제 요청된 계정의 GET /api/v1/accounts/{id}/statuses 호출 | 글 목록 응답 코드가 404 로 반환된다 | MDI-REQ-194 | MDI-FN-ACCT-079 | 2026-12-30 |
+| 1012 | 예외 | E2 | 어드민 키 보유 · 삭제 요청된 계정 qa_api_gone 존재 | 삭제 요청된 계정의 GET /api/v1/accounts/{id}/followers 호출 | 팔로워 목록 응답 코드가 404 로 반환된다 | MDI-REQ-194 | MDI-FN-ACCT-079 | 2026-12-30 |
+| 1013 | 예외 | E3 | 어드민 키 보유 · 삭제 요청된 계정 qa_api_gone 존재 | 삭제 요청된 계정의 GET /api/v1/accounts/{id}/following 호출 | 팔로잉 목록 응답 코드가 404 로 반환된다 | MDI-REQ-194 | MDI-FN-ACCT-079 | 2026-12-30 |
 | 151 | 정상 | N1 | 일반 회원 토큰 보유 | 제한된 promo_lee 의 GET /api/v1/accounts/{id} 호출 | 계정 객체의 limited 가 true 로 반환된다 | MDI-REQ-195 | MDI-FN-ACCT-076 | 2026-12-07 |
 | 152 | 정상 | N1 | 일반 회원 토큰 보유 | 제한된 promo_lee 의 GET /api/v1/accounts/{id}/statuses 호출 | 글 목록 응답 코드가 200 으로 반환된다 | MDI-REQ-196 | MDI-FN-ACCT-077 | 2026-12-07 |
 | 153 | 예외 | E1 | 일반 회원 토큰 보유 | POST /api/v1/accounts/{id}/email_subscriptions 호출 | 응답 코드가 200 · 404 · 422 가운데 하나로 반환된다 | MDI-REQ-197 · 화면 검사 — 이메일 구독 켜짐 | MDI-FN-ACCT-078 | 2026-12-07 |
@@ -395,6 +455,10 @@
 | 724 | 예외 | E1 | 토큰 없음 | 토큰 없이 DELETE /api/v1/statuses/{id} 호출 | 응답 코드가 401 로 반환된다 | MDI-REQ-203 · API DELETE /api/v1/statuses/{id} 401 | MDI-FN-STATUS-012 | 2026-12-07 |
 | 160 | 정상 | N1 | 일반 회원 토큰 보유 | 첨부가 있는 내 글을 delete_media=true 로 삭제 후 첨부 조회 | 첨부 미디어 조회 응답 코드가 404 로 반환된다 | MDI-REQ-204 | MDI-FN-STATUS-013 | 2026-12-07 |
 | 161 | 정상 | N1 | 토큰 없음 | seoyeon_books 글타래 첫 글로 GET /api/v1/statuses/{id}/context 호출 | descendants 에 답글이 1건 이상 반환된다 | MDI-REQ-205 · API GET /api/v1/statuses/{id}/context 200 | MDI-FN-STATUS-014 | 2026-12-07 |
+| 1014 | 경계 | B1 | 컬렉션 주인에게 차단당한 계정 토큰 보유 · 한 줄로 이어진 답글 42단계 글타래 · 답글 61건이 달린 글 | 토큰 없이 42번째 답글의 GET /api/v1/statuses/{id}/context 호출 | 위 대화가 가장 가까운 40건만 반환된다 | MDI-REQ-206 | MDI-FN-STATUS-115 | 2026-12-30 |
+| 1015 | 경계 | B2 | 컬렉션 주인에게 차단당한 계정 토큰 보유 · 한 줄로 이어진 답글 42단계 글타래 · 답글 61건이 달린 글 | 토큰 없이 답글 61건이 달린 글의 GET /api/v1/statuses/{id}/context 호출 | 아래 대화가 60건만 반환된다 | MDI-REQ-206 | MDI-FN-STATUS-115 | 2026-12-30 |
+| 1016 | 경계 | B3 | 컬렉션 주인에게 차단당한 계정 토큰 보유 · 한 줄로 이어진 답글 42단계 글타래 · 답글 61건이 달린 글 | 토큰 없이 글타래 첫 글의 GET /api/v1/statuses/{id}/context 호출 | 아래 대화가 20단계까지만 반환된다 | MDI-REQ-206 | MDI-FN-STATUS-115 | 2026-12-30 |
+| 1017 | 정상 | N1 | 컬렉션 주인에게 차단당한 계정 토큰 보유 · 한 줄로 이어진 답글 42단계 글타래 · 답글 61건이 달린 글 | 로그인 토큰으로 같은 세 글의 GET /api/v1/statuses/{id}/context 호출 | 위 41건 · 아래 61건 · 아래 41단계가 모두 반환된다 | MDI-REQ-206 | MDI-FN-STATUS-115 | 2026-12-30 |
 | 162 | 정상 | N1 | 토큰 없음 | minjun_dev 의 수정된 글로 GET /api/v1/statuses/{id}/history 호출 | 수정 이력이 2건 이상 반환된다 | MDI-REQ-207 · API GET /api/v1/statuses/{id}/history 200 | MDI-FN-STATUS-015 | 2026-12-07 |
 | 163 | 정상 | N1 | 일반 회원 토큰 보유 | 내 글로 GET /api/v1/statuses/{id}/source 호출 | 응답의 text 가 작성한 원문으로 반환된다 | MDI-REQ-208 · API GET /api/v1/statuses/{id}/source 200 | MDI-FN-STATUS-016 | 2026-12-07 |
 | 725 | 예외 | E1 | 토큰 없음 | 토큰 없이 GET /api/v1/statuses/{id}/source 호출 | 응답 코드가 401 로 반환된다 | MDI-REQ-208 · API GET /api/v1/statuses/{id}/source 401 | MDI-FN-STATUS-017 | 2026-12-07 |
@@ -490,6 +554,8 @@
 | 215 | 경계 | B1 | 일반 회원 토큰 보유 | scheduled_at 을 5분 뒤로 담아 글 작성 | 응답 코드가 422 이고 error 에 "미래의 날짜여야 합니다" 가 반환된다 | MDI-REQ-260 | MDI-FN-STATUS-103 | 2026-12-07 |
 | 764 | 경계 | B2 | 일반 회원 토큰 보유 | scheduled_at 을 6분 뒤로 담아 글 작성 | 예약 글이 반환된다 | MDI-REQ-260 | MDI-FN-STATUS-104 | 2026-12-07 |
 | 765 | 예외 | E1 | 일반 회원 토큰 보유 | 내 예약 글을 scheduled_at 1분 뒤로 PUT /api/v1/scheduled_statuses/{id} 수정 | 응답 코드가 422 로 반환된다 | MDI-REQ-260 · API PUT /api/v1/scheduled_statuses/{id} 422 | MDI-FN-STATUS-105 | 2026-12-07 |
+| 1018 | 경계 | B1 | 컬렉션 주인에게 차단당한 계정 토큰 보유 · 예약 글 0건 | 같은 날짜로 예약 글 25건을 POST /api/v1/statuses 로 작성 후 26번째 작성 | 같은 날짜의 25건은 예약되고 26번째는 예약되지 않는다 | MDI-REQ-261 | MDI-FN-STATUS-116 | 2026-12-30 |
+| 1019 | 경계 | B2 | 컬렉션 주인에게 차단당한 계정 토큰 보유 · 예약 글 0건 | 다른 날짜로 전체 300건까지 예약 후 301번째 작성 | 전체 300건은 예약되고 301번째는 예약되지 않는다 | MDI-REQ-261 | MDI-FN-STATUS-116 | 2026-12-30 |
 | 216 | 예외 | E1 | 일반 회원 토큰 보유 | allowed_mentions[] 에 없는 계정을 멘션한 글 작성 | 응답 코드가 422 이고 unexpected_accounts 가 반환된다 | MDI-REQ-262 | MDI-FN-STATUS-106 | 2026-12-07 |
 | 217 | 정상 | N1 | 일반 회원 토큰 보유 | 같은 Idempotency-Key 로 글 작성 두 번 | 두 응답의 글 id 가 같은 값으로 반환된다 | MDI-REQ-263 | MDI-FN-STATUS-107 | 2026-12-07 |
 | 218 | 예외 | E1 | 일반 회원 토큰 보유 | 두 번째 사용자 글을 PUT /api/v1/statuses/{id} 로 수정 | 응답 코드가 404 로 반환된다 | MDI-REQ-264 · API PUT /api/v1/statuses/{id} 404 | MDI-FN-STATUS-108 | 2026-12-07 |
@@ -531,6 +597,7 @@
 | 241 | 정상 | N1 | 일반 회원 토큰 보유 | 두 번째 사용자 설문에 choices[]=0 으로 POST /api/v1/polls/{id}/votes 투표 | 설문의 voted 가 true 이고 own_votes 가 [0] 으로 반환된다 | MDI-REQ-291 · API POST /api/v1/polls/{id}/votes 200 | MDI-FN-POLL-002 | 2026-12-07 |
 | 779 | 예외 | E1 | 토큰 없음 | 토큰 없이 POST /api/v1/polls/{id}/votes 호출 | 응답 코드가 401 로 반환된다 | MDI-REQ-291 · API POST /api/v1/polls/{id}/votes 401 | MDI-FN-POLL-003 | 2026-12-07 |
 | 242 | 예외 | E1 | 일반 회원 토큰 보유 | 이미 투표한 단일 선택 설문에 다시 투표 | 응답 코드가 422 이고 error 에 "이미 참여한 설문" 이 반환된다 | MDI-REQ-292 | MDI-FN-POLL-004 | 2026-12-07 |
+| 1020 | 예외 | E1 | 홈이 빈 계정 토큰 보유 · minjun_dev 의 종료된 설문 존재 | 종료된 설문에 POST /api/v1/polls/{id}/votes 호출 | 응답 코드가 422 이고 error 에 "이미 종료된 설문" 이 반환된다 | MDI-REQ-293 | MDI-FN-POLL-009 | 2026-12-30 |
 | 243 | 예외 | E1 | 일반 회원 토큰 보유 | 두 번째 사용자 설문에 choices[]=9 로 투표 | 응답 코드가 422 이고 error 에 "선택한 투표 항목이 존재하지 않음" 이 반환된다 | MDI-REQ-294 · API POST /api/v1/polls/{id}/votes 422 | MDI-FN-POLL-005 | 2026-12-07 |
 | 244 | 예외 | E1 | 일반 회원 토큰 보유 | 내 설문에 투표 | 응답 코드가 422 이고 error 에 "자신이 만든 설문에는 투표할 수 없음" 이 반환된다 | MDI-REQ-295 | MDI-FN-POLL-006 | 2026-12-07 |
 | 245 | 예외 | E1 | 일반 회원 토큰 보유 | choices 없이 POST /api/v1/polls/{id}/votes 호출 | 응답 코드가 400 으로 반환된다 | MDI-REQ-296 | MDI-FN-POLL-007 | 2026-12-07 |
@@ -540,6 +607,7 @@
 | 248 | 정상 | N1 | 일반 회원 토큰 보유 | 구성원을 홈에서 숨기는 리스트를 만든 뒤 GET /api/v1/timelines/home 호출 | 리스트 구성원의 글이 홈 타임라인에 반환되지 않는다 | MDI-REQ-299 | MDI-FN-TL-003 | 2026-12-07 |
 | 249 | 정상 | N1 | 토큰 없음 | local=true 로 GET /api/v1/timelines/public 호출 | 모든 글의 계정 acct 에 도메인이 붙지 않는다 | MDI-REQ-300 · API GET /api/v1/timelines/public 200 | MDI-FN-TL-004 | 2026-12-07 |
 | 250 | 정상 | N1 | 토큰 없음 | GET /api/v1/timelines/tag/오늘의사진 호출 | 모든 글의 tags 에 오늘의사진이 반환된다 | MDI-REQ-301 · API GET /api/v1/timelines/tag/{hashtag} 200 | MDI-FN-TL-005 | 2026-12-07 |
+| 1021 | 정상 | N1 | 토큰 없음 · 인기 링크로 승인된 Mastodon 4.7 소개 글 주소 존재 | 승인된 인기 링크를 url 로 GET /api/v1/timelines/link 호출 | 그 링크를 공유한 글이 1건 이상 반환된다 | MDI-REQ-302 · API GET /api/v1/timelines/link 200 | MDI-FN-TL-022 | 2026-12-30 |
 | 251 | 정상 | N1 | 일반 회원 토큰 보유 | 내 리스트로 GET /api/v1/timelines/list/{list_id} 호출 | 리스트 타임라인 글 배열이 반환된다 | MDI-REQ-303 · API GET /api/v1/timelines/list/{list_id} 200 | MDI-FN-TL-006 | 2026-12-07 |
 | 781 | 예외 | E1 | 토큰 없음 | 토큰 없이 GET /api/v1/timelines/list/{list_id} 호출 | 응답 코드가 401 로 반환된다 | MDI-REQ-303 · API GET /api/v1/timelines/list/{list_id} 401 | MDI-FN-TL-007 | 2026-12-07 |
 | 252 | 정상 | N1 | 일반 회원 토큰 보유 | GET /api/v1/conversations 호출 | 대화 배열이 반환된다 | MDI-REQ-304 · API GET /api/v1/conversations 200 | MDI-FN-TL-008 | 2026-12-07 |
@@ -647,10 +715,10 @@
 | 824 | 예외 | E1 | 토큰 없음 | 토큰 없이 GET /api/v1/featured_tags/suggestions 호출 | 응답 코드가 401 로 반환된다 | MDI-REQ-365 · API GET /api/v1/featured_tags/suggestions 401 | MDI-FN-SEARCH-031 | 2026-12-07 |
 | 312 | 경계 | B1 | 일반 회원 토큰 보유 | 추천 해시태그 10개 상태에서 GET /api/v1/featured_tags 호출 | 추천 해시태그 10개가 반환된다 | MDI-REQ-366 | MDI-FN-SEARCH-032 | 2026-12-07 |
 | 825 | 경계 | B2 | 일반 회원 토큰 보유 | 추천 해시태그 10개 상태에서 11번째 추가 | 응답 코드가 422 이고 error 에 "추천 해시태그 최대 개수를 초과합니다" 가 반환된다 | MDI-REQ-366 | MDI-FN-SEARCH-033 | 2026-12-07 |
-| 313 | 정상 | N1 | 토큰 없음 | GET /api/v1/trends/tags 호출 | 응답이 빈 배열로 반환된다 | MDI-REQ-368 · API GET /api/v1/trends/tags 200 | MDI-FN-SEARCH-034 | 2026-12-07 |
+| 313 | 정상 | N1 | 토큰 없음 | GET /api/v1/trends/tags 호출 | 인기 해시태그가 1건 이상 반환된다 | MDI-REQ-368 · API GET /api/v1/trends/tags 200 | MDI-FN-SEARCH-034 | 2026-12-07 |
 | 314 | 정상 | N1 | 토큰 없음 | GET /api/v1/trends 와 GET /api/v1/trends/tags 호출 | 두 응답이 같은 배열로 반환된다 | MDI-REQ-369 | MDI-FN-SEARCH-035 | 2026-12-07 |
-| 315 | 정상 | N1 | 토큰 없음 | GET /api/v1/trends/statuses 호출 | 응답이 빈 배열로 반환된다 | MDI-REQ-370 · API GET /api/v1/trends/statuses 200 | MDI-FN-SEARCH-036 | 2026-12-07 |
-| 316 | 정상 | N1 | 토큰 없음 | GET /api/v1/trends/links 호출 | 응답이 빈 배열로 반환된다 | MDI-REQ-371 · API GET /api/v1/trends/links 200 | MDI-FN-SEARCH-037 | 2026-12-07 |
+| 315 | 정상 | N1 | 토큰 없음 | GET /api/v1/trends/statuses 호출 | 인기 글이 1건 이상 반환된다 | MDI-REQ-370 · API GET /api/v1/trends/statuses 200 | MDI-FN-SEARCH-036 | 2026-12-07 |
+| 316 | 정상 | N1 | 토큰 없음 | GET /api/v1/trends/links 호출 | 인기 링크가 1건 이상 반환된다 | MDI-REQ-371 · API GET /api/v1/trends/links 200 | MDI-FN-SEARCH-037 | 2026-12-07 |
 | 317 | 정상 | N1 | 토큰 없음 | q=maxihan 으로 GET /api/v1/peers/search 호출 | 응답 코드가 200 으로 반환된다 | MDI-REQ-372 | MDI-FN-SEARCH-038 | 2026-12-07 |
 | 318 | 정상 | N1 | 일반 회원 토큰 보유 | GET /api/v1/lists 호출 | 리스트 목록에 개발 소식이 반환된다 | MDI-REQ-373 · API GET /api/v1/lists 200 | MDI-FN-LIST-001 | 2026-12-07 |
 | 826 | 예외 | E1 | 토큰 없음 | 토큰 없이 GET /api/v1/lists 호출 | 응답 코드가 401 로 반환된다 | MDI-REQ-373 · API GET /api/v1/lists 401 | MDI-FN-LIST-002 | 2026-12-07 |
@@ -723,6 +791,7 @@
 | 857 | 예외 | E1 | 토큰 없음 | 토큰 없이 POST /api/v1/reports 호출 | 응답 코드가 401 로 반환된다 | MDI-REQ-409 · API POST /api/v1/reports 401 | MDI-FN-REPORT-002 | 2026-12-07 |
 | 355 | 경계 | B1 | 일반 회원 토큰 보유 | comment 1,000자로 신고 | 응답 코드가 200 으로 반환된다 | MDI-REQ-410 | MDI-FN-REPORT-003 | 2026-12-07 |
 | 858 | 경계 | B2 | 일반 회원 토큰 보유 | comment 1,001자로 신고 | 신고가 만들어지지 않는다 | MDI-REQ-410 | MDI-FN-REPORT-004 | 2026-12-07 |
+| 1022 | 정상 | N1 | 일반 회원 토큰 보유 · 번호가 900001 인 서버 규칙 존재 | category=spam 과 rule_ids[]=900001 로 POST /api/v1/reports 신고 | 신고의 category 가 violation 이고 rule_ids 가 900001 로 반환된다 | MDI-REQ-411 | MDI-FN-REPORT-006 | 2026-12-30 |
 | 356 | 예외 | E1 | 일반 회원 토큰 보유 | 없는 규칙 번호를 rule_ids[] 로 신고 | 응답 코드가 422 로 반환된다 | MDI-REQ-412 · API POST /api/v1/reports 422 | MDI-FN-REPORT-005 | 2026-12-07 |
 | 357 | 정상 | N1 | 일반 회원 토큰 보유 | GET /api/v1/announcements 호출 | 공지 배열이 반환된다 | MDI-REQ-414 · API GET /api/v1/announcements 200 | MDI-FN-ANNC-001 | 2026-12-07 |
 | 859 | 예외 | E1 | 토큰 없음 | 토큰 없이 GET /api/v1/announcements 호출 | 응답 코드가 422 로 반환된다 | MDI-REQ-414 · API GET /api/v1/announcements 422 | MDI-FN-ANNC-002 | 2026-12-07 |
@@ -816,7 +885,18 @@
 | 423 | 정상 | N1 | 일반 회원 토큰 보유 | public 스트림을 20초 동안 읽기 | 스트림에 :thump 줄이 반환된다 | MDI-REQ-481 | MDI-FN-STREAM-028 | 2026-12-07 |
 | 424 | 정상 | N1 | 토큰 없음 | GET /api/v1/streaming/health 호출 | 스트리밍 서버 응답 OK 가 반환된다 | MDI-REQ-482 | MDI-FN-STREAM-029 | 2026-12-07 |
 | 425 | 예외 | E1 | 두 번째 사용자 토큰 보유 | 두 번째 사용자 토큰으로 GET /api/v1/admin/accounts 호출 | 응답 코드가 403 으로 반환된다 | MDI-REQ-483 | MDI-FN-ADMIN-001 | 2026-12-07 |
+| 995 | 예외 | E1 | admin 범위 없는 관리자 토큰 보유 | admin 범위 없는 관리자 토큰으로 GET /api/v1/admin/accounts 호출 | 응답 코드가 403 이고 error 가 "This action is outside the authorized scopes" 로 반환된다 | MDI-REQ-484 | MDI-FN-ADMIN-120 | 2026-12-30 |
+| 1000 | 예외 | E1 | Moderator 토큰 보유 | Moderator 토큰으로 GET /api/v1/admin/domain_blocks 호출 | 도메인 차단 응답 코드가 403 이고 error 가 "This action is not allowed" 로 반환된다 | MDI-REQ-485 · MDI-REQ-488 | MDI-FN-ADMIN-122 | 2026-12-30 |
+| 1001 | 예외 | E2 | Moderator 토큰 보유 | Moderator 토큰으로 GET /api/v1/admin/domain_allows 호출 | 도메인 허용 응답 코드가 403 이고 error 가 "This action is not allowed" 로 반환된다 | MDI-REQ-485 · MDI-REQ-488 | MDI-FN-ADMIN-122 | 2026-12-30 |
+| 1002 | 예외 | E3 | Moderator 토큰 보유 | Moderator 토큰으로 GET /api/v1/admin/email_domain_blocks 호출 | 이메일 도메인 차단 응답 코드가 403 이고 error 가 "This action is not allowed" 로 반환된다 | MDI-REQ-485 · MDI-REQ-488 | MDI-FN-ADMIN-122 | 2026-12-30 |
+| 1003 | 예외 | E4 | Moderator 토큰 보유 | Moderator 토큰으로 GET /api/v1/admin/ip_blocks 호출 | IP 차단 응답 코드가 403 이고 error 가 "This action is not allowed" 로 반환된다 | MDI-REQ-485 · MDI-REQ-488 | MDI-FN-ADMIN-122 | 2026-12-30 |
+| 1004 | 예외 | E5 | Moderator 토큰 보유 | Moderator 토큰으로 GET /api/v1/admin/canonical_email_blocks 호출 | 정규화 이메일 차단 응답 코드가 403 이고 error 가 "This action is not allowed" 로 반환된다 | MDI-REQ-485 · MDI-REQ-488 | MDI-FN-ADMIN-122 | 2026-12-30 |
 | 426 | 정상 | N1 | 어드민 키 보유 | 어드민 키로 GET /api/v1/admin/domain_blocks 호출 | Owner 의 관리 API 응답 코드가 200 으로 반환된다 | MDI-REQ-486 | MDI-FN-ADMIN-002 | 2026-12-07 |
+| 996 | 정상 | N1 | Moderator 토큰 보유 | Moderator 토큰으로 GET /api/v1/admin/accounts · /api/v2/admin/accounts 호출 | 계정 관리 API 응답 코드가 모두 200 으로 반환된다 | MDI-REQ-487 | MDI-FN-ADMIN-121 | 2026-12-30 |
+| 997 | 정상 | N1 | Moderator 토큰 보유 | Moderator 토큰으로 GET /api/v1/admin/reports 호출 | 신고 관리 API 응답 코드가 200 으로 반환된다 | MDI-REQ-487 | MDI-FN-ADMIN-121 | 2026-12-30 |
+| 998 | 정상 | N1 | Moderator 토큰 보유 | Moderator 토큰으로 GET /api/v1/admin/tags · /api/v1/admin/trends/tags · /statuses · /links 호출 | 태그와 인기 항목 관리 API 응답 코드가 모두 200 으로 반환된다 | MDI-REQ-487 | MDI-FN-ADMIN-121 | 2026-12-30 |
+| 999 | 정상 | N1 | Moderator 토큰 보유 | Moderator 토큰으로 POST /api/v1/admin/measures · /dimensions · /retention 호출 | 통계 관리 API 응답 코드가 모두 200 으로 반환된다 | MDI-REQ-487 | MDI-FN-ADMIN-121 | 2026-12-30 |
+| 1005 | 예외 | E1 | 어드민 키 보유 · Moderator 토큰 보유 · 신규 가입 계정 1건 정지 상태 | Moderator 토큰으로 정지된 계정에 DELETE /api/v1/admin/accounts/{id} 호출 | 응답 코드가 403 이고 error 가 "This action is not allowed" 로 반환된다 | MDI-REQ-488 | MDI-FN-ADMIN-123 | 2026-12-30 |
 | 427 | 정상 | N1 | 어드민 키 보유 | 어드민 키로 local=true 로 GET /api/v1/admin/accounts 호출 | 관리 계정 배열에 두 번째 사용자가 반환된다 | MDI-REQ-489 · API GET /api/v1/admin/accounts 200 | MDI-FN-ADMIN-003 | 2026-12-07 |
 | 882 | 예외 | E1 | 일반 회원 토큰 보유 | 일반 회원 토큰으로 GET /api/v1/admin/accounts 호출 | 응답 코드가 403 으로 반환된다 | MDI-REQ-489 · API GET /api/v1/admin/accounts 403 | MDI-FN-ADMIN-004 | 2026-12-07 |
 | 428 | 정상 | N1 | 어드민 키 보유 | 어드민 키로 origin=local 로 GET /api/v2/admin/accounts 호출 | 관리 계정 배열에 두 번째 사용자가 반환된다 | MDI-REQ-490 · API GET /api/v2/admin/accounts 200 | MDI-FN-ADMIN-005 | 2026-12-07 |
@@ -825,6 +905,9 @@
 | 884 | 예외 | E1 | 일반 회원 토큰 보유 | 일반 회원 토큰으로 GET /api/v1/admin/accounts/{id} 호출 | 응답 코드가 403 으로 반환된다 | MDI-REQ-491 · API GET /api/v1/admin/accounts/{id} 403 | MDI-FN-ADMIN-008 | 2026-12-07 |
 | 430 | 정상 | N1 | 어드민 키 보유 | 어드민 키로 두 번째 사용자에 type=sensitive 로 POST /api/v1/admin/accounts/{id}/action 호출 후 상세 조회 | 두 번째 사용자의 sensitized 가 true 로 반환된다 | MDI-REQ-492 · API POST /api/v1/admin/accounts/{id}/action 200 | MDI-FN-ADMIN-009 | 2026-12-07 |
 | 885 | 예외 | E1 | 일반 회원 토큰 보유 | 일반 회원 토큰으로 POST /api/v1/admin/accounts/{id}/action 호출 | 응답 코드가 403 으로 반환된다 | MDI-REQ-492 · API POST /api/v1/admin/accounts/{id}/action 403 | MDI-FN-ADMIN-010 | 2026-12-07 |
+| 1023 | 예외 | E1 | 어드민 키 보유 · 다른 서버에서 온 계정 1건 이상 존재 | 어드민 키로 다른 서버 계정에 type=disable 로 POST /api/v1/admin/accounts/{id}/action 호출 | 다른 서버 계정의 disable 조치가 4xx 로 거절된다 | MDI-REQ-493 | MDI-FN-ADMIN-127 | 2026-12-30 |
+| 1007 | 예외 | E1 | Moderator 토큰 보유 · admin 범위 없는 관리자 토큰 보유 | Moderator 토큰으로 역할이 더 높은 관리자에 type=none 으로 POST /api/v1/admin/accounts/{id}/action 호출 | 역할이 더 높은 관리자 조치가 403 과 "This action is not allowed" 로 거절된다 | MDI-REQ-494 | MDI-FN-ADMIN-124 | 2026-12-30 |
+| 1008 | 경계 | B1 | Moderator 토큰 보유 · admin 범위 없는 관리자 토큰 보유 | Moderator 토큰으로 역할이 같은 자기 계정에 type=none 으로 POST /api/v1/admin/accounts/{id}/action 호출 | 역할이 같은 계정 조치가 403 과 "This action is not allowed" 로 거절된다 | MDI-REQ-494 | MDI-FN-ADMIN-124 | 2026-12-30 |
 | 431 | 정상 | N1 | 어드민 키 보유 | 로그인 비활성으로 둔 두 번째 사용자에 POST /api/v1/admin/accounts/{id}/enable 호출 | 두 번째 사용자의 disabled 가 false 로 반환된다 | MDI-REQ-495 · API POST /api/v1/admin/accounts/{id}/enable 200 | MDI-FN-ADMIN-011 | 2026-12-07 |
 | 886 | 예외 | E1 | 일반 회원 토큰 보유 | 일반 회원 토큰으로 POST /api/v1/admin/accounts/{id}/enable 호출 | 응답 코드가 403 으로 반환된다 | MDI-REQ-495 · API POST /api/v1/admin/accounts/{id}/enable 403 | MDI-FN-ADMIN-012 | 2026-12-07 |
 | 432 | 정상 | N1 | 어드민 키 보유 | 민감 표시한 두 번째 사용자에 POST /api/v1/admin/accounts/{id}/unsensitive 호출 | 두 번째 사용자의 sensitized 가 false 로 반환된다 | MDI-REQ-496 · API POST /api/v1/admin/accounts/{id}/unsensitive 200 | MDI-FN-ADMIN-013 | 2026-12-07 |
@@ -834,8 +917,11 @@
 | 434 | 정상 | N1 | 어드민 키 보유 | 정지한 두 번째 사용자에 POST /api/v1/admin/accounts/{id}/unsuspend 호출 | 두 번째 사용자의 suspended 가 false 로 반환된다 | MDI-REQ-498 · API POST /api/v1/admin/accounts/{id}/unsuspend 200 | MDI-FN-ADMIN-017 | 2026-12-07 |
 | 889 | 예외 | E1 | 일반 회원 토큰 보유 | 일반 회원 토큰으로 POST /api/v1/admin/accounts/{id}/unsuspend 호출 | 응답 코드가 403 으로 반환된다 | MDI-REQ-498 · API POST /api/v1/admin/accounts/{id}/unsuspend 403 | MDI-FN-ADMIN-018 | 2026-12-07 |
 | 435 | 예외 | E1 | 일반 회원 토큰 보유 | 일반 회원 토큰으로 POST /api/v1/admin/accounts/{id}/approve 호출 | 응답 코드가 403 으로 반환된다 | MDI-REQ-499 · API POST /api/v1/admin/accounts/{id}/approve 403 | MDI-FN-ADMIN-019 | 2026-12-07 |
+| 1009 | 정상 | N1 | 어드민 키 보유 · 승인 대기인 신규 가입 계정 1건 | 어드민 키로 승인 대기 계정에 POST /api/v1/admin/accounts/{id}/approve 호출 후 조회 | 계정의 approved 가 true 로 반환된다 | MDI-REQ-499 · API POST /api/v1/admin/accounts/{id}/approve 200 | MDI-FN-ADMIN-125 | 2026-12-30 |
 | 436 | 예외 | E1 | 일반 회원 토큰 보유 | 일반 회원 토큰으로 POST /api/v1/admin/accounts/{id}/reject 호출 | 응답 코드가 403 으로 반환된다 | MDI-REQ-500 · API POST /api/v1/admin/accounts/{id}/reject 403 | MDI-FN-ADMIN-020 | 2026-12-07 |
+| 1010 | 정상 | N1 | 어드민 키 보유 · 승인 대기인 신규 가입 계정 1건 | 어드민 키로 승인 대기 계정에 POST /api/v1/admin/accounts/{id}/reject 호출 후 조회 | 거절한 계정 조회 응답 코드가 404 로 반환된다 | MDI-REQ-500 · API POST /api/v1/admin/accounts/{id}/reject 200 | MDI-FN-ADMIN-126 | 2026-12-30 |
 | 437 | 예외 | E1 | 일반 회원 토큰 보유 | 일반 회원 토큰으로 DELETE /api/v1/admin/accounts/{id} 호출 | 응답 코드가 403 으로 반환된다 | MDI-REQ-501 · API DELETE /api/v1/admin/accounts/{id} 403 | MDI-FN-ADMIN-021 | 2026-12-07 |
+| 1006 | 정상 | N1 | 어드민 키 보유 · Moderator 토큰 보유 · 신규 가입 계정 1건 정지 상태 | 어드민 키로 정지된 계정에 DELETE /api/v1/admin/accounts/{id} 호출 | 어드민 키의 삭제 응답 코드가 200 으로 반환된다 | MDI-REQ-501 · API DELETE /api/v1/admin/accounts/{id} 200 | MDI-FN-ADMIN-123 | 2026-12-30 |
 | 438 | 정상 | N1 | 어드민 키 보유 | 어드민 키로 resolved=false 로 GET /api/v1/admin/reports 호출 | 미해결 신고 배열이 1건 이상 반환된다 | MDI-REQ-502 · API GET /api/v1/admin/reports 200 | MDI-FN-ADMIN-022 | 2026-12-07 |
 | 890 | 예외 | E1 | 일반 회원 토큰 보유 | 일반 회원 토큰으로 GET /api/v1/admin/reports 호출 | 응답 코드가 403 으로 반환된다 | MDI-REQ-502 · API GET /api/v1/admin/reports 403 | MDI-FN-ADMIN-023 | 2026-12-07 |
 | 439 | 정상 | N1 | 어드민 키 보유 | 어드민 키로 일반 회원이 만든 신고의 GET /api/v1/admin/reports/{id} 호출 | 신고 상세의 target_account 가 신고한 계정으로 반환된다 | MDI-REQ-503 · API GET /api/v1/admin/reports/{id} 200 | MDI-FN-ADMIN-024 | 2026-12-07 |
@@ -945,72 +1031,23 @@
 
 | 요구 | 종류 | 사유 |
 |------|------|------|
-| MDI-REQ-010 | 환경 한계 | 호출 한도 채우기 — 앱 등록은 IP 당 10분 6회라 한도를 채우면 같은 IP 의 다른 케이스가 10분간 막힌다 |
-| MDI-REQ-013 | 계정 미등록 | 웹 로그인 계정 |
-| MDI-REQ-015 | 계정 미등록 | 웹 로그인 계정 |
-| MDI-REQ-019 | 계정 미등록 | 웹 로그인 계정 |
-| MDI-REQ-020 | 계정 미등록 | 웹 로그인 계정 |
 | MDI-REQ-023 | 테스트 가치 없음 | 겪는 것 없음 — 모든 사용자 API 케이스가 이 헤더로 토큰을 보내 따로 확인할 결과가 없다 |
-| MDI-REQ-025 | 계정 미등록 | 폐기해도 되는 사용자 토큰 |
 | MDI-REQ-034 | 환경 한계 | 시계 넘기기 — 토큰이 만료되지 않아(MDI-REQ-021) 만료된 토큰을 만들 수 없다 |
-| MDI-REQ-037 | 계정 미등록 | 승인 대기 계정 |
-| MDI-REQ-039 | 환경 한계 | 호출 한도 채우기 — 가입 API 는 IP 당 30분 5회(MDI-REQ-098)라 가입 케이스는 MDI-REQ-115 하나만 3회 실행한다 |
-| MDI-REQ-041 | 계정 미등록 | 관리 범위를 받은 일반 회원 토큰 |
-| MDI-REQ-077 | 환경 한계 | 호출 한도 채우기 — 429 를 내려면 5분 300회 한도를 채워야 해 같은 서버의 다른 케이스가 막힌다 |
 | MDI-REQ-078 | 환경 한계 | 바깥 서비스 — 원격 서버 · 저장소 장애를 일부러 낼 수 없다 |
-| MDI-REQ-090 | 환경 한계 | 호출 한도 채우기 — 429 를 내려면 한도를 채워야 해 같은 서버의 다른 케이스가 막힌다 |
-| MDI-REQ-092 | 환경 한계 | 호출 한도 채우기 — 사용자당 5분 1,500회 한도를 채우면 같은 서버의 다른 케이스가 막힌다 |
-| MDI-REQ-093 | 환경 한계 | 호출 한도 채우기 — 토큰당 5분 300회 한도를 채우면 같은 서버의 다른 케이스가 막힌다 |
-| MDI-REQ-094 | 환경 한계 | 호출 한도 채우기 — IP 당 5분 300회 한도를 채우면 같은 서버의 다른 케이스가 막힌다 |
-| MDI-REQ-095 | 환경 한계 | 호출 한도 채우기 — 15분 300회 한도를 채우면 같은 서버의 다른 케이스가 막힌다 |
-| MDI-REQ-096 | 환경 한계 | 호출 한도 채우기 — 30분 30회 한도를 채우면 같은 서버의 다른 케이스가 막힌다 |
-| MDI-REQ-097 | 환경 한계 | 호출 한도 채우기 — 30분 30회 한도를 채우면 같은 서버의 다른 케이스가 막힌다 |
-| MDI-REQ-098 | 환경 한계 | 호출 한도 채우기 — IP 당 30분 5회 한도를 채우면 같은 서버의 다른 케이스가 막힌다 |
-| MDI-REQ-099 | 환경 한계 | 호출 한도 채우기 — 5분 25회 · 30분 5회 한도를 채우면 같은 서버의 다른 케이스가 막힌다 |
-| MDI-REQ-100 | 환경 한계 | 호출 한도 채우기 — 3시간 300회 한도를 채우면 같은 서버의 다른 케이스가 막힌다 |
-| MDI-REQ-101 | 환경 한계 | 호출 한도 채우기 — 24시간 400회 한도를 채우면 같은 서버의 다른 케이스가 막힌다 |
-| MDI-REQ-102 | 환경 한계 | 호출 한도 채우기 — 24시간 400회 한도를 채우면 같은 서버의 다른 케이스가 막힌다 |
-| MDI-REQ-104 | 환경 한계 | 호출 한도 채우기 — 각 한도 한도를 채우면 같은 서버의 다른 케이스가 막힌다 |
-| MDI-REQ-105 | 되돌릴 수 없음 | 우리 IP 를 no_access 로 막으면 어드민 키 요청도 막혀 차단을 되돌릴 수 없다 |
-| MDI-REQ-107 | 환경 한계 | 호출 한도 채우기 — 가입 API 는 IP 당 30분 5회(MDI-REQ-098)라 가입 케이스는 MDI-REQ-115 하나만 3회 실행한다 |
-| MDI-REQ-108 | 환경 한계 | 호출 한도 채우기 — 가입 API 는 IP 당 30분 5회(MDI-REQ-098)라 가입 케이스는 MDI-REQ-115 하나만 3회 실행한다 |
-| MDI-REQ-109 | 환경 한계 | 호출 한도 채우기 — 가입 API 는 IP 당 30분 5회(MDI-REQ-098)라 가입 케이스는 MDI-REQ-115 하나만 3회 실행한다 |
-| MDI-REQ-110 | 환경 한계 | 서버 전체 초기화 — 가입을 닫거나 단일 사용자 모드로 바꾸려면 서버 설정을 바꿔야 한다 |
-| MDI-REQ-111 | 환경 한계 | 호출 한도 채우기 — 가입 API 는 IP 당 30분 5회(MDI-REQ-098)라 가입 케이스는 MDI-REQ-115 하나만 3회 실행한다 |
-| MDI-REQ-112 | 환경 한계 | 호출 한도 채우기 — 가입 API 는 IP 당 30분 5회(MDI-REQ-098)라 가입 케이스는 MDI-REQ-115 하나만 3회 실행한다 |
-| MDI-REQ-113 | 환경 한계 | 호출 한도 채우기 — 가입 API 는 IP 당 30분 5회(MDI-REQ-098)라 가입 케이스는 MDI-REQ-115 하나만 3회 실행한다 |
-| MDI-REQ-114 | 환경 한계 | 호출 한도 채우기 — 가입 API 는 IP 당 30분 5회(MDI-REQ-098)라 가입 케이스는 MDI-REQ-115 하나만 3회 실행한다 |
-| MDI-REQ-116 | 환경 한계 | 호출 한도 채우기 — 가입 API 는 IP 당 30분 5회(MDI-REQ-098)라 가입 케이스는 MDI-REQ-115 하나만 3회 실행한다 |
-| MDI-REQ-117 | 환경 한계 | 호출 한도 채우기 — 가입 API 는 IP 당 30분 5회(MDI-REQ-098)라 가입 케이스는 MDI-REQ-115 하나만 3회 실행한다 |
-| MDI-REQ-118 | 환경 한계 | 호출 한도 채우기 — 가입 API 는 IP 당 30분 5회(MDI-REQ-098)라 가입 케이스는 MDI-REQ-115 하나만 3회 실행한다 |
-| MDI-REQ-133 | 계정 미등록 | 가입한 앱의 토큰 |
-| MDI-REQ-144 | 자료 없음 | 쓸 수 있는 초대 코드가 가이드 · 시드에 없다 |
-| MDI-REQ-145 | 자료 없음 | 만료 · 소진된 초대 코드가 가이드 · 시드에 없다 |
-| MDI-REQ-147 | 자료 없음 | 대상 서버가 보는 우리 IP 를 알 길이 없어 그 IP 만 막는 가입 차단을 걸 수 없다 |
-| MDI-REQ-190 | 환경 한계 | 호출 한도 채우기 — 팔로우 24시간 400회 한도를 채우면 같은 계정의 다른 케이스가 막힌다 |
-| MDI-REQ-191 | 환경 한계 | 호출 한도 채우기 — 팔로잉 7,500명을 채우려면 하루 팔로우 400회 한도를 여러 날 써야 한다 |
-| MDI-REQ-194 | 자료 없음 | 삭제 요청된 계정이 가이드 · 시드에 없다 |
-| MDI-REQ-206 | 환경 한계 | 호출 한도 채우기 — 아래 60개를 넘는 글타래를 실행마다 만들면 글 작성 3시간 300회 한도를 다른 케이스와 나눠 쓰지 못한다 |
-| MDI-REQ-261 | 환경 한계 | 호출 한도 채우기 — 예약 글 하루 25개 · 전체 300개를 채우면 같은 계정의 다른 예약 케이스가 막힌다 |
-| MDI-REQ-268 | 환경 한계 | 호출 한도 채우기 — 글 작성 3시간 300회 · 삭제 30분 30회 한도를 채우면 같은 계정의 다른 케이스가 막힌다 |
-| MDI-REQ-284 | 환경 한계 | 호출 한도 채우기 — 미디어 업로드 30분 30회 한도를 채우면 같은 계정의 미디어 케이스가 막힌다 |
+| MDI-REQ-100 | 환경 한계 | 호출 한도 채우기 — 글 작성 · 수정 · 부스트 한도(3시간 300회)는 테스트 계정에 풀려 있어 채울 수 없다 |
+| MDI-REQ-101 | 환경 한계 | 호출 한도 채우기 — 팔로우 한도(24시간 400회)는 테스트 계정에 풀려 있어 채울 수 없다 |
+| MDI-REQ-102 | 환경 한계 | 호출 한도 채우기 — 신고 한도(24시간 400회)는 테스트 계정에 풀려 있어 채울 수 없다 |
+| MDI-REQ-104 | 환경 한계 | 호출 한도 채우기 — 글 작성 · 팔로우 · 신고 한도는 테스트 계정에 풀려 있어 초과 응답을 낼 수 없다 |
+| MDI-REQ-190 | 환경 한계 | 호출 한도 채우기 — 팔로우 한도(24시간 400회)는 테스트 계정에 풀려 있어 채울 수 없다 |
+| MDI-REQ-191 | 환경 한계 | 호출 한도 채우기 — 팔로잉 7,500명을 채우려면 팔로우할 계정이 7,500개 있어야 하는데 서버에 없다 |
+| MDI-REQ-268 | 환경 한계 | 호출 한도 채우기 — 글 쓰기 한도(3시간 300회)는 테스트 계정에 풀려 있어 채울 수 없다. 삭제 한도(30분 30회)는 MDI-REQ-097 의 케이스가 확인한다 |
 | MDI-REQ-286 | 환경 한계 | 바깥 서비스 — 썸네일 처리 실패를 일부러 낼 수 없다 |
 | MDI-REQ-288 | 환경 한계 | 바깥 서비스 — 처리에 실패한 미디어를 일부러 만들 수 없다 |
-| MDI-REQ-293 | 환경 한계 | 케이스 한도를 넘는 기다림 — 설문은 최소 300초 뒤 끝나 종료된 설문을 케이스 안에서 만들 수 없다 |
-| MDI-REQ-302 | 자료 없음 | 인기 링크로 인정된 URL 이 서버에 없다(MDI-REQ-371) |
 | MDI-REQ-310 | 환경 한계 | 서버 전체 초기화 — 공개 타임라인을 비공개로 바꾸려면 서버 설정을 바꿔야 한다 |
 | MDI-REQ-311 | 환경 한계 | 앱 응답 늦추기 — 마커 충돌은 동시 갱신이 서버 안에서 겹칠 때만 나 일부러 낼 수 없다 |
-| MDI-REQ-367 | 환경 한계 | 호출 한도 채우기 — 팔로우 24시간 400회 한도를 채우면 같은 계정의 다른 케이스가 막힌다 |
-| MDI-REQ-411 | 자료 없음 | 서버 규칙이 0개라(MDI-REQ-449) 보낼 규칙 번호가 없다 |
-| MDI-REQ-413 | 환경 한계 | 호출 한도 채우기 — 신고 하루 400건 한도를 채우면 같은 계정의 다른 신고 케이스가 막힌다 |
+| MDI-REQ-367 | 환경 한계 | 호출 한도 채우기 — 태그 팔로우가 같이 쓰는 팔로우 한도(24시간 400회)는 테스트 계정에 풀려 있어 채울 수 없다 |
+| MDI-REQ-413 | 환경 한계 | 호출 한도 채우기 — 신고 한도(하루 400건)는 테스트 계정에 풀려 있어 채울 수 없다 |
 | MDI-REQ-462 | 테스트 가치 없음 | 겪는 것 없음 — 시간 · 운영 설정에 따라 바뀌는 값을 기대값으로 고정하지 말라는 작성 지침이라 확인할 동작이 없다 |
-| MDI-REQ-484 | 계정 미등록 | admin 범위 없는 관리자 토큰 |
-| MDI-REQ-485 | 계정 미등록 | Moderator |
-| MDI-REQ-487 | 계정 미등록 | Moderator |
-| MDI-REQ-488 | 계정 미등록 | Moderator |
-| MDI-REQ-493 | 자료 없음 | 원격 계정이 가이드 · 시드에 없다 |
-| MDI-REQ-494 | 계정 미등록 | Moderator |
-| API DELETE /api/v1/admin/accounts/{id} 200 | 환경 한계 | 호출 한도 채우기 — 지워도 되는 계정은 가입 API 로만 만드는데 가입은 IP 당 30분 5회(MDI-REQ-098)다 |
 | API DELETE /api/v1/admin/accounts/{id} 401 | 만들 수 없는 응답 | 관리 API 는 토큰 검사보다 관리 권한 검사가 먼저라 토큰 없이도 403(MDI-REQ-040)이고 401 을 낼 조건이 없다 |
 | API DELETE /api/v1/admin/accounts/{id} 422 | 만들 수 없는 응답 | 422 를 내는 검증 조건이 문서 · 기획서에 없다 |
 | API DELETE /api/v1/admin/canonical_email_blocks/{id} 401 | 만들 수 없는 응답 | 관리 API 는 토큰 검사보다 관리 권한 검사가 먼저라 토큰 없이도 403(MDI-REQ-040)이고 401 을 낼 조건이 없다 |
@@ -1257,7 +1294,6 @@
 | API GET /api/v1/timelines/direct 422 | 만들 수 없는 응답 | 이 서버에 없는 경로라(MDI-REQ-553) 늘 404 로 돌아온다 |
 | API GET /api/v1/timelines/home 404 | 만들 수 없는 응답 | 경로에 번호가 없어 없는 대상을 가리킬 조건이 문서 · 기획서에 없다 |
 | API GET /api/v1/timelines/home 422 | 만들 수 없는 응답 | 422 를 내는 검증 조건이 문서 · 기획서에 없다 |
-| API GET /api/v1/timelines/link 200 | 만들 수 없는 응답 | 인기 링크가 없는 서버라(MDI-REQ-371) 200 을 낼 url 이 없다 |
 | API GET /api/v1/timelines/link 422 | 만들 수 없는 응답 | 422 를 내는 검증 조건이 문서 · 기획서에 없다 |
 | API GET /api/v1/timelines/list/{list_id} 422 | 만들 수 없는 응답 | 422 를 내는 검증 조건이 문서 · 기획서에 없다 |
 | API GET /api/v1/timelines/public 404 | 만들 수 없는 응답 | 경로에 번호가 없어 없는 대상을 가리킬 조건이 문서 · 기획서에 없다 |
@@ -1303,9 +1339,6 @@
 | API GET /health 401 | 만들 수 없는 응답 | 토큰을 보지 않는 공개 API 라 401 을 낼 조건이 문서 · 기획서에 없다 |
 | API GET /health 404 | 만들 수 없는 응답 | 경로에 번호가 없어 없는 대상을 가리킬 조건이 문서 · 기획서에 없다 |
 | API GET /health 422 | 만들 수 없는 응답 | 422 를 내는 검증 조건이 문서 · 기획서에 없다 |
-| API GET /oauth/authorize 200 | 만들 수 없는 응답 | 인가 화면은 브라우저 로그인 세션이 있어야 열리고 이 애플리케이션 계정 줄에는 토큰만 있다 |
-| API GET /oauth/authorize 400 | 만들 수 없는 응답 | 로그인하지 않은 호출은 먼저 302 로 로그인 화면으로 가서(MDI-REQ-012) 400 을 낼 수 없다 |
-| API GET /oauth/authorize 401 | 만들 수 없는 응답 | 토큰을 보지 않는 공개 API 라 401 을 낼 조건이 문서 · 기획서에 없다 |
 | API GET /oauth/authorize 404 | 만들 수 없는 응답 | 경로에 번호가 없어 없는 대상을 가리킬 조건이 문서 · 기획서에 없다 |
 | API GET /oauth/authorize 422 | 만들 수 없는 응답 | 422 를 내는 검증 조건이 문서 · 기획서에 없다 |
 | API GET /oauth/userinfo 404 | 만들 수 없는 응답 | 경로에 번호가 없어 없는 대상을 가리킬 조건이 문서 · 기획서에 없다 |
@@ -1315,8 +1348,6 @@
 | API PATCH /api/v1/profile 422 | 만들 수 없는 응답 | 422 를 내는 검증 조건이 문서 · 기획서에 없다 |
 | API PATCH /api/v2/notifications/policy 404 | 만들 수 없는 응답 | 경로에 번호가 없어 없는 대상을 가리킬 조건이 문서 · 기획서에 없다 |
 | API PATCH /api/v2/notifications/policy 422 | 만들 수 없는 응답 | 422 를 내는 검증 조건이 문서 · 기획서에 없다 |
-| API POST /api/v1/accounts 200 | 환경 한계 | 호출 한도 채우기 — 가입 API 는 IP 당 30분 5회(MDI-REQ-098)라 가입 케이스는 MDI-REQ-115 하나만 3회 실행한다 |
-| API POST /api/v1/accounts 401 | 환경 한계 | 호출 한도 채우기 — 토큰 없는 가입 요청도 가입 한도(IP 당 30분 5회)를 쓴다 |
 | API POST /api/v1/accounts 404 | 만들 수 없는 응답 | 경로에 번호가 없어 없는 대상을 가리킬 조건이 문서 · 기획서에 없다 |
 | API POST /api/v1/accounts/{id}/block 422 | 만들 수 없는 응답 | 422 를 내는 검증 조건이 문서 · 기획서에 없다 |
 | API POST /api/v1/accounts/{id}/endorse 403 | 만들 수 없는 응답 | 이 API 의 403 조건이 문서 · 기획서에 없다 |
@@ -1334,12 +1365,10 @@
 | API POST /api/v1/accounts/{id}/unpin 422 | 만들 수 없는 응답 | 422 를 내는 검증 조건이 문서 · 기획서에 없다 |
 | API POST /api/v1/admin/accounts/{id}/action 401 | 만들 수 없는 응답 | 관리 API 는 토큰 검사보다 관리 권한 검사가 먼저라 토큰 없이도 403(MDI-REQ-040)이고 401 을 낼 조건이 없다 |
 | API POST /api/v1/admin/accounts/{id}/action 422 | 만들 수 없는 응답 | 422 를 내는 검증 조건이 문서 · 기획서에 없다 |
-| API POST /api/v1/admin/accounts/{id}/approve 200 | 만들 수 없는 응답 | 가입이 승인 없이 열린 서버라(MDI-REQ-446) 바꿔도 되는 승인 대기 계정을 만들 API 가 없다 |
 | API POST /api/v1/admin/accounts/{id}/approve 401 | 만들 수 없는 응답 | 관리 API 는 토큰 검사보다 관리 권한 검사가 먼저라 토큰 없이도 403(MDI-REQ-040)이고 401 을 낼 조건이 없다 |
 | API POST /api/v1/admin/accounts/{id}/approve 422 | 만들 수 없는 응답 | 422 를 내는 검증 조건이 문서 · 기획서에 없다 |
 | API POST /api/v1/admin/accounts/{id}/enable 401 | 만들 수 없는 응답 | 관리 API 는 토큰 검사보다 관리 권한 검사가 먼저라 토큰 없이도 403(MDI-REQ-040)이고 401 을 낼 조건이 없다 |
 | API POST /api/v1/admin/accounts/{id}/enable 422 | 만들 수 없는 응답 | 422 를 내는 검증 조건이 문서 · 기획서에 없다 |
-| API POST /api/v1/admin/accounts/{id}/reject 200 | 만들 수 없는 응답 | 가입이 승인 없이 열린 서버라(MDI-REQ-446) 바꿔도 되는 승인 대기 계정을 만들 API 가 없다 |
 | API POST /api/v1/admin/accounts/{id}/reject 401 | 만들 수 없는 응답 | 관리 API 는 토큰 검사보다 관리 권한 검사가 먼저라 토큰 없이도 403(MDI-REQ-040)이고 401 을 낼 조건이 없다 |
 | API POST /api/v1/admin/accounts/{id}/reject 422 | 만들 수 없는 응답 | 422 를 내는 검증 조건이 문서 · 기획서에 없다 |
 | API POST /api/v1/admin/accounts/{id}/unsensitive 401 | 만들 수 없는 응답 | 관리 API 는 토큰 검사보다 관리 권한 검사가 먼저라 토큰 없이도 403(MDI-REQ-040)이고 401 을 낼 조건이 없다 |
@@ -1392,7 +1421,6 @@
 | API POST /api/v1/conversations/{id}/read 422 | 만들 수 없는 응답 | 422 를 내는 검증 조건이 문서 · 기획서에 없다 |
 | API POST /api/v1/domain_blocks 404 | 만들 수 없는 응답 | 경로에 번호가 없어 없는 대상을 가리킬 조건이 문서 · 기획서에 없다 |
 | API POST /api/v1/domain_blocks 422 | 만들 수 없는 응답 | 422 를 내는 검증 조건이 문서 · 기획서에 없다 |
-| API POST /api/v1/emails/confirmations 200 | 환경 한계 | 호출 한도 채우기 — 확인 메일 재전송은 이메일 미확인 계정만 되는데 그 계정은 가입 한도 때문에 만들 수 없다 |
 | API POST /api/v1/emails/confirmations 404 | 만들 수 없는 응답 | 경로에 번호가 없어 없는 대상을 가리킬 조건이 문서 · 기획서에 없다 |
 | API POST /api/v1/emails/confirmations 422 | 만들 수 없는 응답 | 422 를 내는 검증 조건이 문서 · 기획서에 없다 |
 | API POST /api/v1/featured_tags 404 | 만들 수 없는 응답 | 경로에 번호가 없어 없는 대상을 가리킬 조건이 문서 · 기획서에 없다 |
