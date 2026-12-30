@@ -58,6 +58,14 @@ export async function 계정번호찾기(page: Page, 아이디: string): Promise
   return 줄.id;
 }
 
+export async function 리모트계정찾기(page: Page): Promise<{ 번호: string; 도메인: string }> {
+  const 차단 = await 몸<{ domain: string }[]>(await page.request.get('/api/v1/admin/domain_blocks?limit=200', { headers: await 머리(page) }), '도메인 차단 목록');
+  const 줄들 = await 몸<{ id: string; domain: string | null }[]>(await page.request.get('/api/v1/admin/accounts?remote=true&active=true&limit=100', { headers: await 머리(page) }), '리모트 계정 목록');
+  const 줄 = 줄들.find((a) => a.domain !== null && !차단.some((d) => a.domain === d.domain || a.domain?.endsWith(`.${d.domain}`)));
+  if (줄 === undefined || 줄.domain === null) throw new Error('이 서버에 도메인 차단이 없는 리모트 계정이 없다');
+  return { 번호: 줄.id, 도메인: 줄.domain };
+}
+
 export async function 신고만들기(page: Page, 대상아이디: string, 메모 = '자동 테스트 신고', 분류: 'other' | 'spam' | 'legal' = 'other'): Promise<string> {
   const 번호 = await 계정번호찾기(page, 대상아이디);
   const 신고 = await 몸<{ id: string }>(

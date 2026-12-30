@@ -114,6 +114,18 @@ export class 계정상세화면 {
     return this.틀.본문.getByRole('rowheader', { name: 이름, exact: true });
   }
 
+  정보줄전체(이름: string): Locator {
+    return this.틀.본문.getByRole('row').filter({ has: this.page.getByRole('rowheader', { name: 이름, exact: true }) });
+  }
+
+  async 전달표시(이름: string): Promise<string> {
+    return this.정보줄전체(이름).getByRole('cell').first().evaluate((칸) => (칸.getElementsByClassName('material-check').length > 0 ? '✓' : 칸.getElementsByClassName('material-close').length > 0 ? '✗' : ''));
+  }
+
+  줄링크(줄: string, 이름: string): Locator {
+    return this.정보줄전체(줄).getByRole('link', { name: 이름 });
+  }
+
   정보값(이름: string, 값: string): Locator {
     return this.틀.본문
       .getByRole('row')

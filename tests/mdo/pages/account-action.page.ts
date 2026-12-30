@@ -38,6 +38,10 @@ export class 조치화면 {
     return this.틀.본문.getByRole('radio', { name: new RegExp(`^${이름} `) });
   }
 
+  async 유형이름들(): Promise<string[]> {
+    return this.틀.본문.getByRole('radio').evaluateAll((칸들) => 칸들.map((칸) => ((칸 as HTMLInputElement).labels?.[0]?.innerText ?? '').trim().split(/\s/)[0] ?? ''));
+  }
+
   글자(글: string | RegExp): Locator {
     return this.틀.본문.getByText(글).first();
   }
