@@ -87,6 +87,12 @@ export async function 서버자기소개(누구: 계정): Promise<string> {
   return 나.source.note;
 }
 
+export async function 서버프로필항목(누구: 계정): Promise<{ name: string; value: string }[]> {
+  const 나 = await api<{ source?: { fields?: { name: string; value: string }[] } }>(누구, 'GET', '/api/v1/accounts/verify_credentials');
+  if (나.source?.fields === undefined) throw new Error(`verify_credentials 응답에 source.fields 가 없다 — ${JSON.stringify(나).slice(0, 200)}`);
+  return 나.source.fields;
+}
+
 export async function 글올리기(
   누구: 계정,
   본문: string,

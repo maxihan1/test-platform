@@ -59,7 +59,7 @@ const FN_COMPOSE_070 = defineCase({
 
 const FN_COMPOSE_082 = defineCase({
   tcId: 'MDA-FN-COMPOSE-082',
-  name: '[새 게시물] 화면 네트워크 끊김 구간에서 [게시] 버튼 선택 시 통신 오류 토스트가 노출된다',
+  name: '[새 게시물] 화면 네트워크 끊김 구간에서 [게시] 버튼 선택 시 "게시물 작성 실패" 창이 노출된다',
   platforms: ['android'],
   precondition: ['일반 회원 로그인 상태; [새 게시물] 화면; 본문 입력칸에 "QA 끊김 게시" 입력 상태'],
   techniques: ['동등 분할'],
@@ -262,10 +262,9 @@ test(procedure, async ({ driver, params }) => {
       await verify('[새 게시물] 화면 본문 입력칸이 노출된다', await 글쓰기.떴나(), true, { blocker: true });
       await 폰상태에서(driver, { 네트워크: '끊김' }, async () => {
         await 글쓰기.게시누르기();
-        await verify('통신 오류 토스트가 노출된다', (await 글쓰기.토스트읽기()) !== '', true);
-        const 실패창 = (await 글쓰기.창제목읽기(5_000)) === '게시물 작성 실패';
-        await verify('"게시물 작성 실패" 창이 노출되지 않는다', 실패창, false);
-        if (실패창) await 글쓰기.창버튼누르기('취소');
+        await verify('"게시물 작성 실패" 창이 노출된다', await 글쓰기.창제목읽기(), '게시물 작성 실패', { blocker: true });
+        await verify('창에 [재시도] 버튼이 노출된다', (await 글쓰기.창버튼들읽기()).includes('재시도'), true);
+        await 글쓰기.창버튼누르기('취소');
         await verify('[게시] 버튼이 다시 활성화된다', await 글쓰기.게시켜졌나(), true);
       });
     });

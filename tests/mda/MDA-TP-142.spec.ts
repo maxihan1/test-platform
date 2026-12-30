@@ -1,9 +1,10 @@
 import { defineCase, defineProcedure, test, verify } from '@platform/kit';
 import type { AppDriver } from '@platform/kit/app';
-import { 뜰때까지, 사라질때까지, type 앱요소 } from '@platform/kit/parts';
+import { 될때까지, 뜰때까지, 보이나, 사라질때까지, type 앱요소 } from '@platform/kit/parts';
 import { z } from 'zod';
 
-import { 목록안글자포함 } from './helpers/app.helper.js';
+import { 꾸러미, 목록안글자, 목록안글자포함 } from './helpers/app.helper.js';
+import { 부모안글자들 } from './helpers/locator.helper.js';
 import { 남의프로필열기, 소개와항목채우기, 탭화면으로, 프로필편집열기 } from './helpers/profile.helper.js';
 import { 목록글자있나 } from './helpers/timeline.helper.js';
 import { 하단탭 } from './components/tabbar.component.js';
@@ -77,7 +78,7 @@ const UI_PROFILE_010 = defineCase({
 
 const UI_PROFILE_011 = defineCase({
   tcId: 'MDA-UI-PROFILE-011',
-  name: '[Show all fields] 버튼이 노출된다',
+  name: '프로필 항목 4개가 모두 표시된다',
   platforms: ['android'],
   precondition: ['프로필 고쳐도 되는 계정 로그인 상태; 프로필 항목 4개 등록 상태'],
   params: null,
@@ -183,8 +184,9 @@ test(procedure, async ({ driver, params }) => {
     });
     await test.step('프로필 항목 영역까지 스크롤', async () => {
       await 내프로필로();
-      await verify('[Show all fields] 버튼이 노출된다', await 목록글자있나(driver, 'Show all fields', 'scroller'), true);
       await 프로필.당겨새로고침();
+      await verify('프로필 항목 4개가 모두 표시된다', await 될때까지(driver, async () => (await 부모안글자들(driver, 'fields', `new UiSelector().resourceId("${꾸러미}:id/title")`)).length === 4, 10_000), true);
+      await verify('[Show all fields] 버튼이 노출되지 않는다', await 보이나(driver, 목록안글자('Show all fields', 'scroller')), false);
     });
   });
 
