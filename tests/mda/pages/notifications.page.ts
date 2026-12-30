@@ -1,5 +1,5 @@
 import type { AppDriver } from '@platform/kit/app';
-import { 글자들, 뜰때까지, 요소안에서밀기, 줄찾기 } from '@platform/kit/parts';
+import { 글자들, 뜰때까지, 보이나, 요소안에서밀기, 줄찾기 } from '@platform/kit/parts';
 
 import { 하단탭 } from '../components/tabbar.component.js';
 import { 굴려서찾았나, 글읽기, 꾸러미, 누르기, 앱id } from '../helpers/app.helper.js';
@@ -24,6 +24,7 @@ export class 알림화면 {
   static readonly 필터링줄제목 = 목록안(`new UiSelector().resourceId("${꾸러미}:id/title")`);
   static readonly 필터링줄부제 = 목록안(`new UiSelector().resourceId("${꾸러미}:id/subtitle")`);
   static readonly 알림글들 = 목록안(`new UiSelector().resourceId("${꾸러미}:id/text")`);
+  static readonly 알림버튼 = 목록안(`new UiSelector().resourceId("${꾸러미}:id/button")`);
   static readonly 빈안내 = 앱id('empty_text');
   static readonly 오류문구 = 앱id('error_text');
   static readonly 다시시도 = 앱id('error_retry');
@@ -144,6 +145,18 @@ export class 알림화면 {
     const 줄 = await 줄찾기(this.driver, 글자, { 목록: 알림화면.목록 });
     const 글 = await 줄.$$(앱id('text')).getElements();
     await (글[0] ?? 줄).click();
+  }
+
+  async 중재알림보이나(문구: string): Promise<boolean> {
+    return 보이나(this.driver, 목록안(`new UiSelector().resourceId("${꾸러미}:id/text").text(${JSON.stringify(문구)})`));
+  }
+
+  async 더학습하기글읽기(): Promise<string> {
+    return 글읽기(this.driver, 알림화면.알림버튼);
+  }
+
+  async 더학습하기누르기(): Promise<void> {
+    await 누르기(this.driver, 알림화면.알림버튼);
   }
 
   async 빈안내읽기(시간 = 15_000): Promise<string> {

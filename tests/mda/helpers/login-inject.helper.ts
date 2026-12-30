@@ -6,11 +6,11 @@ const 리디렉트 = 'urn:ietf:wg:oauth:2.0:oob';
 const 범위 = 'read write follow push';
 const 전체한도 = 15_000;
 
-type 쿠키통 = Map<string, string>;
+export type 쿠키통 = Map<string, string>;
 type OAuth앱 = { clientId: string; clientSecret: string };
 type 받은토큰 = OAuth앱 & { token: string };
 
-async function 부르기(통: 쿠키통, 경로: string, 끝: AbortSignal, 본문?: Record<string, string>): Promise<Response> {
+export async function 웹부르기(통: 쿠키통, 경로: string, 끝: AbortSignal, 본문?: Record<string, string>): Promise<Response> {
   const res = await fetch(new URL(경로, `https://${서버}`), {
     method: 본문 === undefined ? 'GET' : 'POST',
     redirect: 'manual',
@@ -55,11 +55,24 @@ const 토큰들 = new Map<string, Promise<받은토큰>>();
 
 async function 앱등록하기(끝: AbortSignal): Promise<OAuth앱> {
   const 앱 = await json읽기<{ client_id?: string; client_secret?: string }>(
-    await 부르기(new Map(), '/api/v1/apps', 끝, { client_name: 'QA login inject', redirect_uris: 리디렉트, scopes: 범위 }),
+    await 웹부르기(new Map(), '/api/v1/apps', 끝, { client_name: 'QA login inject', redirect_uris: 리디렉트, scopes: 범위 }),
     'OAuth 앱 등록',
   );
   if (!앱.client_id || !앱.client_secret) throw new Error('OAuth 앱 등록 응답에 client_id 가 없다');
   return { clientId: 앱.client_id, clientSecret: 앱.client_secret };
+}
+
+export async function 웹세션열기(아이디: string, 암호: string, 끝: AbortSignal): Promise<쿠키통> {
+  const 통: 쿠키통 = new Map();
+  const 로그인화면 = await (await 웹부르기(통, '/auth/sign_in', 끝)).text();
+  const csrf = /name="authenticity_token" value="([^"]+)"/.exec(로그인화면)?.[1];
+  if (csrf === undefined) throw new Error('웹 로그인 화면에서 authenticity_token 을 못 찾았다');
+  const 로그인 = await 웹부르기(통, '/auth/sign_in', 끝, { authenticity_token: csrf, 'user[email]': 아이디, 'user[password]': 암호 });
+  const 간곳 = 로그인.headers.get('location') ?? '';
+  if (로그인.status !== 302 || new URL(간곳, `https://${서버}`).pathname.startsWith('/auth')) {
+    throw new Error(`웹 로그인이 안 됐다 — HTTP ${String(로그인.status)}${간곳 === '' ? '' : ` → ${new URL(간곳, `https://${서버}`).pathname}`}`);
+  }
+  return 통;
 }
 
 async function 새토큰(아이디: string, 암호: string): Promise<받은토큰> {
@@ -69,26 +82,18 @@ async function 새토큰(아이디: string, 암호: string): Promise<받은토�
     throw err;
   });
   const 앱 = await 앱등록;
-  const 통: 쿠키통 = new Map();
-  const 로그인화면 = await (await 부르기(통, '/auth/sign_in', 끝)).text();
-  const csrf = /name="authenticity_token" value="([^"]+)"/.exec(로그인화면)?.[1];
-  if (csrf === undefined) throw new Error('웹 로그인 화면에서 authenticity_token 을 못 찾았다');
-  const 로그인 = await 부르기(통, '/auth/sign_in', 끝, { authenticity_token: csrf, 'user[email]': 아이디, 'user[password]': 암호 });
-  const 간곳 = 로그인.headers.get('location') ?? '';
-  if (로그인.status !== 302 || new URL(간곳, `https://${서버}`).pathname.startsWith('/auth')) {
-    throw new Error(`웹 로그인이 안 됐다 — HTTP ${String(로그인.status)}${간곳 === '' ? '' : ` → ${new URL(간곳, `https://${서버}`).pathname}`}`);
-  }
+  const 통 = await 웹세션열기(아이디, 암호, 끝);
   const 물음 = new URLSearchParams({ response_type: 'code', client_id: 앱.clientId, redirect_uri: 리디렉트, scope: 범위 });
-  const 승인화면 = await 부르기(통, `/oauth/authorize?${물음.toString()}`, 끝);
+  const 승인화면 = await 웹부르기(통, `/oauth/authorize?${물음.toString()}`, 끝);
   const 승인글 = 승인화면.status === 200 ? await 승인화면.text() : '';
   let 주소 = 승인화면.headers.get('location');
   if (승인화면.status === 200) {
     const 폼 = [...승인글.matchAll(/<form[\s\S]*?<\/form>/g)].map(([f]) => f).find((f) => !f.includes('name="_method"'));
     if (폼 === undefined) throw new Error('승인 화면에서 승인 폼을 못 찾았다');
-    주소 = (await 부르기(통, '/oauth/authorize', 끝, 숨은칸(폼))).headers.get('location');
+    주소 = (await 웹부르기(통, '/oauth/authorize', 끝, 숨은칸(폼))).headers.get('location');
   }
   const 토큰 = await json읽기<{ access_token?: string }>(
-    await 부르기(통, '/oauth/token', 끝, {
+    await 웹부르기(통, '/oauth/token', 끝, {
       grant_type: 'authorization_code',
       code: 코드(주소),
       client_id: 앱.clientId,
@@ -101,7 +106,7 @@ async function 새토큰(아이디: string, 암호: string): Promise<받은토�
   if (!토큰.access_token) throw new Error('토큰 받기 응답에 access_token 이 없다');
   const 로그아웃키 = /name="csrf-token" content="([^"]+)"/.exec(승인글)?.[1];
   if (로그아웃키 !== undefined) {
-    await 부르기(통, '/auth/sign_out', 끝, { _method: 'delete', authenticity_token: 로그아웃키 }).catch((err: unknown) => {
+    await 웹부르기(통, '/auth/sign_out', 끝, { _method: 'delete', authenticity_token: 로그아웃키 }).catch((err: unknown) => {
       console.error(`[mda] 웹 세션 로그아웃 실패 — 받은 토큰은 그대로 쓴다: ${err instanceof Error ? err.message : String(err)}`);
     });
   }
