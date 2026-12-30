@@ -20,7 +20,7 @@ test(spec, async ({ page }) => {
   const 머리 = IP헤더(시험IP());
 
   await test.step('같은 IP 로 로그인 요청 25번 보내기', async () => {
-    const 결과 = await 한도까지보내기(24, 300, () => page.request.post('/auth/sign_in', { headers: 머리, form: { 'user[password]': 'wrong-password' }, maxRedirects: 0 }));
+    const 결과 = await 한도까지보내기(24, 300, () => page.request.post('/auth/sign_in', { headers: 머리, form: { 'user[password]': 'wrong-password' }, maxRedirects: 0 }), 15);
     await verify('25번째 로그인 요청까지 제한되지 않는다', 결과.안에서제한된수 === 0 && 결과.넘긴상태 !== 429, true, { blocker: true });
   });
 

@@ -146,6 +146,11 @@ export class 계정상세화면 {
     await this.틀.제목.waitFor();
   }
 
+  async 이단계인증켜졌으면끄기(번호: string): Promise<void> {
+    await this.열기(번호);
+    if (await this.조치('2단계 인증을 비활성화').isVisible()) await this.조치누르기('2단계 인증을 비활성화');
+  }
+
   async 조치만누르기(이름: string): Promise<void> {
     await this.조치(이름).click();
   }

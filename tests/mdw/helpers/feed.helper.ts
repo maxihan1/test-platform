@@ -2,7 +2,7 @@ import type { Locator, Page } from '@playwright/test';
 
 import { 글목록 } from '../components/status.component.js';
 
-export async function 홈에서굴려찾기(page: Page, 대상: Locator, 최대번 = 24): Promise<boolean> {
+export async function 피드에서굴려찾기(page: Page, 대상: Locator, 최대번 = 24): Promise<boolean> {
   for (let 번 = 0; 번 < 최대번; 번 += 1) {
     if (await 대상.isVisible()) return true;
     await page.mouse.wheel(0, 600);

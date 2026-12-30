@@ -17,16 +17,15 @@ export interface 한도결과 {
   넘긴글: string;
 }
 
-async function 집계구간여유두기(주기초: number): Promise<void> {
-  const 여유초 = 8;
+async function 집계구간여유두기(주기초: number, 여유초: number): Promise<void> {
   while (주기초 - ((Date.now() / 1000) % 주기초) < 여유초) await new Promise((끝) => setTimeout(끝, 500));
 }
 
-export async function 한도까지보내기(한도: number, 주기초: number, 보내기: (차례: number) => Promise<APIResponse>): Promise<한도결과> {
-  await 집계구간여유두기(주기초);
+export async function 한도까지보내기(한도: number, 주기초: number, 보내기: (차례: number) => Promise<APIResponse>, 여유초 = 한도 >= 300 ? 15 : 8): Promise<한도결과> {
+  await 집계구간여유두기(주기초, 여유초);
   let 안에서제한된수 = 0;
   for (let 보낸 = 0; 보낸 < 한도; ) {
-    const 묶음 = Math.min(10, 한도 - 보낸);
+    const 묶음 = Math.min(20, 한도 - 보낸);
     const 앞 = 보낸;
     const 응답들 = await Promise.all(Array.from({ length: 묶음 }, (_, n) => 보내기(앞 + n)));
     안에서제한된수 += 응답들.filter((r) => r.status() === 429).length;
