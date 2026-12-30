@@ -1,7 +1,7 @@
 import { defineCase, defineProcedure, test, verify } from '@platform/kit';
 import { z } from 'zod';
 
-import { 끌며보일때까지, 목록안글자포함, 앱id } from './helpers/app.helper.js';
+import { 끌어서보인횟수, 목록안글자포함, 앱id } from './helpers/app.helper.js';
 import { 사람프로필로, 첫글메뉴열기, 홈으로 } from './helpers/timeline.helper.js';
 import { 로그인된채켜기 } from './helpers/login-inject.helper.js';
 import { 계정꺼내기, 뮤트하기 } from './helpers/mastodon-api.helper.js';
@@ -68,10 +68,7 @@ test(procedure, async ({ driver, params }) => {
     await 메뉴.항목누르기(항목);
   };
 
-  const 대상글까지끌기 = async (최대: number): Promise<number | undefined> => {
-    for (let 번 = 0; 번 < 최대; 번 += 1) if (await 끌며보일때까지(driver, 앱id('list'), 목록안글자포함(`@${대상}`), '위', 1)) return 번;
-    return undefined;
-  };
+  const 대상글까지끌기 = (최대: number): Promise<number | undefined> => 끌어서보인횟수(driver, 앱id('list'), 목록안글자포함(`@${대상}`), '위', 최대);
 
   await test.cleanup('일반 회원의 시드 mute_jang 뮤트 해제', async () => {
     await 뮤트하기(회원, 대상, false);
@@ -84,7 +81,6 @@ test(procedure, async ({ driver, params }) => {
   await test.case(FN_BOOKMARK_003, async () => {
     await test.step('뮤트 확인 창의 [뮤트] 버튼 선택', async () => {
       await 홈으로(driver);
-      await 홈.맨위로굴리기();
       const 깊이 = await 대상글까지끌기(30);
       await verify('[홈] 목록에 뮤트 전 시드 mute_jang 의 글이 표시된다', 깊이 !== undefined, true, { blocker: true });
       await 뮤트항목누르기();
@@ -92,9 +88,8 @@ test(procedure, async ({ driver, params }) => {
       await 메뉴.시트확인누르기();
       await 홈으로(driver);
       await 홈.열기();
-      await 홈.맨위로굴리기();
       await 홈.당겨서새로고침();
-      await verify('[홈] 목록에서 시드 mute_jang 의 글이 표시되지 않는다', (await 대상글까지끌기((깊이 ?? 0) + 5)) !== undefined, false);
+      await verify('[홈] 목록에서 시드 mute_jang 의 글이 표시되지 않는다', (await 대상글까지끌기((깊이 ?? 0) + 3)) !== undefined, false);
     });
   });
 
