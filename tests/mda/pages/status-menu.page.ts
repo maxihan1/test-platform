@@ -145,6 +145,10 @@ export class 글메뉴 {
     return 글읽기(this.driver, 글메뉴.시트취소);
   }
 
+  async 답장사전시트떴나(시간 = 10_000): Promise<boolean> {
+    return 뜰때까지(this.driver, 글메뉴.답장사전시트확인, 시간);
+  }
+
   async 답장사전시트확인글읽기(): Promise<string> {
     return 글읽기(this.driver, 글메뉴.답장사전시트확인);
   }

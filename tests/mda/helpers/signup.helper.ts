@@ -264,11 +264,10 @@ export function 가입값만들기(사용자명: string = 가입이름만들기(
 }
 
 export function 긴이메일만들기(길이: number): string {
-  const 앞 = 'a'.repeat(64);
-  const 고정 = `${'b'.repeat(63)}.${'c'.repeat(63)}.${'d'.repeat(63)}.`;
-  const 남은 = 길이 - 앞.length - 1 - 고정.length - '.com'.length;
-  if (남은 < 1 || 남은 > 63) throw new Error(`${String(길이)}자 이메일은 만들 수 없다`);
-  return `${앞}@${고정}${'e'.repeat(남은)}.com`;
+  const 도메인 = `${'b'.repeat(63)}.${'c'.repeat(63)}.${'d'.repeat(63)}.${'e'.repeat(57)}.com`;
+  const 앞 = 길이 - 도메인.length - 1;
+  if (앞 < 1) throw new Error(`${String(길이)}자 이메일은 만들 수 없다`);
+  return `${'a'.repeat(앞)}@${도메인}`;
 }
 
 export async function 가입양식새로열기(driver: AppDriver, 초대링크: string, 시간 = 20_000): Promise<void> {

@@ -61,7 +61,7 @@ test(procedure, async ({ driver, params }) => {
       await verify('[계정 만들기] 화면이 노출된다', await 가입.떴나(), true, { blocker: true });
       await 가입.모두적기({ ...가입값만들기(), 이메일: 긴이메일만들기(321) });
       await 가입.다음누르기();
-      await verify('이메일 입력칸 아래 서버 오류 문구가 노출된다', (await 가입칸오류읽기(driver, '이메일')) !== '', true);
+      await verify('이메일 입력칸 아래 서버 오류 문구가 노출된다', (await 가입칸오류읽기(driver, '이메일')).includes('320자를 넘을 수 없습니다'), true);
     });
   });
 });

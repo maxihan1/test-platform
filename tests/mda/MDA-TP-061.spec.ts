@@ -1,9 +1,10 @@
 import { defineCase, defineProcedure, test, verify } from '@platform/kit';
 import { z } from 'zod';
 
-import { 밀며글자찾기, 사람프로필로, 첫글메뉴열기, 홈으로 } from './helpers/timeline.helper.js';
+import { 사용자명 } from './helpers/app.helper.js';
+import { 목록에글자보일때까지, 밀며글자찾기, 사람프로필로, 첫글메뉴열기, 홈으로 } from './helpers/timeline.helper.js';
 import { 로그인된채켜기 } from './helpers/login-inject.helper.js';
-import { 계정꺼내기 } from './helpers/mastodon-api.helper.js';
+import { 계정꺼내기, 글반응하기, 뮤트하기, 사람최근글, 팔로우하기 } from './helpers/mastodon-api.helper.js';
 import { 홈에들어가기 } from './helpers/start.helper.js';
 import { 홈화면 } from './pages/home.page.js';
 import { 프로필메뉴 } from './pages/profile-menu.page.js';
@@ -27,6 +28,8 @@ const FN_BOOKMARK_003 = defineCase({
   params: z.object({
     loginId: z.string().describe('일반 회원 아이디').optional().meta({ secret: true }),
     loginPassword: z.string().describe('일반 회원 비밀번호').optional().meta({ secret: true }),
+    user2Id: z.string().describe('두 번째 사용자 아이디').optional().meta({ secret: true, account: '두 번째 사용자' }),
+    user2Password: z.string().describe('두 번째 사용자 비밀번호').optional().meta({ secret: true, account: '두 번째 사용자' }),
   }),
   expected: null,
 });
@@ -51,7 +54,8 @@ export const procedure = defineProcedure({
 });
 
 test(procedure, async ({ driver, params }) => {
-  계정꺼내기(params.loginId, params.loginPassword);
+  const 회원 = 계정꺼내기(params.loginId, params.loginPassword);
+  const 둘째 = 계정꺼내기(params.user2Id, params.user2Password);
   const 홈 = new 홈화면(driver);
   const 프로필 = new 프로필화면(driver);
   const 메뉴 = new 글메뉴(driver);
@@ -67,7 +71,12 @@ test(procedure, async ({ driver, params }) => {
     await 메뉴.항목누르기(항목);
   };
 
-  await test.cleanup('치울 것 없음 — 시드 mute_jang 뮤트는 뮤트 해제 케이스가 푼다(가이드 시드 예외)', async () => undefined);
+  let 부스트한글 = '';
+
+  await test.cleanup('두 번째 사용자가 시드 mute_jang 글에 한 부스트 해제 · 일반 회원의 시드 mute_jang 뮤트 해제', async () => {
+    if (부스트한글 !== '') await 글반응하기(둘째, 부스트한글, '부스트', false);
+    await 뮤트하기(회원, 대상, false);
+  });
 
   await test.step('홈 화면 진입', async () => {
     await 홈에들어가기(driver);
@@ -75,9 +84,12 @@ test(procedure, async ({ driver, params }) => {
 
   await test.case(FN_BOOKMARK_003, async () => {
     await test.step('뮤트 확인 창의 [뮤트] 버튼 선택', async () => {
+      await 팔로우하기(회원, 사용자명(둘째.아이디));
+      부스트한글 = (await 사람최근글(둘째, 대상))[0]?.id ?? '';
+      await 글반응하기(둘째, 부스트한글, '부스트');
       await 홈으로(driver);
       await 홈.맨위로굴리기();
-      await verify('[홈] 목록에 뮤트 전 시드 mute_jang 의 글이 표시된다', (await 밀며글자찾기(driver, `@${대상}`, 'list', 20)) !== undefined, true, { blocker: true });
+      await verify('[홈] 목록에 뮤트 전 시드 mute_jang 의 글이 표시된다', await 목록에글자보일때까지(driver, `@${대상}`, () => 홈.당겨서새로고침()), true, { blocker: true });
       await 뮤트항목누르기();
       await verify('[홈] 화면 뮤트 확인 창이 노출된다', await 메뉴.시트떴나(), true, { blocker: true });
       await 메뉴.시트확인누르기();

@@ -117,8 +117,8 @@ test(procedure, async ({ driver, params }) => {
       await verify('[홈] 화면에 두 번째 사용자 공개 글이 표시된다', await 목록에글자보일때까지(driver, 둘째글, () => 홈.당겨서새로고침()), true, { blocker: true });
       await 홈.버튼누르기(둘째글, '답장');
       await verify('"안녕하세요, 새로운 연결!" 시트가 노출된다', await 메뉴.시트제목읽기(), '안녕하세요, 새로운 연결!');
-      await verify('시트에 [알겠습니다] 버튼이 노출된다', await 메뉴.시트확인글읽기(), '알겠습니다');
-      await verify('시트에 [다시 알리지 않습니다] 버튼이 노출된다', await 메뉴.시트취소글읽기(), '다시 알리지 않습니다');
+      await verify('시트에 [알겠습니다] 버튼이 노출된다', await 메뉴.답장사전시트확인글읽기(), '알겠습니다');
+      await verify('시트에 [다시 알리지 않습니다] 버튼이 노출된다', await 메뉴.답장사전시트다시안함글읽기(), '다시 알리지 않습니다');
       await driver.back();
       await 답장닫기();
     });
@@ -131,7 +131,7 @@ test(procedure, async ({ driver, params }) => {
       await verify('[프로필] 화면이 노출된다', await 프로필.떴나(), true, { blocker: true });
       await 목록에글자보일때까지(driver, 새글, () => 프로필.당겨새로고침());
       await 홈.버튼누르기(새글, '답장');
-      const 시트 = await 메뉴.시트떴나(3_000);
+      const 시트 = await 메뉴.답장사전시트떴나(3_000);
       await verify('시트 없이 답장 글쓰기 화면으로 이동한다', !시트 && (await 글쓰기.떴나()), true);
       if (시트) await driver.back();
       await 답장닫기();

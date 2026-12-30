@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { 글상세오류문구읽기, 글상세에서글열기, 글주소로상세열기, 글주소만들기, 홈첫화면으로 } from './helpers/compose.helper.js';
 import { 사용자명 } from './helpers/app.helper.js';
 import { 로그인된채켜기 } from './helpers/login-inject.helper.js';
-import { 계정꺼내기, 글고정하기, 글올리기, 내글비우기 } from './helpers/mastodon-api.helper.js';
+import { 계정꺼내기, 고정글수, 글고정하기, 글올리기, 내글비우기 } from './helpers/mastodon-api.helper.js';
 import { 홈에들어가기 } from './helpers/start.helper.js';
 import { 홈화면 } from './pages/home.page.js';
 import { 알림화면 } from './pages/notifications.page.js';
@@ -106,11 +106,12 @@ test(procedure, async ({ driver, params }) => {
     await test.step('내 글 5건 프로필에 고정', async () => {
       const 번호들: string[] = [];
       for (let 번 = 1; 번 <= 6; 번 += 1) 번호들.push(await 글올리기(회원, `QA MDA-TP-031 고정 ${String(번)}번 글`));
-      for (const 번호 of 번호들.slice(0, 5)) await 글고정하기(회원, 번호);
+      for (const 번호 of 번호들.slice(0, 5 - (await 고정글수(회원)))) await 글고정하기(회원, 번호);
       await 홈.뒤로가며첫화면으로();
       await 글주소로상세열기(driver, 글주소만들기(사용자명(회원.아이디), 번호들[5] ?? ''));
     });
     await test.step('고정 한도를 넘겨 [추가 옵션] 메뉴의 [프로필에 고정] 선택', async () => {
+      await verify('일반 회원이 프로필에 고정한 글 5건', await 고정글수(회원), 5, { blocker: true });
       await verify('[글 상세] 화면이 노출된다', await 상세.떴나(), true, { blocker: true });
       await 상세.추가옵션누르기('QA MDA-TP-031 고정 6번 글');
       await 상세.메뉴항목누르기('프로필에 고정');
