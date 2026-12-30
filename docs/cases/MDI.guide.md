@@ -17,7 +17,7 @@ Mastodon v4.7.5 포크(qa 브랜치)의 REST API 다. 대상 서버 qa 는 https
 - 글 번호 · 계정 번호 같은 숫자 ID 를 케이스에 넣지 않는다. 시드는 이름(계정 이름 · 글 내용 · 목록 이름)으로 찾는다
 - 개수는 "n개 이상"으로 확인한다. 같은 실행의 다른 케이스가 글 · 알림 · 목록을 더한다
 - 시드는 바꾸지 않는다(신고 해결 · 승인 · 정지 · 삭제). 바꾸는 요구는 같은 꼴의 데이터를 직접 만들어 확인하고 끝에서 지운다
-- 일회용 계정은 없다. 암호 · 이메일 · 2단계 인증 · 계정 삭제 · 계정 이동은 API 에 없고 웹 설정 화면에서만 된다
+- 지워도 되는 계정이 필요하면 가입 API 로 만든다. 사용자명을 tc_signup 으로 시작하고 케이스 끝에서 지운다. 암호 · 이메일 · 2단계 인증 · 계정 이동은 API 에 없고 웹 설정 화면에서만 된다
 
 ## 테스트 데이터
 - 계정 · 일반 회원 — qa_user1
@@ -26,6 +26,9 @@ Mastodon v4.7.5 포크(qa 브랜치)의 REST API 다. 대상 서버 qa 는 https
 - 계정 · 홈이 빈 계정 — qa_api_empty. 아무도 팔로우하지 않아 홈 타임라인이 늘 비어 있다
 - 계정 · 컬렉션 주인에게 차단당한 계정 — qa_api_blocked. hana_photo 가 차단했다. hana_photo 의 컬렉션 "개발자 친구들"을 조회하면 막힌다
 - 계정 · 남의 컬렉션에 든 계정 — qa_api_featured. hana_photo 의 컬렉션 "QA 빠지기 시험"에 들어 있고 준비가 실행마다 다시 넣는다
+- 계정 · 웹 로그인 계정 — 비밀번호 칸이 토큰이 아니라 실제 암호다. 인가 화면(/oauth/authorize)을 여는 케이스만 쓴다
+- 계정 · 승인 대기 계정 · 가입한 앱의 토큰 · 관리 범위를 받은 일반 회원 토큰 · admin 범위 없는 관리자 토큰 · Moderator — 비밀번호 칸이 토큰이다. "폐기해도 되는 사용자 토큰"은 그 앱의 client_secret 을 몰라 /oauth/revoke 에 못 쓴다. 폐기 시험은 웹 로그인으로 받은 새 토큰으로 한다
+- 초대 qajoinmt(쓸 수 있음) · qaexpird(만료) · qausedup(횟수 소진) · qafrozen(초대자 동결) · qasuspnd(초대자 정지) · 삭제 요청된 계정 qa_api_gone · 서버 규칙 900001(목록에는 없다)
 - 시드 계정(/api/v1/accounts/lookup?acct=<이름>) — hana_photo · minjun_dev · seoyeon_books · jiho_cafe · yuna_locked · news_bot · noisy_cho · troll_kim · spam_shop · promo_lee · scam_park · newbie_wait · blocker_baek · fan_ryu · qa_blank · daily_woo · cafe_moon · dn_len20 · dn_len21 · req_yoon · mute_jang · filt_hong · qa_edit · qa_fresh
 - 시드 관계 — req_yoon 은 qa_user1 에게 팔로우 요청을 보냈고 fan_ryu 는 qa_user1 을 팔로우하며 blocker_baek 는 qa_user1 을 차단했다
 - 시드 글 — 투표 글 · 긴 글 · 수정된 글은 minjun_dev, 사진 · 내용 경고 글은 hana_photo, 글타래 · 조용한 공개 글은 seoyeon_books
@@ -57,3 +60,6 @@ Mastodon v4.7.5 포크(qa 브랜치)의 REST API 다. 대상 서버 qa 는 https
 - 요령 · 데이터 — 유행 검토 대기(#가을 · 글 1)도 준비가 실행 전마다 다시 만든다. 같은 실행의 다른 케이스가 승인 · 거절하면 없어지고 케이스가 만들 수 없으니 인기 후보 목록은 배열인지만 본다
 - 요령 · 데이터 — 공지 읽음 처리는 되돌릴 API 가 없다. qa_user1 은 공지를 모두 읽었고 qa_user2 에는 읽지 않은 공지가 남아 있다
 - 요령 · 데이터 — qa_user1 은 qa_user2 를 팔로우하지 않는다. 리스트에 qa_user2 를 넣는 케이스는 준비에서 팔로우하고 정리에서 되돌린다
+- 요령 · 공용 서버 — 테스트 실행기 IP 는 호출 한도에서 빠져 있어 X-RateLimit 헤더도 429 도 없다. 한도와 IP 차단은 X-QA-Client-IP 헤더에 198.18.0.0 ~ 198.19.255.255 의 무작위 IP 를 넣어 확인한다
+- 요령 · 공용 서버 — 사용자 · 토큰 단위 한도는 케이스가 가입시킨 계정으로 채운다. 이메일 확인 전이라 403 이 와도 한도는 세므로 데이터를 만들지 않고 채울 수 있다
+- 요령 · 데이터 — 다른 서버 계정에 관리 조치 type=none 을 보내면 거절되지 않고 경고 기록이 남는다. 보내지 않는다

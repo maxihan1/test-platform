@@ -1,7 +1,7 @@
 import { defineCase, test, verify } from '@platform/kit';
 import { z } from 'zod';
 
-import { 인증머리 } from './helpers/api.helper.js';
+import { 가짜IP, 가짜IP머리 } from './helpers/signup.helper.js';
 
 export const spec = defineCase({
   tcId: 'MDI-FN-COMMON-072',
@@ -16,7 +16,7 @@ export const spec = defineCase({
 
 test(spec, async ({ request, params }) => {
   await test.step("일반 회원 토큰으로 GET /api/v1/timelines/home 호출", async () => {
-    const 응답 = await request.get('/api/v1/timelines/home', { headers: 인증머리(params.user1Password) });
+    const 응답 = await request.get('/api/v1/timelines/home', { headers: 가짜IP머리(가짜IP(), params.user1Password) });
     const 헤더 = 응답.headers();
     const 한도 = await verify('X-RateLimit-Limit 헤더가 반환된다', 헤더['x-ratelimit-limit'] !== undefined, true);
     const 남은수 = await verify('X-RateLimit-Remaining 헤더가 반환된다', 헤더['x-ratelimit-remaining'] !== undefined, true);
