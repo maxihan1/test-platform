@@ -26,6 +26,10 @@ export class 로그인화면계정 {
     await Promise.all([this.page.waitForEvent('load'), this.로그인.click()]);
   }
 
+  async 화면글(): Promise<string> {
+    return this.page.locator('body').innerText();
+  }
+
   경로(): string {
     return new URL(this.page.url()).pathname;
   }

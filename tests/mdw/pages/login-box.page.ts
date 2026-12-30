@@ -11,7 +11,7 @@ export class 로그인안내창 {
   readonly 이서버에서: Locator;
   readonly 다른서버에: Locator;
 
-  constructor(page: Page) {
+  constructor(private readonly page: Page) {
     this.상자 = page.getByRole('dialog').filter({ has: page.getByRole('heading', { name: '로그인해서 계속하기' }) });
     this.제목 = this.상자.getByRole('heading', { name: '로그인해서 계속하기', level: 1 });
     this.서버주소칸 = this.상자.getByRole('textbox');
@@ -23,6 +23,17 @@ export class 로그인안내창 {
 
   문구(글: string): Locator {
     return this.상자.getByText(글).first();
+  }
+
+  async 서버로이동(서버: string): Promise<void> {
+    await this.서버주소칸.fill(서버);
+    await this.이동.click();
+    await this.page.waitForURL((u) => u.hostname !== new URL(process.env.PLATFORM_BASE_URL ?? '').hostname);
+  }
+
+  지금주소(): string {
+    const 주소 = new URL(this.page.url());
+    return `${주소.origin}${주소.pathname}`;
   }
 
   async 계정생성선택(): Promise<void> {

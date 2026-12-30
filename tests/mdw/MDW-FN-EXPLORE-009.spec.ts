@@ -1,6 +1,7 @@
 import { defineCase, test, verify } from '@platform/kit';
 import { z } from 'zod';
 
+import { 넓은화면 } from './helpers/page-setup.helper.js';
 import { 내번호 } from './helpers/api.helper.js';
 import { 응답바꾸기 } from './helpers/mock.helper.js';
 import { 로그인하기 } from './helpers/login.helper.js';
@@ -30,6 +31,7 @@ test(spec, async ({ page, params }) => {
     });
 
     await test.step('[홈] 화면 진입', async () => {
+      await 넓은화면(page);
       await 홈.열고유행응답기다리기();
       await verify('"지금 유행 중" 해시태그 상자가 노출되지 않는다', await 홈.유행상자.isVisible(), false);
     });

@@ -1,4 +1,4 @@
-import type { Locator, Page } from '@playwright/test';
+import type { Dialog, Locator, Page } from '@playwright/test';
 
 import { 설정메뉴 } from '../components/settings.component.js';
 import { 화면바뀔때까지 } from '../helpers/wait.helper.js';
@@ -82,11 +82,13 @@ export class 이단계인증화면 {
   }
 
   async 비활성화누르기(암호: string | undefined): Promise<void> {
-    this.page.once('dialog', (창) => void 창.accept());
+    const 수락 = (창: Dialog): void => void 창.accept();
+    this.page.once('dialog', 수락);
     await this.비활성화.click();
     await this.설정.or(this.보안확인칸).first().waitFor();
     await this.보안확인(암호);
     await this.설정.waitFor();
+    this.page.off('dialog', 수락);
   }
 
   async 복구코드생성누르기(암호: string | undefined): Promise<string[]> {

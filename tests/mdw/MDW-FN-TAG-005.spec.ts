@@ -22,12 +22,13 @@ test(spec, async ({ page, params }) => {
     await 로그인하기(page, params.userId, params.userPassword);
     await 화면.비어도열기();
     await 화면.탭선택('소식', '/explore/links');
-    const 있음 = await 화면.추천카드들.first().waitFor({ timeout: 10_000 }).then(() => true, () => false);
+    const 있음 = await 화면.소식공유수들.first().waitFor({ timeout: 10_000 }).then(() => true, () => false);
     await verify('유행 소식이 노출된다', 있음, true, { blocker: true });
   });
 
   await test.step('유행 소식 링크 화면 진입', async () => {
     await 화면.첫소식열기();
-    await verify('그 링크를 공유한 글이 표시된다', (await 화면.글들.모두.count()) >= 1, true);
+    const 보임 = await 화면.링크글들.모두.first().waitFor({ timeout: 10_000 }).then(() => true, () => false);
+    await verify('그 링크를 공유한 글이 표시된다', 보임, true);
   });
 });

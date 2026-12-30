@@ -11,8 +11,10 @@ export class 유행중화면 {
   readonly 제목: Locator;
   readonly 구역: Locator;
   readonly 글들: 글목록;
+  readonly 링크글들: 글목록;
   readonly 빈안내: Locator;
   readonly 추천카드들: Locator;
+  readonly 소식공유수들: Locator;
   readonly 오류알림: Locator;
   readonly 알림띠: Locator;
 
@@ -22,8 +24,10 @@ export class 유행중화면 {
     this.제목 = this.본문.getByRole('heading', { name: '유행 중', level: 1 });
     this.구역 = this.본문.getByRole('region', { name: '유행 중' });
     this.글들 = new 글목록(page, this.구역);
+    this.링크글들 = new 글목록(page, this.본문);
     this.빈안내 = this.구역.getByText('아직 유행하는 것이 없습니다. 나중에 다시 확인하세요!');
     this.추천카드들 = this.구역.getByRole('article');
+    this.소식공유수들 = this.구역.getByRole('link', { name: /\d.*게시물$/ });
     this.오류알림 = page.getByRole('alert').first();
     this.알림띠 = page.getByRole('status').filter({ hasText: /\S/ }).first();
   }
@@ -69,8 +73,8 @@ export class 유행중화면 {
   }
 
   async 첫소식열기(): Promise<void> {
-    await this.추천카드들.first().getByRole('link').first().click();
-    await this.글들.첫글그려질때까지();
+    await this.소식공유수들.first().click();
+    await this.page.waitForURL((u) => u.pathname.startsWith('/links/'));
   }
 
   async 탭만선택(이름: string): Promise<void> {

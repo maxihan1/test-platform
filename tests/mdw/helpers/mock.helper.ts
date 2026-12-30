@@ -54,6 +54,17 @@ export async function 응답바꾸기(page: Page, 조건: 요청조건, 응답: 
   };
 }
 
+export async function 다른서버흉내(page: Page, 도메인: string): Promise<() => Promise<void>> {
+  const 처리 = async (route: Route): Promise<void> => {
+    if (new URL(route.request().url()).pathname === '/.well-known/webfinger') await route.fulfill({ status: 404, headers: { 'access-control-allow-origin': '*' }, json: {} });
+    else await route.fulfill({ contentType: 'text/html; charset=utf-8', body: '<title>다른 서버</title>' });
+  };
+  await page.context().route(`https://${도메인}/**`, 처리);
+  return async () => {
+    await page.context().unroute(`https://${도메인}/**`, 처리);
+  };
+}
+
 export async function 응답붙잡기(page: Page, 조건: 요청조건): Promise<{ 풀기: () => Promise<void> }> {
   let 놓기: () => void = () => undefined;
   const 대기 = new Promise<void>((r) => {
