@@ -8,6 +8,7 @@ import { 로그인된채켜기 } from './helpers/login-inject.helper.js';
 import { 계정꺼내기, 글올리기, 내글비우기, 팔로우하기 } from './helpers/mastodon-api.helper.js';
 import { 홈에들어가기 } from './helpers/start.helper.js';
 import { 신고화면 } from './pages/report.page.js';
+import { 글메뉴 } from './pages/status-menu.page.js';
 
 const FN_REPORT_002 = defineCase({
   tcId: 'MDA-FN-REPORT-002',
@@ -86,9 +87,11 @@ test(procedure, async ({ driver, params }) => {
       await verify('[신고] 화면이 노출된다', await 신고.의견칸보이나(), true, { blocker: true });
       await 신고.의견넣기(의견);
       await driver.back();
+      const 확인창 = await new 글메뉴(driver).확인창떴나(3_000);
+      if (확인창) await driver.back();
       await verify('앞 신고 단계 화면으로 이동한다', await 신고.질문읽기(), 셋째질문);
       await 신고.다음누르기();
-      await verify('다시 연 의견 입력칸이 비어 "추가 의견" 힌트가 표시된다', await 신고.의견읽기(), '추가 의견');
+      await verify('입력한 "QA 신고 의견"이 말없이 사라지지 않는다', 확인창 || (await 신고.의견읽기()) === 의견, true);
     });
   });
 
