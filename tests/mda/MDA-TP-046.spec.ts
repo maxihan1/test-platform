@@ -90,8 +90,8 @@ test(procedure, async ({ driver, params }) => {
     await 알림.열고탭줄보이기();
   };
 
-  await test.cleanup('일반 회원 · 두 번째 사용자가 올린 QA MDA-TP-046 글 삭제와 두 번째 사용자의 일반 회원 팔로우 해제', async () => {
-    await 팔로우하기(둘째, 사용자명(회원.아이디), false);
+  await test.cleanup('일반 회원 · 두 번째 사용자가 올린 QA MDA-TP-046 글 삭제와 두 번째 사용자의 일반 회원 팔로우 복원', async () => {
+    await 팔로우하기(둘째, 사용자명(회원.아이디));
     await 내글비우기(둘째, 'QA MDA-TP-046');
     await 내글비우기(회원, 'QA MDA-TP-046');
   });

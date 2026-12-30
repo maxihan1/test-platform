@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { 사용자명 } from './helpers/app.helper.js';
 import { 목록에글자보일때까지, 사람프로필로, 홈으로 } from './helpers/timeline.helper.js';
 import { 로그인된채켜기 } from './helpers/login-inject.helper.js';
-import { 계정꺼내기, 글올리기, 차단하기, 팔로우끊고글비우기, 팔로우하기 } from './helpers/mastodon-api.helper.js';
+import { 계정꺼내기, 글올리기, 내글비우기, 차단하기, 팔로우하기 } from './helpers/mastodon-api.helper.js';
 import { 홈에들어가기 } from './helpers/start.helper.js';
 import { 홈화면 } from './pages/home.page.js';
 import { 프로필메뉴 } from './pages/profile-menu.page.js';
@@ -73,7 +73,8 @@ test(procedure, async ({ driver, params }) => {
   };
 
   await test.cleanup('가입 직후 계정이 올린 QA MDA-TP-062 글 삭제와 일반 회원의 가입 직후 계정 팔로우 해제 · 차단 해제', async () => {
-    await 팔로우끊고글비우기(회원, 새계정, 'QA MDA-TP-062');
+    await 내글비우기(새계정, 'QA MDA-TP-062');
+    await 팔로우하기(회원, 사용자명(새계정.아이디), false);
     await 차단하기(회원, 사용자명(새계정.아이디), false);
   });
 
